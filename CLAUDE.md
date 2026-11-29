@@ -3,7 +3,7 @@
 Read this first in every new session. The README holds the full design (in Dutch); this file holds how we work.
 
 ## The person
-- Von (Patrick Van Kerckhove), Flemish. **Always answer in Dutch** (Flemish style). **All game text in English** (UI, dialogue, tooltips, code comments).
+- Von, Flemish. **Always answer in Dutch** (Flemish style). **All game text in English** (UI, dialogue, tooltips, code comments).
 - He tests in the browser and gives feedback in numbered lists. Keep answers short and structured: what changed, how it was tested, what is open.
 - Names in Dutch replies: use the Dutch word when one exists (formatie, schimmel, schachten …), game names as they are (Husk, Bloater, Landing Zone).
 

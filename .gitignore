@@ -1,2 +1,11 @@
 # screenshots written by tools/tests
 /*.png
+
+# built for the playable artifact
+game.html
+
+# change packages and other local leftovers
+*.zip
+__pycache__/
+.DS_Store
+Thumbs.db
