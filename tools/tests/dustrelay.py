@@ -1,0 +1,66 @@
+# Dust Landing's Relay Tower (Nov 2026): the squad starts with an Engineer (3 Troopers, Gunner, Medic, Engineer); after the ambush no ship lands
+# until he has built a Relay Tower on the station's relay pad (the only pad that counts here, 120 salvage from the crates); then the first drop
+# (3 Troopers + Pyro) brings the breaching kit; only an Engineer picks it up, and only then does the Breach point appear; he falls with it: it drops
+# where he fell. Engineer lost before the tower, or with the tower down and the doors shut: lost. Every drop needs the tower; the station's spare
+# parts make up the salvage when nothing is left to collect. Save/load with the kit carried. Must end with ALL OK.
+from playwright.sync_api import sync_playwright
+errs=[]
+HEAD='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ const G=__hc.G; for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); },
+  corps=()=>__hc.G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'),
+  tp=(u,x,y)=>{ u.x=(x+.5)*TILE; u.y=(y+.5)*TILE; u.path=null; u.order=null; u.target=null; u.home={x:u.x,y:u.y}; u.moving=false; },
+  calm=()=>{ for(const e of __hc.G.ents) if(e.faction==='swarm'&&e.kind==='unit') e.dead=true; },
+  eng=()=>__hc.G.ents.find(e=>!e.dead&&e.type==='engineer'),
+  lz=()=>__hc.G.ents.find(e=>!e.dead&&e.def&&e.def.reinforce&&!e.noOrders),
+  kit=()=>__hc.G.ents.find(e=>!e.dead&&e.kind==='crate'&&e.kit),
+  site=()=>__hc.G.ents.find(e=>!e.dead&&e.type==='chargesite'&&e.tag==='breach'),
+  relay=()=>__hc.G.ents.find(e=>!e.dead&&e.type==='relay'),
+  start=()=>{ __hc.startMission(MISSIONS.find(m=>m.id==='dust-landing')); const G=__hc.G; step(0.5); calm(); for(const u of corps()){ u.invuln=true; tp(u,44,33); }
+    G.vars.ambushAt=null; G.vars.ambush=[]; step(1); return G; },
+  build=()=>{ const G=__hc.G, e=eng(); G.salvage=Math.max(G.salvage,120); G.salvage-=120; e.order={type:'build',btype:'relay',tx:36,ty:34}; e.path=null;
+    for(let i=0;i<60&&!(relay()&&relay().built);i++){ calm(); step(1); } return relay()&&relay().built; },
+  landed=()=>{ for(let i=0;i<70&&!kit();i++){ calm(); step(1); } return kit(); }; try{ '''
+TAIL=''' }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }'''
+CASES=[
+('the squad and the pad','''__hc.startMission(MISSIONS.find(m=>m.id==='dust-landing')); const G=__hc.G; step(0.5); const c=t=>corps().filter(u=>u.type===t).length;
+  ok(c('trooper')===3&&c('gunner')===1&&c('medic')===1&&c('engineer')===1,'3 Troopers, a Gunner, a Medic and an Engineer ('+corps().map(u=>u.type).join(',')+')');
+  ok(canPlace('relay',36,34,true),'the relay pad on the station platform takes a tower'); ok(!canPlace('relay',17,46,true)&&!canPlace('relay',48,4,true),'the pads by the drop zone and in the north cavern do not count here');
+  ok(G.map.sites.length===3,'three pads on the map ('+G.map.sites.length+')'); ok(relaySites().length===1,'one counts');'''),
+('no tower: no ship','''const G=start(); ok(G.objectives.some(o=>o.id==='relay'&&o.state==='active'),'objective: build a Relay Tower'); ok(G.markers.some(m=>m.id==='relay'),'the pad is marked');
+  step(10); const o=G.objectives.find(o=>o.id==='relay'); ok(/salvage \\d+\\/120/.test(o.text),'it shows the salvage ('+o.text+')');
+  ok(G.msgs.some(m=>/press R/.test(m.text||m.t||'')),'Kessler explains how to build it'); step(40); ok(!lz().flight&&!lz().ship&&!G.vars.drop1,'no drop without a tower');'''),
+('the tower brings the first drop and the kit','''const G=start(); ok(build(),'the Engineer builds the tower'); step(1); ok(G.vars.drop1&&lz().flight,'the drop is on its way');
+  const cargo=lz().flight.cargo.slice().sort().join(','); ok(cargo==='pyro,trooper,trooper,trooper','three Troopers and a Pyro, no Engineer ('+cargo+')'); ok(G.objectives.find(o=>o.id==='relay').state==='done','tower objective done');
+  ok(!site(),'no Breach point yet'); const k=landed(); ok(!!k,'the kit lies by the pad'); ok(G.objectives.some(o=>o.id==='kit'&&o.state==='active'),'objective: pick up the kit');
+  const tr=corps().find(u=>u.type==='trooper'); tp(tr,k.x/TILE-0.5,k.y/TILE-0.5); step(2); ok(kit()&&!tr.kit,'a Trooper leaves it lying');
+  tp(tr,44,33); const e=eng(); tp(e,k.x/TILE-0.5,k.y/TILE-0.5); step(1); ok(!kit()&&e.kit&&e.kit.tag==='breach','the Engineer takes it'); step(3);
+  ok(site()&&site().tx===44&&site().ty===26,'now the Breach point appears'); ok(G.objectives.some(o=>o.id==='breach'),'objective: blow the doors');
+  tp(e,44,26); for(let i=0;i<15&&G.api.charge('breach')!=='armed';i++){ calm(); step(1); } ok(G.api.charge('breach')==='armed'&&!e.kit,'armed, the kit is used up');'''),
+('he falls with the kit: it drops where he fell, a new Engineer comes','''const G=start(); build(); const k=landed(); const e=eng(); tp(e,k.x/TILE-0.5,k.y/TILE-0.5); step(4); ok(site(),'site up');
+  tp(e,43,30); step(0.5); const at={x:e.x,y:e.y}; e.invuln=false; e.dead=true; step(1); const k2=kit(); ok(!!k2&&Math.hypot(k2.x-at.x,k2.y-at.y)<TILE*1.2,'the kit lies where he fell');
+  ok(!site()&&G.api.charge('breach')===null,'the Breach point is gone'); ok(G.objectives.find(o=>o.id==='kit').state==='active','pick it up again'); ok(G.vars.engCalled&&!G.over,'with the tower up, Varga sends another');
+  for(let i=0;i<60&&!eng();i++){ calm(); step(1); } const e2=eng(); ok(!!e2,'he lands'); e2.invuln=true; tp(e2,k2.x/TILE-0.5,k2.y/TILE-0.5); step(4); ok(e2.kit&&site(),'he picks it up and the Breach point is back');
+  ok(G.ents.filter(x=>!x.dead&&x.type==='chargesite').length===1,'only one Breach point');'''),
+('Engineer lost before the tower: lost','''const G=start(); const e=eng(); e.invuln=false; e.dead=true; step(2); ok(G.over&&!G.over.win,'the mission is lost'); ok(/Relay Tower/.test(G.over&&G.over.text||''),'and says why');'''),
+('a downed Engineer is not lost yet','''const G=start(); const e=eng(); e.invuln=false; damage(e,9999,{faction:'swarm',dead:true}); step(1); ok(e.downed&&!G.over,'downed: the Medic can still get him up');'''),
+('tower down, doors shut, no Engineer: lost','''const G=start(); build(); landed(); const r=relay(); r.invuln=false; kill(r,null); step(1); ok(G.msgs.some(m=>/Relay Tower is down/.test(m.text||m.t||'')),'Kessler: the tower is down');
+  ok(!G.over,'not lost while the Engineer lives'); const e=eng(); e.invuln=false; e.dead=true; step(2); ok(G.over&&!G.over.win,'no tower and no Engineer: lost');'''),
+('later drops wait for the tower','''const G=start(); build(); landed(); const r=relay(); kill(r,null); step(1); G.vars.open=true; for(const h of G.ents) if(!h.dead&&h.type==='hive'&&Math.hypot(h.x/TILE-16,h.y/TILE-8)<4) kill(h,null);
+  for(let i=0;i<5&&!G.vars.second;i++) step(1); ok(G.vars.second&&G.vars.drop2Due&&!lz().flight,'nest burnt, no tower: the Medic waits'); step(15); ok(!lz().flight,'still nothing');
+  ok(build(),'a new tower'); step(1); ok(!G.vars.drop2Due&&lz().flight&&lz().flight.cargo.includes('medic'),'then the Medic and the rifles come');'''),
+('nothing left to pay with: spare parts','''const G=start(); for(const c of G.ents) if(c.kind==='crate'&&c.value) c.dead=true; G.salvage=30; step(1); ok(G.salvage>=120,'the station makes up the rest ('+G.salvage+')');
+  ok(G.msgs.some(m=>/spare parts/.test(m.text||m.t||'')),'Kessler says so');'''),
+('save and load with the kit carried','''const G=start(); build(); const k=landed(); const e=eng(); tp(e,k.x/TILE-0.5,k.y/TILE-0.5); step(4); ok(e.kit&&site(),'carried, site up');
+  ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame(),'loaded'); const G2=__hc.G; step(0.5); const e2=eng(); ok(e2&&e2.kit&&e2.kit.tag==='breach'&&site(),'still carried, the site is still there');
+  e2.invuln=false; e2.dead=true; step(1); ok(kit()&&!site(),'and still drops'); goMenu('menu');'''),
+]
+res=[]
+with sync_playwright() as p:
+    b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
+    pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'ERR_' not in m.text else None)
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(500); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
+    pg.evaluate("()=>{ ui.roster=ui.roster||{}; ui.roster.self=ui.roster.self||{name:'Test',sex:'m'}; }")
+    for name,body in CASES:
+        r=pg.evaluate(HEAD+body+TAIL); print('--',name); print(r); res.append(r)
+    b.close()
+allok=all('FAIL' not in r for r in res) and not errs
+print('errors',errs[:5]); print('ALL OK' if allok else 'SOME FAILED')

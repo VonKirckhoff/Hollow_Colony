@@ -36,7 +36,7 @@ function tryPlace(keep){
     G.fx.push({k:'boom',x:cx,y:cy,t:0.3,max:0.3,r:14,col:'#ffe2a8'}); if(!keep||carriers.length<2){ ui.placing=null; } G.selDirty=true; return; }
   if(atBuildMax(ui.placing.type)){ toast(buildMaxMsg(ui.placing.type)); ui.placing=null; G.selDirty=true; return; }
   if(G.salvage<d.cost){ toast('Not enough salvage.'); return; }
-  if(!s.ok){ toast(d.needsSite?'Relay Towers must be built on a free, explored relay pad.':'Cannot build there.'); return; }
+  if(!s.ok){ toast(d.needsSite?(G.mission.relayPads?'Here the Relay Tower can only go on the marked relay pad.':'Relay Towers must be built on a free, explored relay pad.'):'Cannot build there.'); return; }
   const eng=myUnits().filter(u=>u.def.builder&&!u.carry); if(!eng.length){ ui.placing=null; return; }
   const cx=(s.tx+d.size/2)*TILE, cy=(s.ty+d.size/2)*TILE;
   eng.sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy));

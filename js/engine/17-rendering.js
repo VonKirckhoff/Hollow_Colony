@@ -47,7 +47,7 @@ function render(now){
       if(e.label){ ctx.font='10px Silkscreen, monospace'; ctx.textAlign='center'; ctx.fillStyle='#000'; ctx.fillText(e.label.toUpperCase(),e.x+1,e.y+r+15); ctx.fillStyle=col; ctx.fillText(e.label.toUpperCase(),e.x,e.y+r+14); } }
     if(e.flight){ ctx.strokeStyle=`rgba(255,179,71,${0.4+0.4*Math.sin(now/150)})`; ctx.lineWidth=2; ctx.strokeRect(e.tx*TILE+2,e.ty*TILE+2,e.size*TILE-4,e.size*TILE-4); } }
   // relay site hints during placement
-  if(ui.placing && BUILDINGS[ui.placing.type].needsSite){ for(const s of m.sites){ ctx.strokeStyle='rgba(255,179,71,.65)'; ctx.setLineDash([4,4]); ctx.strokeRect(s.x*TILE+2,s.y*TILE+2,TILE*2-4,TILE*2-4); ctx.setLineDash([]); } }
+  if(ui.placing && BUILDINGS[ui.placing.type].needsSite){ for(const s of relaySites()){ ctx.strokeStyle='rgba(255,179,71,.65)'; ctx.setLineDash([4,4]); ctx.strokeRect(s.x*TILE+2,s.y*TILE+2,TILE*2-4,TILE*2-4); ctx.setLineDash([]); } }
   // rally
   for(const e of G.sel){ if(e.kind==='building'&&e.rally){ ctx.strokeStyle='rgba(95,227,176,.5)'; ctx.setLineDash([3,5]); ctx.beginPath(); ctx.moveTo(e.x,e.y); ctx.lineTo(e.rally.x,e.rally.y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle='#5fe3b0'; ctx.fillRect(e.rally.x-1,e.rally.y-14,2,14); ctx.fillRect(e.rally.x+1,e.rally.y-14,7,5); } }
   // visible entities
@@ -63,7 +63,7 @@ function render(now){
   for(const e of G.sel){ if(!e.dead&&e.def&&e.def.ground){ ctx.strokeStyle='#5fe3b0'; ctx.lineWidth=2; ctx.strokeRect(e.tx*TILE,e.ty*TILE,e.size*TILE,e.size*TILE); continue; }
     if(e.dead||!list.includes(e)) continue; ctx.strokeStyle=e.faction===G.side?'#5fe3b0':'#ff5a4f'; ctx.lineWidth=2;
     ctx.beginPath(); if(e.kind==='building') ctx.ellipse(e.x,e.y+e.r*0.35,e.r*1.1,e.r*0.75,0,0,Math.PI*2); else ctx.ellipse(e.x,e.y+4,e.r+4,(e.r+4)*0.55,0,0,Math.PI*2); ctx.stroke(); }
-  for(const e of list){ if(e.kind==='unit'){ if(!e.ospTunnel) drawUnit(e); } else if(e.kind==='building') drawBuilding(e,now); else if(e.kind==='body') drawBody(e,now); else if(e.rogue) drawRogueCrate(e,now); else if(e.relic) drawRelic(e,now); else if(e.oldEgg) drawOldEgg(e,now); else if(e.supply) drawSupply(e,now); else ctx.drawImage(ARTC.crate,Math.round(e.x-12),Math.round(e.y-10+Math.sin(now/300+e.id)*1.5),24,20); }
+  for(const e of list){ if(e.kind==='unit'){ if(!e.ospTunnel) drawUnit(e); } else if(e.kind==='building') drawBuilding(e,now); else if(e.kind==='body') drawBody(e,now); else if(e.rogue) drawRogueCrate(e,now); else if(e.relic) drawRelic(e,now); else if(e.oldEgg) drawOldEgg(e,now); else if(e.supply) drawSupply(e,now); else if(e.kit) drawKit(e,now); else ctx.drawImage(ARTC.crate,Math.round(e.x-12),Math.round(e.y-10+Math.sin(now/300+e.id)*1.5),24,20); }
   for(const e of shimmer){ const sp=SPR[e.def.sprite], s=2; ctx.globalAlpha=0.1+0.08*Math.sin(now/90+e.id); ctx.drawImage(e.face>0?sp.flash:sp.flashFlip,Math.round(e.x-sp.w+Math.sin(now/60)*2),Math.round(e.y-sp.h*s+4),sp.w*s,sp.h*s); ctx.globalAlpha=1; }
   // heal beams
   for(const e of list){ if(e.beam&&!e.beam.dead){ ctx.strokeStyle='rgba(120,255,190,.75)'; ctx.lineWidth=2; ctx.setLineDash([2,3]); ctx.lineDashOffset=-now/40; ctx.beginPath(); ctx.moveTo(e.x+e.face*4,e.y-12); ctx.lineTo(e.beam.x,e.beam.y-10); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle='#9fffd0'; ctx.fillRect(e.beam.x-1,e.beam.y-22-((now/120)%8),2,2); } }
@@ -219,7 +219,7 @@ function drawFx(){
 function placementSpot(){
   const p=ui.placing, d=BUILDINGS[p.type];
   let tx=Math.floor(ui.mouse.wx/TILE - d.size/2 + 0.5), ty=Math.floor(ui.mouse.wy/TILE - d.size/2 + 0.5);
-  if(d.needsSite){ let best=null, bd=Infinity; for(const s of G.map.sites){ const dd=Math.hypot(s.x+1-ui.mouse.wx/TILE,s.y+1-ui.mouse.wy/TILE); if(dd<bd){ bd=dd; best=s; } } if(best&&bd<3.5){ tx=best.x; ty=best.y; } }
+  if(d.needsSite){ let best=null, bd=Infinity; for(const s of relaySites()){ const dd=Math.hypot(s.x+1-ui.mouse.wx/TILE,s.y+1-ui.mouse.wy/TILE); if(dd<bd){ bd=dd; best=s; } } if(best&&bd<3.5){ tx=best.x; ty=best.y; } }
   return {tx,ty,ok:canPlace(p.type,tx,ty)&&(p.deploy||G.salvage>=d.cost)};
 }
 function drawPlacement(){

@@ -45,7 +45,9 @@ function buildMaxMsg(type){ return `No more ${BUILDINGS[type].name}s: ${buildMax
 function limitOf(type){ const l=(G.mission.limits||{})[type]; return l===undefined?Infinity:l; }
 function atLimit(type){ return fielded(type)>=limitOf(type); }
 function limitMsg(type){ return `Limit reached: ${limitOf(type)} ${BUILDINGS[type].name}s in this mission. Pack one up first.`; }
-function siteAt(tx,ty){ return G.map.sites.find(s=>s.x===tx&&s.y===ty); }
+/* mission.relayPads:[{x,y}] = only these relay pads take a Relay Tower in this mission (Dust Landing: the station's pad, Nov 2026); the others stay painted on the ground but do not count */
+function relaySites(){ const only=G.mission.relayPads; return only?G.map.sites.filter(s=>only.some(o=>o.x===s.x&&o.y===s.y)):G.map.sites; }
+function siteAt(tx,ty){ return relaySites().find(s=>s.x===tx&&s.y===ty); }
 function canPlace(type,tx,ty,ignoreFog){
   const d=BUILDINGS[type];
   if(d.needsSite && !siteAt(tx,ty)) return false;

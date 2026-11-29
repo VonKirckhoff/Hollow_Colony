@@ -1380,6 +1380,9 @@ function v3Small(e){
     g.add(box(glow(c),0.07,0.02,0.24,0,0.245,0)); g.add(box(glow(c),0.26,0.02,0.07,0,0.245,0)); g.add(box(glow(c),0.07,0.16,0.01,0,0.12,0.151)); g.add(box(glow(c),0.2,0.05,0.01,0,0.13,0.151));
     g.userData.top=0.4; g.userData.bob=true; return g; }
   if(e.relic) return v3Relic(e);   /* its own model, or one of the four ancient eggs */
+  if(e.kit){ /* a mission kit (Dust Landing's breaching kit): a dark red case with hazard-yellow bands and a glowing red lamp */
+    g.add(box(mat('#6a2a22'),0.4,0.24,0.28,0,0.12,0)); g.add(box(mat('#f2c230'),0.41,0.04,0.29,0,0.07,0)); g.add(box(mat('#f2c230'),0.41,0.04,0.29,0,0.19,0));
+    g.add(box(glow('#ff5a4f'),0.07,0.05,0.07,0,0.27,0)); g.userData.top=0.45; g.userData.bob=true; return g; }
   g.add(box(mat(e.supply?'#3a6a8a':'#5a4632'),0.36,0.26,0.28,0,0.13,0)); g.add(box(mat('#f2c230'),0.37,0.05,0.29,0,0.2,0)); g.userData.top=0.4; g.userData.bob=true; return g; }
 /* ---------- a fallen soldier ----------
    The soldier's own model (role, kit, Osprey colours) laid on his back: arms flung out, one knee bent, the head turned aside,
@@ -2095,7 +2098,7 @@ function v3GroundLayer(now){
     for(const b of G.ents){ if(b.dead||b.type!=='choirpod'||b.quiet||!(b.quietP>0)||!inView(b)) continue; const r=TILE*1.15;   /* how quiet a choir pod is: a purple ring that fills */
       ctx.lineWidth=8; ctx.strokeStyle='rgba(0,0,0,.7)'; ctx.beginPath(); ctx.arc(b.x,b.y,r,0,Math.PI*2); ctx.stroke();
       ctx.lineWidth=5; ctx.strokeStyle='#e4c8ff'; ctx.beginPath(); ctx.arc(b.x,b.y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,b.quietP)); ctx.stroke(); }
-    if(ui.placing&&BUILDINGS[ui.placing.type].needsSite) for(const s of G.map.sites){ ctx.strokeStyle='rgba(255,179,71,.75)'; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.strokeRect(s.x*TILE+2,s.y*TILE+2,TILE*2-4,TILE*2-4); ctx.setLineDash([]); }
+    if(ui.placing&&BUILDINGS[ui.placing.type].needsSite) for(const s of relaySites()){ ctx.strokeStyle='rgba(255,179,71,.75)'; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.strokeRect(s.x*TILE+2,s.y*TILE+2,TILE*2-4,TILE*2-4); ctx.setLineDash([]); }
     for(const e of G.sel){ if(e.kind==='building'&&e.rally){ ctx.strokeStyle='rgba(95,227,176,.6)'; ctx.lineWidth=2; ctx.setLineDash([3,5]); ctx.beginPath(); ctx.moveTo(e.x,e.y); ctx.lineTo(e.rally.x,e.rally.y); ctx.stroke(); ctx.setLineDash([]); } }
     fxOnly(V3_TOP_FX);
     if(G.side==='swarm'){ drawSwarmOrders(now); drawScorch(now); }

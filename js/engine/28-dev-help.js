@@ -607,6 +607,7 @@ const DEV_HELP = {
   'SQUAD|body.huskHatch':'A Husk cocoon takes this × longer than a normal one (the Husk crawls out of it full grown).',
   'SQUAD|tracker.range':'Motion tracker range in tiles.',
   'SQUAD|tracker.size':'Motion tracker radius on screen (px).',
+  'OBJ_HUD|linger':'Seconds a done or failed objective stays in the objectives panel (struck through) before it disappears; only open objectives remain.',
   'PROX_PING|on':'Tracker pings on the map for enemies in the dark close to what you see (Hive Sense colours when you play the Swarm).',
   'PROX_PING|edge':'How many tiles beyond your sight an enemy still gives a ping.',
   'PROX_PING|moving':'Seconds between two pings of an enemy that moves.',

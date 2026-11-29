@@ -1,7 +1,10 @@
 'use strict';
 /* Mission 1: Dust Landing
-   Route: drop zone → canyons → Kappa Station (ambush) → dropship on the station pad
-          → the door controls are slagged: an Engineer blows the blast doors with a breaching charge → north caverns (two hives) → back to the station for pickup.
+   Route: drop zone → canyons → Kappa Station (ambush) → the Engineer builds a Relay Tower on the station's relay pad (Nov 2026: no tower, no dropship)
+          → the first drop lands on the station pad with the breaching kit → the door controls are slagged: the Engineer picks up the kit and blows the blast doors
+          → north caverns (two hives) → back to the station for pickup.
+   The Engineer is in the squad from the start (one Trooper less; that Trooper comes with the first drop). Lose him before the tower stands, or with the tower down
+   and the doors still shut, and the operation is over: nobody else can raise a tower. Every drop needs the tower standing; the pickup at the end always comes.
    Two old mine shafts: one in the east wall (where the ambush comes from), one in the west wall behind the north-west hive.
    Extra Swarm keeps climbing out of them, also once both hives are burnt, so the squad has to stay alert on the way out. */
 const DUST_SHAFT_E={x:79,y:35}, DUST_SHAFT_W={x:8,y:8};
@@ -10,6 +13,20 @@ const DUST_SHAFT_E={x:79,y:35}, DUST_SHAFT_W={x:8,y:8};
 /* the north tunnel's blast doors: the station end (24) and the cavern end (15), both x 40–48 */
 const DUST_DOOR_ROWS=[24,15];
 const DUST_BREACH={ at:{x:44,y:26}, arm:10, fuse:10, blast:4.5, own:40, wave:40 };
+/* the Relay Tower (Nov 2026): only the relay pad at the west end of the station platform counts (mission.relayPads); 120 salvage from the crates */
+const DUST_RELAY={ pad:{x:36,y:34}, mid:{x:37,y:35} };
+const DUST_KIT={ tag:'breach', name:'Breaching kit' };
+const dustRelay=()=>G.ents.find(e=>!e.dead&&e.kind==='building'&&e.type==='relay'&&e.faction==='corps'&&e.built);
+const dustRelaySite=()=>G.ents.find(e=>!e.dead&&e.kind==='building'&&e.type==='relay'&&e.faction==='corps');
+/* the radio: a drop only goes out while the tower stands */
+function dustDrop(g,list,delay,rally){ if(!dustRelay()) return false; g.airdrop(list,delay,rally); return true; }
+/* the breaching kit: who carries it, and dropping it again where he fell */
+const dustKitCarrier=()=>G.ents.find(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'&&e.kit&&e.kit.tag===DUST_KIT.tag);
+function dustKitLost(g){ const at=g.vars.kitAt||ptWorld({x:45,y:37}); dropKit(at.x,at.y,{...DUST_KIT});
+  for(const e of G.ents) if(!e.dead&&e.type==='chargesite'&&e.tag==='breach') e.dead=true; if(G.charges) delete G.charges.breach;
+  g.unmark('breach'); g.marker('kit',{x:at.x/TILE-0.5,y:at.y/TILE-0.5},'Breaching kit'); g.vars.kitHeld=false;
+  const o=G.objectives.find(o=>o.id==='kit'); if(o){ o.state='active'; o.gone=false; o.endAt=null; G.objDirty=true; }
+  g.say('Sgt. Kessler','The breaching kit is on the ground where he fell. The next Engineer picks it up.'); }
 /* a group out of a mine shaft: picks types for the budget (× difficulty), they come up at the shaft and hunt the squad */
 function dustShaftWave(g,shaft,budget){
   let left=budget*g.diffBudget(), out=[], guard=0;
@@ -32,13 +49,15 @@ MISSIONS.push(
     briefing:[
       'Kappa Station stopped transmitting thirty hours ago. Its last data burst held a single word: <i>inside</i>.',
       'Your squad, call sign DUST, lands in the canyons south-west of the station. Two routes lead there. Find out what happened and recover any salvage the drop pods scattered.',
-      'There is no Command Post on this operation. The station has a landing pad: reinforcements will come in there. Keep your Medic behind the rifles.'
+      'There is no Command Post on this operation. The station has a landing pad, but the Icarus can only find it through a Relay Tower beside it: your Engineer builds one on the station\'s relay pad, with salvage from the crates the drop pods scattered. No tower, no reinforcements.',
+      'Keep your Medic behind the rifles, and keep your Engineer alive: he is the only one who can raise that tower.'
     ],
     start:{ salvage:0, camera:'P',
-      units:[ ['trooper','P',4], ['gunner','P',1], ['medic','P',1] ],
+      units:[ ['trooper','P',3], ['gunner','P',1], ['medic','P',1], ['engineer','P',1] ],
       buildings:[], hives:['c','a'],
       shafts:[ {...DUST_SHAFT_E, wall:'e'}, {...DUST_SHAFT_W, wall:'w'} ] },   // old mine shafts in the canyon walls: the Swarm keeps coming up out of these
     landingZone:{ tx:45, ty:37, scripted:true },   // the station pad: only this script sends the dropship
+    relayPads:[ DUST_RELAY.pad ],   /* Nov 2026: the Relay Tower only goes up on the station's pad (the one by the drop zone does not count here) */
     buildMax:{ sentry:2 },   /* the Engineer brings two Sentry Guns' worth of parts: two in all, a destroyed one is not replaced (Nov 2026) */
     swarm:{ biomass:95, rate:2.3, guardMax:7, guardEvery:16, hiveRage:4, aggro:0, waves:null,
       unlock:{ spitter:300, brute:9999 } },   /* aggro:0 until the blast doors open */
@@ -53,7 +72,7 @@ MISSIONS.push(
       { when:g=>g.time>0.1, do:g=>{ for(const y of DUST_DOOR_ROWS) for(let x=40;x<=48;x++) g.wall({x,y},0,'north','door'); G.shaftWarned=true; } },   /* (our own lines about the shafts, below) */
       { when:g=>g.time>0.2, do:g=>{ g.marker('station','1','Kappa Station'); g.reveal('1',4,6); } },
       { when:g=>g.time>1,  do:g=>g.say('Cmdr. Varga','Dust, this is Varga. You are down. Follow the canyons north-east to Kappa Station, the metal platform under the marker, and report.') },
-      { when:g=>g.time>9,  do:g=>g.say('Sgt. Kessler','Drop pods scattered salvage through the canyons. Walk over a crate to recover it.') },
+      { when:g=>g.time>9,  do:g=>g.say('Sgt. Kessler','Drop pods scattered salvage through the canyons. Walk over a crate to recover it. Keep it: the Engineer needs 120 for a Relay Tower at the station.') },
       { repeat:true, when:()=>true, do:g=>{
           const n=Math.min(3,g.stat('crates')); g.setText('crates',`Recover 3 salvage crates (${n}/3)`); if(n>=3) g.complete('crates'); } },
 
@@ -68,29 +87,67 @@ MISSIONS.push(
       { when:g=>g.vars.ambush && g.time>g.vars.ambushAt+12, do:g=>g.say('Sgt. Kessler','They came out of an old mine shaft in the east wall. That hole goes deep. Keep an eye on it.') },
       { when:g=>g.stat('cocoons')>0, do:g=>g.say('Sgt. Kessler','They are cocooning our dead! Burn the cocoons before they hatch!') },
 
-      // 2. the dropship lands on the station pad
+      // 2. the Relay Tower (Nov 2026): no tower, no dropship. The Engineer builds it on the station's relay pad with salvage from the crates
       { when:g=>g.vars.ambush && g.alive(g.vars.ambush)===0, do:g=>{
-          g.complete('ambush');
-          g.say('Cmdr. Varga','Good work, Dust. Icarus is inbound to the station pad with two rifles, a Pyro and an Engineer. Hold the platform.');
-          g.airdrop([['trooper',2],['pyro',1],['engineer',1]],18); g.addObjective('drop','Wait for reinforcements on the landing pad'); g.marker('lz',{x:46,y:38},'Landing pad'); g.vars.drop1=true; } },
+          g.complete('ambush'); g.vars.relayAsk=true;
+          if(dustRelay()){ g.say('Cmdr. Varga','Good work, Dust. And you already have a relay up: Icarus has your signal.'); return; }
+          g.say('Cmdr. Varga','Good work, Dust. Icarus is standing by with reinforcements, but she cannot find the pad: the station\'s relay mast is slag. No relay, no landing. Engineer, put up a Relay Tower on the relay pad at the west end of the platform.');
+          g.addObjective('relay','Build a Relay Tower on the station\'s relay pad'); g.marker('relay',DUST_RELAY.mid,'Relay pad'); g.ping(DUST_RELAY.mid); g.reveal(DUST_RELAY.mid,3,6); g.vars.relayHintAt=g.time+7; } },
+      { when:g=>g.vars.relayHintAt && g.time>g.vars.relayHintAt && !dustRelay(), do:g=>{
+          g.say('Sgt. Kessler',`Select the Engineer, press R for Relay Tower and click the relay pad marked on the platform. It costs 120 salvage${G.salvage<120?': we are short, so go back for the crates the drop pods scattered in the canyons':''}. Cover him while he builds.`); } },
+      { repeat:true, when:g=>g.vars.relayAsk && !g.vars.relayUp, do:g=>{ const site=dustRelaySite();
+          g.setText('relay',site?'Cover the Engineer while the Relay Tower goes up':`Build a Relay Tower on the station's relay pad (salvage ${Math.min(Math.floor(G.salvage),120)}/120)`); } },
+      /* nothing left to pay for it (salvage spent on Sentry Guns, crates gone): the station's spare parts make up the rest, so the mission never gets stuck */
+      { repeat:true, when:g=>g.vars.relayAsk && !dustRelaySite() && G.salvage+G.ents.filter(e=>!e.dead&&e.kind==='crate'&&e.value&&!e.relic&&!e.rogue&&!e.supply&&!e.kit).reduce((n,c)=>n+c.value,0)<120, do:g=>{
+          const need=Math.max(0,120-Math.floor(G.salvage)); g.give(need); if(g.vars.spares) return; g.vars.spares=true;
+          g.say('Sgt. Kessler','There is a spare parts locker in the station. Not much, but with what we have it is enough for one tower. Do not lose it.'); } },
+      { when:g=>g.vars.relayAsk && dustRelay(), do:g=>{
+          g.complete('relay'); g.unmark('relay'); g.vars.relayUp=true; g.vars.relayWas=true; g.vars.drop1=true; g.vars.drop1At=g.time;
+          g.say('Cmdr. Varga','Relay is up, Icarus has your signal. She is inbound with three rifles and a Pyro, and the breaching kit for those doors. Hold the platform.');
+          g.airdrop([['trooper',3],['pyro',1]],18); g.addObjective('drop','Wait for reinforcements on the landing pad'); g.marker('lz',{x:46,y:38},'Landing pad');
+          g.vars.relayNoteAt=g.time+8; } },
+      { when:g=>g.vars.relayNoteAt && g.time>g.vars.relayNoteAt, do:g=>g.say('Sgt. Kessler','Remember that: no relay, no reinforcements. If the Brood tears that tower down, nothing lands until the Engineer has a new one up.') },
+      /* the tower is down: say so, once per loss */
+      { repeat:true, when:g=>g.vars.relayWas && !dustRelay() && !dustRelaySite(), do:g=>{ g.vars.relayWas=false; if(g.vars.extract) return;
+          g.say('Sgt. Kessler','The Relay Tower is down! No ship can find the pad until the Engineer builds a new one on the relay pad.'); g.marker('relay',DUST_RELAY.mid,'Relay pad'); } },
+      { repeat:true, when:g=>!g.vars.relayWas && g.vars.relayUp && dustRelay(), do:g=>{ g.vars.relayWas=true; g.unmark('relay'); } },
+      /* the Engineer: lost before the tower stands, or with it down and the doors still shut, there is nobody to raise it, and the operation is over.
+         While the tower stands, Varga sends a new one (until the doors are blown). A downed Engineer still counts: the Medic can get him up. */
+      { repeat:true, when:g=>g.has('engineer')===0 && g.charge('breach')!=='blown' && !dustRelay() && !(g.vars.engCalled&&g.inbound()>0), do:g=>{
+          g.lose(g.vars.relayUp?'Squad Dust lost its Engineer with the Relay Tower down. Nobody can raise a new one, no ship can find Kappa pad, and the blast doors stay shut. The operation is scrubbed.'
+            :'Squad Dust lost its Engineer. Without him there is no Relay Tower, and without a tower the Icarus cannot find Kappa Station. The operation is scrubbed.'); } },
+      { repeat:true, when:g=>!g.vars.engCalled && g.charge('breach')!=='blown' && g.has('engineer')===0 && dustRelay(), do:g=>{
+          g.vars.engCalled=true; g.say('Cmdr. Varga','You lost your Engineer. Icarus is bringing another one to the pad. Keep him alive this time.'); g.airdrop([['engineer',1]],20); } },
+      { repeat:true, when:g=>g.vars.engCalled && g.has('engineer')>0, do:g=>{ g.vars.engCalled=false; } },
 
-      // 3. the blast doors: the controls are slagged, so the Engineer blows them
-      { when:g=>g.vars.drop1 && g.has('engineer')>0, do:g=>{
-          g.complete('drop'); g.unmark('lz');
+      // 3. the first drop is down: the breaching kit lies on the pad; the door controls are slagged, so the Engineer blows the doors
+      /* once the ship is off the pad again (so the kit does not lie under her hull) */
+      { when:g=>{ const lz=G.ents.find(e=>!e.dead&&e.def&&e.def.reinforce&&!e.noOrders); return g.vars.drop1 && ((g.has('pyro')>0 && !(lz&&(lz.ship||lz.flight))) || g.time>g.vars.drop1At+90); }, do:g=>{
+          g.complete('drop'); g.unmark('lz'); const lz=G.ents.find(e=>!e.dead&&e.def&&e.def.reinforce&&!e.noOrders), p=lz?{x:lz.x,y:lz.y+TILE*0.3}:ptWorld({x:46,y:38});
+          dropKit(p.x,p.y,{...DUST_KIT}); g.vars.kitAt={x:p.x,y:p.y}; g.marker('kit',{x:p.x/TILE-0.5,y:p.y/TILE-0.5},'Breaching kit');
           g.say('Sgt. Kessler','Station log: the crew sealed the north tunnel and ran. Whatever they locked in is still behind those doors. And they fried the door controls on the way out.');
-          g.vars.breachAt=g.time+4; } },
-      { when:g=>g.vars.breachAt && g.time>g.vars.breachAt, do:g=>{ const B=DUST_BREACH;
+          g.say('Dropship Icarus','Left you the breaching kit on the pad. Engineer, that one is yours. Icarus out.');
+          g.addObjective('kit','Engineer: pick up the breaching kit on the landing pad'); g.vars.kitOut=true; } },
+      /* he has it: the Breach point appears */
+      { repeat:true, when:g=>g.vars.kitOut && !g.vars.kitHeld && g.charge('breach')!=='armed' && g.charge('breach')!=='blown' && dustKitCarrier(), do:g=>{
+          g.vars.kitHeld=true; g.complete('kit'); g.unmark('kit'); const u=dustKitCarrier(); g.vars.kitAt={x:u.x,y:u.y};
+          if(!g.vars.breach) g.vars.breachAt=g.vars.breachAt||g.time+1.5; else g.vars.rearm=true; } },
+      /* where he is, so the kit can fall there; he falls for good before it is armed: the kit drops, the Breach point goes */
+      { repeat:true, when:g=>g.vars.kitHeld, do:g=>{ const st=g.charge('breach');
+          if(st==='armed'||st==='blown'){ g.vars.kitHeld=false; for(const e of G.ents) if(e.kit&&e.kit.tag===DUST_KIT.tag&&e.kind==='unit') delete e.kit; return; }
+          const u=dustKitCarrier(); if(u){ g.vars.kitAt={x:u.x,y:u.y}; return; } dustKitLost(g); } },
+      { repeat:true, when:g=>g.vars.rearm && g.charge('breach')===null, do:g=>{ const B=DUST_BREACH; g.vars.rearm=false;
+          g.chargeSite(B.at,'breach',{ arm:B.arm, fuse:B.fuse, blast:B.blast, own:B.own, reset:true, opens:'north', name:'breaching charge' });
+          g.marker('breach',B.at,'Breach point'); g.ping(B.at); } },
+      { when:g=>g.vars.breachAt && g.time>g.vars.breachAt && g.vars.kitHeld && g.charge('breach')===null, do:g=>{ const B=DUST_BREACH;
           g.chargeSite(B.at,'breach',{ arm:B.arm, fuse:B.fuse, blast:B.blast, own:B.own, reset:true, opens:'north', name:'breaching charge' });
           g.marker('breach',B.at,'Breach point'); g.ping(B.at); g.reveal(B.at,3,4);
-          g.addObjective('breach','Blow the blast doors: an Engineer arms the breaching charge');
-          g.say('Cmdr. Varga','Then we go through them. Engineer, put a breaching charge on that door. Everyone else, cover him, and stay out of the blast when it is live.'); g.vars.breach=true; } },
+          g.addObjective('breach','Blow the blast doors: the Engineer arms the breaching charge');
+          g.say('Cmdr. Varga','Then we go through them. Engineer, put that breaching charge on the door. Everyone else, cover him, and stay out of the blast when it is live.'); g.vars.breach=true; } },
       // the Brood hears the drilling: a small group climbs out of the east shaft while he works
       { when:g=>g.vars.breach && g.charge('breach')==='arming', do:g=>{
           g.say('Sgt. Kessler','Movement in the east shaft. They can hear the drill. Keep them off the Engineer, if he gets hit he has to start over!'); dustShaftWave(g,DUST_SHAFT_E,DUST_BREACH.wave); } },
       { when:g=>g.charge('breach')==='armed', do:g=>{ g.unmark('breach'); g.say('Sgt. Kessler',`Charge is live! ${DUST_BREACH.fuse} seconds, everybody out of the red ring!`); } },
-      { repeat:true, when:g=>g.vars.breach && !g.vars.engCalled && g.charge('breach')!=='armed' && g.charge('breach')!=='blown' && g.has('engineer')===0, do:g=>{
-          g.vars.engCalled=true; g.say('Cmdr. Varga','You lost your Engineer. Icarus is bringing another one to the pad. Keep him alive this time.'); g.airdrop([['engineer',1]],20); } },
-      { repeat:true, when:g=>g.vars.engCalled && g.has('engineer')>0, do:g=>{ g.vars.engCalled=false; } },
       { when:g=>g.charge('breach')==='blown', do:g=>{
           g.complete('breach'); g.unmark('breach'); for(const y of DUST_DOOR_ROWS) g.ping({x:44,y}); g.setSwarm({ aggro:7 });
           g.say('Cmdr. Varga','That woke them up. Biomass signature in the caverns beyond. Find the nest and destroy it.');
@@ -100,9 +157,11 @@ MISSIONS.push(
       // 4. the two hives
       { when:g=>g.vars.open && !g.hiveAt('c'), do:g=>{
           g.complete('nest'); g.unmark('nest'); g.unmark('tunnel');
-          g.say('Cmdr. Varga','The nest burns. But we have a second signature, bigger, in the eastern cavern. Icarus is bringing a Medic and two rifles. They will move up the tunnel to join you.');
-          g.airdrop([['trooper',2],['medic',1]],20,'3');
+          if(dustDrop(g,[['trooper',2],['medic',1]],20,'3')) g.say('Cmdr. Varga','The nest burns. But we have a second signature, bigger, in the eastern cavern. Icarus is bringing a Medic and two rifles. They will move up the tunnel to join you.');
+          else { g.vars.drop2Due=true; g.say('Cmdr. Varga','The nest burns. But we have a second signature, bigger, in the eastern cavern. I have a Medic and two rifles for you, but without a relay Icarus cannot find the pad. Get that tower back up.'); }
           g.addObjective('nest2','Destroy the hive in the eastern cavern'); g.marker('nest2','a','Hive'); g.vars.second=true; g.vars.westAt=g.time+25; } },
+      { repeat:true, when:g=>g.vars.drop2Due && !g.vars.extract && dustRelay(), do:g=>{ g.vars.drop2Due=false; dustDrop(g,[['trooper',2],['medic',1]],20,'3');
+          g.say('Cmdr. Varga','Relay is back. Icarus is on her way with the Medic and two rifles. They will move up the tunnel to join you.'); } },
       { when:g=>g.vars.westAt && g.time>g.vars.westAt, do:g=>{ g.reveal(DUST_SHAFT_W,3,6);
           g.say('Sgt. Kessler','Contact behind the burnt nest! There is a mine shaft in the west wall, they are climbing out of it.'); dustShaftWave(g,DUST_SHAFT_W,40); g.vars.westNext=g.time+75; } },
       // while the second hive lives, the west shaft keeps sending a few after the squad

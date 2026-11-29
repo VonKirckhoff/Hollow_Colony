@@ -6,8 +6,8 @@ function makeApi(){
     get time(){ return G.time; }, get vars(){ return G.vars; },
     say:(who,text)=>say(who,text),
     addObjective(id,text,optional){ if(!objective(id)){ G.objectives.push({id,text,optional,state:'active'}); G.objDirty=true; say('Objective',text,'sys'); } },
-    complete(id){ const o=objective(id); if(o&&o.state==='active'){ o.state='done'; G.objDirty=true; } },
-    fail(id){ const o=objective(id); if(o&&o.state==='active'){ o.state='failed'; G.objDirty=true; } },
+    complete(id){ const o=objective(id); if(o&&o.state==='active'){ o.state='done'; o.endAt=G.time; G.objDirty=true; } },
+    fail(id){ const o=objective(id); if(o&&o.state==='active'){ o.state='failed'; o.endAt=G.time; G.objDirty=true; } },
     setText(id,text){ const o=objective(id); if(o&&o.text!==text){ o.text=text; G.objDirty=true; } },
     isDone:id=>objective(id)?.state==='done',
     spawn(type,at,n=1,opt={}){ const f=opt.faction||UNITS[type].faction; const us=spawnAt(type,f,at,n);

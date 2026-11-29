@@ -107,6 +107,18 @@ function supplyPickup(c){ const u=G.ents.find(e=>e.kind==='unit'&&!e.dead&&!e.do
   c.dead=true; u.carry={type:c.supply,hp:c.hp}; SFX.play('ready'); bark(u,'build');
   G.fx.push({k:'text',x:c.x,y:c.y-14,t:1.4,max:1.4,txt:BUILDINGS[c.supply].name.toUpperCase(),col:'#ffb347'});
   say('Engineer',`Got the ${BUILDINGS[c.supply].name}. Tell me where you want it.`,'sys'); G.selDirty=true; }
+/* ---------- mission kits (Nov 2026, Dust Landing's breaching kit) ----------
+   dropKit(x,y,kit): a case on the ground, kit = { tag, name }. Only an Engineer takes it (u.kit = kit); the Brood leaves it alone.
+   The mission decides what the kit does and drops it again where its carrier fell. */
+function dropKit(x,y,kit,quiet){ const c={ id:NEXT_ID++, kind:'crate', kit, x, y, r:10, faction:'none', value:0 }; G.ents.push(c);
+  G.pings.push({x,y,t:0,col:'#ff5a4f'}); if(!quiet) SFX.play('complete'); return c; }
+function kitPickup(c){ const u=G.ents.find(e=>e.kind==='unit'&&!e.dead&&!e.downed&&e.faction==='corps'&&e.def.builder&&!e.kit&&dist(e,c)<e.r+16); if(!u) return;
+  c.dead=true; u.kit=c.kit; SFX.play('ready'); bark(u,'build');
+  G.fx.push({k:'text',x:c.x,y:c.y-14,t:1.4,max:1.4,txt:c.kit.name.toUpperCase(),col:'#ff8a6a'}); G.selDirty=true; }
+function drawKit(c,now){ const bob=Math.sin(now/300+c.id)*1.5, p=0.5+0.5*Math.sin(now/240);
+  ctx.strokeStyle=`rgba(255,90,79,${0.35+0.45*p})`; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(c.x,c.y+4,15,8,0,0,Math.PI*2); ctx.stroke();
+  const x=Math.round(c.x-12), y=Math.round(c.y-10+bob); ctx.fillStyle='#6a2a22'; ctx.fillRect(x,y,24,16); ctx.fillStyle='#f2c230'; ctx.fillRect(x,y+3,24,2); ctx.fillRect(x,y+11,24,2);
+  ctx.fillStyle='#2a1210'; ctx.fillRect(x+9,y-2,6,2); ctx.fillStyle=`rgba(255,90,79,${0.6+0.4*p})`; ctx.fillRect(x+10,y+6,4,4); }
 /* how many of a portable type the Lunar Corps has anywhere: standing, being set up, on an Engineer's back, on a pad or on a dropship */
 function suppliesOf(type){ let n=0; for(const e of G.ents){ if(e.dead) continue;
     if(e.kind==='building'&&e.faction==='corps'&&e.type===type) n++;
