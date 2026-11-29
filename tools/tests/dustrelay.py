@@ -49,6 +49,15 @@ CASES=[
   ok(build(),'a new tower'); step(1); ok(!G.vars.drop2Due&&lz().flight&&lz().flight.cargo.includes('medic'),'then the Medic and the rifles come');'''),
 ('nothing left to pay with: spare parts','''const G=start(); for(const c of G.ents) if(c.kind==='crate'&&c.value) c.dead=true; G.salvage=30; step(1); ok(G.salvage>=120,'the station makes up the rest ('+G.salvage+')');
   ok(G.msgs.some(m=>/spare parts/.test(m.text||m.t||'')),'Kessler says so');'''),
+('the pickup needs the tower: rebuild it first','''const G=start(); build(); landed(); G.vars.second=true; G.vars.open=true; const r=relay(); kill(r,null); step(1);
+  for(const h of G.ents) if(!h.dead&&h.type==='hive') kill(h,null); step(2); ok(G.vars.homeward&&!G.vars.extract,'nests ash, tower down: no pickup yet');
+  ok(G.objectives.some(o=>o.id==='rerelay'&&o.state==='active'),'objective: rebuild the tower'); ok(!lz().flight&&!lz().ship,'no ship on her way'); step(20); ok(!G.vars.extract,'still none');
+  ok(build(),'a new tower'); step(1); ok(G.vars.extract&&lz().flight&&lz().flight.pickup,'then the Icarus comes for the pickup'); ok(G.timer&&Math.round(G.timer.end-G.time)>=55,'in about 60 s');'''),
+('tower standing: the pickup comes at once','''const G=start(); build(); landed(); G.vars.second=true; G.vars.open=true; for(const h of G.ents) if(!h.dead&&h.type==='hive') kill(h,null); step(2);
+  ok(G.vars.extract&&!G.objectives.some(o=>o.id==='rerelay'),'no rebuild needed, the ship is called');'''),
+('no tower and no Engineer: a blind approach','''const G=start(); build(); landed(); G.vars.second=true; G.vars.open=true; G.vars.breach=true; G.charges={breach:{state:'blown'}}; kill(relay(),null); step(1); const e=eng(); e.invuln=false; e.dead=true; step(1);
+  for(const h of G.ents) if(!h.dead&&h.type==='hive') kill(h,null); step(2); ok(!G.over,'not lost'); ok(G.vars.blind&&G.vars.extract,'the Icarus comes in blind');
+  ok(G.timer&&Math.round(G.timer.end-G.time)>=DUST_BLIND-3,'slower ('+Math.round(G.timer.end-G.time)+' s)'); ok(G.objectives.find(o=>o.id==='rerelay').state==='failed','the rebuild objective fails');'''),
 ('save and load with the kit carried','''const G=start(); build(); const k=landed(); const e=eng(); tp(e,k.x/TILE-0.5,k.y/TILE-0.5); step(4); ok(e.kit&&site(),'carried, site up');
   ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame(),'loaded'); const G2=__hc.G; step(0.5); const e2=eng(); ok(e2&&e2.kit&&e2.kit.tag==='breach'&&site(),'still carried, the site is still there');
   e2.invuln=false; e2.dead=true; step(1); ok(kit()&&!site(),'and still drops'); goMenu('menu');'''),

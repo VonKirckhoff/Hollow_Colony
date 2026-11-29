@@ -15,6 +15,7 @@ const DUST_DOOR_ROWS=[24,15];
 const DUST_BREACH={ at:{x:44,y:26}, arm:10, fuse:10, blast:4.5, own:40, wave:40 };
 /* the Relay Tower (Nov 2026): only the relay pad at the west end of the station platform counts (mission.relayPads); 120 salvage from the crates */
 const DUST_RELAY={ pad:{x:36,y:34}, mid:{x:37,y:35} };
+const DUST_BLIND=120;   /* the pickup without a tower and without an Engineer to build one: the Icarus comes in blind, this many seconds (Nov 2026) */
 const DUST_KIT={ tag:'breach', name:'Breaching kit' };
 const dustRelay=()=>G.ents.find(e=>!e.dead&&e.kind==='building'&&e.type==='relay'&&e.faction==='corps'&&e.built);
 const dustRelaySite=()=>G.ents.find(e=>!e.dead&&e.kind==='building'&&e.type==='relay'&&e.faction==='corps');
@@ -169,10 +170,21 @@ MISSIONS.push(
       { when:g=>g.vars.second && g.time>(g.vars.secondT||(g.vars.secondT=g.time+40)), do:g=>{ g.say('Sgt. Kessler','Movement behind us, from the east shaft. They are trying to cut us off!'); dustShaftWave(g,DUST_SHAFT_E,70); } },
 
       // 5. back to the station for pickup
+      /* Nov 2026: the pickup needs the Relay Tower too. Both nests ash and no tower standing: the Engineer builds a new one first.
+         No Engineer left to build it: the Icarus comes in blind, slower (DUST_BLIND s) */
       { when:g=>g.vars.second && !g.hiveAt('a'), do:g=>{
-          g.complete('nest2'); g.unmark('nest2');
-          g.say('Cmdr. Varga','Both nests are ash. Dropship is inbound to Kappa Station. Get back to the pad, and watch your flanks.');
-          g.addObjective('extract','Everyone back to the landing pad for pickup'); g.marker('ex',{x:46,y:38},'Pickup'); g.vars.extract=true; g.landShip(null,60); g.setTimer(60,'Dropship'); g.vars.shaftNext=g.time+12; } },
+          g.complete('nest2'); g.unmark('nest2'); g.vars.homeward=true;
+          if(dustRelay()) return;
+          g.say('Cmdr. Varga','Both nests are ash. But your relay is down: Icarus cannot find Kappa pad to pick you up. Get back to the station and put up a new Relay Tower.');
+          g.addObjective('rerelay','Rebuild the Relay Tower on the station\'s relay pad for the pickup'); g.marker('relay',DUST_RELAY.mid,'Relay pad'); g.ping(DUST_RELAY.mid); } },
+      { repeat:true, when:g=>g.vars.homeward && !g.vars.extract && !dustRelay(), do:g=>{ const site=dustRelaySite();
+          g.setText('rerelay',site?'Cover the Engineer while the Relay Tower goes up':`Rebuild the Relay Tower on the station's relay pad for the pickup (salvage ${Math.min(Math.floor(G.salvage),120)}/120)`);
+          if(g.has('engineer')===0 && !g.vars.blind){ g.vars.blind=true; g.fail('rerelay');
+            g.say('Cmdr. Varga','No Engineer, no tower. Icarus will come in blind on your beacon. It will take her longer, so hold out and get to the pad.'); } } },
+      { when:g=>g.vars.homeward && (dustRelay() || g.vars.blind), do:g=>{ const t=dustRelay()?60:DUST_BLIND;
+          if(dustRelay()){ g.complete('rerelay'); g.unmark('relay'); }
+          g.say('Cmdr. Varga',g.vars.blind?`Icarus is on a blind approach. ${t} seconds. Get back to the pad, and watch your flanks.`:(G.objectives.some(o=>o.id==='rerelay')?'Relay is up, Icarus has your signal. Dropship is inbound to Kappa Station. Get back to the pad, and watch your flanks.':'Both nests are ash. Dropship is inbound to Kappa Station. Get back to the pad, and watch your flanks.'));
+          g.addObjective('extract','Everyone back to the landing pad for pickup'); g.marker('ex',{x:46,y:38},'Pickup'); g.vars.extract=true; g.landShip(null,t); g.setTimer(t,'Dropship'); g.vars.shaftNext=g.time+12; } },
       // the hives are gone, the mine shafts are not: waves keep climbing out of them until the dropship leaves
       { repeat:true, when:g=>g.vars.extract && !g.vars.won && g.time>g.vars.shaftNext, do:g=>{
           if(!g.vars.shaftSaid){ g.vars.shaftSaid=true; g.say('Sgt. Kessler','The nests are gone, but they are still coming up the mine shafts. Stay sharp all the way to the pad!'); }
