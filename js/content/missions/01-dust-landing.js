@@ -63,7 +63,7 @@ MISSIONS.push(
       unlock:{ spitter:300, brute:9999 } },   /* aggro:0 until the blast doors open */
     objectives:[
       { id:'reach',  text:'Reach Kappa Station' },
-      { id:'crates', text:'Recover 3 salvage crates (0/3)', optional:true }
+      { id:'crates', text:'Recover 3 salvage crates (0/3)' }   /* not optional since Nov 2026: the Relay Tower needs their salvage */
     ],
     triggers:[
       // the station crew sealed the tunnel to the northern caverns behind them
