@@ -37,7 +37,7 @@ MISSIONS.push(
       { repeat:true, when:g=>!!g.vars.mother, do:g=>{ let n=0; for(const k of ['a','b','c']){ if(!g.hiveAt(k)){ n++; g.unmark('ch'+k); } }
           g.setText('chambers',`Burn the three egg chambers (${n}/3)`); g.vars.burned=n; } },
       { when:g=>g.vars.burned>=1, do:g=>{ g.say('Dr. Maas','One chamber gone. She felt that. Her children will come for your base.'); g.wave(90); } },
-      { when:g=>g.vars.burned>=2, do:g=>{ g.say('Cmdr. Varga','Two down. The swarm is getting desperate. Brace for a big push!'); g.wave(140); } },
+      { when:g=>g.vars.burned>=2, do:g=>{ g.say('Cmdr. Varga','Two down. The brood is getting desperate. Brace for a big push!'); g.wave(140); } },
       { when:g=>g.vars.burned>=3, do:g=>{ g.complete('chambers'); g.openWall('lair');
           g.say('Dr. Maas','The membrane is dissolving. The lair is open. She is in there, and she is enormous.');
           g.addObjective('mother','Kill the Matron'); g.marker('queen','9','The Matron'); } },

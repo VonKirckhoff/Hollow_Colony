@@ -30,7 +30,7 @@ MISSIONS.push(
       { repeat:true, when:()=>true, do:g=>{
           const n=Math.min(2,g.has('relay')); g.setText('relays',`Build 2 Relay Towers (${n}/2)`); if(n>=2) g.complete('relays'); } },
       { when:g=>g.time>80,  do:g=>g.say('Cmdr. Varga','First wave inbound. Sentry Guns on the approaches would be wise.') },
-      { when:g=>g.time>290, do:g=>g.say('Cmdr. Varga','Long-range scans show something big moving with the swarm.') },
+      { when:g=>g.time>290, do:g=>g.say('Cmdr. Varga','Long-range scans show something big moving with the brood.') },
       { when:g=>g.time>450, do:g=>g.say('Cmdr. Varga','Halfway. The hives are swelling. Expand to more relay pads if you can hold them.') },
       { when:g=>g.time>780, do:g=>{ g.say('Cmdr. Varga','Two minutes! Everything they have left is coming.'); g.wave(220); } },
       { when:g=>g.has('hq')===0, do:g=>{ g.fail('hq'); g.lose('The Command Post has fallen.'); } },

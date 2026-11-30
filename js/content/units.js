@@ -12,7 +12,7 @@ const UNITS = {
   gunner: { name:'Gunner', faction:'corps', sprite:'gunner', role:'Heavy weapons',
     hp:120, speed:52, radius:10, sight:7, range:5.5, damage:4, cooldown:0.16, attack:'bullet',
     cost:110, supply:2, buildTime:11, key:'G', bio:true,
-    desc:'Rotary gun. Shreds swarms, but moves slowly.' },
+    desc:'Rotary gun. Shreds the brood, but moves slowly.' },
   pyro: { name:'Pyro', faction:'corps', sprite:'pyro', role:'Flamethrower',
     hp:95, speed:60, radius:9, sight:6, range:2.3, damage:5, cooldown:0.14, attack:'flame', splash:1.1,
     bonus:{ cocoon:3, hive:1.6 },

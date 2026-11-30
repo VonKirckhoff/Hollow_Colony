@@ -254,7 +254,7 @@ let briefIdx=0;
 function trainingsOf(side){ return Object.values(TRAINING).filter(t=>(t.side||'corps')===side); }
 function briefMission(i){ return i<0?trainingsOf(ui.campSide==='swarm'?'swarm':'corps')[-1-i]:campList()[i]; }
 function openBriefing(i){ briefIdx=i; const m=briefMission(i), sw=m.side==='swarm', rg=!!m.rogue;
-  $('#b-eyebrow').textContent=`${sw?'THE SWARM · ':rg?'ROGUE STRAIN · ':''}${m.training?'TRAINING':(rg?'JOB ':'MISSION ')+(i+1)} · ${MAPS[m.map].name.toUpperCase()}`; $('#s-brief').classList.toggle('swarm',sw); $('#s-brief').classList.toggle('rogue',rg); $('#b-start').textContent=sw?'Wake':rg?'Go dark':'Deploy'; $('#b-title').textContent=m.title;
+  $('#b-eyebrow').textContent=`${sw?'THE MYCELIUM · ':rg?'ROGUE STRAIN · ':''}${m.training?'TRAINING':(rg?'JOB ':'MISSION ')+(i+1)} · ${MAPS[m.map].name.toUpperCase()}`; $('#s-brief').classList.toggle('swarm',sw); $('#s-brief').classList.toggle('rogue',rg); $('#b-start').textContent=sw?'Wake':rg?'Go dark':'Deploy'; $('#b-title').textContent=m.title;
   $('#b-text').innerHTML=m.briefing.map(p=>`<p>${p}</p>`).join('');
   const res=resultOf(m.id); $('#b-eyebrow').textContent+= res?` · COMPLETED ON ${DIFFICULTY[res.diff].label.toUpperCase()}`:'';
   const nv=sw||rg?0:ui.roster.active.length; if(rg) $('#b-text').innerHTML+=rogueBriefNote(); $('#b-text').innerHTML+= nv?`<p class="rdim">${nv} veteran${nv>1?'s':''} on the roster will join this mission: ${ui.roster.active.slice(0,6).map(v=>`${RANKS[v.rank].abbr} ${v.name}`).join(', ')}${nv>6?'…':''}.</p>`:'';
