@@ -23,7 +23,7 @@ function wakingEngineer(g){ return g.corps().find(e=>e.type==='engineer'&&!e.dow
 SWARM_MISSIONS.push(
   {
     id:'swarm-waking', side:'swarm', title:'The Waking', map:'canyons',
-    summary:'Beneath Kappa Station, the Brood stirs. Small warm things land in the canyons.',
+    summary:'Beneath Kappa Station, the Mycelium\'s Brood stirs. Small warm things land in the canyons.',
     briefing:[
       'We slept under the station and we ate what the station gave us. Then the soft ones sealed us in with steel and ran.',
       'Now more of them fall out of the sky into the canyons. Their voices crackle. They walk towards the station, where two of their guns already stand: one watches the tunnel to our nests, one the way in from the east. <i>Let them come. Let them come close.</i>',
@@ -132,7 +132,7 @@ SWARM_MISSIONS.push(
           if(far.length) g.orderCorps(far,WAKING_REGROUP.home,'amove'); } },
       // the end
       { when:g=>(g.vars.cut || (g.vars.drop2 && g.time>g.vars.drop2+24)) && g.inbound()===0 && g.corps().length===0, do:g=>{ g.complete('kill'); g.complete('nest');
-          g.win('The radio hisses and goes quiet. Kappa Station belongs to the Brood again, and the Brood remembers the taste.'); } },
+          g.win('The radio hisses and goes quiet. Kappa Station belongs to the Mycelium again, and the Mycelium remembers the taste.'); } },
       { when:g=>g.hives()===0, do:g=>{ g.fail('nest'); g.lose('The nests are ash. What is left of the brood scatters into the dark.'); } }
     ]
   }

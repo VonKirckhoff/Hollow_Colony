@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- 2o. messages ---------- */
 /* playing the Swarm, everything the Lunar Corps says over the radio comes in as an intercept */
-const SWARM_VOICES=['The Brood','Objective'];
+const SWARM_VOICES=['The Mycelium','Objective'];
 function say(who,text,kind){ if(!G) return;
   if(G.mission&&G.mission.rogue&&!/script/.test(kind||'')&&ROGUE_ADVISORS[who]){ who=ROGUE_ADVISORS[who]; kind=((kind||'')+' crew').trim(); }   /* Rogue: the engine's warnings come from the crew */
   if(G.mission&&G.mission.rogue&&ROGUE_INTERCEPT.includes(who)&&!/intercept/.test(kind||'')){ kind=((kind||'')+' intercept').trim(); who='Intercept · '+who; }   /* Rogue: the Corps on their radio */

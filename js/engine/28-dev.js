@@ -9,7 +9,7 @@ const DEV_ROOTS = { OBJ_HUD, BROOD_SPACE, NADE_AI, AI_RANKS, CHOIR_SQUAD, KS_CAM
 const DEV_TABS = [
   { id:'live', name:'Live' }, { id:'mission', name:'Mission' },
   { id:'diff', name:'Difficulty', roots:['DIFFICULTY','SWARM_DIFF','AI_RANKS'] },
-  { id:'swarm', name:'Brood', roots:['WAVES','PACK','HIVE_DEFENCE','TACTICS','CREEP','MYCEL','HUSK','EGG','MOLT','HIVE_DEATH','SWARM_PLAY','HIVE_SENSE','SWARM_LIGHT','SWARM_SCORCH','FIRST_HUNGER','BROOD_TACTICS','DEMO','AVATAR','GRAFT_BROOD','GRAFT_CORPS','GRAFT_FORM','BROOD_SURGE','BRUTE_WALK','WAKING_REGROUP','KS_CAMP','KS_TAC','KS_REBUILD','KS_RAID','CHOIR_SQUAD','NADE_AI','BROOD_SPACE'] },
+  { id:'swarm', name:'Mycelium', roots:['WAVES','PACK','HIVE_DEFENCE','TACTICS','CREEP','MYCEL','HUSK','EGG','MOLT','HIVE_DEATH','SWARM_PLAY','HIVE_SENSE','SWARM_LIGHT','SWARM_SCORCH','FIRST_HUNGER','BROOD_TACTICS','DEMO','AVATAR','GRAFT_BROOD','GRAFT_CORPS','GRAFT_FORM','BROOD_SURGE','BRUTE_WALK','WAKING_REGROUP','KS_CAMP','KS_TAC','KS_REBUILD','KS_RAID','CHOIR_SQUAD','NADE_AI','BROOD_SPACE'] },
   { id:'squad', name:'Squad', roots:['SQUAD','PROX_PING','SIGHT','FORMATION','REPAIR_SIDE','MEDIC_SPREAD','AURA','RISEN','VET_XP','OSPREY'] },
   { id:'fx', name:'Effects', roots:['FIRE','ANIM','NADE','SHOWCASE','ZOOM2D','INTERCOM','VIEW3D','AMBIENT3D','WRECK3D','SENTRY3D','HQ3D','BRUTE3D','CENTI3D','MEMB','HIVE3D','HIVE_EYE','MYCEL3D','SHIP'] },
   { id:'rogue', name:'Rogue', roots:['ROGUE','NT_TAC','NT_RAID','NT_REBUILD','NT_SUPPORT','NT_DROP','NT_SENTRIES_BY','LOYAL_MORTAR'] },
@@ -103,7 +103,7 @@ function devRender(){ const el=$('#dev'); if(!el||el.hidden||!G) return;
   devStatus(); }
 function devLive(){ const S=G.swarm, hs=hives().length, nx=S.nextWave-G.time;
   const info=[['Time',fmtTime(G.time)],['Difficulty',(G.diff&&G.diff.label)||G.diffKey],['Hives',hs+(S.hives0?` of ${S.hives0}`:'')],['Wave',S.waveN+(G.mission.swarm&&G.mission.swarm.waves?` · next in ${isFinite(nx)?Math.max(0,Math.ceil(nx))+' s':'–'}`:'')],
-    ['Brood roaming',`${roamCount()} / ${Math.round(swarmCap())}`],['Brood total',swarmCount()],['Corps troops',`${typeof troopCount==='function'?troopCount():'?'}${troopCap()<Infinity?' / '+troopCap():''}`],['Next wave budget',G.mission.swarm&&G.mission.swarm.waves?(S.waveN++,(()=>{ const b=Math.round(waveBudget()); S.waveN--; return b; })()):'–']];
+    ['Mycelium roaming',`${roamCount()} / ${Math.round(swarmCap())}`],['Mycelium total',swarmCount()],['Corps troops',`${typeof troopCount==='function'?troopCount():'?'}${troopCap()<Infinity?' / '+troopCap():''}`],['Next wave budget',G.mission.swarm&&G.mission.swarm.waves?(S.waveN++,(()=>{ const b=Math.round(waveBudget()); S.waveN--; return b; })()):'–']];
   return `<div class="dv-live">${info.map(([a,b])=>`<span>${a}</span><b data-live="${a}">${b}</b>`).join('')}</div>
     <label class="dv-row"><span>Salvage</span><input type="number" step="10" data-live-set="salvage" value="${Math.floor(G.salvage)}"></label>
     <label class="dv-row"><span>Biomass</span><input type="number" step="10" data-live-set="biomass" value="${Math.floor(S.biomass)}"></label>

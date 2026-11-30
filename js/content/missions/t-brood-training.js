@@ -29,9 +29,9 @@ function demoBurrowSpot(){ const B=SWARM_PLAY.burrow, r=G.swarm.rally||{x:30*TIL
   return null; }
 TRAINING.swarm = {
   id:'training-swarm', side:'swarm', training:true, title:'The First Hunger', map:'kappa',
-  summary:'Learn to be the Brood: hatching, gathering, striking, and what the Brood does with the fallen.', demo:true,
+  summary:'Learn to be the Mycelium: hatching, gathering, striking, and what the Mycelium\'s Brood does with the fallen.', demo:true,
   briefing:[
-    'Before the Brood wakes under Kappa Station, learn what it can do. Each step tells you what to do and waits for you; the objective in the bottom left shows where you are.',
+    'Before the Mycelium\'s Brood wakes under Kappa Station, learn what it can do. Each step tells you what to do and waits for you; the objective in the bottom left shows where you are.',
     'Press <b>N</b> to skip a step. Nothing here counts for the campaign.'
   ],
   start:{ camera:{x:31,y:9}, rally:{x:30,y:9},
@@ -52,7 +52,7 @@ TRAINING.swarm = {
         if(swarmRoaming()>=FIRST_HUNGER.swarmMax){ g.vars.preyAt=g.time+3; if(!g.vars.saidFull){ g.vars.saidFull=true; g.brood_say('We are many now. The soft ones keep away until we have spent some of us.'); } return; }
         g.vars.preyAt=null; newPrey(g,true); } },
     ...tutorial([
-      { say:'We wake. Learn what the Brood can do. The world keeps moving while a card is open; try things as you read. Close a card with [Enter]; the next one comes once you have done what it asks. What we talk about lights up. ◀ and ▶ page back through earlier tips; Practice again redoes one. The Tips tab at the top brings the card back. [N] skips a step.', obj:'Listen to the Brood', demo:(g,D)=>demoLook(D,ptWorld({x:31,y:9})), hl:['#objectives'], done:g=>g.time>2 },
+      { say:'We wake. Learn what the Mycelium\'s Brood can do. The world keeps moving while a card is open; try things as you read. Close a card with [Enter]; the next one comes once you have done what it asks. What we talk about lights up. ◀ and ▶ page back through earlier tips; Practice again redoes one. The Tips tab at the top brings the card back. [N] skips a step.', obj:'Listen to the Mycelium\'s Brood', demo:(g,D)=>demoLook(D,ptWorld({x:31,y:9})), hl:['#objectives'], done:g=>g.time>2 },
       { say:'Look around: arrow keys, the edge of the screen, or click the minimap. Our three nests ring the basin.', obj:'Move the camera', demo:(g,D)=>demoLook(D,{x:46.5*TILE,y:31.5*TILE}), hl:['#minimap-wrap'], setup:g=>{ g.vars.cam0={...G.cam}; }, done:tut.camMoved },
       { say:'Click one of our hives. The selected hive is the nest: new brood hatches there.', obj:'Click a hive', demo:(g,D)=>{ const h=nestHive(); if(h){ selectEntities([h],false); demoLook(D,h); demoTap(h); } }, setup:()=>{ centerOn(31*TILE,9*TILE); }, done:()=>G.sel.some(e=>e.type==='hive') },
       { say:'Hatch the brood: [Q] a Crawler, [W] a Scuttler, [E] a Spitter, [R] a Brute. Each key puts an egg in the nest (Shift + key: five), and the biomass (top left) is spent at once. Three seconds after the last egg, or straight away with [Space], they all hatch together. Hatch three.', obj:'Hatch three of the brood (Q W E R)', demo:(g,D)=>{ const h=nestHive(); if(h){ if(!G.sel.includes(h)) selectEntities([h],false); demoLook(D,h); } if(broodUsed()<3) demoHatch(['crawler','drone','crawler'][broodUsed()%3]); }, keys:['Q','W','E','R'], hl:['#topbar .res:first-child'], done:()=>G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.mine).length>=3 },
@@ -63,10 +63,10 @@ TRAINING.swarm = {
           if(demoBrood().length<4){ demoHatch('drone'); return; } if(!demoBrood().some(u=>u.target===gz)) demoSend(gz.x,gz.y); }, markLabel:'Grazer',
         setup:g=>{ const gz=grazerTarget(g); g.vars.gz=gz; if(gz){ g.marker('tut',{x:gz.x/TILE-0.5,y:gz.y/TILE-0.5},'Grazer'); g.reveal({x:gz.x/TILE,y:gz.y/TILE},5,12); centerOn(gz.x,gz.y); } },
         done:()=>G.ents.some(e=>!e.dead&&((e.kind==='body'&&e.fauna)||(e.type==='cocoon'&&e.hatchType==='bloater')||e.type==='bloater')) },
-      { keys:['H'], say:'We do not tear a body apart: a whole one is worth more. It stays where it fell until we fetch it. Press [H]: the brood drags the carcass home to the mycel of a hive.', obj:'Drag the carcass home (H)', demo:(g,D)=>{ const b=G.ents.find(e=>!e.dead&&e.kind==='body'&&e.fauna&&!e.home); if(!b) return; demoLook(D,b.carrier||b);
+      { keys:['H'], say:'We do not tear a body apart: a whole one is worth more. It stays where it fell until we fetch it. Press [H]: the brood drags the carcass home to the hypha of a hive.', obj:'Drag the carcass home (H)', demo:(g,D)=>{ const b=G.ents.find(e=>!e.dead&&e.kind==='body'&&e.fauna&&!e.home); if(!b) return; demoLook(D,b.carrier||b);
           if(demoBrood().length<2){ demoHatch('drone'); return; } if(!b.carrier&&!G.ents.some(e=>!e.dead&&e.claim===b&&e.claimMode==='haul')) demoFetch(b); },
         done:()=>G.ents.some(e=>!e.dead&&((e.kind==='body'&&e.fauna&&e.home)||(e.type==='cocoon'&&e.hatchType==='bloater')||e.type==='bloater')) },
-      { say:'On the mycel an egg opens. A Grafter crawls out, latches onto the carcass and remakes it. A grazer becomes a Sporebag: slow and swollen with acid, and when it dies it bursts and burns everything around it. Watch.', obj:'Watch the grazer become a Sporebag', demo:(g,D)=>{ const c=G.ents.find(e=>!e.dead&&(e.type==='bloater'||(e.type==='cocoon'&&e.hatchType==='bloater')||(e.kind==='body'&&e.fauna))); if(c) demoLook(D,c); },
+      { say:'On the hypha an egg opens. A Grafter crawls out, latches onto the carcass and remakes it. A grazer becomes a Sporebag: slow and swollen with acid, and when it dies it bursts and burns everything around it. Watch.', obj:'Watch the grazer become a Sporebag', demo:(g,D)=>{ const c=G.ents.find(e=>!e.dead&&(e.type==='bloater'||(e.type==='cocoon'&&e.hatchType==='bloater')||(e.kind==='body'&&e.fauna))); if(c) demoLook(D,c); },
         done:g=>G.ents.some(e=>!e.dead&&e.type==='bloater')||g.time>g.vars.tutStart+60 },
       { keys:['A'], say:'Now their soldiers. Two soft ones stand in the open. Press [A] and click them: everything waiting (or what you selected) goes to feed.', obj:'Attack the two soldiers (A + click)', demo:(g,D)=>{ const t=(g.vars.prey||[]).find(u=>!u.dead&&!u.downed); demoLook(D,t||ptWorld(PREY_AT)); if(!t) return;
           if(demoBrood().length<8){ demoHatch(['drone','spitter','brute','drone'][demoBrood().length%4]); return; } if(demoBrood().filter(u=>u.target&&u.target.faction==='corps').length<3) demoSend(t.x,t.y); }, mark:PREY_AT, markLabel:'Prey',
@@ -90,7 +90,7 @@ TRAINING.swarm = {
           if(!tut.built('relay').length&&g.vars.relaySite){ makeBuilding('relay','corps',g.vars.relaySite.x,g.vars.relaySite.y,true); rebuilt=true; }
           if(!tut.built('sentry').length){ g.place('sentry','Q',3,-2); rebuilt=true; }
           if(rebuilt){ if(!g.near('corps','Q',6)) for(const u of g.spawn('trooper','Q',2)){ u.order={type:'hold'}; u.stance='hold'; }
-            g.ping('Q'); g.brood_say('They have raised their outpost again. Tear it down once more.'); } }, done:()=>tut.built('relay').length===0&&tut.built('sentry').length===0, after:g=>g.win('The outpost is torn open. The Brood is ready to wake under Kappa Station.') }
+            g.ping('Q'); g.brood_say('They have raised their outpost again. Tear it down once more.'); } }, done:()=>tut.built('relay').length===0&&tut.built('sentry').length===0, after:g=>g.win('The outpost is torn open. The Mycelium\'s Brood is ready to wake under Kappa Station.') }
     ])
   ]
 };

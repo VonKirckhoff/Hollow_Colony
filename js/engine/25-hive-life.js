@@ -102,7 +102,7 @@ function huskHatched(u,avatar){ u.role='hunt'; const s0=firstStage(avatar); husk
   const vis=isVisible(u); G.fx.push({k:'boom',x:u.x,y:u.y,t:0.6,max:0.6,r:34,col:'#c38bff'}); addDecal(u.x,u.y,18,'rgba(70,30,90,.6)');
   for(let i=0;i<26;i++) G.fx.push({k:'ember',x:u.x+rand(-6,6),y:u.y-6+rand(-6,6),vx:rand(-120,120),vy:rand(-170,-20),t:rand(.5,1.1),max:1.1,col:pick(['#a6ff4a','#c38bff','#7a5a8e','#d23a3a','#eef2f5'])});
   if(vis){ SFX.play('huskborn',u.x,u.y); G.shake=Math.max(G.shake||0,0.3); G.fx.push({k:'text',x:u.x,y:u.y-30,t:1.6,max:1.6,txt:'IT LIVES',col:'#c38bff'}); }
-  if(vis&&!G.saidHusk){ G.saidHusk=true; say('Dr. Maas',full?'That thing was one of ours. A Husk: it leaves the mycel now, and it is coming for us.':'That thing was one of ours. It is still changing, safe on the mycel: once it is a full Husk it comes for us. Kill it while it is weak!','alert'); if(full) G.saidHuskFull=true; } }
+  if(vis&&!G.saidHusk){ G.saidHusk=true; say('Dr. Maas',full?'That thing was one of ours. A Husk: it leaves the hypha now, and it is coming for us.':'That thing was one of ours. It is still changing, safe on the hypha: once it is a full Husk it comes for us. Kill it while it is weak!','alert'); if(full) G.saidHuskFull=true; } }
 /* growing up: returns true while it is molting (it stands still and cannot attack) */
 function huskGrow(u,dt){
   if(u.molt>0){ u.molt-=dt; u.order={type:'hold'}; u.path=null; u.target=null; u.cd=Math.max(u.cd,0.3);
@@ -113,7 +113,7 @@ function huskGrow(u,dt){
       const final=u.stage===HUSK_STAGES.length-1;
       if(vis){ SFX.play(final?'huskroar':'crack',u.x,u.y); G.fx.push({k:'text',x:u.x,y:u.y-32,t:1.4,max:1.4,txt:final?'HUSK':HUSK_STAGES[u.stage].name.toUpperCase(),col:final?'#ff5a4f':'#c38bff'}); if(final) G.shake=Math.max(G.shake||0,0.25); }
       if(final){ u.foundT=0; u.hide=null; if(!u.avatar&&G.side!=='swarm'){ u.role='hunt'; u.guardAt=null; u.order=null; }   /* full grown: it leaves the creep and hunts */
-        if(vis&&!G.saidHuskFull){ G.saidHuskFull=true; say('Dr. Maas','It has finished turning. A Husk: it leaves the mycel now, and it is coming for us.','alert'); } } }
+        if(vis&&!G.saidHuskFull){ G.saidHuskFull=true; say('Dr. Maas','It has finished turning. A Husk: it leaves the hypha now, and it is coming for us.','alert'); } } }
     return true; }
   if(u.stage<HUSK_STAGES.length-1){ const ready=u.avatar?avatarReady(u,dt):(u.stageT-=dt)<=0;   /* the creature you steer grows by feeding and hiding, not by the clock */
     if(ready){ u.molt=MOLT.time; if(isVisible(u)) SFX.play('molt',u.x,u.y); return true; } }
@@ -237,7 +237,7 @@ function huskScream(u){ if(!u||u.dead) return; const vis=isVisible(u);
   if(u.type==='husk'&&!u.avatar&&G.side!=='swarm'&&u.stage===HUSK_STAGES.length-1&&!u.mend&&u.hp<u.maxHp*HUSK_WARRIOR.mendAt&&nests().some(h=>(h.creepR||0)>=1)){
     u.mend=true; u.target=null; u.order=null;
     if(vis){ G.fx.push({k:'text',x:u.x,y:u.y-48,t:1.4,max:1.4,txt:'FALLS BACK',col:'#c38bff'});
-      if(!G.saidMend){ G.saidMend=true; say('Dr. Maas','It is going back to the mycel to heal. It will come out again for the next one of us. Do not let it get there!','alert'); } } } }
+      if(!G.saidMend){ G.saidMend=true; say('Dr. Maas','It is going back to the hypha to heal. It will come out again for the next one of us. Do not let it get there!','alert'); } } } }
 function rootHive(u){
   const s=u.site; u.dead=true; if(G.sel.includes(u)){ G.sel=G.sel.filter(x=>x!==u); G.selDirty=true; }
   const h=makeBuilding('hive','swarm',s.x-1,s.y-1,true);

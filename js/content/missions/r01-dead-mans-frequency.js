@@ -11,7 +11,7 @@ ROGUE_MISSIONS.push(
     briefing:[
       'Containment Order 10 came down the morning after High Ground. Everyone who stood in the Matron\'s lair. Every patient at Kappa. You know what contained means. You did not wait for the transport.',
       'One frequency nobody at Tycho listens to any more: the Osprey\'s. You called it, and a voice you last heard over the barrel of a rifle answered. Kerckhoffs. The wreck at Hollow Colony, before dawn.',
-      'The crew is starving for the strain: Devreese\'s stores ran dry and the Seed they took from the Matron sleeps in its case. The Corps sealed Maas\'s lab, but her freezer is still in it. Get Cnudde to it. Kill Brood with lead, not fire: whatever Mortier burns is useless, what a bullet leaves behind Devreese can bottle. Then down the Brood tunnel in the south wall, before Tycho\'s clean-up team lands.'
+      'The crew is starving for the strain: Devreese\'s stores ran dry and the Seed they took from the Matron sleeps in its case. The Corps sealed Maas\'s lab, but her freezer is still in it. Get Cnudde to it. Kill the Mycelium\'s Brood with lead, not fire: whatever Mortier burns is useless, what a bullet leaves behind Devreese can bottle. Then down the Mycelium tunnel in the south wall, before Tycho\'s clean-up team lands.'
     ],
     limits:{ sentry:2 },   /* the crew's own Sentry Guns: at most 2 in the field at once (a destroyed or packed-up one frees a place) */
     start:{ salvage:0, camera:{x:39,y:16}, crewAt:{x:39,y:16},
@@ -23,7 +23,7 @@ ROGUE_MISSIONS.push(
       hunt:{ every:35, afterEvery:20, budget:45, afterBudget:70, grow:0.2, growMax:10 } },
     objectives:[
       { id:'freezer', text:'Crack Dr. Maas\'s sample freezer in the lab (an Engineer)' },
-      { id:'dna',     text:'Bottle Brood DNA (0/6)' }
+      { id:'dna',     text:'Bottle Mycelium DNA (0/6)' }
     ],
     triggers:[
       { when:g=>g.time>0.2, do:g=>{
@@ -50,13 +50,13 @@ ROGUE_MISSIONS.push(
       { when:g=>g.vars.radioT&&g.time>g.vars.radioT, do:g=>{ g.say('Cmdr. Varga','Clean-up team, you are go for Hollow Colony. A signal on the Osprey frequency. Contain whatever you find.');
           g.setTimer(240,'Clean-up team'); g.vars.dustDue=true; } },
       { when:g=>g.vars.dustDue&&g.time>g.vars.radioT+9, do:g=>g.crewSay('Capt. Kerckhoffs','Clean-up team. They do not take prisoners, they take samples. Finish it and get underground.') },
-      { repeat:true, when:g=>!g.vars.dnaDone, do:g=>{ const n=g.dna(); g.setText('dna',`Bottle Brood DNA (${Math.min(6,n)}/6)`); if(n>=6){ g.vars.dnaDone=true; g.complete('dna'); } } },
+      { repeat:true, when:g=>!g.vars.dnaDone, do:g=>{ const n=g.dna(); g.setText('dna',`Bottle Mycelium DNA (${Math.min(6,n)}/6)`); if(n>=6){ g.vars.dnaDone=true; g.complete('dna'); } } },
       /* both done: out through the Swarm tunnel in the south wall */
-      { when:g=>g.isDone('freezer')&&g.vars.dnaDone, do:g=>{ g.addObjective('escape','Everyone into the Brood tunnel in the south wall (right-click it)'); g.exitMark('exit'); g.openExit();
+      { when:g=>g.isDone('freezer')&&g.vars.dnaDone, do:g=>{ g.addObjective('escape','Everyone into the Mycelium tunnel in the south wall (right-click it)'); g.exitMark('exit'); g.openExit();
           g.crewSay('Devreese','That is enough to start with. The tunnel in the south wall, Captain. They dug it; it goes deep.'); g.vars.escape=true; } },
-      { repeat:true, when:g=>g.vars.escape&&!g.vars.won, do:g=>g.setText('escape',`Everyone into the Brood tunnel in the south wall, right-click it (${g.out()}/${g.out()+g.crewUp()})`) },
+      { repeat:true, when:g=>g.vars.escape&&!g.vars.won, do:g=>g.setText('escape',`Everyone into the Mycelium tunnel in the south wall, right-click it (${g.out()}/${g.out()+g.crewUp()})`) },
       { when:g=>g.vars.escape&&g.allOut(), do:g=>{ g.vars.won=true; g.complete('escape'); g.unmark('exit');
-          g.win('The Osprey crew drops into the Brood\'s own tunnels, one soldier heavier. Behind them the clean-up team finds an open freezer and a Dust tag on the floor. Tycho adds a name to the other list.'); } },
+          g.win('The Osprey crew drops into the Mycelium\'s own tunnels, one soldier heavier. Behind them the clean-up team finds an open freezer and a Dust tag on the floor. Tycho adds a name to the other list.'); } },
       /* the clean-up team lands: if the crew is still here, they will be found */
       { when:g=>g.vars.dustDue&&g.timerLeft()===0, do:g=>{ g.clearTimer(); g.pad('P','dust'); g.landShip('dust',3,false); g.vars.dustAt=g.time+3.2; } },
       { when:g=>g.vars.dustAt&&g.time>g.vars.dustAt, do:g=>{

@@ -71,8 +71,8 @@ function v3Fogify(m,decal){
  #endif
  gl_FragColor.rgb=gl_FragColor.rgb*(1.0+v3Lift.x*v3f.g)+v3Lift.y*v3f.g;
  #ifdef V3_DECAL
- gl_FragColor.rgb=v3Mycel(gl_FragColor.rgb,v3W.xz,v3f.r);   /* the mycel: crust, veinlets, glowing spots (MYCEL3D) */
- if(v3d.x>0.0&&v3d.y>0.0&&v3d.x<1.0&&v3d.y<1.0){ vec4 tc=texture2D(v3Top,vec2(v3d.x,1.0-v3d.y)); gl_FragColor.rgb=mix(gl_FragColor.rgb,tc.rgb,tc.a); }   /* rings, ranges, markers: on top of the mycel */
+ gl_FragColor.rgb=v3Mycel(gl_FragColor.rgb,v3W.xz,v3f.r);   /* the hypha: crust, veinlets, glowing spots (MYCEL3D) */
+ if(v3d.x>0.0&&v3d.y>0.0&&v3d.x<1.0&&v3d.y<1.0){ vec4 tc=texture2D(v3Top,vec2(v3d.x,1.0-v3d.y)); gl_FragColor.rgb=mix(gl_FragColor.rgb,tc.rgb,tc.a); }   /* rings, ranges, markers: on top of the hypha */
  #endif
  gl_FragColor.rgb*=1.0-v3f.a;`); };
   return m; }

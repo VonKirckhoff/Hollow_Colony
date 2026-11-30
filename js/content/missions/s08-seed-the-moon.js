@@ -13,7 +13,7 @@ SWARM_MISSIONS.push(
     summary:'Fire falls from the sky. Spread over the crater faster than it can burn us.',
     briefing:[
       'The Matron lives, and the soft ones know they cannot reach her. So they will burn the crater from the sky instead: every nest, every egg, everything.',
-      'Fire falls in a red circle. You see it coming: the circle counts down before it burns. Nests cannot run. Brood can.',
+      'Fire falls in a red circle. You see it coming: the circle counts down before it burns. Nests cannot run. The Mycelium\'s Brood can.',
       `We must be in more places than they can burn. Root Seedlings, wake the old eggs in the crater, and have <b>${SEED_RAIN.goal} nests alive</b> when the fire stops.`,
       'Their camp lies in the south of the crater. They will send hunters for the nests nearest to it.'
     ],
@@ -50,7 +50,7 @@ SWARM_MISSIONS.push(
           if(n>=SEED_RAIN.goal&&!g.vars.goalSaid){ g.vars.goalSaid=true; g.brood_say(`${SEED_RAIN.goal} nests. Hold them until the fire stops.`); } } },
       { when:g=>g.timerLeft()<=120 && g.time>5, do:g=>g.say('Orbital Control','Two minutes of strike window left.') },
       { when:g=>g.timerLeft()===0, do:g=>{ G.scorch=[]; if(g.hives()>=SEED_RAIN.goal){ g.complete('nests'); g.complete('nest');
-            g.win('The fire stops. Across the whole crater, nests breathe in the dark. The Brood has taken root on the moon.'); }
+            g.win('The fire stops. Across the whole crater, nests breathe in the dark. The Mycelium has taken root on the moon.'); }
           else { g.fail('nests'); g.lose('The fire stops, but too few of us are left. The soft ones will dig out the rest.'); } } },
       { when:g=>g.hives()===0, do:g=>{ g.fail('nest'); g.lose('The last nest burns under the fire from the sky.'); } }
     ]

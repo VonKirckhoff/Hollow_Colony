@@ -45,7 +45,7 @@ SWARM_MISSIONS.push(
       { repeat:true, when:()=>true, do:g=>ksTick(g) },   /* the camp's tactics, the raids, the rebuilding (every half second) */
       { when:g=>g.time>780, do:g=>{ g.say('Cmdr. Varga','Two minutes until the convoy. Hold on!'); g.brood_say('The machines are close. Now, or never.'); } },
       { repeat:true, when:()=>true, do:g=>{ const n=(g.vars.relays||[]).filter(e=>!e.dead).length; g.setText('relays',`Destroy both Relay Towers (${2-n}/2)`); if(g.vars.relays&&n===0) g.complete('relays'); } },
-      { when:g=>g.time>1 && g.has('hq')===0, do:g=>{ g.complete('hq'); g.complete('nest'); g.win('Their hard nest splits open. The convoy will find nothing but the Brood, waiting.'); } },
+      { when:g=>g.time>1 && g.has('hq')===0, do:g=>{ g.complete('hq'); g.complete('nest'); g.win('Their hard nest splits open. The convoy will find nothing but the Mycelium\'s Brood, waiting.'); } },
       { when:g=>g.timerLeft()===0, do:g=>{ g.fail('hq'); g.lose('The convoy rolls in under their guns. The basin is theirs.'); } },
       { when:g=>g.hives()===0, do:g=>{ g.fail('nest'); g.lose('All three nests are burning. The brood starves.'); } }
     ]

@@ -108,7 +108,7 @@ function makeApi(){
     brood:()=>G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='swarm').length,
     inbound:()=>G.ents.filter(e=>!e.dead&&e.type==='lz'&&e.flight).reduce((s,e)=>s+e.flight.cargo.length,0),
     n:x=>Math.max(1,Math.round(x*(G.corpsDiff?G.corpsDiff.reinforce:1))),
-    brood_say:(text)=>say('The Brood',text,'swarm'),
+    brood_say:(text)=>say('The Mycelium',text,'swarm'),
     win:text=>endGame(true,text), lose:text=>endGame(false,text)
   };
 }

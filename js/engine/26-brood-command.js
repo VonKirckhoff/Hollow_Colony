@@ -130,7 +130,7 @@ function swarmHarvest(){ const us=(selSwarm().length?selSwarm():myBrood().filter
   let n=0; for(const b of bodies){ const pool=us.filter(u=>!u.claim); if(!pool.length) break;
     const c=pool.reduce((a,u)=>dist(u,b)<dist(a,b)?u:a); freeFromJobs(c); b.ordered=true; c.claim=b; c.claimMode='haul'; c.target=null; c.order=null; n++;
     const g=us.filter(u=>!u.claim); if(g.length){ const e=g.reduce((a,u)=>dist(u,b)<dist(a,b)?u:a); e.claim=b; e.claimMode='guard'; e.target=null; e.order=null; } }
-  G.selDirty=true; say('The Brood',`We go to bring ${n} of the fallen home.`,'swarm'); }
+  G.selDirty=true; say('The Mycelium',`We go to bring ${n} of the fallen home.`,'swarm'); }
 function setRallyOrTeam(x,y){ const tm=teamOf(selSwarm()); if(tm) setTeamRally(tm,x,y); else setRally(x,y); }
 function setRally(x,y){ const f=nearestWalkable(Math.floor(x/TILE),Math.floor(y/TILE)); if(!f) return; x=(f.x+.5)*TILE; y=(f.y+.5)*TILE;
   G.swarm.rally={x,y}; for(const u of myBrood()){ if(u.post&&teamOfUnit(u)) continue; u.order=null; u.target=null; u.post=null; }   /* teams keep their own point */ G.pings.push({x,y,t:0,col:'#c38bff'}); SFX.play('squelch'); G.selDirty=true; }
@@ -145,7 +145,7 @@ function sendWave(x,y,sync){ sync=sync??ui.amoveSync; ui.amove=false; ui.amoveSy
   if(sel.length) startFollow();   /* no tactics for the player: you flank or lure with your own groups */
   G.pings.push({x,y,t:0,col:'#ff5a4f'}); SFX.play('horn');
   if(sync) G.swarm.syncN=(G.swarm.syncN||0)+1;
-  say('The Brood',sync?`${us.length} go to feed, all at once.`:`${us.length} go${us.length===1?'es':''} to feed.`,'swarm'); }
+  say('The Mycelium',sync?`${us.length} go to feed, all at once.`:`${us.length} go${us.length===1?'es':''} to feed.`,'swarm'); }
 function burrowReady(){ return G.time-G.swarm.burrowAt>=SWARM_PLAY.burrow.cooldown; }
 function burrowAt(x,y){ const B=SWARM_PLAY.burrow; ui.burrow=false; cv.classList.remove('amove'); G.selDirty=true;
   if(!burrowReady()){ toast(`The ground is still settling: ${Math.ceil(B.cooldown-(G.time-G.swarm.burrowAt))} s.`); return; }
@@ -178,7 +178,7 @@ function swarmButtons(){ const out=avatarButtons(), S=G.swarm, used=broodUsed(),
   out.push({row:'Orders',key:'A',glyph:'⚔',cost:waiting||'',active:ui.amove,off:!waiting,tip:`Attack|Click a spot or an enemy: ${sel?`the ${sel} you selected go`:`all ${waiting} waiting go (every team from its own gathering point)`} for it. Shift+A: together, so they all arrive at the same time.`,act:e=>{ ui.amoveSync=!!(e&&e.shiftKey); ui.amove=!ui.amove; ui.burrow=false; ui.rallyPick=false; cv.classList.toggle('amove',ui.amove); }});
   out.push({row:'Orders',key:'G',glyph:'⚑',active:ui.rallyPick,tip:'Gather|Click where the brood gathers. Right-click anywhere does the same. With one team selected: that team\'s own gathering point. New brood hatches at the hive nearest to it, or at the hive you selected.',act:()=>{ ui.rallyPick=!ui.rallyPick; ui.amove=false; ui.burrow=false; cv.classList.toggle('amove',ui.rallyPick); }});
   const nb=G.ents.filter(b=>!b.dead&&b.kind==='body'&&!b.home&&!b.carrier).length;
-  out.push({row:'Orders',key:'H',glyph:'⤓',cost:nb||'',off:!nb,tip:`Harvest|${sel?'The units you selected':'The waiting brood'} go out to carry the ${nb} fallen lying in the field home to a hive. One carries, one guards. On the mycel a Grafter from a hive egg turns them.`,act:swarmHarvest});
+  out.push({row:'Orders',key:'H',glyph:'⤓',cost:nb||'',off:!nb,tip:`Harvest|${sel?'The units you selected':'The waiting brood'} go out to carry the ${nb} fallen lying in the field home to a hive. One carries, one guards. On the hypha a Grafter from a hive egg turns them.`,act:swarmHarvest});
   const B=SWARM_PLAY.burrow, cd=Math.ceil(B.cooldown-(G.time-S.burrowAt));
   out.push({row:'Orders',key:'B',glyph:'⇣',cost:cd>0?`${cd}s`:B.cost,active:ui.burrow,off:cd>0||S.biomass<B.cost,tip:`Burrow|${B.units.length} of the brood dig up out of the ground where you click, at least ${B.clear} tiles from the Lunar Corps. Costs ${B.cost} biomass, then the ground needs ${B.cooldown} seconds.`,act:()=>{ ui.burrow=!ui.burrow; ui.amove=false; ui.rallyPick=false; cv.classList.toggle('amove',ui.burrow); }});
   return out; }
@@ -208,9 +208,9 @@ function swarmHud(){ $('#r-salvage').textContent=Math.floor(G.swarm.biomass); co
   $('#r-troops').textContent=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='swarm').length; }
 function setupSideHud(){ const sw=swarmSide(), lbl=(id,t)=>{ const el=$(id); if(el){ const l=el.closest('.res').querySelector('.lbl'); if(l) l.textContent=t; } };
   lbl('#r-salvage',sw?'Biomass':'Salvage'); lbl('#r-supply',sw?'Brood':'Supply'); lbl('#r-troops',sw?'Creatures':'Troops');
-  $('#r-troops-wrap').dataset.tip=sw?'The Brood on the field|Your brood, the hive guards and everything that hatched on its own.':'Troops|';
+  $('#r-troops-wrap').dataset.tip=sw?'The Mycelium\'s Brood on the field|Your brood, the hive guards and everything that hatched on its own.':'Troops|';
   document.body.classList.toggle('as-swarm',sw); if(typeof trackerLabel==='function') trackerLabel(); }
-const SWARM_HINT='You are the Brood. Drag to select swarm units and <kbd>Right-click</kbd> to move them; with nothing selected, right-click calls the brood together. <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> hatch (click a hive to hatch there), <kbd>A</kbd> + click attacks, <kbd>H</kbd> brings the fallen home.';
+const SWARM_HINT='You are the Mycelium. Drag to select swarm units and <kbd>Right-click</kbd> to move them; with nothing selected, right-click calls the brood together. <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> hatch (click a hive to hatch there), <kbd>A</kbd> + click attacks, <kbd>H</kbd> brings the fallen home.';
 /* the Lunar Corps as the computer: a squad answers when one of its buildings or soldiers nearby is hit */
 function corpsMove(us,x,y,mode){ for(const u of us){ u.home=null; u.stance=null; } moveGroup(us,x,y,mode); }
 function updateCorpsAI(dt){ if(!swarmSide()) return; G.corpsT=(G.corpsT||0)-dt; if(G.corpsT>0) return; G.corpsT=0.5;
@@ -272,7 +272,7 @@ function seedRoot(u){ const S=SWARM_PLAY.seed, tx=Math.floor(u.x/TILE), ty=Math.
   if(G.ents.some(e=>!e.dead&&e.faction==='corps'&&(e.kind==='unit'||e.kind==='building')&&!e.def.ground&&Math.hypot(e.x-u.x,e.y-u.y)<S.clear*TILE)){ toast(`Too close to them: at least ${S.clear} tiles from the Lunar Corps.`); return false; }
   if(hives().some(h=>Math.hypot(h.x-u.x,h.y-u.y)<S.gap*TILE)){ toast(`Too close to another nest: at least ${S.gap} tiles.`); return false; }
   u.site={x:tx,y:ty}; u.x=(tx+.5)*TILE; u.y=(ty+.5)*TILE; u.rootT=u.rootMax=S.root; u.order={type:'hold'}; u.path=null; u.target=null;
-  SFX.play('squelch',u.x,u.y); say('The Brood','The seed digs in. Keep them away from it.','swarm'); G.selDirty=true; return true; }
+  SFX.play('squelch',u.x,u.y); say('The Mycelium','The seed digs in. Keep them away from it.','swarm'); G.selDirty=true; return true; }
 function seedRootSelected(){ const ss=selSwarm().filter(u=>u.def.seed&&u.rootT==null); if(!ss.length) return; seedRoot(ss[0]); }
 /* old eggs, from mission.oldEggs: [{x,y}] */
 function spawnOldEggs(m){ if(!m||m.side!=='swarm') return;
@@ -280,13 +280,13 @@ function spawnOldEggs(m){ if(!m||m.side!=='swarm') return;
     G.ents.push({ id:NEXT_ID++, kind:'crate', oldEgg:true, x, y, r:11, faction:'none', value:0, wake:0, tx:p.x, ty:p.y });
     if(typeof addShowcase==='function') addShowcase(x,y,'ancientegg','Old Egg','#a6ff4a'); } }
 function newNestTick(dt){ const O=SWARM_PLAY.oldEgg;
-  for(const u of G.ents){ if(u.dead||!u.def||!u.def.seed||u.rootT==null) continue; u.rootT-=dt; if(u.rootT<=0){ u.rootT=null; rootHive(u); say('The Brood','The seed has become a nest. Our brood can hatch here now.','swarm'); } }
+  for(const u of G.ents){ if(u.dead||!u.def||!u.def.seed||u.rootT==null) continue; u.rootT-=dt; if(u.rootT<=0){ u.rootT=null; rootHive(u); say('The Mycelium','The seed has become a nest. Our brood can hatch here now.','swarm'); } }
   for(const c of G.ents){ if(c.dead||!c.oldEgg) continue;
     const by=G.ents.some(u=>!u.dead&&!u.hidden&&u.kind==='unit'&&u.faction==='swarm'&&!u.def.grafter&&!u.def.seed&&dist(u,c)<O.reach*TILE),
       foe=G.ents.some(u=>!u.dead&&!u.downed&&u.kind==='unit'&&u.faction==='corps'&&dist(u,c)<O.clear*TILE);
-    if(by&&!foe){ if(!c.wake) say('The Brood','The old egg stirs. Stay by it, keep the soft ones away.','swarm'); c.wake+=dt; } else c.wake=Math.max(0,c.wake-dt*0.5);
+    if(by&&!foe){ if(!c.wake) say('The Mycelium','The old egg stirs. Stay by it, keep the soft ones away.','swarm'); c.wake+=dt; } else c.wake=Math.max(0,c.wake-dt*0.5);
     if(c.wake>=O.wake){ c.dead=true; G.markers=G.markers.filter(m=>!(Math.hypot(m.x-c.x,m.y-c.y)<TILE)); rootHive({ site:{x:c.tx,y:c.ty}, x:c.x, y:c.y });
-      G.swarm.eggsWoken=(G.swarm.eggsWoken||0)+1; say('The Brood','The old egg breaks open. A nest older than the station breathes again.','swarm'); } } }
+      G.swarm.eggsWoken=(G.swarm.eggsWoken||0)+1; say('The Mycelium','The old egg breaks open. A nest older than the station breathes again.','swarm'); } } }
 function drawOldEgg(e,now){ const a=ARTC.ancientegg, s=2, p=0.5+0.5*Math.sin(now/400); if(!a) return;
   ctx.fillStyle=`rgba(166,255,74,${0.08+0.1*p+(e.wake?0.15:0)})`; ctx.beginPath(); ctx.ellipse(e.x,e.y+4,18,9,0,0,Math.PI*2); ctx.fill();
   ctx.drawImage(a,Math.round(e.x-a.width*s/2),Math.round(e.y-a.height*s+8),a.width*s,a.height*s);

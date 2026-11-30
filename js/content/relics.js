@@ -20,7 +20,7 @@ const RELICS = [
   { id:'cassette', mission:'dead-signal', kind:'item', at:{x:81,y:10}, name:'Convoy Cassette',
     text:'A tape from a convoy cab, labelled HOLLOW LIGHT. Black metal recorded off an Earth station, and on the last track a driver humming along, out of tune.' },
   { id:'fossil', mission:'brood-mother', kind:'item', at:{x:84,y:6}, name:'Fossil Shard',
-    text:'Rock with something pressed into it: a claw, very much like a Scuttler\'s. Dr. Maas dates the rock at four billion years. The Brood did not come here. It was always here.' },
+    text:'Rock with something pressed into it: a claw, very much like a Scuttler\'s. Dr. Maas dates the rock at four billion years. The Mycelium did not come here. It was always here.' },
   { id:'flag', mission:'high-ground', kind:'item', at:{x:2,y:24}, name:'Expedition Flag',
     text:'The flag of the first crewed landing in this region, torn and bleached by sunlight. Planted on the high ground: the place everyone has always wanted to hold.' },
   { id:'egg-maw', mission:'burn-the-brood', kind:'egg', at:{x:5,y:14}, name:'Ancient Egg of Tycho Maw',

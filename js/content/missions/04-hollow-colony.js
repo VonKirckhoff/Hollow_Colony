@@ -5,8 +5,8 @@ MISSIONS.push(
     id:'hollow-colony', title:'The Hollow Colony', map:'hollow',
     summary:'Rescue the last survivor from the colony where it all began.',
     briefing:[
-      'A faint distress beacon is transmitting from Hollow Colony, the first settlement on the moon and the place where the Brood first appeared.',
-      'The signal belongs to Dr. Elin Maas, the biologist who studied the Brood before the colony fell. She is holed up in the research lab with a data core that could explain how the Brood breeds.',
+      'A faint distress beacon is transmitting from Hollow Colony, the first settlement on the moon and the place where the Mycelium first appeared.',
+      'The signal belongs to Dr. Elin Maas, the biologist who studied the Mycelium before the colony fell. She is holed up in the research lab with a data core that could explain how the Mycelium\'s Brood breeds.',
       'Find her and bring her and the core to the extraction pad in the south-east. Your Engineer carries a folded Sentry Gun, the only one we could spare. Lose it and Icarus can fly a new one to your landing pad, but your Engineer will have to walk back for it.'
     ],
     start:{ salvage:0, camera:'P',
@@ -38,7 +38,7 @@ MISSIONS.push(
           g.supplyDrop('sentry','home',t);
           g.say('Cmdr. Varga',n===1?`We lost the Sentry Gun. Icarus is flying a replacement to your landing pad, ${t} seconds out. Your Engineer has to go and get it.`:`Another sentry down. One more on its way to the landing pad, ${t} seconds. Make this one count.`); } },
       { when:g=>g.near('corps','3',5)>0 || g.near('corps','5',4)>0, do:g=>{
-          g.say('Sgt. Kessler','Brood bodies here. Shot clean through, skulls taken. That was not us.'); g.vars.clue=true; } },
+          g.say('Sgt. Kessler','Mycelium bodies here. Shot clean through, skulls taken. That was not us.'); g.vars.clue=true; } },
       /* the door of her back room opens, and she steps out to the squad */
       { when:g=>g.near('corps',{x:53,y:5},3.5)>0||g.near('corps','1',2)>0, do:g=>{ g.vars.doorAt=g.time; g.openWall('maasdoor'); SFX.play('ready');
           g.say('Dr. Maas','Corps? Is that the Corps? Wait, wait, I am opening the door!'); } },
@@ -55,7 +55,7 @@ MISSIONS.push(
       /* the pickup (Nov 2026): the Icarus waits 90 seconds on the pad; the Brood goes for its hull; everyone, Dr. Maas too, up the ramp in time */
       { when:g=>g.vars.rescueT && g.shipDown('extract') && !g.vars.landed, do:g=>{ g.vars.landed=true; g.setTimer(g.shipLeft('extract'),'Lift-off'); g.say('Dropship Icarus','Wheels down. Ninety seconds, then I leave this place to them. Doctor first!'); } },
       { repeat:true, when:g=>g.vars.landed && !g.vars.won, do:g=>g.setText('escort',`Everyone aboard the dropship before it lifts off, Dr. Maas too (${g.aboard('extract')}/${g.troops()})`) },
-      { when:g=>g.vars.landed && !g.vars.won && g.shipGone('extract'), do:g=>{ g.clearTimer(); g.fail('escort'); g.lose(g.shipGone('extract')==='hull'?'The Brood tears into the Icarus and she pulls out. The colony keeps Dr. Maas, and Squad Dust with her.':'The Icarus could not wait. The colony keeps Dr. Maas, and Squad Dust with her.'); } },
+      { when:g=>g.vars.landed && !g.vars.won && g.shipGone('extract'), do:g=>{ g.clearTimer(); g.fail('escort'); g.lose(g.shipGone('extract')==='hull'?'The Mycelium\'s Brood tears into the Icarus and she pulls out. The colony keeps Dr. Maas, and Squad Dust with her.':'The Icarus could not wait. The colony keeps Dr. Maas, and Squad Dust with her.'); } },
       { when:g=>g.vars.landed && g.vars.maas && !g.vars.maas.dead && g.troops()>0 && g.aboard('extract')>=g.troops(), do:g=>{ g.vars.won=true; g.clearTimer(); g.liftOff('extract');
           g.complete('escort'); g.complete('maas'); g.unmark('lz');
           g.win('Dr. Maas and the data core are aboard. As the dropship lifts off, the colony falls silent behind them. Below, something old is still singing.'); } }

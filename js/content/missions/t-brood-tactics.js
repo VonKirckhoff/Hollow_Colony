@@ -94,7 +94,7 @@ TRAINING.swarmTactics = {
           const u=makeUnit(type,'swarm',(f.x+.5)*TILE,(f.y+.5)*TILE); u.role='brood'; u.mine=true; u.guardAt={x:r.x,y:r.y}; }); } },
     { repeat:true, when:g=>!!g.vars.drill, do:drillThink },
     ...tutorial([
-      { say:'Their drill squad holds the outpost. Inside the dashed ring they get back up every time we bring them down; outside it they are as soft as any. Today we make our own plans. Our brood waits at the gathering point.', obj:'Listen to the Brood', hl:['#objectives'],
+      { say:'Their drill squad holds the outpost. Inside the dashed ring they get back up every time we bring them down; outside it they are as soft as any. Today we make our own plans. Our brood waits at the gathering point.', obj:'Listen to the Mycelium\'s Brood', hl:['#objectives'],
         demo:(g,D)=>demoLook(D,drillCentre()), done:g=>g.time>2 },
       { keys:['K'], say:'Hive Sense, bottom right, feels their warm bodies round the brood you select. Drag a box round some of the brood. Red is a soldier, orange is easy prey (alone, in a small knot, or out of his ring), yellow a fallen one waiting for [H]. If it is off, press [K].', obj:'Select brood and read Hive Sense', hl:['#btn-tracker'],
         demo:(g,D)=>{ if(!ui.tracker){ demoPress('#btn-tracker'); toggleTracker(); } const us=demoBrood(); selectEntities(us,false); demoLook(D,us[0]||drillCentre()); },
@@ -155,7 +155,7 @@ TRAINING.swarmTactics = {
         setup:g=>{ g.biomass(300); },
         demo:(g,D)=>{ const t=tut.built('sentry')[0]||tut.built('relay')[0]; if(!t) return; demoLook(D,t);
           const us=demoBrood(); if(us.length<16){ for(let k=0;k<3;k++) demoHatch(['brute','spitter','brute','drone'][(us.length+k)%4]); if(us.length<10) return; } if(us.filter(u=>u.target||u.role==='wave').length<us.length*0.6) demoSend(t.x,t.y,us); },
-        done:()=>tut.built('relay').length===0&&tut.built('sentry').length===0, after:g=>g.win('The outpost is torn open. Ring or no ring, the Brood takes what it wants.') }
+        done:()=>tut.built('relay').length===0&&tut.built('sentry').length===0, after:g=>g.win('The outpost is torn open. Ring or no ring, the Mycelium\'s Brood takes what it wants.') }
     ])
   ]
 };

@@ -32,7 +32,7 @@ const SWARM_MISSIONS = [];
    Built from steps with tutorial([...]) (see js/engine/27-training.js); press N in a training mission to skip a step. */
 const TRAINING = {};
 /* the step engine for training missions (runs during the mission; the engine itself is loaded later) */
-const TUT_VOICE = { corps:'Sgt. Kessler', swarm:'The Brood' };
+const TUT_VOICE = { corps:'Sgt. Kessler', swarm:'The Mycelium' };
 function tutorial(steps){ return [
   { repeat:true, when:()=>true, do:g=>tutorialTick(g,steps) } ]; }
 /* how a step runs: start (setup, the card opens) → run (the check, while you play; the card may stay open) → done

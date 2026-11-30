@@ -107,7 +107,7 @@ MISSIONS.push(
           g.say('Cmdr. Varga','Relay is up, Icarus has your signal. She is inbound with three rifles and a Pyro, and the breaching kit for those doors. Hold the platform.');
           g.airdrop([['trooper',3],['pyro',1]],18); g.addObjective('drop','Wait for reinforcements on the landing pad'); g.marker('lz',{x:46,y:38},'Landing pad');
           g.vars.relayNoteAt=g.time+8; } },
-      { when:g=>g.vars.relayNoteAt && g.time>g.vars.relayNoteAt, do:g=>g.say('Sgt. Kessler','Remember that: no relay, no reinforcements. If the Brood tears that tower down, nothing lands until the Engineer has a new one up.') },
+      { when:g=>g.vars.relayNoteAt && g.time>g.vars.relayNoteAt, do:g=>g.say('Sgt. Kessler','Remember that: no relay, no reinforcements. If the Mycelium\'s Brood tears that tower down, nothing lands until the Engineer has a new one up.') },
       /* the tower is down: say so, once per loss */
       { repeat:true, when:g=>g.vars.relayWas && !dustRelay() && !dustRelaySite(), do:g=>{ g.vars.relayWas=false; if(g.vars.extract) return;
           g.say('Sgt. Kessler','The Relay Tower is down! No ship can find the pad until the Engineer builds a new one on the relay pad.'); g.marker('relay',DUST_RELAY.mid,'Relay pad'); } },
@@ -194,7 +194,7 @@ MISSIONS.push(
       { repeat:true, when:g=>g.vars.extract && !g.vars.won, do:g=>g.setText('extract',g.vars.landed?`Everyone aboard the dropship before it lifts off (${g.aboard(null)}/${g.troops()})`:`Everyone back to the landing pad for pickup (${Math.min(g.near('corps',{x:46,y:38},5),g.troops())}/${g.troops()})`) },
       /* the pickup (Nov 2026): the Icarus lands a minute later and waits 90 seconds; the Brood goes for its hull; late is lost */
       { when:g=>g.vars.extract && g.shipDown(null) && !g.vars.landed, do:g=>{ g.vars.landed=true; g.setTimer(g.shipLeft(null),'Lift-off'); g.say('Dropship Icarus','Wheels down on Kappa pad. Ninety seconds, Dust, then I am gone.'); } },
-      { when:g=>g.vars.landed && !g.vars.won && g.shipGone(null), do:g=>{ g.clearTimer(); g.lose(g.shipGone(null)==='hull'?'The Brood swarmed the Icarus and she had to pull out. Squad Dust is left behind at Kappa Station.':'The Icarus could not wait. Squad Dust is left behind at Kappa Station.'); } },
+      { when:g=>g.vars.landed && !g.vars.won && g.shipGone(null), do:g=>{ g.clearTimer(); g.lose(g.shipGone(null)==='hull'?'The Mycelium\'s Brood swarmed the Icarus and she had to pull out. Squad Dust is left behind at Kappa Station.':'The Icarus could not wait. Squad Dust is left behind at Kappa Station.'); } },
       { when:g=>g.vars.landed && g.troops()>0 && g.aboard(null)>=g.troops(), do:g=>{ g.vars.won=true; g.clearTimer(); g.liftOff(null); g.complete('extract'); g.unmark('ex'); g.win('Squad Dust is aboard. Kappa Station is ours again, for now.'); } }
     ]
   }

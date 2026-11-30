@@ -55,9 +55,9 @@ SWARM_MISSIONS.push(
     summary:'Be the seed. From egg to Husk, then guard the Seedling that roots a nest of your own.',
     briefing:[
       'The station is quiet, but not empty. More soft ones came down after Dust, and they guard the platform and walk the tunnel. None of them may leave the canyons alive.',
-      'One of Dust was dragged home to the western nest. An egg on the mycel is opening. <i>That is you.</i>',
+      'One of Dust was dragged home to the western nest. An egg on the hypha is opening. <i>That is you.</i>',
       'You steer one creature through its whole life. <b>Right-click</b> to move it. As a Grafter, latch onto the body. As a <b>Shambler</b>, hide: stay far from every soldier until you change. As a <b>Husk</b>, guard the <b>Seedling</b> the nest gives you: select it, lead it to a quiet place and press <b>F</b> to take root. Move the Seedling and your Husk follows it.',
-      'The whole Brood is yours too: hatch it (Q, W, E), send it (A), bring the fallen home (H). Once the Seedling is out the nest grows stronger: more brood, and Brutes after a while. But if your creature dies before the Seedling is out, the seed is lost.'
+      'The whole of the Mycelium\'s Brood is yours too: hatch it (Q, W, E), send it (A), bring the fallen home (H). Once the Seedling is out the nest grows stronger: more brood, and Brutes after a while. But if your creature dies before the Seedling is out, the seed is lost.'
     ],
     start:{ camera:'c', rally:{x:20,y:10},
       units:[ ...Object.entries(GRAFT_CORPS.garrison).map(([t,n])=>[t,'1',n]), ['trooper','3',2] ],   /* the garrison at the station (seven), two in the tunnel */
@@ -124,7 +124,7 @@ SWARM_MISSIONS.push(
           else if(txt) g.setText('life',txt);
           { const n=g.corps().length+g.inbound(); g.setText('purge',n?`Kill every soldier (${n} left${g.vars.cut?'':', more will come'})`:'Kill every soldier'); }
           if(V.rooted&&!V.won){ g.setText('life','A nest of your own');
-            if(!g.corps().length&&!g.inbound()){ V.won=true; g.complete('purge'); g.win('A new nest breathes in the canyons, and not one of them is left to see it. You were a seed in a dead man; now you are the Brood.'); return; }
+            if(!g.corps().length&&!g.inbound()){ V.won=true; g.complete('purge'); g.win('A new nest breathes in the canyons, and not one of them is left to see it. You were a seed in a dead man; now you are the Mycelium.'); return; }
             if(!hives().length){ V.won=true; g.fail('purge'); g.lose('Every nest is ash. The soft ones hold the canyons.'); return; } }
           if(V.seedPhase&&!V.won&&!V.rooted){ graftFollow(g);
             if((G.swarm.founded||0)>0){ V.rooted=true; g.complete('life'); g.complete('seed'); const n=g.corps().length;

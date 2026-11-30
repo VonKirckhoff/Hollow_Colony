@@ -11,10 +11,10 @@ const DS_SITES = [ { tag:'s1', at:{x:32,y:3},  nest:'b', name:'North nest' },
 MISSIONS.push(
   {
     id:'dead-signal', title:'Dead Signal', map:'convoy',
-    summary:'Arm three seismic charges deep in Brood ground, keep them alive, and get out.',
+    summary:'Arm three seismic charges deep in Mycelium ground, keep them alive, and get out.',
     briefing:[
       'The Mare Colony array found it: the brood is fed through tunnels under Ridgeback Canyon. Three nests sit on top of the main shafts.',
-      'Arm a seismic charge beside each nest. An Engineer has to stand still on the marked site for twenty seconds, and then the charge needs seventy-five more before it blows. The Brood will feel it and come for it.',
+      'Arm a seismic charge beside each nest. An Engineer has to stand still on the marked site for twenty seconds, and then the charge needs seventy-five more before it blows. The Mycelium\'s Brood will feel it and come for it.',
       'Each blast collapses a nest, and its echo maps the caves below. After the third, run for the launch pad in the east. There is no base on this one and you only have two Engineers, but the landing pad where you start can bring in replacements.'
     ],
     landingZone:{ tx:8, ty:18, max:11, delay:25 },   // landing pad at the start: order replacements, up to the 11 you start with
@@ -63,7 +63,7 @@ MISSIONS.push(
       { repeat:true, when:g=>g.vars.extract && !g.vars.won, do:g=>g.setText('extract',g.vars.landed?`Everyone aboard the dropship before it lifts off (${g.aboard('pickup')}/${g.troops()})`:`Everyone to the launch pad in the east (${Math.min(g.near('corps',{x:78,y:30},5),g.troops())}/${g.troops()})`) },
       /* the pickup (Nov 2026): the Icarus waits 90 seconds with its ramp down; the Brood goes for its hull; whoever is not aboard when it goes, the mission is lost */
       { when:g=>g.vars.extract && g.shipDown('pickup') && !g.vars.landed, do:g=>{ g.vars.landed=true; g.setTimer(g.shipLeft('pickup'),'Lift-off'); g.say('Dropship Icarus','Wheels down, ramp is open. Ninety seconds, not one more. Everybody aboard, now!'); } },
-      { when:g=>g.vars.landed && !g.vars.won && g.shipGone('pickup'), do:g=>{ g.clearTimer(); g.lose(g.shipGone('pickup')==='hull'?'The Brood tore into the Icarus and she had to pull out. Squad Dust is left behind in a canyon that is coming down.':'The Icarus could not wait any longer. Squad Dust is left behind in a canyon that is coming down.'); } },
+      { when:g=>g.vars.landed && !g.vars.won && g.shipGone('pickup'), do:g=>{ g.clearTimer(); g.lose(g.shipGone('pickup')==='hull'?'The Mycelium\'s Brood tore into the Icarus and she had to pull out. Squad Dust is left behind in a canyon that is coming down.':'The Icarus could not wait any longer. Squad Dust is left behind in a canyon that is coming down.'); } },
       { when:g=>g.vars.landed && g.troops()>0 && g.aboard('pickup')>=g.troops(), do:g=>{ g.vars.won=true; g.clearTimer(); g.liftOff('pickup'); g.complete('extract'); g.unmark('ex');
           g.win('Squad Dust lifts off as Ridgeback Canyon caves in behind them. Dr. Maas has the map: under Tycho Maw, something is still laying eggs.'); } },
       { when:g=>g.time>2 && g.troops()===0, do:g=>g.lose('Squad Dust is gone. The charges stay silent.') }
