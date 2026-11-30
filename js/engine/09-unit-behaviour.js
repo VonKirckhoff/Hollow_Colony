@@ -73,7 +73,7 @@ function updateUnit(u,dt){
   if(!u.target && explicit) u.target=o.target;
   if(u.target){
     engage(u,dt,o&&o.type==='hold');
-    const anchor=u.home||u.guardAt;
+    const anchor=(u.mine&&G.side==='swarm'&&u.role==='wave')?null:u.home||u.guardAt;   /* brood you sent into a fight (right-click, A) finishes it: no leash back to where it hatched */
     if(!o && anchor && Math.hypot(u.x-anchor.x,u.y-anchor.y)>9*TILE){ u.target=null; u.order={type:'move',x:anchor.x,y:anchor.y}; setPath(u,anchor.x,anchor.y); }
     else if(o && o.type==='guard' && Math.hypot(u.x-o.x,u.y-o.y)>11*TILE){ u.target=null; setPath(u,o.x,o.y); }
     return;
