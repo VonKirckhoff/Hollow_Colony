@@ -33,7 +33,7 @@ function buildCampaign(){
   const sw=ui.campSide==='swarm', rg=ui.campSide==='rogue', rOpen=rogueUnlocked(), rLock=rg&&!rOpen, L=campList(); $('#s-campaign').classList.toggle('swarm',sw); $('#s-campaign').classList.toggle('rogue',rg); $('#s-campaign').classList.toggle('rogue-locked',rLock);
   const rb=$('[data-side="rogue"]'); if(rb){ rb.hidden=false; rb.classList.toggle('locked',!rOpen); } $('#camp-side').classList.add('three');
   document.querySelectorAll('[data-side]').forEach(b=>{ const on=b.dataset.side===ui.campSide; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
-  $('#camp-eyebrow').textContent=sw?'CAMPAIGN · THE SWARM':rg?'CAMPAIGN · THE OSPREY CREW':'CAMPAIGN · LUNAR CORPS'; $('#camp-title').textContent=sw?'The Long Hunger':rg?'Rogue Strain':'Operation Hollow Light';
+  $('#camp-eyebrow').textContent=sw?'CAMPAIGN · THE MYCELIUM':rg?'CAMPAIGN · THE OSPREY CREW':'CAMPAIGN · LUNAR CORPS'; $('#camp-title').textContent=sw?'The Long Hunger':rg?'Rogue Strain':'Operation Hollow Light';
   for(const [k,LL] of [['corps',MISSIONS],['swarm',SWARM_MISSIONS],['rogue',ROGUE_MISSIONS]]){ const el=$('#cs-p-'+k); if(el) el.textContent=`${LL.filter(m=>isDone(m.id)).length} / ${LL.length} missions`; }   /* progress on the side buttons */
   if(!rOpen) $('#cs-p-rogue').textContent='🔒 Playable after the Corps campaign';
   if(rLock) buildRogueLock(); else if(rg) buildCrew(); else buildHero();
