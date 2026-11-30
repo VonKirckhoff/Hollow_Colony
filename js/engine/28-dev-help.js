@@ -185,6 +185,7 @@ const DEV_HELP = {
   'FALLEN3D|sway':'3D fallen soldier: how much the body and trailing arms sway while dragged.',
   'RELIC3D|scale':'3D relics: how much bigger than true size the hidden items are drawn, so they read from the camera.',
   'RELIC3D|eggScale':'3D relics: size of the ancient eggs.',
+  'RELIC3D|oldEggScale':'3D: size of the Old Eggs the Mycelium\'s Brood wakes into a nest (The Waking, Signal in the Dark, Seed the Moon).',
   'RELIC3D|glintEvery':'3D relics: seconds between two glints on a hidden item (only while a soldier sees the spot).',
   'RELIC3D|glintTime':'3D relics: how long one glint lasts, seconds.',
   'RELIC3D|glintSize':'3D relics: size of the glint at its brightest, tiles.',

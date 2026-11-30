@@ -1248,12 +1248,13 @@ function v3PoseSeed(U,T){ const k=seedBeat(T);
    The four ancient eggs share a shape but each has its own stone, cracks and inner light (the colours of their 2D sprites); they
    beat slowly, faster and brighter while the Brood is hatching one, and two rings on the ground show how far a soldier has
    secured it (gold) and how far the Brood has hatched it (green), as in 2D. Tunables in RELIC3D. */
-const RELIC3D = { scale:1.4, eggScale:1.0, glintEvery:3.2, glintTime:0.4, glintSize:0.55, wind:1, ringSecure:0.62, ringHatch:0.74 };
+const RELIC3D = { scale:1.4, eggScale:1.0, oldEggScale:1.2, glintEvery:3.2, glintTime:0.4, glintSize:0.55, wind:1, ringSecure:0.62, ringHatch:0.74 };
 const RELIC_EGG3D = {
   'egg-maw':   { stone:'#5b544a', lit:'#776e60', glow:'#c97a24', core:'#ffd23f', crack:'#2a2620', seams:3 },
   'egg-mare':  { stone:'#4a4038', lit:'#62564a', glow:'#8a5a2a', core:'#e8a640', crack:'#211b16', seams:2, cupboard:true },
   'egg-convoy':{ stone:'#6a4a3a', lit:'#86604a', glow:'#ff5a1a', core:'#ffb347', crack:'#ff8a2a', seams:4, hot:true },
-  'egg-depths':{ stone:'#2e2836', lit:'#43394f', glow:'#4fae22', core:'#a6ff4a', crack:'#120e16', seams:5, veins:true } };
+  'egg-depths':{ stone:'#2e2836', lit:'#43394f', glow:'#4fae22', core:'#a6ff4a', crack:'#120e16', seams:5, veins:true },
+  'old-egg':   { stone:'#5b544a', lit:'#776e60', glow:'#a6ff4a', core:'#ffd23f', crack:'#2a2620', seams:3 } };   /* an Old Egg the Brood wakes into a nest (mission.oldEggs), as its 2D sprite */
 function v3RelicHash(id,k){ let h=2166136261; const s=id+':'+k; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return ((h>>>0)%1000)/1000; }
 function v3StarTex(){ if(V3.starTex) return V3.starTex; const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d',CPU2D);
   const gr=x.createRadialGradient(32,32,0,32,32,14); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=gr; x.fillRect(0,0,64,64);
@@ -1344,6 +1345,12 @@ function v3Relic(e){ const r=relicDef(e.relic)||{ id:'?', kind:e.egg?'egg':'item
   const m=e.egg?v3RelicEgg(r,U):v3RelicItem(r,U); m.scale.setScalar(e.egg?RELIC3D.eggScale:RELIC3D.scale); g.add(m); U.inner=m;
   if(!e.egg){ const s=new THREE.Sprite(new THREE.SpriteMaterial({ map:v3StarTex(), transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, color:0xfff2c0 })); s.visible=false; s.position.y=0.35; g.add(s); U.glint=s; U.glintAt=v3RelicHash(r.id,'g')*RELIC3D.glintEvery; }
   U.relic=r.id; U.relicEgg=!!e.egg; U.top=e.egg?0.75:0.55; return g; }
+/* an Old Egg (mission.oldEggs, Swarm campaign): the ancient egg's model in its own stone and light, no crate; it beats slowly,
+   faster and brighter while the Brood wakes it, with the green ring on the ground (e.wake against SWARM_PLAY.oldEgg.wake) */
+function v3OldEgg(e){ const g=new THREE.Group(), U=g.userData, m=v3RelicEgg({ id:'old-egg', kind:'egg' },U);
+  const own=new Map(), mine=o=>{ if(!own.has(o.material)) own.set(o.material,o.material.clone()); o.material=own.get(o.material); };   /* a mission can hold several Old Eggs: each beats on its own materials */
+  U.seams.forEach(mine); mine(U.core); mine(U.halo); U.rings.forEach(mine);
+  m.scale.setScalar(RELIC3D.oldEggScale); g.add(m); U.inner=m; U.relic='old-egg'; U.relicEgg=true; U.top=0.75*RELIC3D.oldEggScale; return g; }
 /* per frame: the glint (only while the spot is in sight), the wind, the eye and the ember; an egg's beat, its seams and rings */
 function v3PoseRelic(e,U,T){ const R=RELIC3D;
   if(U.glint){ const i=Math.floor(e.y/TILE)*G.map.w+Math.floor(e.x/TILE), t=(T+U.glintAt)%R.glintEvery, on=!!G.vis[i]&&t<R.glintTime;
@@ -1353,7 +1360,7 @@ function v3PoseRelic(e,U,T){ const R=RELIC3D;
   if(U.eye) U.eye.visible=Math.sin(T*1.7)>-0.6||Math.random()<0.3;
   if(U.ember) U.ember.scale.setScalar(0.015*(0.6+0.6*Math.abs(Math.sin(T*4.1))));
   if(!U.relicEgg) return;
-  const hatch=e.hatch||0, per=hatch>0?0.5:4, b=0.5+0.5*Math.sin(T*Math.PI*2/per), k=0.35+0.65*Math.max(b,hatch);
+  const hatch=e.oldEgg?Math.min(1,(e.wake||0)/SWARM_PLAY.oldEgg.wake):(e.hatch||0), per=hatch>0?0.5:4, b=0.5+0.5*Math.sin(T*Math.PI*2/per), k=0.35+0.65*Math.max(b,hatch);
   U.body.scale.setScalar(1+0.015*b+0.03*hatch);
   for(const s of U.seams){ s.material.opacity=0.35+0.65*k; } U.core.material.opacity=0.5+0.5*k; U.core.scale.set(0.05*(1+0.4*k),0.05*(1+0.4*k),0.03);
   U.halo.material.opacity=0.06+0.14*k+0.12*hatch; U.halo.scale.set(0.36*(1+0.1*b),0.42*(1+0.1*b),0.36*(1+0.1*b));
@@ -1380,6 +1387,7 @@ function v3Small(e){
     g.add(box(glow(c),0.07,0.02,0.24,0,0.245,0)); g.add(box(glow(c),0.26,0.02,0.07,0,0.245,0)); g.add(box(glow(c),0.07,0.16,0.01,0,0.12,0.151)); g.add(box(glow(c),0.2,0.05,0.01,0,0.13,0.151));
     g.userData.top=0.4; g.userData.bob=true; return g; }
   if(e.relic) return v3Relic(e);   /* its own model, or one of the four ancient eggs */
+  if(e.oldEgg) return v3OldEgg(e);   /* an Old Egg: the egg itself, never a crate */
   if(e.kit){ /* a mission kit (Dust Landing's breaching kit): a dark red case with hazard-yellow bands and a glowing red lamp */
     g.add(box(mat('#6a2a22'),0.4,0.24,0.28,0,0.12,0)); g.add(box(mat('#f2c230'),0.41,0.04,0.29,0,0.07,0)); g.add(box(mat('#f2c230'),0.41,0.04,0.29,0,0.19,0));
     g.add(box(glow('#ff5a4f'),0.07,0.05,0.07,0,0.27,0)); g.userData.top=0.45; g.userData.bob=true; return g; }
