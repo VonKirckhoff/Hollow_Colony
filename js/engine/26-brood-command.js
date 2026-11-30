@@ -95,7 +95,7 @@ function swarmTeams(){ const g=G.groups||{}; return Object.keys(g).filter(n=>tea
 /* the one team these units are (all in one group, and at least half of it) */
 function teamOf(us){ const g=G.groups||{}; for(const n of Object.keys(g)){ const m=g[n].filter(u=>!u.dead); if(m.length&&us.length&&us.every(u=>m.includes(u))&&us.length>=Math.ceil(m.length/2)) return n; } return null; }
 function setTeamRally(n,x,y){ const f=nearestWalkable(Math.floor(x/TILE),Math.floor(y/TILE)); if(!f) return; x=(f.x+.5)*TILE; y=(f.y+.5)*TILE;
-  G.swarm.teamRally[n]={x,y}; for(const u of (G.groups[n]||[])) if(!u.dead&&u.role==='brood'){ u.post={x,y}; u.order=null; u.target=null; }
+  G.swarm.teamRally[n]={x,y}; for(const u of (G.groups[n]||[])) if(!u.dead&&u.role==='brood'){ u.post={x,y}; u.order=null; u.target=null; u.sent=false; }
   G.pings.push({x,y,t:0,col:'#a6ff4a'}); SFX.play('squelch'); G.selDirty=true; }
 function cycleHatchTeam(){ const ts=swarmTeams(), cur=G.swarm.hatchTeam; const all=[null,...ts], k=all.indexOf(cur); G.swarm.hatchTeam=all[(k+1)%all.length];
   toast(G.swarm.hatchTeam?`New brood hatches into team ${G.swarm.hatchTeam}.`:'New brood joins no team.',true); G.selDirty=true; }
@@ -116,9 +116,9 @@ function swarmRight(x,y){ let us=selSwarm(); if(!us.length&&avatarAlive()&&G.ava
   /* the creature you steer simply goes where you click, or attacks what you click */
   for(const u of us.filter(u=>u.avatar)){ if(u.rootT!=null||u.latched) continue; if(t&&!u.def.grafter){ u.target=t; u.order={type:'attack',target:t}; u.path=null; } else { u.target=null; u.order={type:'move',x,y}; setPath(u,x,y); } }
   if(us.some(u=>u.avatar)){ G.following=true; G.pings.push({x,y,t:0,col:'#c38bff'}); SFX.play('squelch'); } us=us.filter(u=>!u.avatar); if(!us.length) return;
-  if(t){ for(const u of us){ freeFromJobs(u); u.role='wave'; u.post=null; u.target=t; u.order={type:'attack',target:t}; u.path=null; } SFX.play('attack'); G.pings.push({x:t.x,y:t.y,t:0,col:'#ff5a4f'}); G.selDirty=true; startFollow(); return; }
+  if(t){ for(const u of us){ freeFromJobs(u); u.role='wave'; u.post=null; u.sent=true; u.target=t; u.order={type:'attack',target:t}; u.path=null; } SFX.play('attack'); G.pings.push({x:t.x,y:t.y,t:0,col:'#ff5a4f'}); G.selDirty=true; startFollow(); return; }
   const tm=teamOf(us); if(tm) G.swarm.teamRally[tm]={x,y};   /* a whole team moved: its gathering point moves along */
-  for(const u of us){ freeFromJobs(u); u.role='brood'; u.mine=true; u.target=null; u.post={x,y}; }
+  for(const u of us){ freeFromJobs(u); u.role='brood'; u.mine=true; u.sent=true; u.target=null; u.post={x,y}; }   /* sent: it fetches no bodies by itself (bodyFree) until you call it away with G, a team's point or A */
   moveGroup(us,x,y,'move'); for(const u of us) if(u.order&&u.order.type==='move') u.post={x:u.order.x,y:u.order.y};   /* each keeps its own place from the move, not all the clicked spot */
   SFX.play('squelch'); G.pings.push({x,y,t:0,col:'#c38bff'}); G.selDirty=true; startFollow(); }   /* the camera follows the squad you steer */
 /* H: your selection goes out to fetch the bodies lying in the field; with nothing selected, the waiting brood,
@@ -133,10 +133,10 @@ function swarmHarvest(){ const us=(selSwarm().length?selSwarm():myBrood().filter
   G.selDirty=true; say('The Mycelium',`We go to bring ${n} of the fallen home.`,'swarm'); }
 function setRallyOrTeam(x,y){ const tm=teamOf(selSwarm()); if(tm) setTeamRally(tm,x,y); else setRally(x,y); }
 function setRally(x,y){ const f=nearestWalkable(Math.floor(x/TILE),Math.floor(y/TILE)); if(!f) return; x=(f.x+.5)*TILE; y=(f.y+.5)*TILE;
-  G.swarm.rally={x,y}; for(const u of myBrood()){ if(u.post&&teamOfUnit(u)) continue; u.order=null; u.target=null; u.post=null; }   /* teams keep their own point */ G.pings.push({x,y,t:0,col:'#c38bff'}); SFX.play('squelch'); G.selDirty=true; }
+  G.swarm.rally={x,y}; for(const u of myBrood()){ if(u.post&&teamOfUnit(u)) continue; u.order=null; u.target=null; u.post=null; u.sent=false; }   /* teams keep their own point */ G.pings.push({x,y,t:0,col:'#c38bff'}); SFX.play('squelch'); G.selDirty=true; }
 function sendWave(x,y,sync){ sync=sync??ui.amoveSync; ui.amove=false; ui.amoveSync=false; cv.classList.remove('amove'); G.selDirty=true;
   const sel=selSwarm(), us=sel.length?sel:myBrood(); if(!us.length){ toast('No brood is waiting at the gathering point. Hatch some first.'); return; }
-  for(const u of us){ freeFromJobs(u); u.post=null; }
+  for(const u of us){ freeFromJobs(u); u.post=null; u.sent=false; }
   const t=entityAt(x,y,e=>e.faction==='corps'&&e.kind!=='crate');
   for(const u of us){ u.role='wave'; u.target=t||null; u.order={type:'amove',x:x+rand(-24,24),y:y+rand(-24,24)}; setPath(u,u.order.x,u.order.y); if(t&&t.clickOnly){ u.order={type:'attack',target:t}; u.path=null; } }   /* A + click on a target the brood leaves alone by itself (The Graft's tower): they go for it */
   if(sync){   /* together: who is closer waits, so they all get there at the same time */
