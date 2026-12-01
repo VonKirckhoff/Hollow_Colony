@@ -8,7 +8,7 @@ def check(n,c,v=''):
     global ok; print(n,'OK' if c else 'FAIL',v); ok&=bool(c)
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     pg.evaluate("()=>{ localStorage.removeItem('hc-view3d'); startMission(MISSIONS.find(m=>m.id==='burn-the-brood')); }"); pg.wait_for_timeout(300)
     r=pg.evaluate("""()=>{ const G=__hc.G; for(const e of G.ents) if(e.faction==='corps'&&e.kind==='unit') { e.x=4*TILE; e.y=44*TILE; e.order=null; e.path=null; }
       for(let i=0;i<30*20;i++) __hc.update(1/30);
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     check('a grazer carcass is spat on and becomes a mound for a Sporebag', r[0] and r[1] and r[2], r)
     # pictures: 2D and 3D of a body in every stage and of a mound
     r=pg.evaluate("""()=>{ const G=__hc.G, h=hives()[0]; const f=freeTilesNear(Math.floor(h.x/TILE)+5,Math.floor(h.y/TILE)+5,1)[0]; makeBody({x:(f.x+.5)*TILE,y:(f.y+.5)*TILE,def:UNITS.trooper,face:1}); const b=G.ents[G.ents.length-1];
-      b.home=h; b.spored=true; b.claim=0.8; G.devReveal=true; computeFog(); centerOn(b.x,b.y); render(performance.now()); window._b=b; return true; }""")
+      b.home=h; b.spored=true; b.claim=0.8; G.speed=0;   /* the game stands still while the pictures are taken: the body must not finish turning meanwhile */ G.devReveal=true; computeFog(); centerOn(b.x,b.y); render(performance.now()); window._b=b; return true; }""")
     pg.screenshot(path='/home/claude/shots/turn-2d.png')
     pg.keyboard.press('F3'); pg.wait_for_timeout(700)
     r=pg.evaluate("""()=>{ const b=_b; for(let i=0;i<3;i++) render(performance.now()+i*16); const g=V3.objs.get(b), U=g&&g.userData;

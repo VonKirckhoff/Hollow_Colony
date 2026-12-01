@@ -8,7 +8,7 @@ def check(n,c,v):
     global ok; print(n,'OK' if c else 'FAIL',v); ok&=bool(c)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1100,'height':760}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     def shot(name,cx,cy,w=360,h=260,full=False):
         if not SHOT: return
         J(pg,f"()=>{{ centerOn({cx},{cy}); }}"); pg.wait_for_timeout(150)

@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 errs=[]
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     ids=pg.evaluate("()=>[...MISSIONS.map(m=>['MISSIONS',m.id]),...SWARM_MISSIONS.map(m=>['SWARM_MISSIONS',m.id]),...ROGUE_MISSIONS.map(m=>['ROGUE_MISSIONS',m.id]),...Object.values(TRAINING).map(m=>['TRAINING',m.id])]")
     out=[]
     for arr,mid in ids:

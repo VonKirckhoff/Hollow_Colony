@@ -6,7 +6,7 @@ def check(n,c,v):
     global ok; print(n,'OK' if c else 'FAIL',v); ok&=bool(c)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     J(pg,"()=>{ startMission(MISSIONS.find(m=>m.id==='hold-kappa')); const G=__hc.G; G.devReveal=true; computeFog(); for(const e of G.ents) if(e.faction==='swarm'&&e.kind==='unit') e.dead=true; }")
     find="""(wall)=>{ const G=__hc.G, m=G.map, W=m.w; for(let y=3;y<m.h-3;y++) for(let x=3;x<m.w-3;x++){ if(!wall.includes(m.tiles[y*W+x])) continue;
         if(!walkableT(x-2,y)||!walkableT(x+2,y)||G.block[y*W+x-2]||G.block[y*W+x+2]) continue; if(!wall.includes(m.tiles[y*W+x-1])&&!walkableT(x-1,y)) continue;

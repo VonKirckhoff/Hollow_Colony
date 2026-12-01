@@ -7,7 +7,7 @@ def check(n,c,v):
     global ok; print(n,'OK' if c else 'FAIL',v); ok&=bool(c)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1100,'height':760}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     J(pg,"()=>{ startMission(MISSIONS.find(m=>m.id==='hold-kappa')); const G=__hc.G; G.devReveal=true; computeFog(); for(const e of G.ents) if(e.faction==='swarm'&&e.kind==='unit') e.dead=true; }")
     pg.wait_for_timeout(300)
     def shot(name,cx,cy,w=360,h=260):
@@ -57,9 +57,9 @@ with sync_playwright() as p:
       for(let i=0;i<45;i++) __hc.update(1/30); window._br=br; return [G.fx.filter(f=>f.k==='stomp').length, (G.prints||[]).length]; }""")
     check('stomps + prints', r[0]>=1 and r[1]>=3, r)
     shot('brute_prints',J(pg,"()=>_br.x"),J(pg,"()=>P0.y+220"),400,200)
-    # 7. hive hurt, eggs opening, creep pulses
-    J(pg,"""()=>{ const G=__hc.G, h=hives()[0]; h.hp=h.maxHp*0.25; window._hv=h; const e=layHiveEgg(h,h.x+2*TILE,h.y+TILE,null); e.openT=EGG.open*0.3; }""")
-    shot('hive_hurt_egg',J(pg,"()=>_hv.x"),J(pg,"()=>_hv.y"),300,240)
+    # 7. hive hurt, a body being pulled under (Dec 2026: no eggs), creep pulses
+    J(pg,"""()=>{ const G=__hc.G, h=hives()[0]; h.hp=h.maxHp*0.25; window._hv=h; makeBody({x:h.x+2*TILE,y:h.y+TILE,def:UNITS.trooper,face:1}); const b=G.ents[G.ents.length-1]; b.home=h; b.spored=true; b.claim=0.8; }""")
+    shot('hive_hurt_body',J(pg,"()=>_hv.x"),J(pg,"()=>_hv.y"),300,240)
     # 8. meteor, flyover
     J(pg,"()=>{ centerOn(P0.x,P0.y); __hc.G.meteorT=0; __hc.update(1/30); }")
     check('meteor', J(pg,"()=>__hc.G.fx.some(f=>f.k==='meteor')"), '')

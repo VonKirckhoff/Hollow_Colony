@@ -21,7 +21,7 @@ RUN="""([dist,secs,moving])=>{ const G=__hc.G, {me,foe,cx,cy}=__dp, R=dist*TILE;
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':1366,'height':800})
     pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     J(pg,"()=>{ startMission(MISSIONS.find(m=>m.id==='hold-kappa')); }"); pg.wait_for_timeout(300)
     s=J(pg,"()=>(%s)('corps')"%SETUP)
     r=J(pg,"(a)=>(%s)(a)"%RUN,[s+7,10,True])

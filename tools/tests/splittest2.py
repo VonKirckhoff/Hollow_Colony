@@ -6,7 +6,7 @@ def run(url):
         b=p.chromium.launch(); pg=b.new_page(viewport={'width':1400,'height':860})
         pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
         pg.on('pageerror', lambda e: errs.append('PAGEERROR '+str(e)))
-        pg.goto(url); pg.wait_for_timeout(800)
+        pg.goto(url); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(800)
         out['menu']=pg.evaluate("document.querySelector('#menu')&&!document.querySelector('#menu').hidden")
         out['maps']=pg.evaluate("Object.keys(MAPS)")
         for i in range(8):

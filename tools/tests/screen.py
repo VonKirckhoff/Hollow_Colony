@@ -107,7 +107,7 @@ AIWAVE='''
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'TUNNEL' not in m.text else None)
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     r=[]
     r+=['-- A on the squad']+run(pg,'swarm-siege',SHIELD.replace('SEND',"sendWave(tgt[0].x,tgt[0].y,false);"))
     r+=['-- right-click on a soldier']+run(pg,'swarm-siege',SHIELD.replace('SEND',"swarmRight(tgt[0].x,tgt[0].y);"))

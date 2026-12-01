@@ -7,7 +7,7 @@ def check(n,c,v):
     global ok; print(n,'OK' if c else 'FAIL',v); ok&=bool(c)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1100,'height':760}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     J(pg,"()=>{ startMission(MISSIONS.find(m=>m.id==='brood-mother')); for(let i=0;i<20;i++) __hc.update(1/30); }"); pg.wait_for_timeout(200)
     r=J(pg,"""()=>{ const G=__hc.G, M=G.ents.find(e=>e.type==='broodmother'); for(const h of hives()) kill(h); for(let i=0;i<30*3;i++) __hc.update(1/30);
       for(const e of G.ents) if(e.faction==='swarm'&&e.kind==='unit'&&e!==M) e.dead=true;

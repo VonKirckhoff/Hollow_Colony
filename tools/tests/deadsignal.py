@@ -35,6 +35,6 @@ JS='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ c
   }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }'''
 with sync_playwright() as p:
   b=p.chromium.launch(); pg=b.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-  pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(1500)
+  pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(1500)
   r=pg.evaluate(JS); print(r); print('errors',errs)
   print('ALL OK' if 'FAIL' not in r and not errs else 'SOME FAILED'); b.close()

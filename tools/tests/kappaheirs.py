@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 errs=[]; ok=True
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     pg.evaluate("()=>{ startMission(MISSIONS.find(m=>m.id==='hold-kappa')); }"); pg.wait_for_timeout(300)
     r=pg.evaluate("""()=>{ const G=__hc.G; for(let i=0;i<30*2;i++) __hc.update(1/30);
       const hs=hives(), heirs=shafts().map(s=>{ const h=hs.find(x=>x.id===s.heirOf); return [Math.floor(s.x/TILE),Math.floor(s.y/TILE),h?[h.tx+1,h.ty+1]:null]; });

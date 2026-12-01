@@ -9,7 +9,7 @@ def check(n,c,v=''):
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':1100,'height':720})
     pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     pg.evaluate("()=>{ localStorage.removeItem('hc-view3d'); resetRogue(); startMission(ROGUE_MISSIONS.find(m=>m.id==='rogue-among-them')); }")
     pg.wait_for_timeout(300); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     pg.evaluate("()=>{ if(ui.mode==='pause') pause(false); }")

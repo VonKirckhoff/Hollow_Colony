@@ -7,7 +7,7 @@ def check(name,cond,info=''):
 STEP="""(n)=>{ for(let i=0;i<n;i++){ __hc.update(1/30); updateCamera(1/30); } const G=__hc.G; return {cx:G.cam.x+ui.vw/2, cy:G.cam.y+(ui.vh-ui.hudH)/2, show:G.show?G.show.phase:null, fol:G.following}; }"""
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     J(pg,"()=>{ ui.follow=true; ui.mouse.inWin=false; startMission(MISSIONS.find(m=>m.id==='blackout')); }"); pg.wait_for_timeout(300)
     egg=J(pg,"()=>{ const c=__hc.G.ents.find(e=>e.relic==='egg-mare'); return {x:c.x,y:c.y}; }")
     check('egg marker at start', J(pg,"()=>__hc.G.markers.some(m=>m.id==='relic:egg-mare'&&m.col)"))

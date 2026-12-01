@@ -54,7 +54,7 @@ B.downed = ()=>{ /* a soldier goes down, the squad moves on twice (its Medic goe
 """
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto(URL); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto(URL); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     J(pg,"()=>{ __hc.startMission(TRAINING.corps); }"); pg.wait_for_timeout(300)
     J(pg,"()=>{"+LIB+"}"); J(pg,"()=>B.squad()")
     HOME="()=>{ B.us.forEach(u=>{u.hp=u.maxHp; u.stance=null;}); moveGroup(B.us,24*TILE,20*TILE,'move'); B.settle(); }"

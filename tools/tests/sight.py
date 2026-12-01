@@ -7,7 +7,7 @@ def check(n,c,v=''):
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800})
     pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     J(pg,"()=>{ startMission(MISSIONS.find(m=>m.id==='hold-kappa')); }"); pg.wait_for_timeout(300)
     r=J(pg,"""()=>{ const G=__hc.G, m=G.map, W=m.w, T=(x,y)=>m.tiles[y*W+x];
       G.ents.filter(e=>e.faction==='corps'&&!e.dead).forEach(e=>{ e.x=-9999; e.y=-9999; });   /* nobody else looks */

@@ -89,7 +89,7 @@ CODE2='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'TUNNEL' not in m.text else None)
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     pg.evaluate("()=>{ startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-choir')); }"); pg.wait_for_timeout(300)
     out0=pg.evaluate(CODE0)
     pg.evaluate("()=>{ startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-choir')); }"); pg.wait_for_timeout(300)

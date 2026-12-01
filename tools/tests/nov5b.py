@@ -6,7 +6,7 @@ def check(n,c,v):
     global ok; print(n,'OK' if c else 'FAIL',v); ok&=bool(c)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1100,'height':760}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     # A. High Ground: shafts keep creep and become nests when the hives are gone
     J(pg,"()=>{ startMission(MISSIONS.find(m=>m.id==='high-ground')); }"); pg.wait_for_timeout(300)
     r=J(pg,"""()=>{ const G=__hc.G; for(let i=0;i<30;i++) __hc.update(1/30); for(const h of hives()) kill(h); for(let i=0;i<30*20;i++) __hc.update(1/30);

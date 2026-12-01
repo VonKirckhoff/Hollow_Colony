@@ -12,7 +12,7 @@ shots=len(sys.argv)>1 and sys.argv[1]=='shots'
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':1366,'height':800})
     pg.on('pageerror',lambda e: errs.append(str(e))); pg.on('console',lambda m: m.type=='error' and 'ERR_' not in m.text and errs.append(m.text))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     for mid,n in [('swarm-signal',2),('swarm-waking',1),('swarm-seed',3)]:
         if not J(pg,f"()=>!!SWARM_MISSIONS.find(m=>m.id==='{mid}')"):
             mid=J(pg,f"()=>(SWARM_MISSIONS.find(m=>(m.oldEggs||[]).length==={n})||{{}}).id")

@@ -7,13 +7,14 @@ def check(name,cond,val):
     global ok; print(name, 'OK' if cond else 'FAIL', val); ok&=bool(cond)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     # --- Dead Signal
     J(pg,"()=>{ startMission(MISSIONS.find(m=>m.id==='dead-signal')); }"); pg.wait_for_timeout(500)
     r=J(pg,"""()=>{ const G=__hc.G, p=G.ents.find(e=>e.kind==='unit'&&e.faction==='corps');
       return shafts().map(s=>{ const q=findPath(s.x,s.y,p.x,p.y); return [s.wall, Math.floor(s.x/TILE), Math.floor(s.y/TILE), !!(q&&q.length)]; }); }""")
-    check('ds shafts', len(r)==4 and all(x[3] for x in r), r)
-    for w,x,y,_ in r:
+    wall=[x for x in r if x[0]]; under=[x for x in r if not x[0]]   # four old mine shafts in the walls, and a tunnel under each of the three charge nests (b, c, d)
+    check('ds shafts: 4 in the walls, 3 under the charge nests, all reach the squad', len(wall)==4 and len(under)==3 and all(x[3] for x in r), r)
+    for w,x,y,_ in wall:
         J(pg,f"()=>{{ centerOn({x}*TILE,{y}*TILE); }}"); pg.wait_for_timeout(200); pg.screenshot(path=SHOT+f'ds_{x}_{y}.png')
     r=J(pg,"""()=>{ const G=__hc.G; for(const h of hives()) kill(h); const out=launchWave(120,{x:78*TILE,y:30*TILE}); return out.map(u=>Math.round(Math.min(...shafts().map(s=>dist(u,s)))/TILE)); }""")
     check('ds wave from shaft', len(r)>0 and max(r)<6, r)

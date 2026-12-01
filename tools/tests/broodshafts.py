@@ -4,7 +4,7 @@ errs=[]; ok=True
 J=lambda pg,s: pg.evaluate(s)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     J(pg,"()=>{ startMission(MISSIONS.find(m=>m.id==='burn-the-brood')); }"); pg.wait_for_timeout(500)
     r=J(pg,"""()=>{ const G=__hc.G, hq=G.ents.find(e=>e.type==='hq');
       return shafts().map(s=>{ const p=findPath(s.x,s.y,hq.x,hq.y+3*TILE); return [s.wall, Math.floor(s.x/TILE), Math.floor(s.y/TILE), s.invuln, !!(p&&p.length)]; }); }""")

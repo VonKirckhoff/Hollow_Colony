@@ -4,7 +4,7 @@ SP='/tmp/claude-0/-home-claude/00c81499-2682-578b-978f-4593823ea0b3/scratchpad/'
 errs=[]; ok=True
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     pg.evaluate("()=>{ startMission(MISSIONS.find(m=>m.id==='burn-the-brood')); }"); pg.wait_for_timeout(300)
     r=pg.evaluate("""()=>{ const G=__hc.G; for(const e of G.ents) if(e.faction==='corps'&&e.kind==='unit'){ e.x=4*TILE; e.y=44*TILE; e.order=null; e.path=null; }
       for(let i=0;i<30*10;i++) __hc.update(1/30);

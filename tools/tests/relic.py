@@ -3,7 +3,7 @@ errs=[]
 J=lambda pg,s: pg.evaluate(s)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     J(pg,"()=>{ localStorage.removeItem('hc-relics'); startMission(MISSIONS.find(m=>m.id==='blackout')); }"); pg.wait_for_timeout(600)
     print('spawned', J(pg,"()=>__hc.G.ents.filter(e=>e.relic).map(e=>e.relic+(e.egg?'(egg)':'')+'@'+Math.floor(e.x/TILE)+','+Math.floor(e.y/TILE))"))
     # item pickup

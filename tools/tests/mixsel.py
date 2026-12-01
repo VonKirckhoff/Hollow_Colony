@@ -14,7 +14,7 @@ SETUP="""()=>{ const G=__hc.G; for(const e of G.ents) if(e.kind==='unit'&&(e.fac
 RUN=lambda n: "for(let i=0;i<30*%d;i++) __hc.update(1/30);"%n
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1100,'height':760}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     J(pg,"()=>{ startMission(MISSIONS.find(m=>m.id==='burn-the-brood')); }"); pg.wait_for_timeout(300)
     sp=J(pg,SETUP); print('spot',sp)
     r=J(pg,"""()=>{ const s=SPOT, types=['trooper','trooper','trooper','trooper','gunner','pyro','medic','engineer'];

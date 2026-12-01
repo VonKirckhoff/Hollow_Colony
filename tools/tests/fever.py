@@ -11,7 +11,7 @@ JS='''()=>{ const out=[]; resetRogue(); __hc.startMission(ROGUE_MISSIONS.find(m=
 import re
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800})
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(500); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(500); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
     pg.evaluate("()=>{ for(const m of MISSIONS) recordWin(m.id,'normal',500,false); }")
     r=pg.evaluate(JS); print(r); b.close()
 ok='blocked=true' not in r and len(re.findall('hive . spot',r))==5 and 'hives left 0' in r

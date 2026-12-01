@@ -38,7 +38,7 @@ res=[]
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'TUNNEL' not in m.text else None)
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     for mid,body in CASES.items():
         for part,code in (('main',body),('lose',LOSE[mid])):
             pg.evaluate("id=>{ startMission(SWARM_MISSIONS.find(m=>m.id===id)); }",mid); pg.wait_for_timeout(300)

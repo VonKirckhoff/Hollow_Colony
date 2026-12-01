@@ -16,7 +16,7 @@ SETUP="""(a)=>{ const dist=a[0], types=a[1], G=__hc.G; for(const e of G.ents) if
 SQUAD=['trooper','trooper','trooper','trooper','trooper','gunner','gunner','pyro','pyro','medic','medic','engineer','engineer']
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1100,'height':760}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     # A. Dust Landing: through the tunnel to the western hive, in formation the whole way
     J(pg,"()=>{ startMission(MISSIONS.find(m=>m.id==='dust-landing')); }"); pg.wait_for_timeout(300)
     r=J(pg,"""()=>{ const G=__hc.G; for(const e of G.ents) if(e.kind==='unit'&&(e.faction==='corps'||e.faction==='swarm')) e.dead=true;

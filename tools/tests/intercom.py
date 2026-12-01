@@ -14,7 +14,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'TUNNEL' not in m.text else None)
     pg.add_init_script(FAKE)
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(500); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(500); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
     J(pg,"()=>{ loadVoices(); ui.voices=true; if(SFX.muted) SFX.toggle(); INTERCOM.delay=0.1; INTERCOM.gap=0.01; ui.progress={results:{}}; ui.campSide='corps'; goMenu('campaign'); }")
     # the unlock
     ok(J(pg,"()=>!rogueUnlocked()&&!document.querySelector('[data-side=rogue]').hidden&&document.querySelector('[data-side=rogue]').classList.contains('locked')"),'Rogue Strain locked at the start')

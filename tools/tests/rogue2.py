@@ -2,7 +2,7 @@
 # and Among Them (the veil, choir pods, the stirred brood, the lull, the way down, Wolf in the Fold). Must end with ALL OK.
 from playwright.sync_api import sync_playwright
 errs=[]
-HEAD='''()=>{ devUnlock=true;   /* Dec 2026: lifts the campaign's difficulty cap (diffCap), so every case runs on the difficulty it picks (Normal unless it says) */ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ const G=__hc.G; for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); },
+HEAD='''()=>{ diffCap=()=>null;   /* Dec 2026: lifts the campaign's difficulty cap (and only that), so every case runs on the difficulty it picks (Normal unless it says) */ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ const G=__hc.G; for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); },
   crew=()=>__hc.G.ents.filter(e=>!e.dead&&e.crew), tp=(u,x,y)=>{ u.x=(x+.5)*TILE; u.y=(y+.5)*TILE; u.path=null; u.order=null; u.target=null; u.home={x:u.x,y:u.y}; },
   calm=()=>{ for(const e of __hc.G.ents) if(e.faction==='swarm'||e.faction==='loyal') e.invuln=true; },
   fall=u=>{ u.fellTo='corps'; ntFall(u); u.dead=true; },   /* the crew brings him down (counts for the relief) */

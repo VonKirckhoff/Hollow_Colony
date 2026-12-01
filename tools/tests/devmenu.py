@@ -2,7 +2,7 @@ from playwright.sync_api import sync_playwright
 errs=[]
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1400,'height':860}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     H="()=>{ const el=document.getElementById('dev'); return el?el.hidden:'none'; }"
     pg.evaluate("()=>startMission(MISSIONS[0])"); pg.wait_for_timeout(200); pg.keyboard.press('F9'); pg.wait_for_timeout(200)
     print('1 open in mission', pg.evaluate(H)==False)

@@ -14,7 +14,7 @@ J="""(usePack)=>{ SCREEN.on=0;   /* the pack on its own: no shield with hiders b
   return { n:out.length, types:[...new Set(out.map(u=>u.type))], s0, s1, n1, loose }; }"""
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     a=pg.evaluate(J,True); bb=pg.evaluate(J,False); print('pack',a); print('free',bb)
     ok&= a['s1']<bb['s1']*0.6 and a['loose'] is not None and a['loose']<=8
     b.close()
