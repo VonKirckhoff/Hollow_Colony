@@ -46,7 +46,7 @@ function updateUnit(u,dt){
   if(d.passive){ wildThink(u,dt); return; }
   if(d.escort){ escortThink(u,dt); return; }
   if(d.boss) bossThink(u,dt);
-  if(u.faction==='swarm') swarmThink(u,dt);
+  if(u.faction==='swarm'){ swarmThink(u,dt); if(u.screen&&screenThink(u,dt)) return; if(spitKeep(u,dt)) return; }   /* behind its shield; a Spitter out of the close fight (12b-brood-screen.js) */
   if(d.heal){ medicThink(u,dt); return; }
   if(d.builder && (!u.order||u.order.type==='hold')){ u.repScan=(u.repScan||0)-dt;   /* Engineers keep looking after structures, also when defensive */ if(u.repScan<=0){ u.repScan=0.5;
       // Idle engineers repair damaged structures (and finish construction sites) nearby on their own.

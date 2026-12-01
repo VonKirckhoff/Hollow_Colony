@@ -1,8 +1,9 @@
 # Swarm waves march as a pack: at the pace of the slowest while no enemy is near; let loose when they come close.
+# (SCREEN.on=0 here: with a Brute in the wave its weaker ones hide behind it instead, see screen.py)
 # (a unit that chases a grazer or carries a carcass home leaves its pack, so the spread is compared, not fixed)
 from playwright.sync_api import sync_playwright
 errs=[]; ok=True
-J="""(usePack)=>{ startMission(MISSIONS.find(m=>m.id==='burn-the-brood')); const G=__hc.G;
+J="""(usePack)=>{ SCREEN.on=0;   /* the pack on its own: no shield with hiders behind it (screen.py tests that) */ startMission(MISSIONS.find(m=>m.id==='burn-the-brood')); const G=__hc.G;
   const hq=G.ents.find(e=>e.type==='hq'); for(const e of G.ents) if(e.faction==='corps'&&e.kind==='unit'){ e.x=hq.x; e.y=hq.y+2*TILE; e.order={type:'hold'}; e.path=null; }
   for(const e of G.ents) if(e.faction==='swarm'&&e.kind==='unit') e.dead=true; TACTICS.weights={direct:1,lure:0,flank:0}; const hs=hives().sort((a,c)=>dist(a,hq)-dist(c,hq)); for(const h of hs.slice(0,-1)) h.dead=true;
   G.swarm.cfg.waves.types=['crawler','crawler','brute']; const out=launchWave(260, {x:hq.x,y:hq.y}); if(!usePack) for(const u of out) u.pack=null;

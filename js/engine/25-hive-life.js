@@ -229,7 +229,7 @@ function stayOnCreep(u){ const h=nearestOf(u,isNest); if(!h){ u.role='hunt'; ret
     u.order={type:'move',x,y}; setPath(u,x,y); }
   if(u.target && creepAt(u.target.x,u.target.y)<CREEP.at && dist(u.target,h)>(CREEP.max*0.8)*TILE){ u.target=null; u.order={type:'guard',x:h.x,y:h.y,wait:0}; setPath(u,h.x,h.y); }   /* it will not follow you out */
   return false; }
-function huskScream(u){ if(!u||u.dead) return; const vis=isVisible(u);
+function huskScream(u){ if(!u||u.dead) return; const vis=isVisible(u); u.screamAt=G.time;   /* the 3D model acts it out (v3PoseHusk) */
   G.fx.push({k:'boom',x:u.x,y:u.y-14,t:0.5,max:0.5,r:HUSK_WARRIOR.screamR*TILE,col:'#ff5a4f'});
   if(vis){ SFX.play('huskroar',u.x,u.y); G.fx.push({k:'text',x:u.x,y:u.y-34,t:1.2,max:1.2,txt:'SCREAM',col:'#ff5a4f'}); G.shake=Math.max(G.shake||0,0.2); }
   for(const e of G.ents) if(!e.dead&&e.kind==='unit'&&e.faction==='corps'&&!e.downed&&dist(e,u)<HUSK_WARRIOR.screamR*TILE) e.suppressT=Math.max(e.suppressT||0,SQUAD.suppress.time);

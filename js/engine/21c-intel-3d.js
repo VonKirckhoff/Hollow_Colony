@@ -109,6 +109,7 @@ function ia3PoseUnit(M,t){ const P=M.plan, S=iaAt(P,t), e=M.e, g=M.g, U=g.userDa
     else if(ty==='brute'){ ram=iaRam(S); e.cd=ram.cd; if(ram.ram>=0&&ram.ram<0.3) e.lunge=0.2; if(ram.ram>=0) x2+=Math.sin(ram.ram*Math.PI)*5; }
     else if(ty==='grafter'){ strike=iaStrike(S,1,0.35); if(strike.on){ x2+=Math.sin(strike.q*Math.PI)*6; e.lunge=0.1; } }
     else { strike=iaStrike(S); if(strike.on){ x2+=Math.sin(strike.q*Math.PI)*3; e.lunge=0.15; } } }
+  if(st==='scream'&&ty==='husk') e.screamAt=S.at+Math.floor(S.s/HUSK3D.scream)*HUSK3D.scream;   /* the 3D Husk throws its head back, the caps flare */
   if(st==='screech') e.bossAnim={ k:'screech', at:S.at+Math.floor(S.s/1.2)*1.2 };
   if(st==='egg') e.bossAnim={ k:'egg', at:S.at+0.4 };
   if(st==='rain') e.bossAnim={ k:'rain', at:S.at+Math.floor(S.s/1.4)*1.4 };

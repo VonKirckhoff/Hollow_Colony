@@ -40,7 +40,7 @@ function findTarget(u,rangeTiles,unitsOnly){
     if(score<bs){ bs=score; best=e; } }
   return best;
 }
-function fire(u,t){
+function fire(u,t){ u.firedAt=G.time;   /* a shield that strikes lets its hiders loose (12b-brood-screen.js) */
   const d=u.def; u.cd=d.cooldown*rand(0.9,1.1)/(u.enrage||1)/(u.rateMul||1)/(u.auraT>0?AURA.rate:1)*(u.waverT>0?AURA.waver.rate:1)*(u.dazeT>0?(UNITS.broodmother.screechSlow||1):1);   /* dazeT: the Matron's screech */ const dm=(u.dmgMul||1)*(u.blindT>0?SWARM_LIGHT.dmg:1)*(u.crew?feverOf(u)*(u.feral>0?1.3:1):1);   /* Rogue: taint is fever, feral hits harder */
   if(u.crew) breakVeil(u);   /* Rogue: a shot tears the veil (Among Them) */
   if(u.type==='trooper'&&hasPerk(u)&&t.kind==='unit') throwGrenade(u,t);

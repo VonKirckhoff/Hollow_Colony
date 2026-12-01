@@ -369,6 +369,163 @@ function v3PoseCentipede(e,U,T,mv,fight,ph){ const D=CENTI3D, N=U.segs.length, d
   U.fangs.forEach(f=>f.rotation.y=-f.userData.s*(shut?-0.4:0.5+(fight?Math.sin(T*3+e.id)*0.08:0)));
   U.feelers2.forEach((f,i)=>{ const u=f.userData, a=Math.sin(T*2.6+i*1.4+e.id)*0.2; f.rotation.x=-u.up+a; f.rotation.y=u.out+(mv?Math.sin(ph+i)*0.1:Math.sin(T*1.1+i*2+e.id)*0.35); u.f2.rotation.x=0.35+a*0.8; });
   U.prongs.forEach((p,i)=>p.rotation.x=Math.sin(T*2+i+e.id)*0.15); }
+/* ---------- the Husk (Dec 2026, Von's "Zwamkraag"): a fallen Corps soldier overgrown by the Mycelium ----------
+   Bracket fungi in clusters grow out of fleshy mycel lumps on both shoulders and down the spine (lobed caps, dark at the base and
+   lighter towards a pale lip, glowing gills underneath, green warts on top like a fly agaric); armour pieces pushed loose; a cracked
+   visor with green light behind it; ordinary gloved hands. Pale threads burst from the armour seams and trail on the ground behind it,
+   and a beard of threads hangs under the helmet: green at the root, purple at the tip, with green pulses running outward like the
+   veins of a hive (shader v3HuskThreadMat). It screams (u.screamAt, set in huskScream): head back, arms out, the caps flare open, the
+   gills, warts and threads blaze, spores drift up. Below HUSK3D.breakAt health the top cap on its left shoulder breaks off and falls
+   (V3.huskBits); it grows back once healed above regrowAt. Grown in a box HUSK3D.scale big so it stands as tall as a soldier. */
+const HUSK3D = { scale:0.88, pulse:0.55, screamPulse:1.6, pulseGap:1.6, sway:1, spores:14, scream:2.4, breakAt:0.5, regrowAt:0.75, glow:1 };
+const HUSK_COL={ capIn:'#2a1c33', capMid:'#5c3e6e', capOut:'#a284b3', lip:'#c9b3d4', gill:'#a6ff4a', gillLine:'#2f4a16', wart:'#b8ff5a', crack:'#c8ff7a',
+  flesh:'#2e1f38', fleshHi:'#5c3e6e', vein:'#cbbfd8', armor:'#4a5468', suit:'#3d4556', skin:'#56614b', visor:'#1c2028', glove:'#2f3440', boot:'#262b35' };
+/* a surface from a function of (u,v) in [0,1]², optionally with a colour per vertex */
+function v3Grid(fn,NU,NV,colFn,flip){ const pos=[], col=[], uv=[], idx=[], c=new THREE.Color();
+  for(let j=0;j<=NV;j++) for(let i=0;i<=NU;i++){ const u=i/NU, v=j/NV; pos.push(...fn(u,v)); uv.push(u,v); if(colFn){ colFn(u,v,c); col.push(c.r,c.g,c.b); } }
+  for(let j=0;j<NV;j++) for(let i=0;i<NU;i++){ const a=j*(NU+1)+i, b=a+1, d=a+NU+1, e=d+1; if(flip) idx.push(a,b,d,b,e,d); else idx.push(a,d,b,b,d,e); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  if(colFn) g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+/* several geometries as one (fewer draw calls): every attribute the first one has, indices shifted */
+function v3Merge(list){ const first=list[0], names=Object.keys(first.attributes), out={}, idx=[]; let base=0;
+  for(const n of names) out[n]=[];
+  for(const g of list){ const cnt=g.attributes.position.count;
+    for(const n of names){ const a=g.attributes[n], s=a.itemSize; for(let i=0;i<cnt*s;i++) out[n].push(a.array[i]); }
+    if(g.index) for(let i=0;i<g.index.count;i++) idx.push(g.index.getX(i)+base); else for(let i=0;i<cnt;i++) idx.push(i+base);
+    base+=cnt; }
+  const m=new THREE.BufferGeometry(); for(const n of names) m.setAttribute(n,new THREE.Float32BufferAttribute(out[n],first.attributes[n].itemSize)); m.setIndex(idx); m.computeBoundingSphere(); return m; }
+/* one bracket fungus: a lobed fan along +x from its root (which sits inside the flesh), domed on top, thin at the lip, gills under it */
+function v3HuskCap(r,seed){ const k='huskCap'+r+'|'+seed; if(GEO[k]) return GEO[k];
+  let rnd=seed*9301+49297; const rand=()=>{ rnd=(rnd*9301+49297)%233280; return rnd/233280; };
+  const A=0.95+rand()*0.35, ph1=rand()*6, ph2=rand()*6, C=HUSK_COL, cIn=new THREE.Color(C.capIn), cMid=new THREE.Color(C.capMid), cOut=new THREE.Color(C.capOut), cLip=new THREE.Color(C.lip);
+  const Rr=a=>r*(1+0.14*Math.sin(3*a+ph1)+0.07*Math.sin(7*a+ph2)+0.03*Math.sin(13*a+ph1))*(0.72+0.28*Math.cos(a*1.25));
+  const rin=r*0.1, end=u=>Math.pow(Math.sin(Math.PI*u),0.45);
+  const top=(u,v)=>{ const a=-A+2*A*u, R=Rr(a), rho=rin+(R-rin)*v, e=end(u);
+    return [rho*Math.cos(a),r*0.45*(1-Math.pow(v,1.7))*(0.6+0.4*Math.cos(a))*e-Math.pow(v,4)*r*0.16+r*0.025*Math.sin(a*9+ph2)*v*e,rho*Math.sin(a)]; };
+  const bot=(u,v)=>{ const a=-A+2*A*u, R=Rr(a), rho=rin+(R-rin)*v, e=end(u); return [rho*Math.cos(a),-r*0.38*Math.pow(1-v,1.2)*e-Math.pow(v,4)*r*0.16,rho*Math.sin(a)]; };
+  const col=(u,v,c)=>{ if(v<0.55) c.copy(cIn).lerp(cMid,v/0.55); else c.copy(cMid).lerp(cOut,(v-0.55)/0.4); if(v>0.93) c.lerp(cLip,(v-0.93)/0.07); c.offsetHSL(0,0,Math.sin(v*24+ph1)*0.05+Math.sin(u*40)*0.01); };
+  const gills=[]; for(let i=0;i<16;i++){ const u=(i+0.5)/16, pts=[0.12,0.4,0.7,0.96].map(v=>{ const p=bot(u,v); return new THREE.Vector3(p[0],p[1]-0.002,p[2]); });
+    gills.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),6,0.0024,3,false)); }
+  const warts=[], n=Math.round(4+r*55); for(let i=0;i<n;i++){ const u=0.12+rand()*0.76, v=0.2+rand()*0.66, p=top(u,v), wr=r*(0.06+rand()*0.06);
+    warts.push(new THREE.SphereGeometry(wr,7,5).scale(1,0.6,1).translate(p[0],p[1]+wr*0.15,p[2])); }
+  return (GEO[k]={ top:v3Grid(top,30,10,col,false), bot:v3Grid(bot,30,6,null,true), gills:v3Merge(gills), warts:v3Merge(warts) }); }
+/* a lump of mycel flesh: a wobbly sphere, plum with pale veins */
+function v3HuskFlesh(seed){ const k='huskFlesh'+seed; if(GEO[k]) return GEO[k];
+  const geo=new THREE.SphereGeometry(1,20,14), p=geo.attributes.position, col=[], c=new THREE.Color(), lo=new THREE.Color(HUSK_COL.flesh), hi=new THREE.Color(HUSK_COL.fleshHi), vein=new THREE.Color(HUSK_COL.vein);
+  for(let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i), z=p.getZ(i), n=Math.sin(x*4.2+seed)*0.5+Math.sin(y*5.1+seed*2)*0.3+Math.sin(z*4.7+seed*3)*0.3, s=1+n*0.14;
+    p.setXYZ(i,x*s,y*s,z*s); c.copy(lo).lerp(hi,0.5+n*0.4); if(Math.abs(Math.sin(x*6.3+z*4.9+seed))<0.08) c.copy(vein); col.push(c.r,c.g,c.b); }
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); geo.computeVertexNormals(); return (GEO[k]=geo); }
+/* the threads: tubes along a path, uv.x running from root (0) to tip (1); aPh = its own pulse phase, aT = 1 where it follows the torso */
+function v3HuskThreads(key,paths,r){ if(GEO[key]) return GEO[key];
+  const list=paths.map(P=>{ const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.pts),18,r,4,false), n=g.attributes.position.count;
+    g.setAttribute('aPh',new THREE.Float32BufferAttribute(new Array(n).fill(P.ph),1)); g.setAttribute('aT',new THREE.Float32BufferAttribute(new Array(n).fill(P.torso?1:0),1)); return g; });
+  return (GEO[key]=v3Merge(list)); }
+/* green at the root, purple at the tip, green pulses running outward; the threads sway (more towards the tip), the part near a seam on
+   the torso turns with the torso (uTor, about the hip, uPiv) so it stays on its seam; darkened by the fog of war like every model */
+function v3HuskThreadMat(){ return v3MycShader(
+  `attribute float aPh; attribute float aT; uniform float uSw; uniform float uTor; uniform vec3 uPiv; uniform float uSeed; varying float vU; varying float vPh; varying vec3 vN;
+   void main(){ vU=uv.x; vPh=aPh; vN=normalMatrix*normal; vec3 p=position;
+     float w=aT*(1.0-smoothstep(0.0,0.45,vU)), a=uTor*w, c=cos(a), s=sin(a); vec3 q=p-uPiv; p=uPiv+vec3(q.x,q.y*c-q.z*s,q.y*s+q.z*c);
+     float sw=uSw*vU*(p.y<0.03?0.35:1.0); p.x+=sin(v3Time*1.8+aPh*6.283+uSeed+vU*3.0)*0.02*sw; p.z+=cos(v3Time*1.3+aPh*4.1+uSeed)*0.012*sw;
+     vec4 wp=modelMatrix*vec4(p,1.0); vW=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
+  `uniform float uClk; uniform float uGap; uniform float uBoost; varying float vU; varying float vPh; varying vec3 vN;
+   void main(){ vec3 g=vec3(0.62,1.0,0.27), pu=vec3(0.36,0.23,0.44); float k=smoothstep(0.0,0.8,vU); vec3 c=mix(g,pu,k);
+     float x=fract(vU*uGap-uClk+vPh), band=smoothstep(0.0,0.04,x)*(1.0-smoothstep(0.04,0.22,x));
+     float d=0.5+0.5*max(dot(normalize(vN),normalize(vec3(0.3,0.8,0.5))),0.0);
+     vec3 col=c*d+g*(1.0-k)*(0.3+uBoost*0.4)+vec3(0.8,1.0,0.5)*band*(0.75+uBoost)*(1.0-k*0.45);
+     vec4 f=texture2D(v3Fog,vW.xz/v3Size); gl_FragColor=vec4(col*(1.0+0.2*f.g)*(1.0-f.a),1.0); }`,
+  { uClk:{value:0}, uGap:{value:HUSK3D.pulseGap}, uBoost:{value:0}, uSw:{value:1}, uTor:{value:0}, uPiv:{value:new THREE.Vector3(0,0.54,0)}, uSeed:{value:0} }); }
+function v3Husk(g,U){ const C=HUSK_COL, H=HUSK3D, V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const A=mat(C.armor), Su=mat(C.suit), Sk=mat(C.skin), Gl=mat(C.glove), Bt=mat(C.boot), Vi=shiny(C.visor,{ specular:0x667080, shininess:80 });
+  const capM=shiny('#ffffff',{ vertexColors:true, side:THREE.DoubleSide, specular:0x3a3044, shininess:18 }), fleshM=shiny('#ffffff',{ vertexColors:true, specular:0x3a3044, shininess:30 }), gillLine=mat(C.gillLine);
+  /* glowing parts get their own material per Husk: they flare when it screams */
+  const gillM=new THREE.MeshBasicMaterial({ color:C.gill, side:THREE.DoubleSide }), wartM=new THREE.MeshBasicMaterial({ color:C.wart }), crackM=new THREE.MeshBasicMaterial({ color:C.crack }), thrM=v3HuskThreadMat();
+  thrM.uniforms.uSeed.value=Math.random()*6; U.own=[gillM,wartM,crackM,thrM]; U.husk={ gillM, wartM, crackM, thrM };
+  const root=grp(); root.scale.setScalar(H.scale); g.add(root); U.hroot=root;
+  const body=grp(0,0.5,0); root.add(body); U.hbody=body;
+  body.add(box(Su,0.26,0.12,0.16,0,0,0));
+  const torso=grp(0,0.04,0); torso.rotation.x=0.42; body.add(torso); U.htorso=torso;
+  torso.add(box(Su,0.26,0.16,0.16,0,0.08,0)); torso.add(box(A,0.31,0.2,0.21,0,0.25,0)); torso.add(box(Bt,0.2,0.14,0.05,0,0.22,-0.13));
+  /* head: helmet, a cracked visor with green light in the cracks */
+  const neck=grp(0,0.36,0.02); torso.add(neck); U.hneck=neck;
+  neck.add(ball(Sk,0.085,0.085,0.085,0,0.06,0.02));
+  GEO.huskHelm=GEO.huskHelm||new THREE.SphereGeometry(1,18,12,0,Math.PI*2,0,Math.PI*0.58); neck.add(part(GEO.huskHelm,A,0.115,0.115,0.115,0,0.08,0));
+  neck.add(box(A,0.2,0.04,0.17,0,0.04,0));
+  GEO.huskVisor=GEO.huskVisor||new THREE.SphereGeometry(1,16,10,-0.9,1.8,1.15,0.75); neck.add(part(GEO.huskVisor,Vi,0.105,0.105,0.105,0,0.08,0.012));
+  for(const [x,y,r,l] of [[0.02,0.07,0.6,0.07],[-0.025,0.065,-0.9,0.05],[0.005,0.045,0.2,0.06],[0.045,0.05,-0.4,0.035]]){ const c=box(crackM,0.006,l,0.006,x,y,0.113); c.rotation.z=r; c.castShadow=false; neck.add(c); }
+  /* arms with ordinary gloved hands */
+  U.harms=[]; for(const s of [-1,1]){ const sh=grp(s*0.19,0.3,0); torso.add(sh); sh.add(box(A,0.1,0.08,0.12,0,0.01,0)); sh.add(box(Su,0.075,0.22,0.08,0,-0.11,0));
+    const el=grp(0,-0.22,0); sh.add(el); el.add(box(A,0.08,0.11,0.085,0,-0.06,0)); el.add(box(Su,0.07,0.1,0.075,0,-0.15,0));
+    const hand=grp(0,-0.2,0); el.add(hand); hand.add(box(Gl,0.065,0.055,0.06,0,-0.025,0));
+    const fingers=grp(0,-0.05,0.01); hand.add(fingers); for(let k=0;k<4;k++) fingers.add(box(Gl,0.013,0.045,0.016,-0.022+k*0.0145,-0.02,0.008));
+    const th=box(Gl,0.016,0.035,0.016,-s*0.035,-0.035,0.025); th.rotation.z=s*0.5; hand.add(th);
+    U.harms.push({ sh, el, fingers, s }); }
+  U.hlegs=[]; for(const s of [-1,1]){ const th=grp(s*0.08,-0.03,0); body.add(th); th.add(box(Su,0.1,0.24,0.11,0,-0.12,0));
+    const kn=grp(0,-0.24,0); th.add(kn); kn.add(box(A,0.11,0.06,0.12,0,0,0.01)); kn.add(box(A,0.09,0.22,0.1,0,-0.11,0)); kn.add(box(Bt,0.11,0.06,0.17,0,-0.21,0.03));
+    U.hlegs.push({ th, kn, s }); }
+  /* the flesh the fungi grow from, and armour it pushed loose */
+  const flesh=(seed,r,sx,sy,sz,x,y,z)=>torso.add(part(v3HuskFlesh(seed),fleshM,r*sx,r*sy,r*sz,x,y,z));
+  flesh(1,0.07,1.25,0.75,1.15,-0.19,0.35,-0.01); flesh(2,0.05,1,0.9,1,-0.235,0.3,-0.03); flesh(3,0.045,1.2,0.8,1,-0.13,0.37,-0.07);
+  flesh(4,0.06,1.2,0.75,1.1,0.19,0.35,-0.01); flesh(5,0.04,1.1,0.8,1,0.14,0.38,-0.07); flesh(6,0.065,0.7,1.7,0.55,0,0.24,-0.115);
+  for(const [w,d,x,y,z,rx,ry,rz] of [[0.05,0.06,-0.25,0.37,0.04,0.3,0.4,-0.6],[0.04,0.05,0.25,0.36,0.04,0.2,-0.3,0.7]]){ const b=box(A,w,0.012,d,x,y,z); b.rotation.set(rx,ry,rz); torso.add(b); }
+  /* the bracket fungi: three on the left shoulder, two on the right, three down the spine */
+  U.caps=[]; const cap=(x,y,z,ry,r,tilt,seed)=>{ const G0=v3HuskCap(r,seed), c=grp(x,y,z); c.rotation.y=ry; torso.add(c); const t=grp(); t.rotation.z=tilt; c.add(t);
+    const top=new THREE.Mesh(G0.top,capM), und=new THREE.Mesh(G0.bot,gillM), gl=new THREE.Mesh(G0.gills,gillLine), wa=new THREE.Mesh(G0.warts,wartM);
+    top.castShadow=true; t.add(top,und,gl,wa); const o={ c, t, tilt }; U.caps.push(o); return o; };
+  U.breaker=cap(-0.215,0.375,-0.01,Math.PI-0.25,0.12,0.06,11);
+  cap(-0.245,0.31,-0.02,Math.PI+0.25,0.085,-0.04,12); cap(-0.15,0.405,-0.075,Math.PI-0.95,0.075,0.12,13);
+  cap(0.215,0.37,-0.01,0.2,0.105,0.05,14); cap(0.155,0.4,-0.075,0.95,0.07,0.12,15);
+  cap(0,0.33,-0.135,Math.PI/2,0.115,-0.05,16); cap(0.045,0.22,-0.13,Math.PI/2-0.4,0.085,-0.05,17); cap(-0.045,0.13,-0.12,Math.PI/2+0.4,0.07,0,18);
+  /* threads from the seams, trailing on the ground behind it (laid out from the rest pose: torso at the hip turned 0.42 forward) */
+  if(!GEO.huskSeams){ const tor=new THREE.Matrix4().makeTranslation(0,0.54,0).multiply(new THREE.Matrix4().makeRotationX(0.42));
+    const seams=[[1,[0.15,0.15,-0.06],0.6],[1,[-0.15,0.14,-0.05],-0.5],[1,[0.06,0.15,-0.1],0.2],[1,[-0.08,0.16,-0.1],-0.15],[1,[0.17,0.3,0.03],0.75],[1,[-0.17,0.3,0.03],-0.7],[0,[-0.03,0.23,-0.05],-0.35],[0,[0.03,0.23,-0.05],0.35]];
+    GEO.huskSeams=v3HuskThreads('huskSeamsGeo',seams.map(([t,p,side],i)=>{ const a=t?V(...p).applyMatrix4(tor):V(...p), len=0.12+(i%3)*0.06;
+      const g1=V(side*0.2,0.012,-0.14), g2=V(side*0.23,0.012,-0.14-len*0.5), g3=V(side*(0.25+len*0.15),0.012,-0.14-len), m1=a.clone().add(V(side*0.07,-0.05,-0.06)), m2=V((m1.x+g1.x)/2,Math.max(0.06,m1.y*0.4),(m1.z+g1.z)/2-0.03);
+      return { pts:[a,m1,m2,g1,g2,g3], ph:i*0.37%1, torso:!!t }; }),0.0075); }
+  const seamM=new THREE.Mesh(GEO.huskSeams,thrM); seamM.frustumCulled=false; root.add(seamM);
+  /* a beard of threads under the helmet */
+  if(!GEO.huskBeard) GEO.huskBeard=v3HuskThreads('huskBeardGeo',Array.from({length:9},(_,i)=>{ const x=-0.07+i*0.0175, z=0.05+Math.cos((i-4)/4*1.2)*0.06, L=0.13+((i*7)%5)*0.03+(i>2&&i<6?0.06:0), a=V(x,0.025,z);
+    return { pts:[a,a.clone().add(V(0,-L*0.25,0.012)),a.clone().add(V(0,-L*0.55,0.01)),a.clone().add(V(0,-L*0.8,-0.005)),a.clone().add(V(0,-L,-0.02))], ph:i*0.29%1, torso:false }; }),0.005);
+  const beardM=new THREE.Mesh(GEO.huskBeard,thrM); beardM.frustumCulled=false; neck.add(beardM);
+  U.top=1.02*H.scale; return g; }
+/* posing the Husk: hunched, the head swaying; a shuffling walk with the left leg dragging; it raises both hands and lunges to grab;
+   a scream (u.screamAt) throws the head back and the arms out and flares the caps; a hit makes it jerk back */
+function v3PoseHusk(e,g,U,T,mv,fight){ const H=HUSK3D, K=U.husk, sm=(a,b,x)=>{ x=clamp((x-a)/(b-a),0,1); return x*x*(3-2*x); };
+  const dt=Math.min(0.1,Math.max(0,T-(U.lt??T))); U.lt=T;
+  if(e.screamAt!=null&&e.screamAt!==U.scrSeen){ U.scrSeen=e.screamAt; U.scrT=0; }
+  let scr=0; if(U.scrT!=null){ U.scrT+=dt; const t=U.scrT; scr=sm(0,0.3,t)*(1-sm(H.scream-0.7,H.scream,t)); if(t>H.scream) U.scrT=null; }
+  const ease=(k,to,r)=>k+(to-k)*Math.min(1,dt*r);
+  U.up=ease(U.up||0,fight&&!(e.lunge>0)&&e.cd<0.35?1:0,10); U.lg=ease(U.lg||0,e.lunge>0?1:0,16); U.hitK=ease(U.hitK||0,e.flash>0?1:0,18); U.walk=ease(U.walk||0,mv?1:0,6);
+  if(mv) U.wp=(U.wp||e.id)+dt*7.5;
+  const up=U.up*(1-U.lg), lunge=U.lg, hitK=U.hitK, w=U.walk, ph=U.wp||0, id=e.id;
+  const body=U.hbody, torso=U.htorso, neck=U.hneck;
+  body.position.y=0.5+Math.abs(Math.sin(ph))*0.025*w-hitK*0.04; body.position.z=-hitK*0.06; body.rotation.z=w*Math.sin(ph*0.5)*0.08+(1-w)*Math.sin(T*0.8+id)*0.02;
+  torso.rotation.x=0.42+Math.sin(T*1.2+id)*0.03+lunge*0.3-up*0.15-scr*0.35-hitK*0.3+w*0.05;
+  neck.rotation.x=0.25-scr*0.75+lunge*0.1+(1-w)*Math.sin(T*0.7+id)*0.1; neck.rotation.z=Math.sin(T*0.6+id)*0.1+hitK*0.3;
+  for(const a of U.harms){ let x=0.05+Math.sin(T*1.1+a.s+id)*0.05, z=a.s*0.1, el=-0.35, f=0.3;
+    x+=w*Math.sin(ph+(a.s>0?0:Math.PI))*0.3; el-=w*0.1;
+    x=x*(1-up-lunge)+up*-1.9+lunge*-0.7; el=el*(1-up-lunge)+up*-0.2+lunge*-0.05; f=f*(1-up)+up*-0.1+lunge*1.1; z+=up*-a.s*0.1;
+    z+=a.s*scr*0.9; x-=scr*0.5; el-=scr*0.3; a.sh.rotation.x=x; a.sh.rotation.z=z; a.el.rotation.x=el; a.fingers.rotation.x=f; }
+  for(const l of U.hlegs){ const p=ph+(l.s>0?Math.PI:0), dr=l.s<0?0.55:1; let x=w*Math.sin(p)*0.42*dr, kx=0.1+w*(0.02+Math.max(0,-Math.cos(p))*0.6*dr);
+    if(lunge>0){ x=x*(1-lunge)+lunge*(l.s>0?0.5:-0.2); kx+=lunge*0.2; } l.th.rotation.x=-x; l.kn.rotation.x=kx; }
+  U.caps.forEach((c,i)=>{ c.t.rotation.z=c.tilt+scr*0.45; if(c!==U.breaker||!U.broke) c.c.scale.setScalar((1+Math.sin(T*2+i+id)*0.02+scr*0.2)*(c===U.breaker?U.regrow??1:1)); });
+  const gk=H.glow*(0.55+Math.sin(T*3+id)*0.15+scr*1.4+hitK*1.2), wk=H.glow*(0.7+Math.sin(T*2.5+id)*0.15+scr*0.8);
+  K.gillM.color.set(HUSK_COL.gill).multiplyScalar(Math.min(1.6,gk)); K.wartM.color.set(HUSK_COL.wart).multiplyScalar(Math.min(1.4,wk)); K.crackM.color.set(HUSK_COL.crack).multiplyScalar(0.75+Math.sin(T*3+id)*0.15+scr*0.5);
+  const u=K.thrM.uniforms; u.uClk.value+=dt*(H.pulse+scr*H.screamPulse+hitK*1.5); u.uBoost.value=scr*1.2+hitK; u.uSw.value=H.sway*(1+w*1.5+scr); u.uTor.value=torso.rotation.x-0.42; u.uGap.value=H.pulseGap;
+  /* the top cap on its left shoulder breaks off below breakAt and grows back once healed */
+  const f=e.maxHp?e.hp/e.maxHp:1, B=U.breaker;
+  if(!U.broke&&f<H.breakAt&&!e.dead){ U.broke=true; B.c.visible=false; if(V3.objs.get(e)===g&&V3.fxg) v3HuskDrop(B.c); }
+  else if(U.broke&&f>=H.regrowAt){ U.broke=false; U.regrow=0; B.c.visible=true; }
+  if(U.regrow!=null){ U.regrow=Math.min(1,U.regrow+dt/1.5); if(U.regrow>=1) U.regrow=null; }
+  /* spores while it screams (also seen in 2D) */
+  if(scr>0.3&&G.fx&&V3.objs.get(e)===g&&Math.random()<dt*H.spores) G.fx.push({ k:'spark', x:e.x+rand(-8,8), y:e.y-rand(12,24), vx:rand(-6,6), vy:rand(-22,-10), t:1.4, max:1.4, col:'#cfe8a8' }); }
+/* a broken-off cap: a copy falls from where it was, tumbles to the ground, lies there a while and sinks away */
+function v3HuskDrop(c){ c.updateWorldMatrix(true,false); const o=c.clone(true); o.visible=true; c.matrixWorld.decompose(o.position,o.quaternion,o.scale);
+  V3.fxg.add(o); (V3.huskBits||(V3.huskBits=[])).push({ o, v:new THREE.Vector3(rand(-0.6,0.6),0.5,rand(-0.6,0.6)), spin:new THREE.Vector3(rand(2,4),rand(-1,1),rand(2,4)), t:0, gy:v3H(o.position.x,o.position.z)+0.04 }); }
+function v3HuskBits(dt){ const L=V3.huskBits; if(!L) return;
+  for(let i=L.length-1;i>=0;i--){ const b=L[i], o=b.o; b.t+=dt; if(o.parent!==V3.fxg||b.t>6){ if(o.parent) o.parent.remove(o); L.splice(i,1); continue; }
+    if(o.position.y>b.gy){ b.v.y-=3*dt; o.position.addScaledVector(b.v,dt); o.rotation.x+=b.spin.x*dt; o.rotation.y+=b.spin.y*dt; o.rotation.z+=b.spin.z*dt; if(o.position.y<=b.gy){ o.position.y=b.gy; o.rotation.set(Math.PI,o.rotation.y,0); } }
+    else if(b.t>4.5) o.position.y=b.gy-(b.t-4.5)*0.06; } }
 function v3Creature(e){
   const t=e.type, g=new THREE.Group(), U=g.userData; U.legs=[]; U.arms=[];
   const C=fung(CH.body), Dk=fung(CH.dark), B=fung(CH.bone), L=fung(CH.pale), eye=glow(CH.glow);
@@ -454,14 +611,7 @@ function v3Creature(e){
       kn.add(ft); hip.add(kn); g.add(hip); U.hind.push({ hip, kn, ft, k, off:k<0?Math.PI:0 }); }
     U.top=1.3; return g; }
   if(t==='bloater') return v3Grazer(e,true);
-  if(t==='husk'){ const F=mat('#56614b'), Su=mat('#3d4556'), A=mat('#4a5468'), grow=shiny('#5c3e6e');
-    for(const s of [-1,1]){ const hip=grp(s*0.08,0.42,0); hip.add(box(Su,0.1,0.22,0.11,0,-0.11,0)); const kn=grp(0,-0.22,0); kn.add(box(F,0.09,0.2,0.1,0,-0.1,0)); kn.add(box(mat('#262b35'),0.11,0.07,0.17,0,-0.2,0.025)); hip.add(kn); g.add(hip); U.legs.push(hip); }
-    const torso=grp(0,0.48,0); torso.rotation.x=0.45; g.add(torso); U.torso=torso;
-    torso.add(box(Su,0.26,0.14,0.15,0,0.07,0)); torso.add(box(A,0.3,0.18,0.19,0,0.22,0)); torso.add(ball(grow,0.12,0.1,0.1,0.06,0.3,-0.12)); torso.add(ball(grow,0.08,0.07,0.07,-0.1,0.27,-0.1));
-    const head=grp(0,0.38,0.04); head.add(ball(F,0.1,0.11,0.11,0,0,0)); head.add(ball(grow,0.07,0.06,0.07,0.05,0.07,-0.03)); head.add(ball(eye,0.025,0.02,0.02,0.04,0,0.1)); head.add(ball(eye,0.025,0.02,0.02,-0.04,0,0.1)); torso.add(head); U.head=head;
-    const ra=grp(0.2,0.3,0); ra.add(box(F,0.08,0.24,0.08,0,-0.12,0)); const re=grp(0,-0.24,0); re.add(box(F,0.07,0.22,0.07,0,-0.11,0)); const cl=claws(mat('#d8d0bc'),3,0.2,0.02,0.035); cl.position.set(0,-0.22,0.03); cl.rotation.x=0.9; re.add(cl); re.rotation.x=-0.7; ra.add(re); ra.rotation.x=-0.6; ra.userData.base=-0.6; torso.add(ra); U.arms.push(ra);
-    const la=grp(-0.2,0.3,0); la.add(box(Su,0.08,0.2,0.08,0,-0.1,0)); la.add(box(F,0.07,0.2,0.07,0,-0.3,0.02)); la.rotation.x=-0.2; la.userData.base=-0.2; torso.add(la); U.arms.push(la);
-    U.top=0.95; return g; }
+  if(t==='husk') return v3Husk(g,U);   /* the Zwamkraag (Dec 2026), see v3Husk above */
   if(t==='seedling'){ const pod=grp(0,0.75,0); pod.add(ball(shiny('#5c3e6e'),0.3,0.36,0.3,0,0,0)); for(let i=0;i<5;i++) pod.add(ball(glow('#c58cff'),0.05,0.05,0.05,Math.cos(i*1.26)*0.27,0.08,Math.sin(i*1.26)*0.27)); g.add(pod); U.sac=pod;
     U.tents=v3Tentacles(g,fung('#45304f'),fung('#7a5a8e')); U.top=1.15; return g; }
   if(t==='broodmother'||t==='heir') return v3Matron(e);   /* the Heir: the same model, smaller (scale below) */
@@ -1627,7 +1777,7 @@ function v3Pose(e,g,T){ const U=g.userData, x=e.x/TILE, z=e.y/TILE; let y=v3H(x,
         b.rotation.set(Math.atan2(b.position.y,1.4/s-b.position.z),0,0); for(const c of b.children){ c.scale.z=len; c.material.opacity=0.26*a*c.userData.op; } }
       U.lampHalo.visible=on&&VIEW3D.beam>0; if(on) U.lampHalo.material.opacity=Math.min(1,0.9*VIEW3D.beam*Math.min(1.5,VIEW3D.lamp)); }
     if(U.weld) U.weld.visible=!!(e.order&&/repair|build/.test(e.order.type))&&Math.random()<0.7;
-    if(U.grazer) v3PoseGrazer(e,U,T,mv); else if(U.matron) y+=v3PoseMatron(e,g,U,T,mv,fight,ph); else if(U.centi) v3PoseCentipede(e,U,T,mv,fight,ph);
+    if(U.grazer) v3PoseGrazer(e,U,T,mv); else if(U.husk) v3PoseHusk(e,g,U,T,mv,fight); else if(U.matron) y+=v3PoseMatron(e,g,U,T,mv,fight,ph); else if(U.centi) v3PoseCentipede(e,U,T,mv,fight,ph);
     if(mv&&!U.centi) y+=Math.abs(Math.sin(ph))*0.025;   /* the centipede glides, its legs do the work */
     if(e.downed){ g.rotation.x=-Math.PI/2*0.92; y+=0.12; } else if(e.stunT>0) g.rotation.z=Math.sin(T*9)*0.25;
     const lg=e.lunge>0?0.15:0; g.position.set(x+Math.sin(U.yaw)*lg,y,z+Math.cos(U.yaw)*lg);
@@ -2000,7 +2150,7 @@ function render3D(now){
     if(e.kind==='unit'&&G.mission.dark&&e.faction===G.side&&e.def.bio&&!e.downed) lights.push({x:g.position.x+Math.sin(g.userData.yaw)*1.4,y:g.position.y+1.1,z:g.position.z+Math.cos(g.userData.yaw)*1.4,i:VIEW3D.lamp,c:0xe4ecff,d:7,lamp:1,U:g.userData});
     if(e.kind==='building'&&e.def.generator&&e.powered) lights.push({x:g.position.x,y:g.position.y+1.7,z:g.position.z,i:VIEW3D.genLight*(0.92+0.08*Math.sin(now/90+e.id)),c:0xffd690,d:(e.def.light||8)*1.1}); }
   for(const [e,g] of V3.objs){ if(g.userData.f!==V3.frame){ g.visible=false; if(e.dead||V3.frame-g.userData.f>600){ V3.g.remove(g); for(const o of g.userData.own||[]) o.dispose(); V3.objs.delete(e); } } }
-  v3HiveDeaths(T);
+  v3HiveDeaths(T); v3HuskBits(dt);
   /* selection rings */
   let n=0; const ring=pool(V3.ringPool,()=>{ const r=new THREE.Mesh(GEO.ring,new THREE.MeshBasicMaterial({ transparent:true, opacity:0.9, depthWrite:false })); r.renderOrder=2; return r; });
   for(const e of sel){ if(e.dead||!v3Shown(e)||e.def&&e.def.ground) continue; const r=ring(n++), rad=e.kind==='building'?(e.size||1)*0.72:(e.r/TILE)*1.5+0.12, x=e.x/TILE, z=e.y/TILE;

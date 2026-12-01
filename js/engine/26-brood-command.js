@@ -110,7 +110,7 @@ function updateTunnels(dt){ for(const u of G.ents){ if(u.dead||!u.tunnel) contin
     u.tunnel=null; u.hidden=false; u.invuln=false; u.order=null; u.path=null; for(let j=0;j<6;j++) G.fx.push({k:'ember',x:u.x+rand(-10,10),y:u.y+rand(-4,6),vx:rand(-50,50),vy:rand(-80,-20),t:0.7,max:0.7,col:'#8a7a6a'}); addDecal(u.x,u.y,12,'rgba(30,26,22,.6)'); } }
 /* the swarm units you selected yourself (box-drag or click): you can steer them as a squad */
 function selSwarm(){ return G.sel.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&!e.def.boss&&(!e.def.grafter||e.avatar)); }
-function freeFromJobs(u){ if(u.haul) dropBody(u.haul); if(u.def.seed&&u.rootT!=null){ u.rootT=null; u.site=null; } u.claim=null; u.claimMode=null; u.waveDelay=0; u.viaGoal=null; }
+function freeFromJobs(u){ if(u.haul) dropBody(u.haul); if(u.def.seed&&u.rootT!=null){ u.rootT=null; u.site=null; } u.claim=null; u.claimMode=null; u.waveDelay=0; u.viaGoal=null; u.screen=null; u.pack=null; u.backP=null; }
 /* right-click: with swarm units selected they go there (or attack what you clicked) and wait there; otherwise it sets the gathering point */
 function swarmRight(x,y){ let us=selSwarm(); if(!us.length&&avatarAlive()&&G.avatar.kind==='unit') us=[G.avatar];   /* your own creature listens even when nothing is selected */
   if(!us.length){ setRally(x,y); return; }
@@ -118,7 +118,7 @@ function swarmRight(x,y){ let us=selSwarm(); if(!us.length&&avatarAlive()&&G.ava
   /* the creature you steer simply goes where you click, or attacks what you click */
   for(const u of us.filter(u=>u.avatar)){ if(u.rootT!=null||u.latched) continue; if(t&&!u.def.grafter){ u.target=t; u.order={type:'attack',target:t}; u.path=null; } else { u.target=null; u.order={type:'move',x,y}; setPath(u,x,y); } }
   if(us.some(u=>u.avatar)){ G.following=true; G.pings.push({x,y,t:0,col:'#c38bff'}); SFX.play('squelch'); } us=us.filter(u=>!u.avatar); if(!us.length) return;
-  if(t){ for(const u of us){ freeFromJobs(u); u.role='wave'; u.post=null; u.sent=true; u.target=t; u.order={type:'attack',target:t}; u.path=null; } SFX.play('attack'); G.pings.push({x:t.x,y:t.y,t:0,col:'#ff5a4f'}); G.selDirty=true; startFollow(); return; }
+  if(t){ for(const u of us){ freeFromJobs(u); u.role='wave'; u.post=null; u.sent=true; u.target=t; u.order={type:'attack',target:t}; u.path=null; } broodGroup(us,t); SFX.play('attack'); G.pings.push({x:t.x,y:t.y,t:0,col:'#ff5a4f'}); G.selDirty=true; startFollow(); return; }
   const tm=teamOf(us); if(tm) G.swarm.teamRally[tm]={x,y};   /* a whole team moved: its gathering point moves along */
   for(const u of us){ freeFromJobs(u); u.role='brood'; u.mine=true; u.sent=true; u.target=null; u.post={x,y}; }   /* sent: it fetches no bodies by itself (bodyFree) until you call it away with G, a team's point or A */
   moveGroup(us,x,y,'move'); for(const u of us) if(u.order&&u.order.type==='move') u.post={x:u.order.x,y:u.order.y};   /* each keeps its own place from the move, not all the clicked spot */
@@ -144,10 +144,11 @@ function sendWave(x,y,sync){ sync=sync??ui.amoveSync; ui.amove=false; ui.amoveSy
   const sel=selSwarm(), us=sel.length?sel:myBrood(); if(!us.length){ toast('No brood is waiting at the gathering point. Hatch some first.'); return; }
   for(const u of us){ freeFromJobs(u); u.post=null; u.sent=false; }
   const t=entityAt(x,y,e=>e.faction==='corps'&&e.kind!=='crate');
-  for(const u of us){ u.role='wave'; u.target=t||null; u.order={type:'amove',x:x+rand(-24,24),y:y+rand(-24,24)}; setPath(u,u.order.x,u.order.y); if(t&&t.clickOnly){ u.order={type:'attack',target:t}; u.path=null; } }   /* A + click on a target the brood leaves alone by itself (The Graft's tower): they go for it */
+  for(const u of us){ u.role='wave'; u.target=t||null; u.order={type:'amove',x:x+rand(-24,24),y:y+rand(-24,24)}; setPath(u,u.order.x,u.order.y); if(t&&t.clickOnly){ u.order={type:'attack',target:t}; u.path=null; } }
+  broodGroup(us,t||{x,y});   /* a shield in front, the weaker ones behind it; or one pack (12b-brood-screen.js) */   /* A + click on a target the brood leaves alone by itself (The Graft's tower): they go for it */
   if(sync){   /* together: who is closer waits, so they all get there at the same time */
     const eta=u=>{ let L=0, px=u.x, py=u.y; for(const p of (u.path||[])){ L+=Math.hypot(p.x-px,p.y-py); px=p.x; py=p.y; } return L/Math.max(20,u.def.speed||60); }, T=us.map(eta), mx=Math.max(...T);
-    us.forEach((u,i)=>{ const w=mx-T[i]; if(w>0.5){ u.waveDelay=w; u.waveGoal={x:u.order.x,y:u.order.y}; u.order=null; u.path=null; u.target=null; } }); }
+    us.forEach((u,i)=>{ const w=mx-T[i]; if(w>0.5&&!u.screen){ u.waveDelay=w; u.waveGoal={x:u.order.x,y:u.order.y}; u.order=null; u.path=null; u.target=null; } }); }
   if(sel.length) startFollow();   /* no tactics for the player: you flank or lure with your own groups */
   G.pings.push({x,y,t:0,col:'#ff5a4f'}); SFX.play('horn');
   if(sync) G.swarm.syncN=(G.swarm.syncN||0)+1;

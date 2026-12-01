@@ -172,18 +172,21 @@ function waveTactic(out,forced){
 const PACK = { contact:7, lead:2.5, wait:0.35, every:0.5 };
 function makePacks(out){ const groups=new Map();
   for(const u of out){ if(!u.order&&!(u.waveDelay>0)) continue; const k=(u.viaGoal?1:0)+(u.waveDelay>0?2:0); if(!groups.has(k)) groups.set(k,{ members:[], t:-1 }); groups.get(k).members.push(u); }
-  for(const P of groups.values()) if(P.members.length>1) for(const u of P.members) u.pack=P; }
+  for(const P of groups.values()) broodGroup(P.members,P.members[0].order||null); }   /* a shield in front and the weaker ones behind it, or one pack (12b-brood-screen.js) */
 function packUpdate(P){ if(G.time<P.t) return; P.t=G.time+PACK.every;
   const live=P.members.filter(u=>!u.dead&&u.pack===P&&u.role==='wave'&&!u.claim&&!u.haul); P.live=live.length;
   if(live.length<2){ P.contact=true; return; }
-  P.slow=Math.min(...live.map(u=>u.def.speed*(u.speedMul||1))); P.cx=live.reduce((s,u)=>s+u.x,0)/live.length; P.cy=live.reduce((s,u)=>s+u.y,0)/live.length;
+  P.slow=Math.min(...live.map(u=>u.def.speed*(u.speedMul||1)));
+  const mid=live.filter(u=>u.def.attack!=='acid'), m=mid.length?mid:live; P.mid=mid.length>0; P.cx=m.reduce((s,u)=>s+u.x,0)/m.length; P.cy=m.reduce((s,u)=>s+u.y,0)/m.length;   /* the middle of the fighters: the Spitters walk behind it */
   const R=PACK.contact*TILE, foes=G.ents.filter(e=>!e.dead&&e.faction==='corps'&&(e.kind==='unit'||e.kind==='building')&&!e.def.ground&&!e.def.scenery&&!e.clickOnly&&!veiled(e));   /* a veiled crew member is no contact; nor is a tower the brood leaves alone (clickOnly) */
-  P.contact=live.some(u=>(u.target&&u.target.faction==='corps')||foes.some(e=>Math.abs(e.x-u.x)<R&&Math.abs(e.y-u.y)<R&&Math.hypot(e.x-u.x,e.y-u.y)<R));
+  P.contact=live.some(u=>(u.target&&u.target.faction!=='wild'&&!u.target.dead&&dist(u,u.target)<R)||foes.some(e=>Math.abs(e.x-u.x)<R&&Math.abs(e.y-u.y)<R&&Math.hypot(e.x-u.x,e.y-u.y)<R));
   if(P.contact) for(const u of P.members) if(u.pack===P) u.pack=null; }   /* let loose for good: from here every one fights on its own */
 /* the pace a pack holds a unit to (0 = no limit) */
-function packPace(u){ const P=u.pack; if(!P||u.role!=='wave'||u.target||u.claim||u.haul||u.waveDelay>0) return 0; packUpdate(P); if(P.contact||!u.pack) return 0;
+function packPace(u){ const P=u.pack; if(!P||u.role!=='wave'||(u.target&&!u.target.dead&&dist(u,u.target)<PACK.contact*TILE)||u.claim||u.haul||u.waveDelay>0) return 0; packUpdate(P); if(P.contact||!u.pack) return 0;
   let pace=P.slow; const o=u.order;
-  if(o&&o.x!=null&&Math.hypot(u.x-P.cx,u.y-P.cy)>PACK.lead*TILE&&Math.hypot(o.x-u.x,o.y-u.y)<Math.hypot(o.x-P.cx,o.y-P.cy)-PACK.lead*TILE) pace*=PACK.wait;   /* ahead of the others: wait for them */
+  const g=o&&(o.x!=null?o:o.target&&!o.target.dead?o.target:null);   /* an attack order (your right-click) marches on its target */
+  if(g&&u.def.attack==='acid'&&SCREEN.on&&P.mid){ if(Math.hypot(g.x-u.x,g.y-u.y)<Math.hypot(g.x-P.cx,g.y-P.cy)+SCREEN.spitLag*TILE) pace*=PACK.wait; }   /* a Spitter stays at the back */
+  else if(g&&Math.hypot(u.x-P.cx,u.y-P.cy)>PACK.lead*TILE&&Math.hypot(g.x-u.x,g.y-u.y)<Math.hypot(g.x-P.cx,g.y-P.cy)-PACK.lead*TILE) pace*=PACK.wait;   /* ahead of the others: wait for them */
   return pace; }
 /* Called from swarmThink: waiting lure groups and flankers on their way to the side point. */
 function tacticThink(u,dt){
