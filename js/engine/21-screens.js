@@ -30,14 +30,14 @@ const sideOf=m=>m.side==='swarm'?'swarm':m.rogue?'rogue':'corps';
 const listOf=m=>sideOf(m)==='swarm'?SWARM_MISSIONS:sideOf(m)==='rogue'?ROGUE_MISSIONS:MISSIONS;
 function isUnlocked(i){ const L=campList(); return i===0 || devUnlock || isDone(L[i-1].id); }   /* devUnlock: ² on the campaign screen (28-dev.js) */
 function buildCampaign(){
-  /* the Rogue side is always shown; its jobs open once the whole Corps campaign is won on Normal or Hard (until then: locked, no splice lab) */
+  /* the Rogue side is always shown; its jobs open once the whole Corps campaign is won on Normal or Hard (until then: locked, with the lock card); the splice lab is only in a job's briefing */
   const sw=ui.campSide==='swarm', rg=ui.campSide==='rogue', rOpen=rogueUnlocked(), rLock=rg&&!rOpen, L=campList(); setFavicon(sw?'swarm':rg?'rogue':'corps');   /* the tab shows the side you picked */ $('#s-campaign').classList.toggle('swarm',sw); $('#s-campaign').classList.toggle('rogue',rg); $('#s-campaign').classList.toggle('rogue-locked',rLock);
   const rb=$('[data-side="rogue"]'); if(rb){ rb.hidden=false; rb.classList.toggle('locked',!rOpen); } $('#camp-side').classList.add('three');
   document.querySelectorAll('[data-side]').forEach(b=>{ if(!b.querySelector('.fmark')) b.insertAdjacentHTML('afterbegin',factionMark(b.dataset.side,'cs-mark')); const on=b.dataset.side===ui.campSide; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
   $('#camp-eyebrow').textContent=sw?'CAMPAIGN · THE MYCELIUM':rg?'CAMPAIGN · THE OSPREY CREW':'CAMPAIGN · LUNAR CORPS'; $('#camp-title').textContent=sw?'The Long Hunger':rg?'Rogue Strain':'Operation Hollow Light';
   for(const [k,LL] of [['corps',MISSIONS],['swarm',SWARM_MISSIONS],['rogue',ROGUE_MISSIONS]]){ const el=$('#cs-p-'+k); if(el) el.textContent=`${LL.filter(m=>isDone(m.id)).length} / ${LL.length} missions`; }   /* progress on the side buttons */
   if(!rOpen) $('#cs-p-rogue').textContent='🔒 Playable after the Corps campaign';
-  if(rLock) buildRogueLock(); else if(rg) buildCrew(); else buildHero();
+  const hc=$('#hero-card'); hc.hidden=rg&&!rLock; if(rLock) buildRogueLock(); else if(rg) hc.innerHTML=''; else buildHero();   /* the open Rogue side shows no splice lab here (Dec 2026): it lives in each job's briefing, so Back stays in view */
   $('#btn-vets').textContent=`Veterans (${ui.roster.active.length})`; $('#btn-ceno').textContent=`Cenotaph (${ui.roster.fallen.length})`;
   const doneN=L.filter(m=>isDone(m.id)).length; $('#camp-progress').textContent=rLock?`Playable after the Corps campaign · ${L.length} jobs`:`${doneN} of ${L.length} missions complete`;
   if(devUnlock) $('#camp-progress').textContent+=' · DEV: all missions open'; $('#s-campaign').classList.toggle('dev-open',devUnlock);
@@ -58,7 +58,7 @@ function buildHero(){
       <span class="hsex" role="group" aria-label="Man or woman"><button type="button" class="htype ${heroSex==='m'?'on':''}" data-hsex="m" aria-pressed="${heroSex==='m'}">♂ Man</button><button type="button" class="htype ${heroSex==='f'?'on':''}" data-hsex="f" aria-pressed="${heroSex==='f'}">♀ Woman</button></span>
       <button class="btn primary" type="button" id="hero-save">Enlist</button></div>`;
 }
-$('#hero-card').addEventListener('click',e=>{ if(ui.campSide==='rogue') return;   /* the Rogue side: the splice lab (31-rogue.js) */
+$('#hero-card').addEventListener('click',e=>{ if(ui.campSide==='rogue') return;   /* the Rogue side: only the lock card (the splice lab is in the briefing, 31-rogue.js) */
   const sx=e.target.closest('[data-hsex]'); if(sx){ heroSex=sx.dataset.hsex; const v=$('#hero-name').value; buildHero(); $('#hero-name').value=v; voiceSample(heroSex); return; }
   if(e.target.closest('#hero-save')){ const err=enlistSelf($('#hero-name').value,heroSex); if(err){ toast(err); return; } heroSex=null; buildHero(); buildCampaign(); toast('Your soldier is on the roster.',true); }
 });

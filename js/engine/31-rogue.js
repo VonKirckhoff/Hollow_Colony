@@ -46,7 +46,7 @@ function rogueUnlockCount(){ return MISSIONS.filter(m=>{ const r=resultOf(m.id);
 /* the Rogue side of the campaign screen before it opens: what it takes, and how far the Corps campaign is (in place of the splice lab) */
 function buildRogueLock(el=$('#hero-card')){ const n=rogueUnlockCount(), N=MISSIONS.length, D=DIFFICULTY[ROGUE_UNLOCK_DIFF].label;
   el.innerHTML=`<div class="lbl">🔒 Playable after the Corps campaign</div>
-    <p class="lede" style="margin:0">Win every Lunar Corps mission on ${D} or Hard and the Osprey crew answers. A mission won only on Easy does not count. The splice lab opens with the campaign.</p>
+    <p class="lede" style="margin:0">Win every Lunar Corps mission on ${D} or Hard and the Osprey crew answers. A mission won only on Easy does not count. The splice lab opens with the campaign, in the briefing of every job.</p>
     <div class="rlock-bar" title="${n} of ${N} Corps missions won on ${D} or Hard"><span style="width:${Math.round(n/Math.max(1,N)*100)}%"></span></div>
     <p class="rdim" style="margin:0;font-size:12px">Lunar Corps: ${n} / ${N} missions won on ${D} or Hard.</p>`; }
 const crewDef=id=>ROGUE_CREW.find(c=>c.id===id)||{};
@@ -453,7 +453,7 @@ function drawRogueCrate(c,now){ const bob=Math.sin(now/280+c.seed)*1.5, x=Math.r
 /* ---- HUD ---- */
 function rogueHud(){ const on=isRogue()&&!!G.rogue, w=$('#r-dna-wrap'), s=$('#r-stab-wrap'); if(w) w.hidden=!on; if(s) s.hidden=!on; if(!on) return; $('#r-supply-wrap').hidden=true;   /* no base, no supply */
   $('#r-dna').textContent=dnaTotal(G.rogue.dna); $('#r-stab').textContent=G.rogue.stab;
-  w.dataset.tip='DNA samples this mission|'+(STRAIN_ORDER.filter(k=>G.rogue.dna[k]).map(k=>`${G.rogue.dna[k]}× ${STRAINS[k].from}`).join(', ')||'None yet. Kill the Mycelium\'s Brood without fire and walk over what they leave.')+' They go into the splice lab when you win.';
+  w.dataset.tip='DNA samples this mission|'+(STRAIN_ORDER.filter(k=>G.rogue.dna[k]).map(k=>`${G.rogue.dna[k]}× ${STRAINS[k].from}`).join(', ')||'None yet. Kill the Mycelium\'s Brood without fire and walk over what they leave.')+' They go into the splice lab (in the briefing) when you win.';
   s.dataset.tip=`Stabilizer|Doses left. Select a Medic of the crew and press J: the most tainted soldier within ${ROGUE.stab.reach} tiles loses ${ROGUE.stab.amount} taint, and a feral one comes back to his senses. Doses you do not use are kept.`; }
 function rogueStats(e){ if(!isRogue()||!e.crew||!e.vet) return ''; const v=e.vet, T=ROGUE.taint, t=Math.round(v.taint);
   const st=(v.strains||[]).filter(k=>STRAINS[k]).map(k=>STRAINS[k].name).join(', ');
@@ -477,7 +477,7 @@ function buildCrew(el=$('#hero-card')){ const R=rogueStore(); if(!crewSel||!R.cr
         return `<button type="button" class="splice ${has?'has':''}" data-splice="${k}" ${has||err?'disabled':''} title="${S.name}: ${S.text}${err&&!has?' · '+err:''}"><span class="g">${S.glyph}</span><b>${S.name}</b><small>${has?'carries it':`${S.cost} ${S.from} · +${S.taint} taint`}</small></button>`; }).join('')}
         <button type="button" class="splice stabb" data-stabcrew="1" ${R.stab<1||v.taint<1?'disabled':''} title="A stabilizer dose: −${ROGUE.stab.amount} taint"><span class="g">✚</span><b>Stabilize</b><small>1 dose · −${ROGUE.stab.amount} taint</small></button></div>
       <p class="rdim" style="margin:0;font-size:12px">Taint: from ${T.scent}% the hunt passes ${pron(v,'him')} by, from ${T.mend}% the hypha heals ${pron(v,'him')}, from ${T.seizure}% seizures, at ${T.feral}% ${pron(v,'he')} goes feral for ${T.feralTime} s. Every point of taint adds ${(T.fever*100).toFixed(1)}% damage. After every won job ${T.rest} taint fades. A fallen crew member comes back with +${T.fallen}.</p></div>`; }
-/* the same lab on the campaign screen (Rogue side) and in the briefing of a Rogue job */
+/* the lab, in the briefing of a Rogue job (no longer on the campaign screen since Dec 2026) */
 function labClick(e,el,after){
   const c=e.target.closest('[data-crew]'); if(c){ crewSel=c.dataset.crew; buildCrew(el); return; }
   const s=e.target.closest('[data-splice]'); if(s&&!s.disabled){ const v=rogueStore().crew.find(x=>x.id===crewSel), k=s.dataset.splice, err=splice(crewSel,k); if(err){ toast(err); return; }
@@ -490,7 +490,7 @@ function rogueBriefNote(){ const R=rogueStore(); return `<p class="rdim" id="b-c
 /* the end screen of a won Rogue mission */
 function rogueEndHtml(){ const r=G.rogueResult; if(!r) return ''; const out=[];
   const got=STRAIN_ORDER.filter(k=>r.dna[k]).map(k=>`${r.dna[k]}× ${STRAINS[k].from}`).join(', ');
-  out.push(`<div class="vsec"><span class="lbl">Samples</span><div>${got||'No samples this time.'}${G.rogue.harvested?` · ${G.rogue.harvested} hive${G.rogue.harvested>1?'s':''} harvested`:''}${G.rogue.burnt?` · ${G.rogue.burnt} burnt`:''}. They are in the splice lab on the campaign screen.</div></div>`);
+  out.push(`<div class="vsec"><span class="lbl">Samples</span><div>${got||'No samples this time.'}${G.rogue.harvested?` · ${G.rogue.harvested} hive${G.rogue.harvested>1?'s':''} harvested`:''}${G.rogue.burnt?` · ${G.rogue.burnt} burnt`:''}. They wait in the splice lab, in the briefing of the next job.</div></div>`);
   if(r.formula) out.push(`<div class="vsec"><span class="lbl">Maas's formula</span><div>Devreese can brew the stabilizer herself now: +${ROGUE.stab.formula} dose before every job.</div></div>`);
   if(r.back.length) out.push(`<div class="vsec fallen"><span class="lbl">Back from the dead</span><div>${r.back.join(', ')}: the strain stitched ${r.back.length>1?'them':pron(rogueStore().crew.find(v=>v.name===r.back[0]),'him')} back together (+${ROGUE.taint.fallen} taint).</div></div>`);
   if(r.promoted.length) out.push(`<div class="vsec"><span class="lbl">Promotions</span><div>${r.promoted.map(p=>`${p.name}: ${RANKS[p.rank].name}`).join(', ')}</div></div>`);

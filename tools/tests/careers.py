@@ -41,7 +41,7 @@ CASES=[
   const R=rogueStore(), v=R.crew.find(x=>x.id==='osp-self'); ok(v&&v.name==='Vonk'&&v.type==='trooper'&&v.rank===1&&v.strains.includes('drone')&&!('selfRole' in R),'an old save: Trooper, Braet\\'s rank and strains, no role pick left');
   resetRogue(); const w=rogueStore().crew.find(x=>x.id==='osp-self'); ok(w.type==='trooper'&&w.rank===0&&w.sex==='f','a new crew: Trooper at Private');
   ok(rogueStore().crew[0].capt&&rogueStore().crew[0].name==='Kerckhoffs'&&rogueStore().crew.length===7,'Kerckhoffs leads, seven'); ok(!ospreyLost().some(o=>/Vonk|Braet/.test(o.title)),'not on the Osprey stone');
-  ui.campSide='rogue'; goMenu('campaign'); document.querySelector('[data-crew="osp-self"]').click(); ok(!document.querySelector('[data-selfrole]')&&/Vonk/.test(document.getElementById('hero-card').textContent),'splice lab: the name, no role buttons');
+  ui.campSide='rogue'; goMenu('campaign'); openBriefing(0); document.querySelector('#b-lab [data-crew="osp-self"]').click(); ok(!document.querySelector('[data-selfrole]')&&/Vonk/.test(document.getElementById('b-lab').textContent),'splice lab: the name, no role buttons'); goMenu('campaign');
   __hc.startMission(ROGUE_MISSIONS[0]); step(1); ok(__hc.G.ents.some(e=>!e.dead&&e.crew&&e.vet.name==='Vonk'&&e.type==='trooper'),'she takes the field as a Trooper');'''),
 ('enlist before the campaign','''localStorage.removeItem('hc-roster'); ui.roster=emptyRoster(); ui.campSide='corps'; goMenu('campaign');
   document.querySelector('#mission-list [data-mission="0"]').click(); ok(document.getElementById('s-brief').hidden,'no soldier: mission 1 does not open');

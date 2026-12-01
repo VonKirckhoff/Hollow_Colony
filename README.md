@@ -685,7 +685,7 @@ Een derde knop op het campagnescherm, **Play as The Osprey crew** (rood), staat 
 
 **DNA oogsten.** Een Brood-wezen dat de bemanning doodt (niet met vuur), laat soms een staal achter: een groen flesje op de grond (Crawler 35%, Scuttler 30%, Spitter 50%, Brute en Husk altijd; `ROGUE.dna`). Loop erover. Een **hive** die de bemanning doodt zonder vuur laat **3 Hive-stalen** achter (*HARVEST*); ook wat een Sentry Gun van de bemanning doodt, telt mee (stalen en harvest); verbrandt Mortier hem, dan is er niets (*BURNT · NO SAMPLES*). Ook wat in de brandende grond of in de vlam sterft, levert niets op. De Pyro is dus je sterkste wapen, maar wat hij verbrandt, kun je niet gebruiken. Stalen rotten na 90 s weg. Bovenaan staan **DNA** (stalen deze job) en **Stabilizer** (dosissen).
 
-**Splicen (het splice lab op het campagnescherm).** Aan de Rogue-kant staat in plaats van *je eigen soldaat* het lab: je DNA-voorraad, de zeven bemanningsleden met hun taint-balk en strains, en per bemanningslid zes knoppen. Elke strain kan een soldaat één keer krijgen (`STRAINS`):
+**Splicen (het splice lab in de briefing).** Het lab staat in de briefing van elke Rogue-job, naast de briefingtekst (sinds dec 2026 niet meer op het campagnescherm: daar moest je naar beneden scrollen om *Back* te zien, en na het kiezen van een job kwam het lab toch terug). Het lab toont: je DNA-voorraad, de zeven bemanningsleden met hun taint-balk en strains, en per bemanningslid zes knoppen. Elke strain kan een soldaat één keer krijgen (`STRAINS`):
 
 | Strain | Uit | Kost | Taint | Effect |
 |---|---|---|---|---|
