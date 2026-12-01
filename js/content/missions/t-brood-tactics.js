@@ -13,12 +13,12 @@
      (he still feeds the brood). */
 const BROOD_TACTICS = { drill:['trooper','trooper','trooper','engineer'], drillHp:2, drillDmg:0.5, drillRise:0.6, drillHeal:0.06,
   ring:6, chaseR:12, chaseFoes:2, chaseTime:15, refill:10, flight:12, huskMax:4 };
-const DRILL_AT = {x:19,y:20}, LURE_AT = {x:9,y:26}, PAD_AT = {x:16,y:22}, SIDE_AT = {x:16,y:13}, AMBUSH_AT = {x:4,y:27}, BITE_AT = {x:34,y:22};
+const DRILL_AT = {x:19,y:20}, LURE_AT = {x:9,y:26}, PAD_AT = {x:16,y:22}, SIDE_AT = {x:16,y:13}, AMBUSH_AT = {x:4,y:27}, BITE_AT = {x:30,y:21};
 const WEST_NEST = {x:3,y:31};   /* top-left of the young western nest (3×3) */
 const TEAM_N = {x:21,y:11}, TEAM_E = {x:31,y:20};   /* the demo's team points: north and east of the ring, out of reach of their gun */
 const WEST_WAY = [{x:22,y:7},{x:8,y:9},{x:3,y:14},{x:4,y:21},AMBUSH_AT];   /* the demo's way round to the lone tower, out of reach of their gun */
    /* DRILL_AT: the outpost (Q) · LURE_AT: the lone Relay Tower outside the ring (on the build site at 8,25) · PAD_AT: where the dropship lands
-      · SIDE_AT: the way round for the second team · AMBUSH_AT: where the demo hides the brood · BITE_AT: where the demo's biter runs to */
+      · SIDE_AT: the way round for the second team · AMBUSH_AT: where the demo hides the brood · BITE_AT: the demo's ambush east of the ring, just out of reach of their gun: the biter runs back to it and the chaser runs into the rest */
 /* ---- the drill squad: inside its ring it never falls (u.drill, see damage() in 08-combat.js); outside it, it can be brought down ---- */
 const drillCentre=()=>({x:(DRILL_AT.x+.5)*TILE,y:(DRILL_AT.y+.5)*TILE});
 function inRing(u){ const c=drillCentre(); return Math.hypot(u.x-c.x,u.y-c.y)<=BROOD_TACTICS.ring*TILE; }
@@ -96,9 +96,9 @@ TRAINING.swarmTactics = {
     ...tutorial([
       { say:'Their drill squad holds the outpost. Inside the dashed ring they get back up every time we bring them down; outside it they are as soft as any. Today we make our own plans. Our brood waits at the gathering point.', obj:'Listen to the Mycelium\'s Brood', hl:['#objectives'],
         demo:(g,D)=>demoLook(D,drillCentre()), done:g=>g.time>2 },
-      { keys:['K'], say:'Hive Sense, bottom right, feels their warm bodies round the brood you select. Drag a box round some of the brood. Red is a soldier, orange is easy prey (alone, in a small knot, or out of his ring), yellow a fallen one waiting for [H]. If it is off, press [K].', obj:'Select brood and read Hive Sense', hl:['#btn-tracker'],
-        demo:(g,D)=>{ if(!ui.tracker){ demoPress('#btn-tracker'); toggleTracker(); } const us=demoBrood(); selectEntities(us,false); demoLook(D,us[0]||drillCentre()); },
-        done:()=>ui.tracker&&selSwarm().length>=2 },
+      { say:'Hive Sense, bottom right, is always there: it feels their warm bodies round the brood you select. Drag a box round some of the brood. Red is a soldier, orange is easy prey (alone, in a small knot, or out of his ring), yellow a fallen one waiting for [H].', obj:'Select brood and read Hive Sense', hl:[],
+        demo:(g,D)=>{ const us=demoBrood(); selectEntities(us,false); demoLook(D,us[0]||drillCentre()); },
+        done:()=>selSwarm().length>=2 },
       { keys:['A'], say:'See for yourself what the ring does. Send the brood straight at them with [A] + click. Watch them get back up (HOLDS), and pull back before we lose too many: select the brood and [Right-click] away.', obj:'Attack the drill squad head-on and watch it hold', mark:DRILL_AT, markLabel:'Drill squad',
         demo:(g,D)=>{ const d=drillAlive(g)[0]; if(!d) return; demoLook(D,d); if(!D.mem.a){ D.mem.a=1; demoSend(d.x,d.y,demoBrood()); } },
         done:g=>drillAlive(g).some(u=>u.drill.held>0),
@@ -143,8 +143,9 @@ TRAINING.swarmTactics = {
           if(!D.team) D.team=us.slice(); const team=D.team.filter(u=>!u.dead);
           if(!D.mem.there){ demoLook(D,run); if(demoRoute(D,'e',team,[{x:33,y:15},BITE_AT])) D.mem.there=1; return; }   /* wait east of the ring, out of reach of their gun */
           const chaser=drillAlive(g).find(u=>u.task==='chase'), t=drillAlive(g).filter(u=>!u.def.builder).sort((a,b)=>dist(a,run)-dist(b,run))[0];
-          if(chaser){ demoLook(D,chaser); if(D.bait&&!D.bait.dead&&!D.mem.fled){ D.mem.fled=1; selectEntities([D.bait],false); swarmRight(run.x+3*TILE,run.y); }
-            if(Math.hypot(chaser.x-c.x,chaser.y-c.y)>(BROOD_TACTICS.ring+3)*TILE&&!team.some(u=>u!==D.bait&&u.target===chaser)){ selectEntities(team,false); swarmRight(chaser.x,chaser.y); } return; }   /* fall on him once he is well out, past the reach of their gun */
+          if(chaser){ demoLook(D,chaser); if(D.bait&&!D.bait.dead&&!D.mem.fled){ D.mem.fled=1; selectEntities([D.bait],false); swarmRight(run.x,run.y); }   /* back to the ambush, the chaser after it */
+            const gun=tut.built('sentry')[0], clear=!gun||dist(chaser,gun)>(BUILDINGS.sentry.range+0.5)*TILE;   /* out of his ring and out of reach of their gun */
+            if(Math.hypot(chaser.x-c.x,chaser.y-c.y)>(BROOD_TACTICS.ring+1)*TILE&&clear&&!team.some(u=>u!==D.bait&&u.target===chaser)){ selectEntities(team,false); swarmRight(chaser.x,chaser.y); } return; }   /* fall on him once he is well out, past the reach of their gun */
           if(!t) return; if(!D.bait||D.bait.dead||D.mem.fled){ D.bait=team.find(u=>u.type==='brute'&&!u.dead)||team.find(u=>u.type==='drone'&&!u.dead)||team[0]; D.mem.fled=0; }   /* a tough biter that lives to run back */
           if(!D.bait) return; demoLook(D,t); selectEntities([D.bait],false); swarmRight(t.x,t.y); },
         done:g=>(g.vars.luredSoldier||0)>g.vars.ls0 },

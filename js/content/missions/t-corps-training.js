@@ -2,7 +2,7 @@
 /* Training (Lunar Corps): Boot Camp in Kappa Basin. Every button and order, step by step.
    Camera → selecting → moving → control groups → formations → stances → attacking → flares → the Engineer
    (Relay Tower, Sentry Gun, Barricade, repair, pack and deploy) → the Landing Zone (it only works once a Relay Tower stands)
-   (rally point first, then the order) → a Medic patching up a downed soldier → a Pyro burning a cocoon → every top-bar button → a training hive.
+   (rally point first, then the order) → a Medic patching up a downed soldier → a Pyro burning a mound (a body pulled under) → every top-bar button → a training hive.
    Press N to skip a step. The card does not pause the game; ◀ ▶ on it page back through earlier tips, and Practice again redoes one. */
 TRAINING.corps = {
   id:'training-corps', training:true, title:'Boot Camp', map:'kappa',
@@ -73,8 +73,8 @@ TRAINING.corps = {
         done:g=>{ const lz=G.ents.find(e=>e.type==='lz'), r=lz&&lz.rally; return g.has('pyro')>=1&&g.has('medic')>=2&&!!r&&tut.corpsUnits().some(u=>(u.type==='pyro'||u.type==='medic')&&Math.hypot(u.x-r.x,u.y-r.y)<3*TILE); } },
       { say:'Man down! A soldier at 0 health goes down for 15 seconds. A Medic runs to him on his own and patches him up. Keep the enemy away from him.', obj:'Let a Medic patch up the downed soldier',
         setup:g=>{ const t=tut.corpsUnits().find(u=>u.type==='trooper'&&!u.downed); if(t){ t.hp=1; damage(t,5,{faction:'swarm',kind:'unit',def:{},dead:true}); g.vars.dn=t; } }, done:g=>!g.vars.dn||g.vars.dn.dead||!g.vars.dn.downed },
-      { say:'A cocoon: something is being remade inside. A Pyro burns cocoons three times as fast. Send him at it.', obj:'Burn the cocoon', mark:{x:16,y:33}, markLabel:'Cocoon',
-        setup:g=>{ const c=makeBuilding('cocoon','swarm',16,33,true); c.x=(16.5)*TILE; c.y=(33.5)*TILE; c.r=9; c.hatchT=c.hatchMax=240; c.hatchType='crawler'; g.vars.coc=c; g.reveal({x:16,y:33},3,10); }, done:g=>!g.vars.coc||g.vars.coc.dead },
+      { say:'A mound: the Mycelium\'s Brood dragged one of ours home, the hive spat on him and the hypha pulled him under. It beats faster and faster; when it bursts, a Husk tears out. A Pyro burns it three times as fast. Send him at it before it is too late.', obj:'Burn the mound', mark:{x:16,y:33}, markLabel:'Mound',
+        setup:g=>{ const c=bodyTurned({x:16.5*TILE,y:33.5*TILE,face:0}); if(c){ c.hatchT=c.hatchMax=240; } g.vars.coc=c; g.reveal({x:16,y:33},3,10); }, done:g=>!g.vars.coc||g.vars.coc.dead },   /* the same mound as in the campaign (bodyTurned, Dec 2026), slow to burst so there is time to practise */
       { say:'Now the top bar. Every button there, one at a time. [Space] jumps the camera to the last alert, any time.', obj:'The top bar', hl:['#topbar'], done:g=>g.time>g.vars.tutStart+1 },
       ...topbarSteps('corps'),
       { say:'Last one: a training hive in the east. Purple hypha grows around it and heals the Mycelium\'s Brood. When the Mycelium\'s Brood drags a body home, the hive spits on it and the hypha pulls it under, into a mound a Husk tears out of. Burn the body or the mound, burn the hive.', obj:'Destroy the training hive', mark:'b', markLabel:'Hive',
