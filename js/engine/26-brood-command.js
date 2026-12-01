@@ -127,9 +127,13 @@ function idleBrood(){ return G.ents.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit
 function fieldBrood(){ return G.ents.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&e.mine&&!e.avatar&&e.role==='wave'&&!e.claim&&!e.haul); }
 function swarmHarvest(){ const us=(selSwarm().length?selSwarm():myBrood().filter(u=>!u.claim).length?myBrood():idleBrood().length?idleBrood():fieldBrood()).filter(u=>!u.haul&&!u.def.seed&&!u.avatar);   /* a Seedling or your own creature carries no bodies */   /* last resort: your brood still fighting out there */ const bodies=G.ents.filter(b=>!b.dead&&b.kind==='body'&&!b.home&&!b.carrier);
   if(!bodies.length){ toast('No fallen to bring home right now.',true); return; } if(!us.length){ toast('Nobody is free to fetch them.'); return; }
-  let n=0; for(const b of bodies){ const pool=us.filter(u=>!u.claim); if(!pool.length) break;
-    const c=pool.reduce((a,u)=>dist(u,b)<dist(a,b)?u:a); freeFromJobs(c); b.ordered=true; c.claim=b; c.claimMode='haul'; c.target=null; c.order=null; n++;
-    const g=us.filter(u=>!u.claim); if(g.length){ const e=g.reduce((a,u)=>dist(u,b)<dist(a,b)?u:a); e.claim=b; e.claimMode='guard'; e.target=null; e.order=null; } }
+  /* nearest first (Dec 2026): of all free creatures and open bodies, the closest pair is matched first, then the next closest …
+     so a creature by a hive takes the body lying by that hive, not the first one in the list across the map */
+  let n=0; const open=bodies.slice();
+  while(open.length){ const pool=us.filter(u=>!u.claim); if(!pool.length) break;
+    let c=null, b=null, best=Infinity; for(const u of pool) for(const x of open){ const d=dist(u,x); if(d<best){ best=d; c=u; b=x; } }
+    open.splice(open.indexOf(b),1); freeFromJobs(c); b.ordered=true; c.claim=b; c.claimMode='haul'; c.target=null; c.order=null; n++;
+    const g=us.filter(u=>!u.claim); if(g.length){ const e=g.reduce((a,u)=>dist(u,b)<dist(a,b)?u:a); freeFromJobs(e); e.claim=b; e.claimMode='guard'; e.target=null; e.order=null; } }
   G.selDirty=true; say('The Mycelium',`We go to bring ${n} of the fallen home.`,'swarm'); }
 function setRallyOrTeam(x,y){ const tm=teamOf(selSwarm()); if(tm) setTeamRally(tm,x,y); else setRally(x,y); }
 function setRally(x,y){ const f=nearestWalkable(Math.floor(x/TILE),Math.floor(y/TILE)); if(!f) return; x=(f.x+.5)*TILE; y=(f.y+.5)*TILE;
