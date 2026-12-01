@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;}
 @media (max-width:1100px){ #topbar{gap:10px;} #topbar .res{gap:6px;} }
 .tb-btn{white-space:nowrap;}   /* Michroma is wider than the old pixel font (Nov 2026): keep the top bar on one line */
 @media (max-width:1480px){ #topbar b{font-size:14px;} #topbar #r-mtitle{font-size:13px;} #topbar .lbl{font-size:9px;letter-spacing:.04em;} #topbar .tb-btn{font-size:10px;letter-spacing:0;padding:5px 7px;} #clock{font-size:12px;} }
-@media (max-width:1200px){ #topbar{gap:8px;} #topbar b{font-size:13px;} #topbar #r-mtitle{font-size:12px;} #topbar .mission-tag .lbl{display:none;} #topbar .tb-btn{padding:5px 6px;} }
+@media (max-width:1200px){ #topbar{gap:8px;} #topbar b{font-size:13px;} #topbar #r-mtitle{font-size:12px;} #topbar .tb-btn{padding:5px 6px;} }
 @media (max-width:1060px){ #topbar{gap:6px;} #topbar .res{gap:4px;} #topbar .lbl{letter-spacing:0;} }
 #clock{font-family:var(--f-display);color:var(--dim);font-variant-numeric:tabular-nums;}
 .tb-btn{background:var(--panel-2);border:1px solid var(--line);padding:5px 10px;font-family:var(--f-display);font-size:11px;letter-spacing:.08em;cursor:pointer;}
@@ -568,14 +568,12 @@ body.as-swarm #r-salvage{color:#a6ff4a;}
 #s-end.watching .sheet{display:none;}
 #e-report{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);pointer-events:auto;z-index:11;}
 
-/* top bar: which mission and which mode (campaign and number, difficulty) */
-#topbar .mission-tag{min-width:0;flex:0 0 auto;overflow:hidden;}
-#topbar .mission-tag b{font-size:13px;color:var(--ink);flex:0 0 auto;white-space:nowrap;}
-#topbar .mission-tag .lbl{min-width:0;max-width:150px;flex:0 1 auto;}
-#topbar #r-timer-wrap:not([hidden]) ~ .mission-tag .lbl{display:none;}
-#topbar .mission-tag .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-@media (max-width:900px){ #topbar .mission-tag .lbl{display:none;} }
-@media (max-width:640px){ #topbar .mission-tag{display:none;} }
+/* top bar: the mission's number and title, and the difficulty: always visible (also with a timer and on small screens),
+   so a recorded video always shows it; a long title gets cut short (…) before the difficulty ever goes */
+#topbar .mission-tag{min-width:0;flex:0 1 auto;overflow:hidden;}
+#topbar .mission-tag b{font-size:13px;color:var(--ink);flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#topbar .mission-tag .lbl{flex:0 0 auto;white-space:nowrap;}
+@media (max-width:640px){ #topbar .mission-tag b{display:none;} }
 
 /* Watch mode (27b-demo.js) */
 #demo-banner{position:fixed;left:50%;top:52px;transform:translateX(-50%);z-index:13;padding:5px 14px;background:rgba(12,14,20,.92);border:1px solid #a6ff4a;color:var(--ink);font-family:var(--f-display);font-size:11px;letter-spacing:.06em;pointer-events:none;}

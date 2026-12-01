@@ -257,7 +257,7 @@ Alles in js/engine/25b-animations.js, de getallen in `ANIM` (dev panel, tab *Eff
 - **Dropship:** voor hij landt, vliegt hij eerst hoog over (zijn schaduw veegt over de grond, je hoort de motoren); bij de landing een stofring.
 
 ### Bovenbalk
-Midden in de bovenbalk staan de **titel van de missie** en de **mode**: welke campagne en het missienummer (*Corps 4*, *Brood 2*, *Corps training*, *Skirmish*) en de moeilijkheid. Hover voor de volledige uitleg.
+Midden in de bovenbalk staan het **nummer en de titel van de missie** (*2. The Graft*; een training of skirmish heeft geen nummer) en klein daarnaast de **moeilijkheidsgraad** (*Easy*, *Normal*, *Hard*). De moeilijkheidsgraad blijft altijd zichtbaar, ook met een timer en op een smal scherm, zodat je op een video van het spel altijd ziet op welke moeilijkheid gespeeld wordt; een lange titel wordt eerder ingekort (…). Hover voor de campagne en het missienummer voluit.
 
 ### Selectiepaneel en knoppen
 - Bovenaan het selectiepaneel staan **groepschips**: *1 5/7* betekent dat 5 van de 7 leden van groep 1 geselecteerd zijn; groen is precies die groep. Elke eenheid toont in haar vakje de nummers van de groepen waarin ze zit.

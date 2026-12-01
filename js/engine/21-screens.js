@@ -396,8 +396,9 @@ function showEnd(){
 
 $('#e-report').addEventListener('click',()=>{ $('#s-end').classList.remove('watching'); $('#e-report').hidden=true; });
 
-/* top bar: the mission's title, and its mode: which campaign and number (or training / skirmish) and the difficulty */
-function missionTag(){ const m=G.mission, sw=m.side==='swarm', L=listOf(m), i=L.indexOf(m);
-  const mode=m.training?(sw?'Mycelium training':'Corps training'):m.id==='skirmish'?'Skirmish':i>=0?`${sw?'Mycelium':m.rogue?'Rogue':'Corps'} ${i+1}`:'Mission';
+/* top bar: the mission's number and title ("2. The Graft"; a training or skirmish has no number) and, always visible, the difficulty
+   (Dec 2026: so a video of the game always shows which difficulty is played). The tooltip names the campaign. */
+function missionTag(){ const m=G.mission, sw=m.side==='swarm', L=listOf(m), i=m.training?-1:L.indexOf(m);
+  const camp=m.training?(sw?'Mycelium training':'Corps training'):m.id==='skirmish'?'Skirmish':i>=0?`${sw?'The Mycelium':m.rogue?'Rogue Strain':'Lunar Corps'} campaign, mission ${i+1}`:'Mission';
   const diff=(sw?SWARM_DIFF:DIFFICULTY)[G.diffKey], d=diff&&diff.label?diff.label:G.diffKey;
-  $('#r-mode').textContent=`${mode} · ${d}`; $('#r-mtitle').textContent=m.title; $('#r-mission').dataset.tip=`${m.title}|${mode.replace(/^(Corps|Mycelium|Rogue) (\d)/,'$1 campaign, mission $2')}, ${d}.`; }
+  $('#r-mtitle').textContent=i>=0?`${i+1}. ${m.title}`:m.title; $('#r-diff').textContent=d; $('#r-mission').dataset.tip=`${m.title}|${camp}. Difficulty: ${d}.`; }
