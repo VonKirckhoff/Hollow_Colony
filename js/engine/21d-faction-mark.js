@@ -15,3 +15,10 @@ function factionMark(f,cls){ const c=FACTION_MARK[f]||FACTION_MARK.corps, D=FACT
 const markOf=m=>m&&m.rogue?'rogue':m&&m.side==='swarm'?'swarm':'corps';
 /* the Field Manual (Factions and Campaigns tabs, Dec 2026): every <i data-fmark="corps|swarm|rogue"> becomes the faction's mark */
 document.querySelectorAll('[data-fmark]').forEach(el=>{ el.outerHTML=factionMark(el.dataset.fmark,'man'); });
+/* the browser tab's favicon follows the faction you play (Dec 2026): set on the campaign screen (the side you picked), in the briefing and when a mission
+   starts or is continued; back to the game's own eclipse (favicon.svg) on the main menu and skirmish. f = 'corps' | 'swarm' | 'rogue' | null. */
+const FAVICON={ base:'favicon.svg', cur:null };
+function setFavicon(f){ if(f===FAVICON.cur) return; FAVICON.cur=f;
+  let l=document.querySelector('link[rel="icon"]'); if(!l){ l=document.createElement('link'); l.rel='icon'; document.head.append(l); }
+  l.type='image/svg+xml';
+  l.href=f&&FACTION_MARK[f]?'data:image/svg+xml,'+encodeURIComponent(factionMark(f).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')):FAVICON.base; }

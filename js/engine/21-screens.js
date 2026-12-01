@@ -10,6 +10,7 @@ function show(name){ if(typeof BRIEF_VOICE!=='undefined'&&name!==BRIEF_VOICE.scr
 function goMenu(name){
   if(typeof devToggle==='function') devToggle(false);   /* the dev panel belongs to a mission, not to the menu screens */
   if(name==='menu'){ ui.mode='menu'; G=null; $('#hud').hidden=true; resize(); }
+  if((name==='menu'||name==='skirmish')&&typeof setFavicon==='function') setFavicon(null);   /* the tab shows the game's own eclipse again */
   if(name==='campaign') buildCampaign();
   if(name==='skirmish') buildSkirmish();
   if(name==='veterans') buildVeterans();
@@ -30,7 +31,7 @@ const listOf=m=>sideOf(m)==='swarm'?SWARM_MISSIONS:sideOf(m)==='rogue'?ROGUE_MIS
 function isUnlocked(i){ const L=campList(); return i===0 || devUnlock || isDone(L[i-1].id); }   /* devUnlock: ² on the campaign screen (28-dev.js) */
 function buildCampaign(){
   /* the Rogue side is always shown; its jobs open once the whole Corps campaign is won on Normal or Hard (until then: locked, no splice lab) */
-  const sw=ui.campSide==='swarm', rg=ui.campSide==='rogue', rOpen=rogueUnlocked(), rLock=rg&&!rOpen, L=campList(); $('#s-campaign').classList.toggle('swarm',sw); $('#s-campaign').classList.toggle('rogue',rg); $('#s-campaign').classList.toggle('rogue-locked',rLock);
+  const sw=ui.campSide==='swarm', rg=ui.campSide==='rogue', rOpen=rogueUnlocked(), rLock=rg&&!rOpen, L=campList(); setFavicon(sw?'swarm':rg?'rogue':'corps');   /* the tab shows the side you picked */ $('#s-campaign').classList.toggle('swarm',sw); $('#s-campaign').classList.toggle('rogue',rg); $('#s-campaign').classList.toggle('rogue-locked',rLock);
   const rb=$('[data-side="rogue"]'); if(rb){ rb.hidden=false; rb.classList.toggle('locked',!rOpen); } $('#camp-side').classList.add('three');
   document.querySelectorAll('[data-side]').forEach(b=>{ if(!b.querySelector('.fmark')) b.insertAdjacentHTML('afterbegin',factionMark(b.dataset.side,'cs-mark')); const on=b.dataset.side===ui.campSide; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
   $('#camp-eyebrow').textContent=sw?'CAMPAIGN · THE MYCELIUM':rg?'CAMPAIGN · THE OSPREY CREW':'CAMPAIGN · LUNAR CORPS'; $('#camp-title').textContent=sw?'The Long Hunger':rg?'Rogue Strain':'Operation Hollow Light';
@@ -254,7 +255,7 @@ let briefIdx=0;
 function trainingsOf(side){ return Object.values(TRAINING).filter(t=>(t.side||'corps')===side); }
 function briefMission(i){ return i<0?trainingsOf(ui.campSide==='swarm'?'swarm':'corps')[-1-i]:campList()[i]; }
 function openBriefing(i){ briefIdx=i; const m=briefMission(i), sw=m.side==='swarm', rg=!!m.rogue;
-  $('#b-eyebrow').textContent=`${sw?'THE MYCELIUM · ':rg?'ROGUE STRAIN · ':''}${m.training?'TRAINING':(rg?'JOB ':'MISSION ')+(i+1)} · ${MAPS[m.map].name.toUpperCase()}`; $('#s-brief').classList.toggle('swarm',sw); $('#s-brief').classList.toggle('rogue',rg); $('#b-start').textContent=sw?'Wake':rg?'Go dark':'Deploy'; $('#b-title').innerHTML=factionMark(markOf(m),'inl'); $('#b-title').append(m.title);
+  $('#b-eyebrow').textContent=`${sw?'THE MYCELIUM · ':rg?'ROGUE STRAIN · ':''}${m.training?'TRAINING':(rg?'JOB ':'MISSION ')+(i+1)} · ${MAPS[m.map].name.toUpperCase()}`; $('#s-brief').classList.toggle('swarm',sw); $('#s-brief').classList.toggle('rogue',rg); $('#b-start').textContent=sw?'Wake':rg?'Go dark':'Deploy'; $('#b-title').innerHTML=factionMark(markOf(m),'inl'); setFavicon(markOf(m)); $('#b-title').append(m.title);
   $('#b-text').innerHTML=m.briefing.map(p=>`<p>${p}</p>`).join('');
   const res=resultOf(m.id); $('#b-eyebrow').textContent+= res?` · COMPLETED ON ${DIFFICULTY[res.diff].label.toUpperCase()}`:'';
   const nv=sw||rg?0:ui.roster.active.length; if(rg) $('#b-text').innerHTML+=rogueBriefNote(); $('#b-text').innerHTML+= nv?`<p class="rdim">${nv} veteran${nv>1?'s':''} on the roster will join this mission: ${ui.roster.active.slice(0,6).map(v=>`${RANKS[v.rank].abbr} ${v.name}`).join(', ')}${nv>6?'…':''}.</p>`:'';
@@ -414,4 +415,4 @@ $('#e-report').addEventListener('click',()=>{ $('#s-end').classList.remove('watc
 function missionTag(){ const m=G.mission, sw=m.side==='swarm', L=listOf(m), i=m.training?-1:L.indexOf(m);
   const camp=m.training?(sw?'Mycelium training':'Corps training'):m.id==='skirmish'?'Skirmish':i>=0?`${sw?'The Mycelium':m.rogue?'Rogue Strain':'Lunar Corps'} campaign, mission ${i+1}`:'Mission';
   const diff=(sw?SWARM_DIFF:DIFFICULTY)[G.diffKey], d=diff&&diff.label?diff.label:G.diffKey;
-  $('#r-mark').innerHTML=factionMark(markOf(m)); $('#r-mtitle').textContent=i>=0?`${i+1}. ${m.title}`:m.title; $('#r-diff').textContent=d; $('#r-mission').dataset.tip=`${m.title}|${camp}. Difficulty: ${d}.`; }
+  $('#r-mark').innerHTML=factionMark(markOf(m)); setFavicon(markOf(m)); $('#r-mtitle').textContent=i>=0?`${i+1}. ${m.title}`:m.title; $('#r-diff').textContent=d; $('#r-mission').dataset.tip=`${m.title}|${camp}. Difficulty: ${d}.`; }
