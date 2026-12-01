@@ -1,6 +1,6 @@
 # The Crawler as a centipede (Nov 2026): ten segments with bone plates and lights, a leg pair each, a head with eyes, feelers and two fangs,
 # two tail prongs; it snakes while it runs, the legs ripple in a wave, the body bends into a turn, it rears up in a fight and bites
-# with a strike forward and the fangs snapping shut (CENTI3D). The 2D sprite is a centipede too. The Grafter keeps its small tick.
+# with a strike forward and the fangs snapping shut (CENTI3D). The 2D sprite is a centipede too.
 from playwright.sync_api import sync_playwright
 errs=[]; ok=True
 J=lambda pg,s: pg.evaluate(s)
@@ -15,13 +15,13 @@ with sync_playwright() as p:
     J(pg,"()=>{ if(ui.mode==='pause') pause(false); }")
     J(pg,"""()=>{ const G=__hc.G, m=G.map, u=G.ents.find(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'); let best=null;
       for(let R=3;R<60&&!best;R++) for(let j=-R;j<=R&&!best;j++) for(let i=-R;i<=R;i++){ const x=Math.floor(u.x/TILE)+i,y=Math.floor(u.y/TILE)+j; let ok=x>8&&y>8&&x<m.w-9&&y<m.h-9; if(ok) for(let dy=-3;dy<=3;dy++)for(let dx=-6;dx<=6;dx++) if(!m.walk[(y+dy)*m.w+x+dx]) ok=false; if(ok&&!G.ents.some(e=>!e.dead&&e.kind!=='crate'&&Math.hypot(e.x-(x+.5)*TILE,e.y-(y+.5)*TILE)<7*TILE)){ best={x:(x+.5)*TILE,y:(y+.5)*TILE}; break; } }
-      const cr=makeUnit('crawler','swarm',best.x,best.y); cr.order={type:'hold'}; const gr=makeUnit('grafter','swarm',best.x+2*TILE,best.y); gr.order={type:'hold'}; window._t={best,cr,gr}; return !!best; }""")
+      const cr=makeUnit('crawler','swarm',best.x,best.y); cr.order={type:'hold'}; window._t={best,cr}; return !!best; }""")
     r=J(pg,"()=>{ const s=SPR.crawler; return [s.w,s.h]; }")
     check('2D sprite: the centipede (18x8)', r==[18,8], r)
     pg.keyboard.press('F3'); pg.wait_for_timeout(800)
-    r=J(pg,"""()=>{ const G=__hc.G, {cr,gr,best}=_t; G.devReveal=true; computeFog(); ui.follow=false; G.following=false; centerOn(best.x,best.y); for(let i=0;i<4;i++) render(performance.now()+i*16);
-      const U=V3.objs.get(cr).userData, W=V3.objs.get(gr).userData; return [!!U.centi, U.segs.length, U.cLegs.length, U.fangs.length, U.feelers2.length, U.prongs.length, !!W.centi, W.legs.length]; }""")
-    check('model: 10 segments, 18 legs, 2 fangs, 2 feelers, 2 prongs; the Grafter keeps the tick', r==[True,10,18,2,2,2,False,6], r)
+    r=J(pg,"""()=>{ const G=__hc.G, {cr,best}=_t; G.devReveal=true; computeFog(); ui.follow=false; G.following=false; centerOn(best.x,best.y); for(let i=0;i<4;i++) render(performance.now()+i*16);
+      const U=V3.objs.get(cr).userData; return [!!U.centi, U.segs.length, U.cLegs.length, U.fangs.length, U.feelers2.length, U.prongs.length]; }""")
+    check('model: 10 segments, 18 legs, 2 fangs, 2 feelers, 2 prongs', r==[True,10,18,2,2,2], r)
     # running: the body snakes (segments shift sideways), the legs ripple
     r=J(pg,"""()=>{ const {cr}=_t, g=V3.objs.get(cr), U=g.userData; let T=100; cr.moving=true; cr.target=null; let xs=[], legs=0;
       for(let i=0;i<40;i++){ T+=1/60; v3Pose(cr,g,T); xs.push(U.segs[5].position.x); legs=Math.max(legs,Math.abs(U.cLegs[6].rotation.y)); }

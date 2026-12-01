@@ -51,13 +51,6 @@ const SPRITES = {
     "..kkCCppCCkk....",
     "................",
     "................"],   /* no legs: drawTentacles (17-rendering.js) draws its octopus tentacles */
-  grafter:[
-    "..........kk",
-    "...kkkk..kbk",
-    ".kkbbbbkkbk.",
-    "kbsbmsbbbk..",
-    ".kmkkkmkk...",
-    "k.k.k.k.k..."],
   husk1:[
     "..........kkkk..",
     ".........kaeeak.",

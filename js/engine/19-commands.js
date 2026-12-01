@@ -99,7 +99,7 @@ function moveGroup(units,wx,wy,type){
 }
 /* Select all: every unit of yours on the whole map (not the downed, the hidden, those aboard the ship, a boss or a feral crewman).
    Pressed again with the same selection, the camera jumps to them. Top bar button "All" or Ctrl+A. */
-function allMyUnits(){ return G.ents.filter(e=>e.kind==='unit'&&!e.dead&&e.faction===G.side&&!e.downed&&!e.hidden&&!e.aboard&&!(e.feral>0)&&!(e.def&&e.def.boss)&&!(e.def&&e.def.grafter&&!e.avatar)); }
+function allMyUnits(){ return G.ents.filter(e=>e.kind==='unit'&&!e.dead&&e.faction===G.side&&!e.downed&&!e.hidden&&!e.aboard&&!(e.feral>0)&&!(e.def&&e.def.boss)); }
 function selectAllUnits(){ if(!G||G.over||ui.mode!=='game') return; const all=allMyUnits();
   if(!all.length){ toast('No units to select.',true); return; }
   const again=G.sel.length===all.length&&all.every(x=>G.sel.includes(x));

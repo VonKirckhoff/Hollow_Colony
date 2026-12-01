@@ -3,7 +3,7 @@
 const SQUAD = {
   downed:{ time:15, hp:0.35, patch:4, reviveHp:0.3, hitTime:10, minLeft:6 },   // seconds to bleed out / health while down (× max, only the Matron can still finish him) / seconds of Medic work / health after revive (× max)
                                                                      // hitTime: seconds of bleeding a hit of his full max health costs him · minLeft: hits never bring his clock below this (only bleeding does)
-  body:{ time:35, fetch:8, infect:3, seek:8, guard:1.6, burn:1.2, escorts:2, haulSpeed:0.7, biomass:20, heal:0.1, huskHatch:1.6 },   // seconds a body lies / seconds a Grafter needs to infect it / tiles a Swarm unit comes from (×1.8 when you play the Swarm) / tiles a soldier guards it / seconds a Pyro needs to burn it / Swarm guards per body / carrier speed / biomass and share of hive health when a body is brought home / Husk cocoon takes this × longer   // a body never rots away: time only fades it in; fetch = seconds a body lies unclaimed before the nearest nest sends a Crawler for it, wherever it lies
+  body:{ time:35, fetch:8, infect:3.5, seek:8, guard:1.6, burn:1.2, escorts:2, haulSpeed:0.7, biomass:20, heal:0.1, huskHatch:1.6 },   // seconds a body lies / seconds a Grafter needs to infect it / tiles a Swarm unit comes from (×1.8 when you play the Swarm) / tiles a soldier guards it / seconds a Pyro needs to burn it / Swarm guards per body / carrier speed / biomass and share of hive health when a body is brought home / Husk cocoon takes this × longer   // a body never rots away: time only fades it in; fetch = seconds a body lies unclaimed before the nearest nest sends a Crawler for it, wherever it lies
   medic:{ leash:4, downedLeash:8 },                                  // tiles a Medic without orders goes from his place (in the formation, or where you left him) to heal someone; further for a downed soldier
   tracker:{ range:20, size:64 },                                     // range in tiles, radius on screen in px
   acid:{ splash:1.2, splashDmg:6, pool:3, poolDps:5, poolR:14 },     // tiles / hp / seconds / hp per second / px
@@ -451,11 +451,11 @@ function drawDownedMark(u,x,y,now){ const d=u.downed, blink=Math.floor(now/350)%
 
 /* ---------- the fallen: a body stays on the ground for a while. The Swarm does not finish off the wounded: a body is worth more to it whole.
    Swarm units guard a body and drag it home to the creep around the nearest hive (if the way is shut, the carrier digs through the rock).
-   There the hive sends a Grafter: from one of the eggs it keeps waiting on its creep, or it spits a fresh egg next to the body.
-   The Grafter latches on and infects the body; it becomes a cocoon and a Husk hatches from it (see 25-hive-life.js).
+   There the hive spits spores on it, pale threads crawl out of the hypha over it and pull it half under: it becomes a Cocoon,
+   a mound that beats like a heart, and a Husk tears out of it (Dec 2026; no eggs and no Grafter any more, see 25-hive-life.js).
    Nothing hatches outside the creep. A body brought home also gives biomass and heals the hive a little.
    A soldier standing next to it guards it; a Pyro burns it (also when his flame hits near it). Kill the carrier and he drops it. ---------- */
-/* fauna: a grazer the Swarm killed leaves a carcass that goes the same way (dragged home, an egg, a Grafter), but becomes a Bloater */
+/* fauna: a grazer the Swarm killed leaves a carcass that goes the same way (dragged home, spat on, pulled under), but becomes a Bloater (Sporebag) */
 function makeBody(e,fauna){ const B=SQUAD.body;
   G.ents.push({ id:NEXT_ID++, kind:'body', type:'body', faction:'none', def:{ name:fauna?'Grazer carcass':'Fallen soldier' }, x:e.x, y:e.y, r:8, t:B.time, claim:0, burn:0, carrier:null,
     sprite:e.sprite||e.def.sprite, face:e.face||1, supply:e.def.supply||1, name:e.vet?e.vet.name:null, fauna:fauna||undefined,
@@ -464,17 +464,17 @@ function burnBody(b){ if(b.dead) return; dropBody(b); b.dead=true; addDecal(b.x,
   for(let i=0;i<10;i++) G.fx.push({k:'ember',x:b.x+rand(-8,8),y:b.y+rand(-4,4),vx:rand(-30,30),vy:rand(-70,-20),t:rand(.5,1),max:1,col:pick(['#ff8a2a','#ffd23f','#8a8f9c'])});
   G.fx.push({k:'text',x:b.x,y:b.y-14,t:1,max:1,txt:'CREMATED',col:'#ffb347'}); }
 /* a Swarm unit that is free to answer a body's call */
-/* who may claim a body (carry it home or guard it): not a boss, a Husk, a Grafter, a Seedling or your own creature,
+/* who may claim a body (carry it home or guard it): not a boss, a Husk, a Seedling or your own creature,
    nor brood you sent somewhere with a right-click (u.sent, Nov 2026): it holds the spot you gave it and leaves the bodies to the others */
-function bodyFree(e){ return e.kind==='unit'&&!e.dead&&e.faction==='swarm'&&!e.def.boss&&!e.def.founder&&!e.def.grafter&&!e.def.seed&&!e.avatar&&!e.claim&&!e.haul&&!e.tunnel&&!e.sent&&(!e.target||dist(e,e.target)>4*TILE); }
+function bodyFree(e){ return e.kind==='unit'&&!e.dead&&e.faction==='swarm'&&!e.def.boss&&!e.def.founder&&!e.def.seed&&!e.avatar&&!e.claim&&!e.haul&&!e.tunnel&&!e.sent&&(!e.target||dist(e,e.target)>4*TILE); }
 function dropBody(b){ const u=b.carrier; b.carrier=null; b.hidden=false; if(!u) return; u.haul=null; if(!u.dead){ u.claimMode='guard'; u.order=null; u.path=null; } }
-/* the body reaches the creep around a hive: it is put down there for a Grafter */
+/* the body reaches the creep around a hive: it is put down there, and the hive spits on it */
 function bodyHome(b,h,u){ const B=SQUAD.body; dropBody(b); b.home=h; b.t=B.time;
   if(u){ u.claim=null; u.claimMode=null; u.order=null; u.path=null; broodStay(u); }   /* playing the Swarm: the carrier stays at this hive, waiting for the next body */
   G.swarm.biomass+=B.biomass; G.stats.fed=(G.stats.fed||0)+1; h.hp=Math.min(h.maxHp,h.hp+h.maxHp*B.heal);
   G.fx.push({k:'boom',x:b.x,y:b.y,t:0.4,max:0.4,r:20,col:'#c38bff'});
   if(isVisible(b)){ SFX.play('squelch',b.x,b.y); G.fx.push({k:'text',x:b.x,y:b.y-24,t:1.4,max:1.4,txt:'HOME',col:'#c38bff'}); }
-  if(G.side==='corps'&&isVisible(h)&&!G.saidFed){ G.saidFed=true; say('Dr. Maas','They dragged the body onto the hypha around their hive. The hive is sending something out to it. Burn it before it turns!','alert'); } }
+  if(G.side==='corps'&&isVisible(h)&&!G.saidFed){ G.saidFed=true; say('Dr. Maas','They dragged the body onto the hypha around their hive. The hive is going to spit on it. Burn it before it turns!','alert'); } }
 function updateBodies(dt){ const B=SQUAD.body;
   for(const b of G.ents){ if(b.dead||b.kind!=='body') continue;
     if(b.carrier&&(b.carrier.dead||b.carrier.haul!==b)) dropBody(b);
@@ -485,20 +485,13 @@ function updateBodies(dt){ const B=SQUAD.body;
     const pyro=b.hidden?null:G.ents.find(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.faction==='corps'&&e.def.attack==='flame'&&!e.target&&Math.hypot(e.x-b.x,e.y-b.y)<(e.def.range+(e.rangeBonus||0)+0.5)*TILE);
     if(pyro){ b.burn+=dt/B.burn; pyro.face=b.x>=pyro.x?1:-1; if(Math.random()<dt*12){ const a=Math.atan2(b.y-pyro.y,b.x-pyro.x); G.fx.push({k:'flame',x:pyro.x+pyro.face*12,y:pyro.y-8,vx:Math.cos(a)*160,vy:Math.sin(a)*160,t:0.3,max:0.3}); SFX.play('flame',pyro.x,pyro.y); }
       if(b.burn>=1){ burnBody(b); continue; } }
-    /* at home on the creep: a Grafter latches on and infects it */
+    /* at home on the hypha: the hive spits spores on it, then the threads crawl over it and pull it under (25-hive-life.js) */
     if(b.home){
-      const g=G.ents.find(e=>!e.dead&&e.def&&e.def.grafter&&e.graft===b&&Math.hypot(e.x-b.x,e.y-b.y)<TILE*1.1);
-      if(g&&!b.guarded){ g.latched=true; g.x+=(b.x-g.x)*0.2; g.y+=(b.y-3-g.y)*0.2; b.claim+=dt/B.infect; if(G.vis[Math.floor(b.y/TILE)*G.map.w+Math.floor(b.x/TILE)]) SFX.play('infect',b.x,b.y);
-        if(b.claim>=1){ b.dead=true; g.dead=true; g.hp=0;
-          for(const e of G.ents) if(e.claim===b){ e.claim=null; e.claimMode=null; e.order=null; }
-          const c=makeBuilding('cocoon','swarm',Math.floor(b.x/TILE),Math.floor(b.y/TILE),true); c.x=b.x; c.y=b.y; c.r=9;
-          if(b.fauna){ c.hatchT=c.hatchMax=BUILDINGS.cocoon.hatch; c.hatchType='bloater'; }   /* a grazer becomes a Bloater */
-          else { c.hatchT=c.hatchMax=BUILDINGS.cocoon.hatch*B.huskHatch; c.hatchType='husk'; c.husk=true; } if(g.avatar) setAvatar(c); if(isVisible(c)){ SFX.play('crack',c.x,c.y); G.fx.push({k:'boom',x:c.x,y:c.y,t:0.35,max:0.35,r:18,col:'#c38bff'}); } G.stats.cocoons++;
-          if(b.fauna&&isVisible(c)&&!G.saidBloat&&G.side==='corps'){ G.saidBloat=true; say('Dr. Maas','They are turning a grazer. What comes out of that cocoon will be swollen with acid. Kill it at range.','alert'); }
-          else if(!b.fauna&&isVisible(c)&&!G.saidInfect&&G.side==='corps'){ G.saidInfect=true; say('Dr. Maas','That thing from the egg has infected the body. Whatever hatches from that cocoon will not be one of the usual ones. Burn it!','alert'); }
-          continue; } }
-      else { if(g) g.latched=false; b.claim=Math.max(0,b.claim-dt/B.infect); }
-      if(!G.ents.some(e=>!e.dead&&((e.def&&e.def.grafter&&e.graft===b)||(e.type==='egg'&&e.target===b)))) callGrafter(b);
+      if(b.spitting&&G.time-(b.spitT||0)>SPIT.fly+1) b.spitting=false;   /* a glob lost on a reload */
+      if(!b.spored){ hiveSpit(b); continue; }
+      if(!b.guarded){ b.claim+=dt/B.infect; if(G.vis[Math.floor(b.y/TILE)*G.map.w+Math.floor(b.x/TILE)]) SFX.play('infect',b.x,b.y);
+        if(b.claim>=1){ bodyTurned(b); continue; } }
+      else b.claim=Math.max(0,b.claim-dt/B.infect);   /* a soldier stands by it: the threads let go, slowly */
       continue; }
     b.claim=0;
     if(G.side==='swarm'&&G.swarm.cfg.manualHaul&&!b.ordered) continue;   /* swarm.manualHaul (the training): a body only goes home once you gave the order (H) */
@@ -542,15 +535,15 @@ function spawnSpotToward(b,from){ const s=b.size; let best=null, bd=Infinity;
     const px=(x+.5)*TILE, py=(y+.5)*TILE, d=Math.hypot(px-from.x,py-from.y); if(d<bd){ bd=d; best={x:px,y:py}; } }
   return best||{x:b.x,y:b.y}; }
 function drawBody(b,now){ const sp=SPR[b.sprite]; if(!sp) return; const s=2, w=sp.w*s, h=sp.h*s, c=b.claim||0;
-  /* being infected: it twitches, and the green spreads through it */
+  /* being turned: it twitches, and the green spreads through it */
   const tw=c>0?Math.sin(now/(40+Math.random()*30))*0.12*c+(Math.random()<0.08*c?rand(-0.3,0.3):0):0;
   /* a dark pool under the body, so it stands out against the ground */
   const fade=Math.min(1,b.t/4); ctx.save(); ctx.globalAlpha=0.7*fade; ctx.fillStyle='#4e0b0b'; ctx.beginPath(); ctx.ellipse(Math.round(b.x),Math.round(b.y+1),w*0.42,h*0.16,0,0,Math.PI*2); ctx.fill(); ctx.restore();
-  ctx.save(); ctx.translate(Math.round(b.x+(c>0?rand(-1,1)*c*2:0)),Math.round(b.y-2)); ctx.rotate((b.fauna?Math.PI:b.face>0?-Math.PI/2:Math.PI/2)+tw);   /* a soldier on his side, a grazer on its back */ ctx.globalAlpha=Math.min(1,0.9*fade+0.05+0.4*c);
+  const sink=Math.max(0,(c-SPIT.crawl)/(1-SPIT.crawl))*4;   /* pulled under: it sinks a little */
+  ctx.save(); ctx.translate(Math.round(b.x+(c>0?rand(-1,1)*c*2:0)),Math.round(b.y-2+sink)); ctx.rotate((b.fauna?Math.PI:b.face>0?-Math.PI/2:Math.PI/2)+tw);   /* a soldier on his side, a grazer on its back */ ctx.globalAlpha=Math.min(1,0.9*fade+0.05+0.4*c);
   /* their own uniform colours, a little duller (greener while it is being infected) */
   ctx.filter=c>0?`saturate(${0.6*(1-c)}) brightness(${0.8+0.15*c}) hue-rotate(${Math.round(60*c)}deg)`:'saturate(.65) brightness(.92) contrast(1.1)'; ctx.drawImage(b.face>0?sp.img:sp.flip,-w/2,-h/2,w,h); ctx.filter='none';
-  if(c>0){ ctx.restore(); ctx.save(); ctx.strokeStyle=`rgba(166,255,74,${0.35+0.4*c})`; ctx.lineWidth=1;
-    for(let i=0;i<Math.ceil(c*7);i++){ const a=creepNoise(i,b.id)*Math.PI*2, r=4+c*10; ctx.beginPath(); ctx.moveTo(b.x,b.y-3); ctx.lineTo(b.x+Math.cos(a)*r*0.5+rand(-1,1),b.y-3+Math.sin(a)*r*0.25); ctx.lineTo(b.x+Math.cos(a)*r,b.y-3+Math.sin(a)*r*0.45); ctx.stroke(); } }
   ctx.restore(); ctx.globalAlpha=1;
+  if(b.spored||c>0) drawBodyTurn(b,w,h,now);   /* spores, threads, the mound it sinks under (25-hive-life.js) */
   if(b.claim>0){ ctx.strokeStyle='#a6ff4a'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(b.x,b.y-2,12,-Math.PI/2,-Math.PI/2+Math.PI*2*b.claim); ctx.stroke(); }
   if(b.burn>0){ ctx.strokeStyle='#ff8a2a'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(b.x,b.y-2,15,-Math.PI/2,-Math.PI/2+Math.PI*2*b.burn); ctx.stroke(); } }

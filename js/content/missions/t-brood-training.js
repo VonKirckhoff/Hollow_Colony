@@ -1,12 +1,12 @@
 'use strict';
 /* Training (the Swarm): The First Hunger, in Kappa Basin. Every order of the Brood, step by step.
-   Hives → hatching → the gathering point → steering a selection → a grazer and the Bloater → soldiers, the fallen, egg and Grafter
+   Hives → hatching → the gathering point → steering a selection → a grazer and the Bloater → soldiers, the fallen, the hive's spit and the mound
    → the Husk → the top bar → burrowing → tearing down an outpost. Press N to skip a step. Brood Tactics (t-brood-tactics.js) goes on from here.
    Every step has a demo(g,D) for Watch mode (27b-demo.js): what the demo does to show the step. */
 /* FIRST_HUNGER: preyEvery = seconds before a new pair of soldiers wanders into the open once the last ones are down · prey = how many come
    · huskMax = no new prey while this many soldiers are turned or turning (bodies on the field, cocoons and Husks):
      fewer only by losing some in a fight
-   · swarmMax = no new prey while this many Swarm creatures roam (hive guards and Grafters do not count) */
+   · swarmMax = no new prey while this many Swarm creatures roam (hive guards do not count) */
 const FIRST_HUNGER = { preyEvery:12, prey:2, huskMax:4, swarmMax:30 };
 const PREY_AT = {x:36,y:24}, GRAZE_AT = {x:16,y:9};
 function preyStanding(g){ return (g.vars.prey||[]).some(u=>!u.dead&&!u.downed); }
@@ -16,7 +16,7 @@ function turnedCount(){ return G.ents.filter(e=>!e.dead&&((e.kind==='unit'&&e.ty
 function grazerTarget(g){ const r=G.swarm.rally||{x:30*TILE,y:9*TILE}; let gz=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.type==='grazer');
   if(!gz.length) gz=spawnAt('grazer','wild',GRAZE_AT,2).map(u=>{ u.home={x:u.x,y:u.y}; return u; });
   return gz.sort((a,b)=>dist(a,r)-dist(b,r))[0]; }
-function swarmRoaming(){ return G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='swarm'&&e.role!=='guard'&&!e.def.grafter).length; }
+function swarmRoaming(){ return G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='swarm'&&e.role!=='guard').length; }
 function newPrey(g,talk){ g.vars.prey=(g.vars.prey||[]).filter(u=>!u.dead&&u.downed);   /* keep the ones still bleeding out (the step checks look at the list) */
   const us=g.spawn('trooper',PREY_AT,FIRST_HUNGER.prey); for(const u of us){ u.order={type:'hold'}; u.stance='hold'; g.vars.prey.push(u); }
   g.reveal(PREY_AT,5,8); g.ping(PREY_AT); if(talk) g.brood_say('More of the soft ones wander into the open. Feed.'); return us; }
@@ -66,7 +66,7 @@ TRAINING.swarm = {
       { keys:['H'], say:'We do not tear a body apart: a whole one is worth more. It stays where it fell until we fetch it. Press [H]: the brood drags the carcass home to the hypha of a hive.', obj:'Drag the carcass home (H)', demo:(g,D)=>{ const b=G.ents.find(e=>!e.dead&&e.kind==='body'&&e.fauna&&!e.home); if(!b) return; demoLook(D,b.carrier||b);
           if(demoBrood().length<2){ demoHatch('drone'); return; } if(!b.carrier&&!G.ents.some(e=>!e.dead&&e.claim===b&&e.claimMode==='haul')) demoFetch(b); },
         done:()=>G.ents.some(e=>!e.dead&&((e.kind==='body'&&e.fauna&&e.home)||(e.type==='cocoon'&&e.hatchType==='bloater')||e.type==='bloater')) },
-      { say:'On the hypha an egg opens. A Grafter crawls out, latches onto the carcass and remakes it. A grazer becomes a Sporebag: slow and swollen with acid, and when it dies it bursts and burns everything around it. Watch.', obj:'Watch the grazer become a Sporebag', demo:(g,D)=>{ const c=G.ents.find(e=>!e.dead&&(e.type==='bloater'||(e.type==='cocoon'&&e.hatchType==='bloater')||(e.kind==='body'&&e.fauna))); if(c) demoLook(D,c); },
+      { say:'On the hypha the hive spits its spores on the carcass. Pale threads crawl over it and pull it under, into a mound that beats like a heart. A grazer becomes a Sporebag: slow and swollen with acid, and when it dies it bursts and burns everything around it. Watch.', obj:'Watch the grazer become a Sporebag', demo:(g,D)=>{ const c=G.ents.find(e=>!e.dead&&(e.type==='bloater'||(e.type==='cocoon'&&e.hatchType==='bloater')||(e.kind==='body'&&e.fauna))); if(c) demoLook(D,c); },
         done:g=>G.ents.some(e=>!e.dead&&e.type==='bloater')||g.time>g.vars.tutStart+60 },
       { keys:['A'], say:'Now their soldiers. Two soft ones stand in the open. Press [A] and click them: everything waiting (or what you selected) goes to feed.', obj:'Attack the two soldiers (A + click)', demo:(g,D)=>{ const t=(g.vars.prey||[]).find(u=>!u.dead&&!u.downed); demoLook(D,t||ptWorld(PREY_AT)); if(!t) return;
           if(demoBrood().length<8){ demoHatch(['drone','spitter','brute','drone'][demoBrood().length%4]); return; } if(demoBrood().filter(u=>u.target&&u.target.faction==='corps').length<3) demoSend(t.x,t.y); }, mark:PREY_AT, markLabel:'Prey',
@@ -74,9 +74,9 @@ TRAINING.swarm = {
       { keys:['H'], say:'We do not finish the fallen. They bleed out, and the body stays where it fell until we fetch it. Press [H]: the brood carries them home.', obj:'Bring a body home (H)', demo:(g,D)=>{ const b=G.ents.find(e=>!e.dead&&e.kind==='body'&&!e.fauna&&!e.home); const d=(g.vars.prey||[]).find(u=>!u.dead&&u.downed); demoLook(D,b?(b.carrier||b):d||ptWorld(PREY_AT));
           if(demoBrood().length<3){ demoHatch('drone'); return; } if(b&&!b.carrier&&!G.ents.some(e=>!e.dead&&e.claim===b&&e.claimMode==='haul')) demoFetch(b); },
         done:()=>G.ents.some(e=>!e.dead&&((e.kind==='body'&&!e.fauna&&e.home)||(e.type==='cocoon'&&e.husk)||e.type==='husk')) },
-      { say:'The Grafter does the same with a soldier, but what grows out of him is something else. Watch.', obj:'Watch the Grafter turn the body', demo:(g,D)=>{ const c=G.ents.find(e=>!e.dead&&((e.type==='cocoon'&&e.husk)||(e.kind==='body'&&!e.fauna&&e.home)||e.type==='husk')); if(c) demoLook(D,c); },
+      { say:'The hive does the same with a soldier, but what grows out of him is something else. Watch.', obj:'Watch the hive turn the body', demo:(g,D)=>{ const c=G.ents.find(e=>!e.dead&&((e.type==='cocoon'&&e.husk)||(e.kind==='body'&&!e.fauna&&e.home)||e.type==='husk')); if(c) demoLook(D,c); },
         done:()=>G.ents.some(e=>!e.dead&&((e.type==='cocoon'&&e.husk)||e.type==='husk')) },
-      { say:`The cocoon beats faster and faster. What crawls out is a Husk, a warrior. It joins the brood at the gathering point and goes where you send it. Soldiers keep wandering into the open, but never while ${FIRST_HUNGER.huskMax} of them are turned or turning: to make room, spend some Husks in a fight.`, obj:'Watch it grow', demo:(g,D)=>{ const c=G.ents.find(e=>!e.dead&&(e.type==='husk'||(e.type==='cocoon'&&e.husk))); if(c) demoLook(D,c); },
+      { say:`The mound beats faster and faster. What tears out of it is a Husk, a warrior. It joins the brood at the gathering point and goes where you send it. Soldiers keep wandering into the open, but never while ${FIRST_HUNGER.huskMax} of them are turned or turning: to make room, spend some Husks in a fight.`, obj:'Watch it grow', demo:(g,D)=>{ const c=G.ents.find(e=>!e.dead&&(e.type==='husk'||(e.type==='cocoon'&&e.husk))); if(c) demoLook(D,c); },
         done:g=>G.ents.some(e=>e.type==='husk'&&!e.dead&&e.stage>=1)||g.time>g.vars.tutStart+45 },
       ...topbarSteps('swarm'),
       { keys:['B'], say:'Press [B] and click open ground, away from their eyes: a small brood digs up out of the rock. (For this step the brood limit stretches, so there is always room.)', obj:'Burrow up a brood (B + click)', demo:(g,D)=>{ if(D.mem.b) return; const p=demoBurrowSpot(); if(!p) return; demoLook(D,p); if(D.t<3) return; D.mem.b=1; demoTap(p); burrowAt(p.x,p.y); },

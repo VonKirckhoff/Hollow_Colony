@@ -428,13 +428,13 @@ function v3HuskThreadMat(){ return v3MycShader(
      float w=aT*(1.0-smoothstep(0.0,0.45,vU)), a=uTor*w, c=cos(a), s=sin(a); vec3 q=p-uPiv; p=uPiv+vec3(q.x,q.y*c-q.z*s,q.y*s+q.z*c);
      float sw=uSw*vU*(p.y<0.03?0.35:1.0); p.x+=sin(v3Time*1.8+aPh*6.283+uSeed+vU*3.0)*0.02*sw; p.z+=cos(v3Time*1.3+aPh*4.1+uSeed)*0.012*sw;
      vec4 wp=modelMatrix*vec4(p,1.0); vW=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
-  `uniform float uClk; uniform float uGap; uniform float uBoost; varying float vU; varying float vPh; varying vec3 vN;
-   void main(){ vec3 g=vec3(0.62,1.0,0.27), pu=vec3(0.36,0.23,0.44); float k=smoothstep(0.0,0.8,vU); vec3 c=mix(g,pu,k);
+  `uniform float uClk; uniform float uGap; uniform float uBoost; uniform float uCut; varying float vU; varying float vPh; varying vec3 vN;
+   void main(){ if(vU>uCut*1.5-vPh*0.5) discard; vec3 g=vec3(0.62,1.0,0.27), pu=vec3(0.36,0.23,0.44); float k=smoothstep(0.0,0.8,vU); vec3 c=mix(g,pu,k);
      float x=fract(vU*uGap-uClk+vPh), band=smoothstep(0.0,0.04,x)*(1.0-smoothstep(0.04,0.22,x));
      float d=0.5+0.5*max(dot(normalize(vN),normalize(vec3(0.3,0.8,0.5))),0.0);
      vec3 col=c*d+g*(1.0-k)*(0.3+uBoost*0.4)+vec3(0.8,1.0,0.5)*band*(0.75+uBoost)*(1.0-k*0.45);
      vec4 f=texture2D(v3Fog,vW.xz/v3Size); gl_FragColor=vec4(col*(1.0+0.2*f.g)*(1.0-f.a),1.0); }`,
-  { uClk:{value:0}, uGap:{value:HUSK3D.pulseGap}, uBoost:{value:0}, uSw:{value:1}, uTor:{value:0}, uPiv:{value:new THREE.Vector3(0,0.54,0)}, uSeed:{value:0} }); }
+  { uClk:{value:0}, uGap:{value:HUSK3D.pulseGap}, uBoost:{value:0}, uSw:{value:1}, uTor:{value:0}, uPiv:{value:new THREE.Vector3(0,0.54,0)}, uSeed:{value:0}, uCut:{value:9} }); }
 function v3Husk(g,U){ const C=HUSK_COL, H=HUSK3D, V=(x,y,z)=>new THREE.Vector3(x,y,z);
   const A=mat(C.armor), Su=mat(C.suit), Sk=mat(C.skin), Gl=mat(C.glove), Bt=mat(C.boot), Vi=shiny(C.visor,{ specular:0x667080, shininess:80 });
   const capM=shiny('#ffffff',{ vertexColors:true, side:THREE.DoubleSide, specular:0x3a3044, shininess:18 }), fleshM=shiny('#ffffff',{ vertexColors:true, specular:0x3a3044, shininess:30 }), gillLine=mat(C.gillLine);
@@ -526,18 +526,47 @@ function v3HuskBits(dt){ const L=V3.huskBits; if(!L) return;
   for(let i=L.length-1;i>=0;i--){ const b=L[i], o=b.o; b.t+=dt; if(o.parent!==V3.fxg||b.t>6){ if(o.parent) o.parent.remove(o); L.splice(i,1); continue; }
     if(o.position.y>b.gy){ b.v.y-=3*dt; o.position.addScaledVector(b.v,dt); o.rotation.x+=b.spin.x*dt; o.rotation.y+=b.spin.y*dt; o.rotation.z+=b.spin.z*dt; if(o.position.y<=b.gy){ o.position.y=b.gy; o.rotation.set(Math.PI,o.rotation.y,0); } }
     else if(b.t>4.5) o.position.y=b.gy-(b.t-4.5)*0.06; } }
+/* ---------- a body being turned and the mound it becomes (Dec 2026, see 'turning a body' in 25-hive-life.js) ----------
+   The body: green spores on it once the hive has spat; pale threads (green at the root in the hypha, purple at the tip, pulses running
+   along them) crawl out of the ground over it as b.claim grows, then it sinks SPIT.sink into the ground.
+   The mound (a Cocoon with c.mound): a low dome of plum flesh with threads woven over it, root to tip from the top down into the hypha, a
+   small bracket fungus with green warts on top; it swells on each beat (c.beat), the threads flare, cracks of light open near the end
+   and it shakes before it bursts. What tears out of it rises out of the ground (u.emergeAt, SPIT.rise). */
+function v3TurnThreads(fauna){ const us=VIEW3D.unitScale, k=(fauna?'turnThrF':'turnThr')+us; if(GEO[k]) return GEO[k]; const V=(x,y,z)=>new THREE.Vector3(x,y,z), L=(fauna?0.5:0.5)*us, W=(fauna?0.26:0.2)*us, H=(fauna?0.36:0.27)*us;
+  return (GEO[k]=v3HuskThreads(k+'G',Array.from({length:12},(_,i)=>{ const z=-L*0.9+i*(L*1.8/11), s=i%2?1:-1, q=((i*7)%5)/5;   /* from the hypha on one side up over the body, down its other flank */
+    return { pts:[V(s*(W+0.22+q*0.12),0.012,z+0.07),V(s*(W+0.05),0.05,z+0.04),V(s*W*0.6,H*0.95,z+0.01),V(-s*W*0.1,H*1.05,z-0.01),V(-s*W*0.7,H*0.85,z-0.03),V(-s*(W+0.04),0.06,z-0.05)], ph:(i*0.37)%1, torso:false }; }),0.009)); }
+function v3BodyTurn(e,g,T){ const U=g.userData, c=e.claim||0;
+  if(!U.turn){ const m=v3HuskThreadMat(); m.uniforms.uSw.value=0.4; const t=new THREE.Mesh(v3TurnThreads(!!e.fauna),m); t.frustumCulled=false;
+    const us=VIEW3D.unitScale, sp=grp(); for(let i=0;i<9;i++){ const a=i*2.4, r=(0.04+((i*5)%7)/7*0.12)*us; sp.add(ball(glow('#a6ff4a'),0.025,0.014,0.025,Math.cos(a)*r,(e.fauna?0.37:0.28)*us,Math.sin(a)*r*2.4)); }
+    g.add(t,sp); U.turn={ t, m, sp }; (U.own||(U.own=[])).push(m); }
+  const K=U.turn, cr=Math.min(1,c/SPIT.crawl), sk=Math.max(0,(c-SPIT.crawl)/(1-SPIT.crawl)), dt=Math.min(0.1,Math.max(0,T-(K.lt??T))); K.lt=T;
+  K.sp.visible=!!e.spored; K.t.visible=c>0; K.m.uniforms.uCut.value=cr; K.m.uniforms.uClk.value+=dt*HUSK3D.pulse*1.4; K.m.uniforms.uBoost.value=0.3*sk;
+  if(e.fauna) K.t.rotation.y=-g.rotation.y+((e.id%7)*0.9);   /* along the carcass, which lies turned in its group */
+  g.position.y-=sk*SPIT.sink; }
+function v3Mound(e){ const g=new THREE.Group(), U=g.userData, V=(x,y,z)=>new THREE.Vector3(x,y,z), f=!!e.fauna, rx=f?0.5:0.44, ry=f?0.26:0.22, rz=f?0.36:0.3;
+  const inner=grp(); g.add(inner); U.inner=inner; inner.rotation.y=(e.face||1)>0?0:Math.PI;
+  const flesh=shiny('#5c3e6e',{ specular:0x3a3044, shininess:30 }), dark=shiny('#3a2448',{ specular:0x3a3044, shininess:20 });
+  const dome=part(GEO.half,flesh,rx,ry,rz,0,0,0); inner.add(dome); U.dome=dome; inner.add(part(GEO.half,dark,rx*1.12,ry*0.35,rz*1.15,0,0,0));
+  for(let i=0;i<5;i++){ const a=i*1.3+0.4, r=0.55; inner.add(part(GEO.half,dark,rx*0.3,ry*0.4,rz*0.3,Math.cos(a)*rx*r,0,Math.sin(a)*rz*r)); }   /* lumps */
+  const k='moundThr'+(f?'F':''); if(!GEO[k]) GEO[k]=v3HuskThreads(k+'G',Array.from({length:12},(_,i)=>{ const a=i/12*Math.PI*2+0.2, pts=[];
+    for(const th of [0.15,0.6,1.0,1.35]){ const sn=Math.sin(th), cs=Math.cos(th); pts.push(V(Math.cos(a)*rx*sn*1.04,ry*cs*1.04+0.01,Math.sin(a)*rz*sn*1.04)); }
+    pts.push(V(Math.cos(a)*rx*1.25,0.012,Math.sin(a)*rz*1.25)); pts.push(V(Math.cos(a+0.15)*rx*1.5,0.012,Math.sin(a+0.15)*rz*1.5)); return { pts, ph:(i*0.31)%1, torso:false }; }),0.009);
+  const m=v3HuskThreadMat(); m.uniforms.uSw.value=0.3; const thr=new THREE.Mesh(GEO[k],m); thr.frustumCulled=false; inner.add(thr);
+  const capG=v3HuskCap(0.08,21+(e.id%3)), cap=grp(rx*0.25,ry*0.85,-rz*0.1); cap.rotation.set(0,0.3,0.15); inner.add(cap);
+  const gill=new THREE.MeshBasicMaterial({ color:'#a6ff4a', side:THREE.DoubleSide }), wart=new THREE.MeshBasicMaterial({ color:'#b8ff5a' }), crack=new THREE.MeshBasicMaterial({ color:'#d8ff9a' });
+  cap.add(new THREE.Mesh(capG.top,shiny('#ffffff',{ vertexColors:true, side:THREE.DoubleSide, specular:0x3a3044, shininess:18 })),new THREE.Mesh(capG.bot,gill),new THREE.Mesh(capG.gills,mat('#2f4a16')),new THREE.Mesh(capG.warts,wart));
+  U.cracks=[]; for(let i=0;i<7;i++){ const a=i*0.9+0.3, th=0.5+((i*3)%4)*0.15, c=box(crack,0.012,0.012,0.12+(i%3)*0.04,Math.cos(a)*rx*Math.sin(th),ry*Math.cos(th)+0.012,Math.sin(a)*rz*Math.sin(th)); c.rotation.set(0,-a+0.6,(i%2?0.4:-0.3)); c.castShadow=false; c.visible=false; inner.add(c); U.cracks.push(c); }
+  U.mound={ m, gill, wart, crack }; U.own=[m,gill,wart,crack]; U.top=0.5; return g; }
+function v3PoseMound(e,U,T){ const K=U.mound, p=e.hatchMax?1-e.hatchT/e.hatchMax:0, b=e.beat||0, dt=Math.min(0.1,Math.max(0,T-(U.lt??T))); U.lt=T;
+  const sw=1+0.05*b+0.05*p; U.inner.scale.set(sw,1+0.09*b+0.08*p,sw);
+  U.inner.position.set(e.hatchT<1.5?(Math.random()-0.5)*0.05:0,0,e.hatchT<1.5?(Math.random()-0.5)*0.05:0);
+  K.m.uniforms.uClk.value+=dt*(HUSK3D.pulse+p*1.5); K.m.uniforms.uBoost.value=b*1.2+p*0.4;
+  K.gill.color.set('#a6ff4a').multiplyScalar(0.55+b*0.9); K.wart.color.set('#b8ff5a').multiplyScalar(0.7+b*0.6); K.crack.color.set('#d8ff9a').multiplyScalar(0.6+b);
+  const n=p<0.55?0:Math.ceil((p-0.55)/0.45*U.cracks.length); U.cracks.forEach((c,i)=>c.visible=i<n); }
 function v3Creature(e){
   const t=e.type, g=new THREE.Group(), U=g.userData; U.legs=[]; U.arms=[];
   const C=fung(CH.body), Dk=fung(CH.dark), B=fung(CH.bone), L=fung(CH.pale), eye=glow(CH.glow);
   if(t==='crawler') return v3Centipede(g,U);
-  if(t==='grafter'){ const s=0.65;
-    /* the Grafter: a small tick: a low round shell with a bone rim, six short legs, two feelers, lights on its back */
-    const shell=grp(0,0.13*s,0); shell.add(part(GEO.half,C,0.22*s,0.13*s,0.24*s,0,0,0)); shell.add(part(GEO.torus,B,0.21*s,0.5*s,0.23*s,0,0.005,0)); spots(shell,5,0.15*s,0.1*s,0.16*s,0,1.3,0.022*s); g.add(shell); U.torso=shell;
-    g.add(ball(L,0.07*s,0.05*s,0.06*s,0,0.12*s,0.22*s)); for(const k of [-1,1]){ g.add(ball(eye,0.016*s,0.016*s,0.016*s,k*0.03*s,0.15*s,0.27*s)); const f=part(GEO.claw,B,0.008*s,0.008*s,0.16*s,k*0.03*s,0.14*s,0.26*s); f.rotation.set(-0.5,k*0.5,0); g.add(f); }
-    for(let i=0;i<3;i++) for(const k of [-1,1]){ const hip=grp(k*0.17*s,0.12*s,(0.1-i*0.1)*s); hip.rotation.z=k*1.25; hip.rotation.y=k*(i-1)*0.4; hip.add(box(Dk,0.03*s,0.12*s,0.03*s,0,-0.06*s,0));
-      const kn=grp(0,-0.12*s,0); kn.rotation.z=-k*1.6; kn.add(box(B,0.022*s,0.13*s,0.022*s,0,-0.065*s,0)); hip.add(kn); g.add(hip); U.legs.push(hip); }
-    if(t==='grafter') for(let i=0;i<3;i++) g.add(rotX(cyl(glow('#c58cff'),0.008,0.25,0.008,(i-1)*0.05,0.25,0.2),0.8));
-    U.top=0.35*s; return g; }
   if(t==='drone'){
     /* the Scuttler: an upright mantis of the dark. A low ringed abdomen, a thin standing body, a small head with two big glowing eyes,
        two bone scythes folded ready in front, four long splayed legs */
@@ -974,6 +1003,7 @@ function v3Building(e){
   else if(t==='egg'){ /* a brood bulb: a round fungal pod with light in its veins and a curled sprout on top (no lid, no petals) */
     g.add(ball(fung('#6a4a72'),0.2,0.2,0.2,0,0.2,0)); g.add(ball(fung('#7d6290'),0.12,0.12,0.12,0.13,0.12,0.06)); g.add(ball(mat('#6d8a35',{ transparent:true, opacity:0.75 }),0.09,0.09,0.09,-0.1,0.3,0.08)); g.add(ball(glow('#c7f05a'),0.05,0.05,0.05,-0.1,0.3,0.08));
     let seg=grp(0,0.38,0); g.add(seg); for(let i=0;i<4;i++){ const s=grp(0,0.05,0); s.add(cyl(fung('#bcae90'),0.018-i*0.003,0.06,0.018-i*0.003,0,0.025,0)); s.rotation.z=0.45; seg.add(s); seg=s; } top=0.6; }
+  else if(t==='cocoon'&&e.mound) return v3Mound(e);   /* a body pulled under (Dec 2026) */
   else if(t==='cocoon'){ const c=ball(shiny('#4f6a2a'),0.24,0.34,0.24,0,0.32,0); g.add(c); g.add(ball(glow('#a6ff4a'),0.08,0.12,0.08,0,0.34,0.17)); U.pulse=c; top=0.7; }
   else if(t==='door'){ g.add(box(mat('#59616f'),0.98,1.2,0.98,0,0.6,0)); g.add(box(yel,1.0,0.1,1.0,0,1.0,0)); top=1.3; }
   else if(t==='membrane') return v3Membrane(e);
@@ -1750,6 +1780,7 @@ function hidePool(arr,n){ for(let i=n;i<arr.length;i++) arr[i].visible=false; }
 function v3Sprite(){ return new THREE.Sprite(new THREE.SpriteMaterial({ map:V3.glowTex, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false })); }
 /* animate one entity's model */
 function v3Pose(e,g,T){ const U=g.userData, x=e.x/TILE, z=e.y/TILE; let y=v3H(x,z)+(e.kind==='unit'?v3CreepAt(x,z):0);   /* on top of the mycel crust */
+  if(e.emergeAt!=null&&G.time!=null){ const k=(G.time-e.emergeAt)/SPIT.rise; if(k>=0&&k<1) y-=(1-k)*(1-k)*SPIT.riseDepth; }   /* torn out of its mound: it rises out of the ground (Dec 2026) */
   if(e.kind==='unit'&&U.brute) return v3PoseBrute(e,g,U,T,x,y,z);
   if(e.kind==='unit'){ const dx=e.x-U.px, dy=e.y-U.py, tg=e.target&&!e.target.dead?e.target:null, fight=!!tg&&Math.hypot(tg.x-e.x,tg.y-e.y)<(e.def.range||1.5)*TILE+40;
     if(fight) U.want=Math.atan2(tg.x-e.x,tg.y-e.y); else if(Math.hypot(dx,dy)>0.4) U.want=Math.atan2(dx,dy);
@@ -1782,12 +1813,14 @@ function v3Pose(e,g,T){ const U=g.userData, x=e.x/TILE, z=e.y/TILE; let y=v3H(x,
     if(e.downed){ g.rotation.x=-Math.PI/2*0.92; y+=0.12; } else if(e.stunT>0) g.rotation.z=Math.sin(T*9)*0.25;
     const lg=e.lunge>0?0.15:0; g.position.set(x+Math.sin(U.yaw)*lg,y,z+Math.cos(U.yaw)*lg);
     const s0=U.s0||(U.s0=g.scale.x), fl=e.flash>0?1.06:1; if(U.fl!==fl){ U.fl=fl; g.scale.setScalar(s0*fl); } return; }
-  if(U.fallen) return v3PoseFallen(e,g,T,x,z);
+  if(U.fallen){ v3PoseFallen(e,g,T,x,z); if(e.spored||e.claim>0||U.turn) v3BodyTurn(e,g,T); return; }
   if(e.kind!=='building'&&U.bob) y+=0.05+Math.sin(T*3+e.id)*0.04;
   if(U.seed) v3PoseSeed(U,T);
   if(U.relic) v3PoseRelic(e,U,T);
   g.position.set(x,y,z);
+  if(e.kind==='body'&&(e.spored||e.claim>0||U.turn)) v3BodyTurn(e,g,T);   /* a grazer carcass being turned */
   if(e.kind!=='building') return;
+  if(U.mound){ v3PoseMound(e,U,T); return; }
   g.scale.y=(!e.built&&e.progress!=null)?Math.max(0.08,e.progress):1;
   if(U.blink) U.blink.visible=Math.floor(T*1.6+e.id)%2===0;
   if(U.lamps) U.lamps.forEach((l,i)=>l.visible=Math.floor(T*3-i*0.5)%2===0);
@@ -1798,7 +1831,7 @@ function v3Pose(e,g,T){ const U=g.userData, x=e.x/TILE, z=e.y/TILE; let y=v3H(x,
   if(U.pulse) U.pulse.scale.set(0.24,0.34*(1+0.06*Math.sin(T*7+e.id)),0.24);
   if(U.core) U.core.visible=!!e.powered&&Math.random()>0.03;
   if(U.memb) v3PoseMembrane(e,g,T);
-  if(e.type==='egg'){ const p=e.openT!=null?1-e.openT/EGG.open:0; g.scale.setScalar(1+Math.sin(T*2+e.id)*0.04+0.15*p); U.opening=p; } }
+  if(e.type==='egg'){ const p=e.openT!=null?1-e.openT/1.4:0; g.scale.setScalar(1+Math.sin(T*2+e.id)*0.04+0.15*p); U.opening=p; } }
 /* the Brute walks like a heavy beast (BRUTE3D): its heading turns at a limited rate with inertia (and follows u.hd, the heading
    the movement code gives it, see BRUTE_WALK), its steps come from the distance walked and from turning on the spot, so it never
    spins on its legs. A diagonal gait (left fore with right hind), the head looks into the turn before the body follows, the body
@@ -2166,7 +2199,7 @@ function render3D(now){
   hidePool(V3.pingPool,n);
   n=0; const shot=pool(V3.shotPool,()=>new THREE.Mesh(GEO.ball,new THREE.MeshBasicMaterial({ color:0x4fae22 })));
   for(const s of G.shots){ if(s.t<0) continue; const t=s.t/s.dur, x=(s.sx+(s.tx-s.sx)*t)/TILE, z=(s.sy+(s.ty-s.sy)*t)/TILE, egg=s.k==='egglob'||s.k==='broodlob', arc=s.k==='plasma'?0:Math.sin(t*Math.PI)*(egg?2.2:1.3);
-    const o=shot(n++); o.position.set(x,v3H(x,z)+0.6+arc,z); o.material.color.set(s.k==='plasma'?'#7ff6ff':s.k==='grenade'?(Math.floor(s.t*14)%2?'#ff5a4f':'#6f8240'):egg?'#6d5a3e':'#a6ff4a'); o.scale.setScalar(egg?0.14:s.k==='grenade'?0.16:0.09); }   /* a grenade: big, olive, its fuse light blinking red */
+    const o=shot(n++); o.position.set(x,v3H(x,z)+0.6+arc,z); o.material.color.set(s.k==='plasma'?'#7ff6ff':s.k==='grenade'?(Math.floor(s.t*14)%2?'#ff5a4f':'#6f8240'):egg?'#6d5a3e':'#a6ff4a'); o.scale.setScalar(egg?0.14:s.k==='grenade'?0.16:s.k==='sporelob'?0.13:0.09); }   /* a grenade: big, olive, its fuse light blinking red */
   hidePool(V3.shotPool,n);
   /* effects in the air */
   let nt=0; const P=V3.tracerPos, Cc=V3.tracerCol; n=0; const fx=pool(V3.fxPool,v3Sprite);

@@ -4,7 +4,7 @@
           mission begins start fully grown (G.creepReady), only nests that come later grow
           (per hive or per mission: creep:<tiles>, creep:0 for none). Swarm units standing on it heal `heal` HP/s.
           When the hive dies, the creep withers away.
-   HUSK:  hatches from a body a Grafter infected (see the stages below). The Brood's own Husks hatch full grown (skipShambler);
+   HUSK:  tears out of the mound a body became (see 'turning a body' below) (see the stages below). The Brood's own Husks hatch full grown (skipShambler);
           a Shambler withdraws from the battle (keeps `hide` tiles from your troops), and the finished Husk is a warrior that hunts. Only the creature you steer in The Graft
           can take root (`root` seconds) and become a young hive with `hiveHp` of a normal hive's health and `guardMax` guards. */
 const CREEP = { start:2, max:8, grow:150, rise:0.5, fade:0.07, heal:4, at:0.3, every:0.5 };
@@ -80,8 +80,8 @@ function drawCreep(now,vx0,vy0,vx1,vy1){
 }
 
 /* ---- the Husk: the turning of a fallen soldier ----
-   A Crawler burrows into the body (it twitches and turns green), the body becomes a cocoon that beats like a heart,
-   faster and faster until the shell cracks. What crawls out of it is a Husk, full grown (the Twitcher stage was cut in Nov 2026).
+   The hive spits spores on the body, the hypha pulls it half under and it becomes a mound (the Cocoon) that beats like a heart,
+   faster and faster until it cracks. What crawls out of it is a Husk, full grown (the Twitcher stage was cut in Nov 2026).
    Only with HUSK.skipShambler off, and always for the creature you steer in The Graft, it is a Shambler first and molts once
    (its skin splits; it takes 50% more damage while it does).
      Shambler: upright, half armour, half flesh · Husk: the final form.
@@ -135,6 +135,21 @@ function drawHuskCocoon(c,now){ const p=1-c.hatchT/c.hatchMax, b=c.beat||0;
   ctx.globalCompositeOperation='lighter'; ctx.fillStyle=g; ctx.fillRect(c.x-42,c.y-48,84,84); ctx.globalCompositeOperation='source-over';
   ctx.strokeStyle=`rgba(80,30,100,${0.7})`; ctx.lineWidth=2;
   for(let i=0;i<6;i++){ const a=i/6*Math.PI*2+c.id, r=(8+p*20)*(0.7+0.3*creepNoise(i,c.id)); ctx.beginPath(); ctx.moveTo(c.x,c.y+4); ctx.quadraticCurveTo(c.x+Math.cos(a+0.5)*r*0.6,c.y+4+Math.sin(a+0.5)*r*0.3,c.x+Math.cos(a)*r,c.y+4+Math.sin(a)*r*0.5); ctx.stroke(); } }
+/* the mound (a body pulled under): it swells with each beat, its veins light up, it shakes before it bursts (Dec 2026) */
+function drawMound(c,now){ const p=1-c.hatchT/c.hatchMax, b=c.beat||0, a=ARTC.mound, s=1+0.04*b+0.06*p, jx=c.hatchT<1.5?rand(-2,2):0, w=a.width*2*s, h=a.height*2*s;
+  drawHuskCocoon(c,now);   /* the glow and the roots reaching out into the hypha */
+  ctx.drawImage(a,Math.round(c.x-w/2+jx),Math.round(c.y-h+8),Math.round(w),Math.round(h));
+  ctx.strokeStyle=`rgba(166,255,74,${0.25+0.6*b})`; ctx.lineWidth=1;   /* the veins flare on the beat */
+  for(let i=0;i<5;i++){ const q=creepNoise(i,c.id), x0=c.x-16+i*8+jx, y0=c.y-2; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.quadraticCurveTo(x0+4,y0-6-q*4,x0+8*q,y0-10-q*3); ctx.stroke(); }
+  drawHuskCracks(c); }
+/* a body being turned (2D): spores on it, threads crawling over it out of the hypha, then it sinks under a mound that grows */
+function drawBodyTurn(b,w,h,now){ const c=b.claim||0, cr=Math.min(1,c/SPIT.crawl), sk=Math.max(0,(c-SPIT.crawl)/(1-SPIT.crawl));
+  if(b.spored){ ctx.fillStyle='rgba(166,255,74,.8)'; for(let i=0;i<6;i++){ const q=creepNoise(i,b.id), r=creepNoise(i+9,b.id); ctx.fillRect(Math.round(b.x-w*0.35+q*w*0.7),Math.round(b.y-4+r*5),2,2); } }
+  if(sk>0){ ctx.fillStyle=`rgba(46,31,56,${0.55+0.4*sk})`; ctx.beginPath(); ctx.ellipse(b.x,b.y+1,w*0.5,2+sk*7,0,Math.PI,0); ctx.fill(); }
+  if(cr>0){ ctx.strokeStyle='rgba(214,203,226,.9)'; ctx.lineWidth=1; const n=Math.ceil(cr*9);
+    for(let i=0;i<n;i++){ const q=creepNoise(i,b.id), sd=i%2?1:-1, x0=b.x+sd*(w*0.55+q*6), y0=b.y+3+q*3, k=Math.min(1,cr*9-i), xe=b.x+(q-0.5)*w*0.8, ye=b.y-3-q*3;
+      ctx.beginPath(); ctx.moveTo(x0,y0); ctx.quadraticCurveTo((x0+xe)/2,ye-4,x0+(xe-x0)*k,y0+(ye-y0)*k); ctx.stroke(); }
+    ctx.fillStyle=`rgba(166,255,74,${0.4+0.4*Math.sin(now/200)})`; for(let i=0;i<n;i+=2){ const q=creepNoise(i,b.id); ctx.fillRect(Math.round(b.x+(q-0.5)*w*0.8),Math.round(b.y-4-q*3),2,1); } } }
 function drawHuskCracks(c){ const p=1-c.hatchT/c.hatchMax; if(p<0.55) return; const n=Math.floor((p-0.55)/0.45*6)+1;
   ctx.strokeStyle='#d8ff9a'; ctx.lineWidth=1.5; ctx.globalAlpha=0.6+0.4*(c.beat||0);
   for(let i=0;i<n;i++){ const a=creepNoise(i,c.id)*Math.PI*2, x0=c.x+Math.cos(a)*3, y0=c.y-10+Math.sin(a)*5; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0+Math.cos(a)*5+2,y0+Math.sin(a)*4-2); ctx.lineTo(x0+Math.cos(a)*9,y0+Math.sin(a)*7+1); ctx.stroke(); }
@@ -188,7 +203,7 @@ function creepSpot(h,u){ const R=Math.ceil(h.creepR||2), cx=Math.floor(h.x/TILE)
   return best||spawnSpotToward(h,u); }
 /* ---- the Husk's war party ---- */
 function escortsOf(u){ return G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.role==='escort'&&e.leader===u); }
-function escortFree(e){ return e.kind==='unit'&&!e.dead&&e.faction==='swarm'&&!e.def.founder&&!e.def.boss&&!e.def.grafter&&!e.claim&&!e.haul&&!e.tunnel&&!e.avatar
+function escortFree(e){ return e.kind==='unit'&&!e.dead&&e.faction==='swarm'&&!e.def.founder&&!e.def.boss&&!e.claim&&!e.haul&&!e.tunnel&&!e.avatar
   &&(e.role==='guard'||e.role==='hunt'||e.role==='wave'||!e.role||(e.role==='escort'&&(!e.leader||e.leader.dead))); }
 function huskEscort(u,dt){ u.escortT=(u.escortT||0)-dt; if(u.escortT>0) return; u.escortT=HUSK_WARRIOR.escortEvery;
   let need=HUSK_WARRIOR.escort-escortsOf(u).length; if(need<=0) return;
@@ -258,58 +273,40 @@ function drawRooting(u,now){
   ctx.fillStyle='#000'; ctx.fillRect(x-15,y-1,30,5); ctx.fillStyle='#c38bff'; ctx.fillRect(x-14,y,Math.round(28*p),3);
   ctx.font='9px Silkscreen, monospace'; ctx.textAlign='center'; ctx.fillStyle='#000'; ctx.fillText('ROOTING',x+1,y-3); ctx.fillStyle='#c38bff'; ctx.fillText('ROOTING',x,y-4); }
 
-/* ---- the hatchery: the eggs a hive lays and the Grafters that hatch from them ----
-   A hive keeps no eggs waiting: only when a body lies in its creep does it lay an egg, right next to itself (on the side of the body).
-   The egg opens, the Grafter runs to the body and turns it.
-   EGG: max = eggs a hive can have at once (per hive or mission: eggs:<n>, eggs:0 = none) · open = seconds an egg takes to open
-        spitEvery = seconds between two eggs of one hive (one body after another) · life = seconds a Grafter without a body lives */
-const EGG = { max:3, open:1.4, spitEvery:3, life:25 };
-function eggsOf(h){ return G.ents.filter(e=>!e.dead&&e.type==='egg'&&e.hive===h.id); }
-function layHiveEgg(h,x,y,target){ const tx=Math.floor(x/TILE), ty=Math.floor(y/TILE); if(!walkableT(tx,ty)) return null;
-  const e=makeBuilding('egg','swarm',tx,ty,true); e.x=x; e.y=y; e.r=7; e.hive=h.id; if(target){ e.target=target; e.openT=EGG.open; } return e; }
-function updateHatchery(dt){
-  for(const e of G.ents){ if(e.dead||e.type!=='egg') continue;
-    if(!G.ents.some(h=>!h.dead&&h.id===e.hive)){ e.hp-=5*dt; if(e.hp<=0){ kill(e,null); continue; } }   /* its hive is dead: it withers */
-    if(e.target&&(e.target.dead||!e.target.home)){ e.target=null; e.openT=null; }
-    if(e.openT!=null){ e.openT-=dt; if(e.openT<=0) openEgg(e); } } }
-/* the tile right next to the hive where its next egg goes: on the side of `toward` (the body), not on top of another egg */
-function eggSpot(h,toward){ const s=h.size, c=[];
-  for(let y=h.ty-1;y<=h.ty+s;y++) for(let x=h.tx-1;x<=h.tx+s;x++){ if(x>=h.tx&&x<h.tx+s&&y>=h.ty&&y<h.ty+s) continue; if(!walkableT(x,y)||G.block[y*G.map.w+x]) continue;
-    const px=(x+.5)*TILE, py=(y+.5)*TILE; if(G.ents.some(e=>!e.dead&&e.type==='egg'&&Math.hypot(e.x-px,e.y-py)<0.8*TILE)) continue; c.push({x:px,y:py}); }
-  if(!c.length) return null; if(!toward) return pick(c);
-  return c.reduce((a,b)=>Math.hypot(a.x-toward.x,a.y-toward.y)<=Math.hypot(b.x-toward.x,b.y-toward.y)?a:b); }
-/* a hive lays an egg next to itself (toward: the body it is for) */
-function hiveEgg(h,toward,target){ const s=eggSpot(h,toward); if(!s) return null; return layHiveEgg(h,s.x,s.y,target); }
-function openEgg(e){ e.dead=true; const u=makeUnit('grafter','swarm',e.x,e.y); u.graft=e.target; u.life=EGG.life; u.role='grafter';
-  addDecal(e.x,e.y,8,'rgba(90,40,110,.6)'); for(let i=0;i<10;i++) G.fx.push({k:'spark',x:e.x,y:e.y-6,vx:rand(-60,60),vy:rand(-90,-10),t:0.5,max:0.5,col:pick(['#c38bff','#a6ff4a','#7a5a8e'])});
-  if(isVisible(e)){ SFX.play('crack',e.x,e.y); if(G.side==='corps'&&!G.saidEgg){ G.saidEgg=true; say('Dr. Maas','One of those eggs just opened. Something small is running for the body. Shoot it!','alert'); } } }
-/* a body lies in the creep of its hive: the hive lays an egg right next to itself, and its Grafter goes for the body
-   (an egg that is already there and free, from an older save, is used first) */
-function callGrafter(b){ const h=b.home; if(!h||h.dead||b.avatarBody) return;   /* the body meant for your own Grafter waits for you */
-  const free=eggsOf(h).filter(e=>!e.target); if(free.length){ const e=free.reduce((a,c)=>Math.hypot(a.x-b.x,a.y-b.y)<=Math.hypot(c.x-b.x,c.y-b.y)?a:c); e.target=b; e.openT=EGG.open; return; }
-  const max=hiveOpt(h,'eggs',EGG.max); if(!max||eggsOf(h).length>=max) return;
-  if(G.time<(h.spitAt||0)) return; h.spitAt=G.time+EGG.spitEvery;
-  const s=eggSpot(h,b); if(!s) return;
-  G.shots.push({k:'egglob',sx:h.x,sy:h.y-18,tx:s.x,ty:s.y,t:0,dur:0.45,faction:'none',splash:0,dmg:0,hive:h.id,body:b});   /* a short heave: the egg drops out of the hive at its foot */
+/* ---- turning a body (Dec 2026): no eggs and no Grafter any more ----
+   A body lies in the hypha of its hive (b.home): the hive spits a glob of spores onto it (a 'sporelob' shot, hiveSpit). Where it
+   lands (b.spored), pale threads crawl out of the hypha over the body (b.claim 0 → SPIT.crawl) and pull it half into the ground
+   (→ 1, SQUAD.body.infect seconds in all); a soldier standing next to it stops that, and it slowly comes undone. Then the body is a
+   Cocoon: a mound of woven threads whose veins beat ever faster (c.mound, bodyTurned), and out of it tears a Husk (a grazer's
+   carcass gives a Sporebag). Burn the body, or the mound, before that.
+   SPIT: every = seconds between two spits of one hive · fly = seconds the glob flies · crawl = share of the turning the threads
+         spend crawling over the body (the rest it sinks) · sink = how deep the body sinks (tiles, 3D) · rise = seconds what tears
+         out of a mound takes to rise out of the ground (3D) · riseDepth = how deep it starts (tiles) */
+const SPIT = { every:2, fly:0.6, crawl:0.6, sink:0.22, rise:0.9, riseDepth:0.75 };
+function hiveSpit(b){ const h=b.home; if(!h||h.dead||b.spitting||G.time<(h.spitAt||0)) return; h.spitAt=G.time+SPIT.every; b.spitting=true; b.spitT=G.time;
+  G.shots.push({k:'sporelob',sx:h.x,sy:h.y-18,tx:b.x,ty:b.y-2,t:0,dur:SPIT.fly,faction:'none',splash:0,dmg:0,hive:h.id,body:b});
   if(isVisible(h)) SFX.play('spit',h.x,h.y); }
-function eggLanded(s){ const h=G.ents.find(e=>!e.dead&&e.id===s.hive)||{id:s.hive}; const e=layHiveEgg(h,s.tx,s.ty,s.body&&!s.body.dead?s.body:null);
-  if(e){ SFX.play('splat',e.x,e.y); addDecal(e.x,e.y,9,'rgba(90,40,110,.5)'); } }
-/* the Grafter: runs to its body (or another body at home nearby) and latches on; without one it withers away */
-function grafterThink(u,dt){ u.flash=Math.max(0,u.flash-dt); u.anim+=dt; u.moving=false; u.target=null;
-  if(u.avatar){ avatarGrafter(u,dt); return; }
-  let b=u.graft;
-  if(!b||b.dead||!b.home){ b=u.graft=nearestOf(u,e=>e.kind==='body'&&!e.dead&&e.home&&!G.ents.some(g=>g!==u&&!g.dead&&g.def&&g.def.grafter&&g.graft===e))||null;
-    if(!b||dist(u,b)>12*TILE){ u.graft=null; u.life-=dt; if(u.life<=0){ u.dead=true; addDecal(u.x,u.y,5,'rgba(90,40,110,.5)'); } return; } }
-  if(u.latched) return;
-  if(Math.hypot(u.x-b.x,u.y-b.y)>TILE*0.7) goTo(u,b.x,b.y,dt,0.6); }
-/* an egg on the map: it breathes, and shudders open when its Grafter is needed */
-function drawEgg(b,art,now){ const opening=b.openT!=null, p=opening?1-b.openT/EGG.open:0, s=1+Math.sin(now/500+b.id)*0.04+(opening?0.12*p:0), jx=opening?rand(-1.5,1.5):0;
-  const w=art.width*2*s, h=art.height*2*s; ctx.drawImage(art,Math.round(b.x-w/2+jx),Math.round(b.y-h+6),Math.round(w),Math.round(h));
-  if(opening){ const tx=b.x+jx, ty=b.y-h+10;   /* the bulb splits along a glowing seam and breathes out a cloud of spores */
-    ctx.fillStyle=`rgba(166,255,74,${0.35+0.5*p})`; ctx.fillRect(Math.round(tx-3-2*p),Math.round(ty+4),Math.round(6+4*p),2);
-    for(let i=0;i<7;i++){ const d=(now/900+i/7+b.id*0.13)%1, a=i*2.4; ctx.globalAlpha=(1-d)*(0.4+0.6*p); ctx.fillStyle=i%2?'#a6ff4a':'#c58cff';
-      ctx.fillRect(Math.round(tx+Math.cos(a)*d*10*p),Math.round(ty+4-d*16*p),2,2); }
-    ctx.globalAlpha=1; } }
+/* the glob lands on the body: a green splash, and the threads can start */
+function sporeLanded(s){ const b=s.body; if(!b) return; b.spitting=false; if(b.dead||!b.home) return; b.spored=true;
+  addDecal(b.x,b.y,11,'rgba(110,200,40,.35)');
+  for(let i=0;i<14;i++) G.fx.push({k:'spark',x:b.x+rand(-6,6),y:b.y-4,vx:rand(-50,50),vy:rand(-60,-5),t:0.7,max:0.7,col:pick(['#a6ff4a','#cfe8a8','#c38bff'])});
+  if(isVisible(b)){ SFX.play('splat',b.x,b.y);
+    if(G.side==='corps'&&!G.saidSpit){ G.saidSpit=true; say('Dr. Maas','The hive just spat on that body. The hypha is going to pull it under. Burn it, now!','alert'); } } }
+/* the body has gone under: a Cocoon, the mound, takes its place (a grazer's carcass gives a Sporebag) */
+function bodyTurned(b){ const B=SQUAD.body; b.dead=true;
+  for(const e of G.ents) if(e.claim===b){ e.claim=null; e.claimMode=null; e.order=null; }
+  const c=makeBuilding('cocoon','swarm',Math.floor(b.x/TILE),Math.floor(b.y/TILE),true); c.x=b.x; c.y=b.y; c.r=10; c.mound=true; c.fauna=b.fauna||undefined; c.face=b.face;
+  if(b.fauna){ c.hatchT=c.hatchMax=BUILDINGS.cocoon.hatch; c.hatchType='bloater'; }   /* a grazer becomes a Sporebag */
+  else { c.hatchT=c.hatchMax=BUILDINGS.cocoon.hatch*B.huskHatch; c.hatchType='husk'; c.husk=true; }
+  if(b.avatar) setAvatar(c);   /* The Graft: your creature grows in the mound */
+  if(isVisible(c)){ SFX.play('squelch',c.x,c.y); G.fx.push({k:'boom',x:c.x,y:c.y,t:0.35,max:0.35,r:18,col:'#c38bff'}); } G.stats.cocoons++;
+  if(b.fauna&&isVisible(c)&&!G.saidBloat&&G.side==='corps'){ G.saidBloat=true; say('Dr. Maas','They are turning a grazer. What tears out of that mound will be swollen with acid. Kill it at range.','alert'); }
+  else if(!b.fauna&&isVisible(c)&&!G.saidInfect&&G.side==='corps'){ G.saidInfect=true; say('Dr. Maas','The hypha has pulled the body under. Whatever tears out of that mound will not be one of the usual ones. Burn it!','alert'); }
+  return c; }
+/* what tears out of a mound: the mound bursts, torn threads and earth fly, it rises out of the ground (3D, u.emergeAt) */
+function moundBurst(c,u){ u.emergeAt=G.time; addDecal(c.x,c.y,17,'rgba(70,40,90,.6)');
+  for(let i=0;i<16;i++) G.fx.push({k:'ember',x:c.x+rand(-10,10),y:c.y-rand(0,8),vx:rand(-90,90),vy:rand(-110,-20),t:rand(.5,.9),max:0.9,col:pick(['#5c3e6e','#7d6290','#d6cbe2','#8a7d68'])});
+  for(let i=0;i<5;i++) G.fx.push({k:'dust',x:c.x+rand(-10,10),y:c.y+rand(-4,4),t:1.2,max:1.2,r0:4,r1:14,col:'#6e6152'}); }
 
 /* ---------- a hive's death: the last scream ----------
    A burnt hive does not just blow up. For HIVE_DEATH.scream seconds it shakes harder and harder, its heart races,

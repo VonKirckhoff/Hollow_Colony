@@ -37,9 +37,6 @@ const UNITS = {
   spitter: { name:'Spitter', faction:'swarm', sprite:'spitter', role:'Acid artillery',
     hp:48, speed:66, radius:9, sight:7, range:4.6, damage:12, cooldown:1.7, attack:'acid', splash:0.8,
     biomass:35, weight:2, unlock:120, desc:'Lobs acid over the front line.' },
-  grafter: { name:'Grafter', faction:'swarm', sprite:'grafter', role:'Egg-born parasite',
-    hp:14, speed:105, radius:6, sight:4, range:0, grafter:true,
-    desc:'Hatches from the egg a hive lays at its foot when a body is brought home. It scuttles to the body, latches on and infects it. It cannot fight.' },
   seedling: { name:'Seedling', faction:'swarm', sprite:'seedling', role:'Seed of a nest',
     hp:110, speed:42, radius:9, sight:5, range:0, biomass:250, seed:true,
     desc:'A swollen pod on eight writhing tentacles that a hive grows for one purpose: to carry the Mycelium\'s Brood somewhere new. It cannot fight. Bring it to a quiet place, away from other hives and out of their sight, and press F: it takes root and becomes a young nest.' },
@@ -127,8 +124,8 @@ const BUILDINGS = {
   membrane:  { name:'Membrane', faction:'swarm', size:1, hp:600, sight:1, art:'membrane',
                desc:'Living tissue that seals a tunnel. It cannot be harmed while its egg chambers live.' },
   egg:       { name:'Egg', faction:'swarm', size:1, hp:40, sight:2, art:'egg', noBlock:true,
-               desc:'A hive lays one right at its foot when a body lies in its hypha. It opens, and a Grafter crawls out for the body.' },
+               desc:'A brood egg. The Matron flings them into your ranks, where they crack open at once.' },
   cocoon:    { name:'Cocoon', faction:'swarm', size:1, hp:35, sight:2, hatch:5, art:'cocoon', noBlock:true,
-               desc:'A fallen body, being remade. Destroy it before it hatches.' }
+               desc:'A fallen body the hypha has pulled under: a mound of woven threads that beats like a heart. Burn it before something tears out of it.' }
 };
 const MAX_SUPPLY = 50;

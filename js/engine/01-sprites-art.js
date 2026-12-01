@@ -51,6 +51,13 @@ const ART = {
     oval(x,6,9,5,5,P.k); oval(x,6,9,4,4,P.C); oval(x,5,8,2,2,P.p); oval(x,9,11,2,2,P.k); oval(x,9,11,1,1,P.p);
     x.fillStyle=P.k; x.fillRect(5,2,3,3); x.fillRect(7,1,3,2); x.fillStyle=P.p; x.fillRect(6,3,1,2); x.fillRect(7,2,2,1); x.fillRect(9,2,1,1);
     x.fillStyle=P.e; x.fillRect(3,9,1,1); x.fillRect(7,8,1,1); x.fillRect(5,11,1,1); x.fillRect(8,10,1,1); x.fillStyle=P.k; x.fillRect(3,13,6,1); return c; },
+  /* the Cocoon a body becomes (Dec 2026): a low mound of woven threads over it, veins of light, a small bracket fungus on top */
+  mound(){ const [c,x]=pxCtx(26,15); const P=PALETTE;
+    oval(x,13,11,12,3,P.k); oval(x,13,11,11,2,P.c); oval(x,13,9,10,4,P.k); oval(x,13,9,9,3,P.C); oval(x,12,8,6,2,P.p);
+    x.fillStyle=P.W; for(const [a,b2,w] of [[4,10,3],[6,8,3],[9,6,3],[14,6,2],[17,8,3],[20,10,2],[9,11,4],[15,11,3],[12,9,2]]) x.fillRect(a,b2,w,1);
+    x.fillStyle=P.e; for(const [a,b2] of [[5,9],[8,8],[11,10],[13,7],[16,9],[19,9],[21,11]]) x.fillRect(a,b2,1,1);
+    x.fillStyle=P.k; x.fillRect(15,2,7,3); x.fillRect(16,1,4,1); x.fillStyle=P.p; x.fillRect(16,2,5,1); x.fillStyle=P.W; x.fillRect(21,3,1,1); x.fillStyle=P.E; x.fillRect(16,4,5,1); x.fillStyle=P.e; x.fillRect(17,2,1,1); x.fillRect(19,1,1,1);
+    return c; },
   cocoon(){ const [c,x]=pxCtx(16,16); const P=PALETTE;
     oval(x,8,9,5,6,P.k); oval(x,8,9,4,5,P.C); oval(x,7,7,2,3,P.p); x.fillStyle=P.e; x.fillRect(9,8,1,4); x.fillRect(6,11,3,1); return c; },
   lz(){ const [c,x]=pxCtx(48,48); const P=PALETTE;

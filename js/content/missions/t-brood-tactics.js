@@ -133,7 +133,7 @@ TRAINING.swarmTactics = {
           if(!eng) return; demoLook(D,eng);
           if(!inRing(eng)&&dist(eng,T)<6*TILE&&!team.some(u=>u.target===eng)){ selectEntities(team,false); swarmRight(eng.x,eng.y); } },
         done:g=>(g.vars.luredEng||0)>g.vars.le0 },
-      { keys:['H'], say:'He bleeds out where he fell. Press [H]: the brood carries him home, and a Grafter turns him.', obj:'Bring the lured one home (H)',
+      { keys:['H'], say:'He bleeds out where he fell. Press [H]: the brood carries him home, and the hive turns him.', obj:'Bring the lured one home (H)',
         demo:(g,D)=>{ const b=G.ents.find(e=>!e.dead&&e.kind==='body'&&!e.fauna&&!e.home); const d=G.ents.find(e=>!e.dead&&e.downed&&e.drill); demoLook(D,b?(b.carrier||b):d||tactPt(LURE_AT));
           if(!b||b.carrier||G.ents.some(e=>!e.dead&&e.claim===b&&e.claimMode==='haul')) return; if(demoBrood().length<2){ demoHatch('drone'); return; } demoFetch(b); },   /* the nearest one (the ambush team) carries him: the way past their gun is deadly */
         done:()=>G.ents.some(e=>!e.dead&&((e.kind==='body'&&!e.fauna&&e.home)||(e.type==='cocoon'&&e.husk)||e.type==='husk')) },

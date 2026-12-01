@@ -38,9 +38,9 @@ with sync_playwright() as p:
       step(FIRST_HUNGER.preyEvery+4); ok(!preyStanding(G.api),'no new soldiers with '+turnedCount()+' Husks');
       hs[0].dead=true; step(8); ok(preyStanding(G.api),'one Husk spent: soldiers come again'); for(const u of hs) u.dead=true;
      
-      /* 2d2. steps look at what is on the field: with a Husk already there, the body and Grafter steps are done at once */
+      /* 2d2. steps look at what is on the field: with a Husk already there, the body and turning steps are done at once */
       { const hk=makeUnit('husk','swarm',30.5*32,9.5*32); hk.role='brood'; hk.stage=0; const bi0=idx('Bring a body home'); const bi=go('Bring a body home'); step(1); ok(G.vars.stepDone||G.vars.tutI>bi0,'body step already done when a Husk exists'+(G.vars.stepDone||G.vars.tutI>bi?'':' ('+(hk.dead?'husk dead':'husk ok')+' I '+G.vars.tutI+'/'+bi+' '+G.vars.tutState+' card '+G.vars.cardOpen+')'));
-        const wi0=idx('Watch the Grafter'); const wi=go('Watch the Grafter'); step(1); ok(G.vars.stepDone||G.vars.tutI>wi0,'Grafter step already done too ('+wi+' '+steps[wi].obj+' husk '+(hk.dead?'dead':'ok')+' I '+G.vars.tutI+' '+G.vars.tutState+')'); hk.dead=true; }
+        const wi0=idx('Watch the hive turn'); const wi=go('Watch the hive turn'); step(1); ok(G.vars.stepDone||G.vars.tutI>wi0,'Turning step already done too ('+wi+' '+steps[wi].obj+' husk '+(hk.dead?'dead':'ok')+' I '+G.vars.tutI+' '+G.vars.tutState+')'); hk.dead=true; }
       /* 2g. (open prey) no new prey while the Swarm is too many: reopen the open field to check */
       
       for(const u of G.vars.prey) u.dead=true; G.vars.prey=[]; const extra=[]; for(let i=0;i<FIRST_HUNGER.swarmMax;i++){ const u=makeUnit('crawler','swarm',30.5*32,9.5*32); u.role='brood'; u.invuln=true; extra.push(u); }

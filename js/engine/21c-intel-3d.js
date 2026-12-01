@@ -107,7 +107,6 @@ function ia3PoseUnit(M,t){ const P=M.plan, S=iaAt(P,t), e=M.e, g=M.g, U=g.userDa
     if(soldier) sh=iaShots(ty,S);
     else if(ty==='spitter'||mat){ spit=iaSpit(S); if(mat){ const sp0=iaCyc(S.s,1.5); e.bossAnim={ k:'spit', at:t-Math.max(0,sp0.s-0.3) }; } }
     else if(ty==='brute'){ ram=iaRam(S); e.cd=ram.cd; if(ram.ram>=0&&ram.ram<0.3) e.lunge=0.2; if(ram.ram>=0) x2+=Math.sin(ram.ram*Math.PI)*5; }
-    else if(ty==='grafter'){ strike=iaStrike(S,1,0.35); if(strike.on){ x2+=Math.sin(strike.q*Math.PI)*6; e.lunge=0.1; } }
     else { strike=iaStrike(S); if(strike.on){ x2+=Math.sin(strike.q*Math.PI)*3; e.lunge=0.15; } } }
   if(st==='scream'&&ty==='husk') e.screamAt=S.at+Math.floor(S.s/HUSK3D.scream)*HUSK3D.scream;   /* the 3D Husk throws its head back, the caps flare */
   if(st==='screech') e.bossAnim={ k:'screech', at:S.at+Math.floor(S.s/1.2)*1.2 };
@@ -143,7 +142,7 @@ function ia3PoseUnit(M,t){ const P=M.plan, S=iaAt(P,t), e=M.e, g=M.g, U=g.userDa
     else { if(sh.flash){ ia3Glow(mz.x,mz.y,mz.z,6*K,'#ffdc78',0.9*D.flash); ia3Glow(mz.x,mz.y,mz.z,2.5*K,'#fff6c8',1);
         const end=mz.clone().addScaledVector(fw,30*K); end.y+=(iaHash(sh.n,sh.cy.k)-0.5)*3*K; ia3Line(mz,end,'#ffe696',0.75); IA3.flashL.position.copy(mz); IA3.flashL.intensity=1.6*D.flash; IA3.flashL.color.set(0xffc070); }
       for(let j=0;j<=sh.n;j++){ const a=(sh.cy.s-j*sh.o.step)/0.5; if(a>1) continue; ia3Ball(mz.x-fw.x*(6+a*5)*K,mz.y+(2+a*9-a*a*14)*K,mz.z-fw.z*(6+a*5)*K+0.02,0.6*K,'#ffd23f'); } } }
-  if(strike&&strike.on&&ty!=='grafter'){ const p=chest.clone().addScaledVector(fw,M.w*0.5+2*K); ia3Glow(p.x,p.y,p.z,6*K,'#ffffff',0.6*(1-strike.q)); }
+  if(strike&&strike.on){ const p=chest.clone().addScaledVector(fw,M.w*0.5+2*K); ia3Glow(p.x,p.y,p.z,6*K,'#ffffff',0.6*(1-strike.q)); }
   if(spit){ const o=chest.clone().addScaledVector(fw,M.w*0.35); o.y=base.y+M.h*0.65; const tp=ia3V(X(42),2*K,IA3_Z);
     if(spit.wind) ia3Glow(o.x,o.y,o.z,(3+spit.wind*5)*K*1.6,'#96ff50',0.7);
     if(spit.fly>=0){ const q=spit.fly, b=o.clone().lerp(tp,q); b.y+=Math.sin(q*Math.PI)*12*K; ia3Ball(b.x,b.y,b.z,2*K,'#9dff4a'); ia3Glow(b.x,b.y,b.z,6*K,'#96ff50',0.6); }
@@ -220,7 +219,9 @@ const IA3_HOOKS = {
   rubble:{ pose(M,t){ v3Pose(M.e,M.g,t); const cy=iaCyc(t,3.8); if(cy.s<1) for(let i=0;i<3;i++) ia3Ball(IA3_X-0.35+i*0.35,(1-cy.s*cy.s)*2.2,IA3_Z,0.06,'#6b6458');
     if(cy.s>0.9&&cy.s<2) ia3Ball(IA3_X,0.05,IA3_Z,0.4+(cy.s-0.9)*0.5,'#8a7d68',0.5*(2-cy.s)).scale.y=0.08; } },
   shaft:{ pose(M,t){ v3Pose(M.e,M.g,t); const cy=iaCyc(t,3.4); if(cy.s<1.4) for(let i=0;i<7;i++){ const q=cy.s/1.4; ia3Ball(IA3_X+(iaHash(i,cy.k)-0.5)*0.9,0.3+q*1.1*iaHash(i,5),IA3_Z+(iaHash(i,cy.k+3)-0.5)*0.5,0.1+q*0.2,'#8a7d68',0.5*(1-q)); } } },
-  egg:{ pose(M,t){ const cy=iaCyc(t,3.5), open=cy.p<0.5?0:Math.sin((cy.p-0.5)*2*Math.PI); M.e.openT=open>0?EGG.open*(1-open):null; v3Pose(M.e,M.g,t);
+  cocoon:{ make(M){ M.e=ia3Build('cocoon',{ mound:true, hatchMax:8, hatchT:8, beat:0 }); M.g=ia3Add(M,M.e); M.V=1.6; M.cy=0.25; },   /* the mound a body becomes (Dec 2026): it beats faster and cracks, as in a mission */
+    pose(M,t){ const e=M.e, cy=iaCyc(t,6), p=Math.min(0.97,cy.s/6), per=1.1-0.8*p, ph=(cy.s%per)/per; e.hatchT=e.hatchMax*(1-p); e.beat=Math.max(0,1-ph*4); v3Pose(e,M.g,t); } },
+  egg:{ pose(M,t){ const cy=iaCyc(t,3.5), open=cy.p<0.5?0:Math.sin((cy.p-0.5)*2*Math.PI); M.e.openT=open>0?1.4*(1-open):null; v3Pose(M.e,M.g,t);
     if(open>0){ ia3Glow(IA3_X,M.h*0.6,IA3_Z,0.5+open*0.4,'#a6ff4a',0.3+open*0.4); } if(open>0.5) for(let i=0;i<3;i++){ const q=(t*1.5+i/3)%1; ia3Ball(IA3_X-0.1+i*0.1,M.h*(1-q*0.7),IA3_Z+0.15,0.02,'#a6ff4a',0.8); } } },
   hive:{ pose(M,t){ v3Pose(M.e,M.g,t); for(let i=0;i<4;i++){ const q=(t*0.4+i/4)%1; ia3Ball(IA3_X-0.7+iaHash(i,3)*1.4,M.h*0.2+q*M.h*1.1,IA3_Z+0.4,0.03,'#c38bff',1-q); } } },
   choirpod:{ pose(M,t){ v3Pose(M.e,M.g,t); for(let i=0;i<3;i++){ const q=(t*0.5+i/3)%1; ia3Ring(IA3_X,M.h*0.5,IA3_Z,0.1+q*1.2,'#c38bff',0.8-q); } } },

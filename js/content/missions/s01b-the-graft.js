@@ -1,7 +1,7 @@
 'use strict';
 /* Swarm mission 2: The Graft — one creature, one life, from egg to nest.
-   A drone drags one of squad Dust home to the western nest. An egg opens: that Grafter is you.
-   Latch onto the body → survive the cocoon → hide as a Shambler
+   A drone drags one of squad Dust home to the western nest. The nest spits its spores on him: that is you (Dec 2026, no egg or Grafter).
+   The hypha pulls the body under (keep the soldiers away from it) → survive the cocoon → hide as a Shambler
    → as a Husk (a warrior, it never roots) guard the Seedling the old nest lays: lead it to a quiet spot, F roots it into your nest.
    Move the selected Seedling and your Husk follows it. A Seedling that dies is laid again after AVATAR.seedAgain s (graftSeedSpare times);
    your Husk may fall once the Seedling is out, then you lead the Seedling alone. Before that, if you die, it is over.
@@ -52,11 +52,11 @@ function graftFollow(g){ const sd=graftSeedling(), u=G.avatar; if(!sd||!avatarAl
 SWARM_MISSIONS.push(
   {
     id:'swarm-graft', side:'swarm', title:'The Graft', map:'canyons', avatar:true,   /* avatar: Take root and Find me always on the command card */
-    summary:'Be the seed. From egg to Husk, then guard the Seedling that roots a nest of your own.',
+    summary:'Be the seed. From spore to Husk, then guard the Seedling that roots a nest of your own.',
     briefing:[
       'The station is quiet, but not empty. More soft ones came down after Dust, and they guard the platform and walk the tunnel. None of them may leave the canyons alive.',
-      'One of Dust was dragged home to the western nest. An egg on the hypha is opening. <i>That is you.</i>',
-      'You steer one creature through its whole life. <b>Right-click</b> to move it. As a Grafter, latch onto the body. As a <b>Shambler</b>, hide: stay far from every soldier until you change. As a <b>Husk</b>, guard the <b>Seedling</b> the nest gives you: select it, lead it to a quiet place and press <b>F</b> to take root. Move the Seedling and your Husk follows it.',
+      'One of Dust was dragged home to the western nest. The nest is about to spit its spores on him. <i>That is you.</i>',
+      'You steer one creature through its whole life. <b>Right-click</b> to move it. First the hypha pulls the body under: no soldier may come close to it. As a <b>Shambler</b>, hide: stay far from every soldier until you change. As a <b>Husk</b>, guard the <b>Seedling</b> the nest gives you: select it, lead it to a quiet place and press <b>F</b> to take root. Move the Seedling and your Husk follows it.',
       'The whole of the Mycelium\'s Brood is yours too: hatch it (Q, W, E), send it (A), bring the fallen home (H). Once the Seedling is out the nest grows stronger: more brood, and Brutes after a while. But if your creature dies before the Seedling is out, the seed is lost.'
     ],
     start:{ camera:'c', rally:{x:20,y:10},
@@ -107,15 +107,12 @@ SWARM_MISSIONS.push(
           const d=makeUnit('drone','swarm',b.x+TILE*1.5,b.y); d.role='hunt'; d.claim=b; d.claimMode='haul';
           g.spawn('grazer',{x:24,y:11},3,{faction:'wild'}); g.spawn('grazer',{x:28,y:13},3,{faction:'wild'});
           centerOn(h.x+4*TILE,h.y+TILE); } },
-      { when:g=>g.time>1, do:g=>g.brood_say('One of them comes home with us. Watch the egg. When it opens, you are what crawls out.') },
-      { when:g=>g.vars.body&&g.vars.body.home&&!g.vars.hatched, do:g=>{ g.vars.hatched=true; const b=g.vars.body, h=b.home;
-          const e=eggsOf(h).sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.y)-Math.hypot(c.x-b.x,c.y-b.y))[0]||hiveEgg(h,b)||layHiveEgg(h,b.x+TILE,b.y);
-          e.dead=true; addDecal(e.x,e.y,8,'rgba(90,40,110,.6)'); SFX.play('crack',e.x,e.y);
-          const u=makeUnit('grafter','swarm',e.x,e.y); u.role='grafter'; u.life=99999; setAvatar(u); centerOn(u.x,u.y);
-          g.brood_say('You are awake. Right-click the body to crawl to it. Latch on.'); } },
+      { when:g=>g.time>1, do:g=>g.brood_say('One of them comes home with us. When he lies in the hypha, the nest spits you onto him.') },
+      { when:g=>g.vars.body&&g.vars.body.home&&!g.vars.hatched, do:g=>{ g.vars.hatched=true; const b=g.vars.body; setAvatar(b); centerOn(b.x,b.y);
+          g.brood_say('The nest spits you onto him. The threads crawl over him and pull him under. If the soft ones come close, it stops: keep them away.'); } },
       // the life, stage by stage
       { repeat:true, when:()=>true, do:g=>{ const st=avatarStage(), u=G.avatar, last=g.vars.stage;
-          const txt={ grafter:'Grafter: reach the body and latch on (right-click it)', cocoon:'Cocoon: survive while you change',
+          const txt={ spore:'Spore: the hypha pulls the body under (keep the soldiers away from it)', cocoon:'Cocoon: survive while you change',
             shambler:`Shambler: hide, no soldier within ${HUSK.hide} tiles (${Math.min(AVATAR.hide,Math.floor((u&&u.hidden2)||0))}/${AVATAR.hide} s)`,
             husk:'Husk: wait for the Seedling' }[st];
           const V=g.vars, sd=graftSeedling();
@@ -139,13 +136,13 @@ SWARM_MISSIONS.push(
               else { g.fail('seed'); g.lose(avatarAlive()?'The last seed is dead. The canyons stay theirs.':'The Husk and the seed are both dead. The nest will wait for another body.'); return; } }
             if(!sd&&V.seedAt!=null&&g.time>=V.seedAt){ if(graftLaySeed(g)) g.brood_say('A new Seedling crawls from the nest. Go and get it.'); else { g.fail('seed'); g.lose('The old nest is gone. No seed is left.'); return; } } }
           if(st===last) return; g.vars.stage=st;
-          if(st==='cocoon') g.brood_say('The body closes around you. Something is coming up the tunnel: the nest\'s guards will meet it.');
+          if(st==='cocoon') g.brood_say('The hypha closes over the body, and over you. Something is coming up the tunnel: the nest\'s guards will meet it.');
           if(st==='shambler'){ g.brood_say(`You crawl out on two legs, and they can smell you. Do not fight. Get away from every one of them and stay hidden for ${AVATAR.hide} seconds.`);
             g.say('Cmdr. Varga','Something walked out of that nest on two legs. Hunter team, find it and burn it.'); g.vars.hunters=[...g.spawn('trooper','1',g.n(2),{faction:'corps'}),...(G.diffKey==='hard'?g.spawn('pyro','1',1,{faction:'corps'}):[])]; }   /* a Pyro joins the hunt on Hard */
           if(st==='husk'&&!V.seedPhase){ V.seedPhase=true; graftLaySeed(g); G.swarm.capExtra=(G.swarm.capExtra||0)+GRAFT_BROOD.cap; G.swarm.biomass+=GRAFT_BROOD.biomass; (G.swarm.unlockAt=G.swarm.unlockAt||{}).brute=g.time+GRAFT_BROOD.brute; g.setText('seed','Keep the Seedling alive'); const SD=SWARM_PLAY.seed;
             g.brood_say(`You are whole: a warrior, and warriors do not root. The nest has grown a Seedling for you. Select it and lead it to open ground, at least ${SD.clear} tiles from them and ${SD.gap} from any nest, then press F. Where it goes, you follow. Guard it. The nest swells for the seed: more brood can hatch now, and Brutes in ${Math.round(GRAFT_BROOD.brute/60)} minutes.`); }
           if(st==='dead'&&V.hatched&&!V.seedPhase){ g.fail('seed'); g.lose('The seed is dead. The nest will wait for another body.'); } } },
-      { when:g=>g.vars.body&&g.vars.body.dead&&avatarStage()==='grafter', do:g=>{ g.fail('seed'); g.lose('The body is gone before you could take it.'); } },
+      { when:g=>g.vars.body&&g.vars.body.dead&&avatarStage()==='spore', do:g=>{ g.fail('seed'); g.lose('The body is gone before you could take it.'); } },
       // the patrol walks the tunnel and looks into the cavern
       { repeat:true, when:g=>g.time>(g.vars.patrolAt||(g.vars.patrolAt=25)), do:g=>{ g.vars.patrolAt=g.time+30; g.vars.pi=(g.vars.pi||0)+1;
           const team=g.corps().filter(u=>u.graftPost==='tunnel'&&!u.downed);   /* only the two from the tunnel: the garrison stays at the station */

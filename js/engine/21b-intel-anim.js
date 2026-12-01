@@ -156,7 +156,7 @@ function iaBob(c,t,key){ const y=IA_GROUND-1+Math.sin(t*2)*1.5; iaShadow(c,24,IA
    so a shot, a step or a blow falls at the same moment in both pictures. */
 const INTEL_LOOP = { rest:2.5, walk:3, attack:3, special:2.6, hit:1, down:2.4, up:0.8, walkRange:12 };
 const IA_SOLDIER=['trooper','gunner','pyro','medic','engineer','scientist'];
-const IA_MAX={ brute:36, broodmother:40, heir:30, bloater:28, crawler:22, drone:22, grafter:20, grazer:22, seedling:26, spitter:26, husk:26 };
+const IA_MAX={ brute:36, broodmother:40, heir:30, bloater:28, crawler:22, drone:22, grazer:22, seedling:26, spitter:26, husk:26 };
 const IA_GUN={ trooper:{ every:1, burst:0.45, step:0.13 }, gunner:{ every:1.5, burst:1.2, step:0.07 }, pyro:{ flame:true, every:1.5, burst:1 },
   medic:{ every:1.2, burst:0.3, step:0.15 }, engineer:{ every:1, burst:0.39, step:0.13 } };
 const iaBaseType=key=>/^crew_/.test(key)?key.slice(5):key;
@@ -171,7 +171,7 @@ function iaPlan(key){ const ty=iaBaseType(key), d=UNITS[ty], D=INTEL_LOOP, L=[],
     if(ty==='grazer') add('flee',D.special,'Bolting');
     else if(ty==='seedling') add('root',D.special,'Digging in');
     else if(ty==='bloater'){}
-    else add('attack',D.attack,{ crawler:'Bite', drone:'Claws', grafter:'Latching on', husk:'Claws', spitter:'Acid spit', brute:'Ram', broodmother:'Acid spit', heir:'Acid spit' }[ty]||'Attack');
+    else add('attack',D.attack,{ crawler:'Bite', drone:'Claws', husk:'Claws', spitter:'Acid spit', brute:'Ram', broodmother:'Acid spit', heir:'Acid spit' }[ty]||'Attack');
     if(ty==='husk') add('scream',D.special*0.6,'Scream');
     if(ty==='broodmother'||ty==='heir'){ add('screech',D.special*0.7,'Screech'); add('egg',D.special*0.7,'Lays eggs'); add('rain',D.special*0.7,'Acid rain'); }
     add('hit',D.hit,'Hit');
@@ -208,7 +208,6 @@ function iaUnit(c,t,key){ const P=iaPlan(key); if(!P) return; const S=iaAt(P,t),
     if(soldier) sh=iaShots(ty,S);
     else if(ty==='spitter'||ty==='broodmother'||ty==='heir'){ spit=iaSpit(S); if(spit.wind) sy=1+0.08*spit.wind; }
     else if(ty==='brute'){ ram=iaRam(S); if(ram.wind) sy=1-0.05*ram.wind; if(ram.ram>=0) x+=Math.sin(ram.ram*Math.PI)*5; }
-    else if(ty==='grafter'){ strike=iaStrike(S,1,0.35); if(strike.on){ x+=Math.sin(strike.q*Math.PI)*6; lift+=Math.sin(strike.q*Math.PI)*5; } }
     else { strike=iaStrike(S); if(strike.on) x+=Math.sin(strike.q*Math.PI)*3; } }
   if(st==='scream'||st==='screech'){ const q=S.s; x+=Math.sin(t*60)*(q<1?1-q:0)*0.8; sy=1+0.03*Math.sin(t*20); }
   if(st==='burrow'||st==='rise') dig=iaDig(S);
@@ -236,7 +235,7 @@ function iaUnit(c,t,key){ const P=iaPlan(key); if(!P) return; const S=iaAt(P,t),
         c.globalAlpha=1-q; iaDot(c,fx+d,my+s2,q<0.3?'#fff2a8':q<0.6?'#ffb347':'#ff5a2a',q<0.5?2:3); } c.globalAlpha=1; iaGlow(c,fx+8,my,12,'rgba(255,150,60,.35)'); }
     else { if(sh.flash){ iaGlow(c,mx+1,my,6,'rgba(255,220,120,.8)'); iaDot(c,mx,my-1,'#fff6c8',2); c.strokeStyle='rgba(255,230,150,.7)'; c.beginPath(); c.moveTo(mx+3,my); c.lineTo(mx+40,my+(iaHash(sh.n,sh.cy.k)-0.5)*3); c.stroke(); }
       for(let j=0;j<=sh.n;j++){ const a=(sh.cy.s-j*sh.o.step)/0.5; if(a>1) continue; iaDot(c,mx-6-a*5,my-2-a*9+a*a*14,'#ffd23f'); } } }
-  if(strike&&strike.on&&ty!=='grafter'){ c.strokeStyle='rgba(255,255,255,'+(1-strike.q)+')'; c.beginPath(); c.arc(x+face*(w*0.5+2),y-h*0.5,4,-1.2,1.2); c.stroke(); }
+  if(strike&&strike.on){ c.strokeStyle='rgba(255,255,255,'+(1-strike.q)+')'; c.beginPath(); c.arc(x+face*(w*0.5+2),y-h*0.5,4,-1.2,1.2); c.stroke(); }
   if(spit){ const ox=x+w*0.4, oy=top+h*0.35, tx=42, ty2=y-2;
     if(spit.wind) iaGlow(c,ox,oy,3+spit.wind*5,'rgba(150,255,80,.6)');
     if(spit.fly>=0){ const q=spit.fly, bx=ox+q*(tx-ox), by=oy-Math.sin(q*Math.PI)*12+q*(ty2-oy); c.fillStyle='#9dff4a'; c.beginPath(); c.arc(bx,by,2,0,Math.PI*2); c.fill(); iaGlow(c,bx,by,5,'rgba(150,255,80,.5)'); }
@@ -256,7 +255,7 @@ function iaUnit(c,t,key){ const P=iaPlan(key); if(!P) return; const S=iaAt(P,t),
 const INTEL_SCENES = {
   hq:iaHq, relay:iaRelay, sentry:iaSentry, barricade:iaBarricade, lz:iaLz, dropship:iaDropship, uplink:iaUplink, generator:iaGenerator, chargesite:iaChargeSite, charge:iaCharge,
   medtent:iaTent, terminal:iaTerminal, door:iaDoor, wreck:iaWreck, rubble:iaRubble,
-  hive:iaHive, egg:iaEgg, cocoon:(c,t)=>iaPulse(c,t,'cocoon',{ amp:0.1*Math.max(0,Math.sin(t*4.5))**4+0.02, speed:4.5, fit:22 }), membrane:iaMembrane, shaft:iaShaft, choirpod:iaChoir, mortar:iaMortar,
+  hive:iaHive, egg:iaEgg, cocoon:(c,t)=>iaPulse(c,t,'mound',{ amp:0.1*Math.max(0,Math.sin(t*4.5))**4+0.02, speed:4.5, fit:26 }), membrane:iaMembrane, shaft:iaShaft, choirpod:iaChoir, mortar:iaMortar,
   relaypad:iaPad, salvage:iaCrate, stabcase:iaCase, heart:iaHeart, raiders:iaRaiders, veil:iaVeil, taint:iaTaint
 };   /* every unit (and the Osprey crew, crew_<type>) plays the loop of states instead: iaUnit */
 function intelScene(key){ if(iaPlan(key)) return (c,t)=>iaUnit(c,t,key); if(INTEL_SCENES[key]) return INTEL_SCENES[key];

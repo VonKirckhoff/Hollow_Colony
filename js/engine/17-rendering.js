@@ -70,6 +70,9 @@ function render(now){
   // shots & fx
   for(const s of G.shots){ if(s.t<0) continue; const t=s.t/s.dur; if(s.k==='plasma'){ const x=s.sx+(s.tx-s.sx)*t, y=s.sy+(s.ty-s.sy)*t; ctx.fillStyle='#1a8fa0'; ctx.fillRect(Math.round(x)-4,Math.round(y)-4,8,8); ctx.fillStyle='#d8feff'; ctx.fillRect(Math.round(x)-2,Math.round(y)-2,4,4); continue; }
     if(s.k==='grenade'){ drawGrenade(s,t); continue; }   /* it spins; its shadow shows where it lands */
+    if(s.k==='sporelob'){ const x=s.sx+(s.tx-s.sx)*t, y=s.sy+(s.ty-s.sy)*t-Math.sin(t*Math.PI)*50;   /* a hive spits spores on a body: a green glob with a trail of spores */
+      for(let i=1;i<5;i++){ const q=Math.max(0,t-i*0.05), qx=s.sx+(s.tx-s.sx)*q, qy=s.sy+(s.ty-s.sy)*q-Math.sin(q*Math.PI)*50; ctx.globalAlpha=0.5-i*0.1; ctx.fillStyle=i%2?'#cfe8a8':'#a6ff4a'; ctx.fillRect(Math.round(qx)-1,Math.round(qy)-1,2,2); }
+      ctx.globalAlpha=1; ctx.fillStyle='#4fae22'; ctx.fillRect(Math.round(x)-3,Math.round(y)-3,6,6); ctx.fillStyle='#a6ff4a'; ctx.fillRect(Math.round(x)-2,Math.round(y)-2,4,4); continue; }
     if(s.k==='egglob'||s.k==='broodlob'){ const x=s.sx+(s.tx-s.sx)*t, y=s.sy+(s.ty-s.sy)*t-Math.sin(t*Math.PI)*70; ctx.drawImage(ARTC.egg,Math.round(x)-6,Math.round(y)-7,12,14); continue; }
     const x=s.sx+(s.tx-s.sx)*t, y=s.sy+(s.ty-s.sy)*t-Math.sin(t*Math.PI)*40; ctx.fillStyle='#4fae22'; ctx.fillRect(Math.round(x)-3,Math.round(y)-3,6,6); ctx.fillStyle='#a6ff4a'; ctx.fillRect(Math.round(x)-2,Math.round(y)-2,3,3); }
   ospreyDrawCharges(); drawFx(); drawLamps(); drawFlares(now); if(G.side==='swarm'){ drawSwarmOrders(now); drawScorch(now); }
@@ -181,8 +184,8 @@ function drawBuilding(b,now){
   if(!b.def.noBlock&&b.type!=='hive') drawShadow(b.x+4,b.y+b.size*TILE*0.32,b.size*TILE*0.5,b.size*TILE*0.22);
   if(b.type==='hive'){ const f=b.hp/b.maxHp, hurt=f<0.33?2:f<0.66?1:0;   /* hurt: roots wither, the heart slows */
     ctx.drawImage(hiveFrame((now/1000)*[1,0.75,0.5][hurt]+b.id*0.37,hurt),Math.round(b.x-w/2),Math.round(b.y-h/2-4),w,h); }   /* the root bulb beats on its own (hiveFrame) */
-  else if(b.type==='egg'){ drawEgg(b,art,now); }
   else if(b.type==='choirpod'){ drawChoirPod(b,art,now); }   /* Rogue, Among Them */
+  else if(b.type==='cocoon'&&b.mound){ drawMound(b,now); }   /* a body pulled under (Dec 2026, 25-hive-life.js) */
   else if(b.type==='cocoon'){ let p=1+Math.sin(now/120)*0.06*(1-b.hatchT/(b.hatchMax||BUILDINGS.cocoon.hatch)+0.3), jx=0;
     if(b.husk){ drawHuskCocoon(b,now); const q=1-b.hatchT/b.hatchMax; p=1+0.05+0.14*(b.beat||0)+0.12*q; if(b.hatchT<1.5) jx=rand(-2,2); }
     const a2=b.husk?ARTC.huskcocoon:art, w2=a2.width*2, h2=a2.height*2;

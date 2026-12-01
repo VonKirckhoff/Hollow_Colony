@@ -40,7 +40,7 @@ function broodUnlocked(type){ const at=(G.swarm.unlockAt||{})[type] ?? (G.swarm.
 function nestHive(){ const s=G.sel.find(e=>!e.dead&&e.type==='hive'); if(s) return s; const r=G.swarm.rally; const hs=hives(); if(!hs.length) return null; return r?hs.reduce((a,b)=>dist(a,r)<=dist(b,r)?a:b):hs[0]; }
 /* your own brood that has done its job (a body brought home, a guard duty over, a fight won) waits where it is, as brood:
    it never goes hunting across the map by itself. A new gathering point (G, right-click, a team's point) calls it away again. */
-function broodStay(u,at){ if(!u||u.dead||G.side!=='swarm'||!u.mine||u.avatar||u.def.boss||u.def.seed||u.def.grafter) return false;
+function broodStay(u,at){ if(!u||u.dead||G.side!=='swarm'||!u.mine||u.avatar||u.def.boss||u.def.seed) return false;
   const p=at||{x:u.x,y:u.y}; u.role='brood'; u.post={x:p.x,y:p.y}; u.order=null; u.target=null; u.path=null; u.waveDelay=0; u.waveGoal=null; u.viaGoal=null; G.selDirty=true; return true; }
 /* waiting brood stays near the gathering point and fights whatever comes close */
 function broodThink(u){ if(u.rootT!=null) return;   /* a Seedling taking root stays put */ const r=u.post||G.swarm.rally||u.guardAt; if(!r) return; if(u.order&&u.order.type==='move') return;   /* walking to where you sent it */
@@ -109,14 +109,14 @@ function updateTunnels(dt){ for(const u of G.ents){ if(u.dead||!u.tunnel) contin
     const f=freeTilesNear(Math.floor(u.tunnel.x/TILE)+Math.round(rand(-2,2)),Math.floor(u.tunnel.y/TILE)+Math.round(rand(-2,2)),1)[0]; if(f){ u.x=(f.x+.5)*TILE; u.y=(f.y+.5)*TILE; }
     u.tunnel=null; u.hidden=false; u.invuln=false; u.order=null; u.path=null; for(let j=0;j<6;j++) G.fx.push({k:'ember',x:u.x+rand(-10,10),y:u.y+rand(-4,6),vx:rand(-50,50),vy:rand(-80,-20),t:0.7,max:0.7,col:'#8a7a6a'}); addDecal(u.x,u.y,12,'rgba(30,26,22,.6)'); } }
 /* the swarm units you selected yourself (box-drag or click): you can steer them as a squad */
-function selSwarm(){ return G.sel.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&!e.def.boss&&(!e.def.grafter||e.avatar)); }
+function selSwarm(){ return G.sel.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&!e.def.boss); }
 function freeFromJobs(u){ if(u.haul) dropBody(u.haul); if(u.def.seed&&u.rootT!=null){ u.rootT=null; u.site=null; } u.claim=null; u.claimMode=null; u.waveDelay=0; u.viaGoal=null; u.screen=null; u.pack=null; u.backP=null; }
 /* right-click: with swarm units selected they go there (or attack what you clicked) and wait there; otherwise it sets the gathering point */
 function swarmRight(x,y){ let us=selSwarm(); if(!us.length&&avatarAlive()&&G.avatar.kind==='unit') us=[G.avatar];   /* your own creature listens even when nothing is selected */
   if(!us.length){ setRally(x,y); return; }
   const t=entityAt(x,y,e=>e.faction==='corps'&&e.kind!=='crate'||e.faction==='wild');
   /* the creature you steer simply goes where you click, or attacks what you click */
-  for(const u of us.filter(u=>u.avatar)){ if(u.rootT!=null||u.latched) continue; if(t&&!u.def.grafter){ u.target=t; u.order={type:'attack',target:t}; u.path=null; } else { u.target=null; u.order={type:'move',x,y}; setPath(u,x,y); } }
+  for(const u of us.filter(u=>u.avatar)){ if(u.rootT!=null||u.latched) continue; if(t){ u.target=t; u.order={type:'attack',target:t}; u.path=null; } else { u.target=null; u.order={type:'move',x,y}; setPath(u,x,y); } }
   if(us.some(u=>u.avatar)){ G.following=true; G.pings.push({x,y,t:0,col:'#c38bff'}); SFX.play('squelch'); } us=us.filter(u=>!u.avatar); if(!us.length) return;
   if(t){ for(const u of us){ freeFromJobs(u); u.role='wave'; u.post=null; u.sent=true; u.target=t; u.order={type:'attack',target:t}; u.path=null; } broodGroup(us,t); SFX.play('attack'); G.pings.push({x:t.x,y:t.y,t:0,col:'#ff5a4f'}); G.selDirty=true; startFollow(); return; }
   const tm=teamOf(us); if(tm) G.swarm.teamRally[tm]={x,y};   /* a whole team moved: its gathering point moves along */
@@ -125,7 +125,7 @@ function swarmRight(x,y){ let us=selSwarm(); if(!us.length&&avatarAlive()&&G.ava
   SFX.play('squelch'); G.pings.push({x,y,t:0,col:'#c38bff'}); G.selDirty=true; startFollow(); }   /* the camera follows the squad you steer */
 /* H: your selection goes out to fetch the bodies lying in the field; with nothing selected, the waiting brood,
    and if none is waiting, your brood out in the field (first the ones without a fight, then the ones still fighting) */
-function idleBrood(){ return G.ents.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&!e.avatar&&!e.def.boss&&!e.def.grafter&&!e.def.seed&&(e.role==='brood'||(e.role==='wave'&&e.mine))&&!e.target&&!e.claim&&!e.haul); }
+function idleBrood(){ return G.ents.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&!e.avatar&&!e.def.boss&&!e.def.seed&&(e.role==='brood'||(e.role==='wave'&&e.mine))&&!e.target&&!e.claim&&!e.haul); }
 function fieldBrood(){ return G.ents.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&e.mine&&!e.avatar&&e.role==='wave'&&!e.claim&&!e.haul); }
 function swarmHarvest(){ const us=(selSwarm().length?selSwarm():myBrood().filter(u=>!u.claim).length?myBrood():idleBrood().length?idleBrood():fieldBrood()).filter(u=>!u.haul&&!u.def.seed&&!u.avatar);   /* a Seedling or your own creature carries no bodies */   /* last resort: your brood still fighting out there */ const bodies=G.ents.filter(b=>!b.dead&&b.kind==='body'&&!b.home&&!b.carrier);
   if(!bodies.length){ toast('No fallen to bring home right now.',true); return; } if(!us.length){ toast('Nobody is free to fetch them.'); return; }
@@ -289,7 +289,7 @@ function spawnOldEggs(m){ if(!m||m.side!=='swarm') return;
 function newNestTick(dt){ const O=SWARM_PLAY.oldEgg;
   for(const u of G.ents){ if(u.dead||!u.def||!u.def.seed||u.rootT==null) continue; u.rootT-=dt; if(u.rootT<=0){ u.rootT=null; rootHive(u); say('The Mycelium','The seed has become a nest. Our brood can hatch here now.','swarm'); } }
   for(const c of G.ents){ if(c.dead||!c.oldEgg) continue;
-    const by=G.ents.some(u=>!u.dead&&!u.hidden&&u.kind==='unit'&&u.faction==='swarm'&&!u.def.grafter&&!u.def.seed&&dist(u,c)<O.reach*TILE),
+    const by=G.ents.some(u=>!u.dead&&!u.hidden&&u.kind==='unit'&&u.faction==='swarm'&&!u.def.seed&&dist(u,c)<O.reach*TILE),
       foe=G.ents.some(u=>!u.dead&&!u.downed&&u.kind==='unit'&&u.faction==='corps'&&dist(u,c)<O.clear*TILE);
     if(by&&!foe){ if(!c.wake) say('The Mycelium','The old egg stirs. Stay by it, keep the soft ones away.','swarm'); c.wake+=dt; } else c.wake=Math.max(0,c.wake-dt*0.5);
     if(c.wake>=O.wake){ c.dead=true; G.markers=G.markers.filter(m=>!(Math.hypot(m.x-c.x,m.y-c.y)<TILE)); rootHive({ site:{x:c.tx,y:c.ty}, x:c.x, y:c.y });

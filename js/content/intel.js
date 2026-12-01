@@ -6,7 +6,7 @@
 const INTEL_TABS = [
   { id:'corps',  name:'Lunar Corps', units:['trooper','gunner','pyro','medic','engineer','scientist'] },
   { id:'struct', name:'Structures',  buildings:['hq','relay','sentry','barricade','lz','uplink','generator','chargesite','charge','medtent','terminal','door','wreck','rubble'], extras:['dropship','relaypad','salvage','stabcase'] },
-  { id:'swarm',  name:'Mycelium',       units:['crawler','drone','spitter','brute','seedling','bloater','grafter','husk','broodmother'], buildings:['hive','egg','cocoon','membrane','shaft'], extras:['heart'] },
+  { id:'swarm',  name:'Mycelium',       units:['crawler','drone','spitter','brute','seedling','bloater','husk','broodmother'], buildings:['hive','cocoon','membrane','shaft'], extras:['heart'] },
   { id:'other',  name:'Other',       units:['grazer'], extras:['raiders'] },
   { id:'rogue',  name:'Rogue Strain', rogue:true },   /* the Osprey crew, strains and taint (31-rogue.js); always shown; until the Rogue campaign is open it holds only a lock, no entries */
   { id:'relics', name:'Relics',      relics:true }
@@ -36,15 +36,13 @@ const INTEL_NOTES = {
   crawler:  'Fast and fragile, often in numbers. Cheap to lose, so the Mycelium\'s Brood throws them first.',
   seedling: 'A swollen pod on eight writhing tentacles that a hive grows to carry the Mycelium\'s Brood somewhere new. It cannot fight. Where it digs in, far from people and other nests, a young nest grows within seconds. Kill it before it roots.',
   bloater:  'Lunar fauna the Mycelium\'s Brood killed, dragged home to a hive and remade. Slow and tough, and when it dies it bursts in a cloud of acid that burns your soldiers (and the Mycelium\'s Brood). Kill it at range.',
-  grafter:  'The parasite of the Mycelium\'s Brood. It only hatches from a hive egg when a body (a soldier, or a grazer) lies in the hypha of its hive. It runs to the body, latches on and infects it in a few seconds: then the body becomes a cocoon. It cannot fight. One shot kills it.',
-  egg:      'A hive keeps no eggs waiting: it lays one right at its own foot the moment a body lies in its hypha, and the Grafter inside goes for the body. Shoot the egg before it opens.',
   drone:    'Melee warrior. Dangerous in packs; a Gunner or a Pyro breaks them up. Scuttlers guard the bodies of the fallen and drag them home to the hypha around a hive.',
   spitter:  'Acid artillery at range 4.6: it outreaches Pyros and Medics. Its acid leaves a burning pool for a few seconds.',
-  husk:     'A fallen soldier, remade. Dragged onto the hypha, infected by a Grafter from a hive egg, the cocoon beats like a heart until it cracks, and the Husk crawls out full grown: burn the cocoon before it cracks, that is your moment. It leaves the hypha and hunts your squad, and screams over every kill: the soldiers close to it flinch.',
+  husk:     'A fallen soldier, remade. Dragged onto the hypha, the hive spits spores on him, pale threads crawl over him and pull him under: the mound beats like a heart until it cracks, and the Husk tears out full grown. Burn the body or the mound before that, it is your moment. It leaves the hypha and hunts your squad, and screams over every kill: the soldiers close to it flinch.',
   brute:    'Armoured siege beast that goes for walls and structures. Focus fire and keep your distance.',
   broodmother:'Boss. Rooted most of the time, but charges into your lines, lays eggs and sprays acid. Regenerates when left alone.',
   hive:     'Notices soldiers who come close: its guards attack and it births a brood. Every hit makes it scream for more. Badly hurt, it calls the other hives. Regrows when left alone. The hypha around it heals every Mycelium unit standing on it, and it withers once the hive is dead. Bring a squad, not a hero.',
-  cocoon:   'A fallen soldier being turned. A Husk hatches from it in a few seconds unless you burn it.',
+  cocoon:   'A fallen body the hypha has pulled under: a mound of woven threads with a small fungus on top, beating faster and faster. A Husk tears out of it (a Sporebag out of a grazer) unless you burn it first.',
   membrane: 'Organic wall that seals tunnels. Has to be burned or shot through.',
   grazer:   'Harmless lunar fauna. The Mycelium\'s Brood kills it and drags the carcass home to a hive, where it becomes a Sporebag.'
 };

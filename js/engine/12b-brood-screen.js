@@ -17,7 +17,7 @@ const SCREEN = { on:1, behind:1.4, spit:3, gap:0.9, loose:1.6, idle:3, spitFlee:
   shield:{ brute:1, husk:1, bloater:1 } };
 const screenOn=u=>SCREEN.on&&(SCREEN.everywhere||(G.side==='swarm'&&u.mine));
 const isShield=u=>!!SCREEN.shield[u.type];
-const screenHider=u=>!u.dead&&u.kind==='unit'&&u.faction==='swarm'&&!isShield(u)&&!u.avatar&&!u.def.boss&&!u.def.seed&&!u.def.grafter&&!u.def.passive;
+const screenHider=u=>!u.dead&&u.kind==='unit'&&u.faction==='swarm'&&!isShield(u)&&!u.avatar&&!u.def.boss&&!u.def.seed&&!u.def.passive;
 /* an enemy that can fight a creature of the Brood */
 function broodFoe(u,e){ return !e.dead&&e.kind==='unit'&&!e.downed&&!e.hidden&&!e.aboard&&!e.def.passive&&e.def.damage&&e.faction!=='wild'&&hostile(u.faction,e.faction)
   &&!(u.truce&&e.faction===u.truce)&&!(e.truce&&e.truce===u.faction)&&!(e.crew&&veiled(e)); }

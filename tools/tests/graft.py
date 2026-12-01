@@ -55,8 +55,8 @@ LOSE='''()=>{ const G=__hc.G, V=G.vars, out=[], ok=(c,m)=>out.push((c?'OK   ':'F
 STAGES='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); }; try{
   ok(!HUSK_STAGES.some(s=>s.name==='Twitcher'),'no Twitcher stage left');
   { const st=ptWorld('1'), n=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'&&Math.hypot(e.x-st.x,e.y-st.y)<6*TILE).length; ok(n===14,'fourteen soldiers at the station ('+n+')'); }
-  for(let i=0;i<30*60&&!(G.avatar&&G.avatar.type==='cocoon');i++){ const a=G.avatar, b=G.vars.body; if(a&&a.type==='grafter'&&b){ a.order={type:'move',x:b.x,y:b.y}; setPath(a,b.x,b.y); } __hc.update(1/30); }
-  ok(G.avatar&&G.avatar.type==='cocoon','your Grafter turned the body into a cocoon');
+  for(let i=0;i<30*60&&!(G.avatar&&G.avatar.type==='cocoon');i++){ __hc.update(1/30); }
+  ok(G.avatar&&G.avatar.type==='cocoon','the nest spat you onto the body and the hypha pulled it under: a cocoon');
   for(let i=0;i<30*40&&G.avatar&&G.avatar.type==='cocoon';i++) __hc.update(1/30);
   const u=G.avatar; ok(u&&u.type==='husk'&&u.stage===0&&avatarStage()==='shambler','the cocoon opens on a Shambler ('+avatarStage()+')');
   for(const e of G.ents) if(e.faction==='corps'&&e.kind==='unit') e.invuln=true;

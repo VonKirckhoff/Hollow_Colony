@@ -1,4 +1,4 @@
-# Fauna: the Swarm kills a grazer far from the creep, drags the carcass to its hive, an egg is laid next to the hive, the Grafter turns it, a Bloater hatches.
+# Fauna: the Swarm kills a grazer far from the creep, drags the carcass to its hive, the hive spits spores on it, the hypha pulls it under (a mound), a Bloater tears out (Dec 2026: no egg, no Grafter).
 from playwright.sync_api import sync_playwright
 SP='/tmp/claude-0/-home-claude/00c81499-2682-578b-978f-4593823ea0b3/scratchpad/'
 errs=[]; ok=True
@@ -14,7 +14,7 @@ with sync_playwright() as p:
       let homeGap=null, egg=null, bloater=null, t=0; window.__shot=false;
       for(let i=0;i<30*90&&!bloater;i++){ __hc.update(1/30); t=i/30;
         if(body.home&&homeGap==null) homeGap=+(gapTo(body,h)/TILE).toFixed(2);
-        if(!egg){ const e=G.ents.find(x=>!x.dead&&x.type==='egg'&&x.hive===h.id); if(e) egg=+(gapTo(e,h)/TILE).toFixed(2); }
+        if(!egg&&body.spored) egg=true;
         bloater=G.ents.find(x=>!x.dead&&x.type==='bloater')||null; }
       return { body:!!body, start, homeGap, egg, bloater:!!bloater, at:Math.round(t), home:body.home&&body.home.type }; }""")
     print(r); ok&= r['body'] and r['start']>5 and r['homeGap'] is not None and r['homeGap']<1.3 and r['egg'] is not None and r['bloater']

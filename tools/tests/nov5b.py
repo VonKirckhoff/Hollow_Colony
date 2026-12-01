@@ -13,8 +13,8 @@ with sync_playwright() as p:
       return [hives().length, shafts().map(s=>[!!s.heir, isNest(s), +Math.max(...[-1,0,1].flatMap(a=>[-1,0,1].map(b=>creepAt(s.x+a*TILE,s.y+b*TILE)))).toFixed(2)]), nests().length]; }""")
     check('HG shafts are nests with creep', r[0]==0 and all(x[0] and x[1] and x[2]>0.3 for x in r[1]) and r[2]==4, r)
     r=J(pg,"""()=>{ const G=__hc.G, s=shafts()[2]; const t=makeUnit('trooper','corps',s.x+2*TILE,s.y+TILE); kill(t,null); const body=G.ents.find(e=>e.kind==='body'&&!e.dead);
-      for(let i=0;i<30*40;i++){ __hc.update(1/30); if(G.ents.some(e=>e.type==='cocoon'&&!e.dead)||G.ents.some(e=>e.def&&e.def.grafter&&!e.dead)) break; }
-      return [!!body, G.ents.some(e=>!e.dead&&(e.type==='egg'||e.type==='cocoon'||(e.def&&e.def.grafter)))]; }""")
+      for(let i=0;i<30*40;i++){ __hc.update(1/30); if(G.ents.some(e=>e.type==='cocoon'&&!e.dead)||G.ents.some(e=>e.kind==='body'&&!e.dead&&e.spored)) break; }
+      return [!!body, G.ents.some(e=>!e.dead&&(e.type==='cocoon'||(e.kind==='body'&&e.spored)))]; }""")
     check('HG body turns at a shaft', r==[True,True], r)
     # B. downed: splash no longer finishes him; the Matron still can
     J(pg,"()=>{ startMission(MISSIONS.find(m=>m.id==='hold-kappa')); for(const e of __hc.G.ents) if(e.faction==='swarm'&&e.kind==='unit') e.dead=true; }"); pg.wait_for_timeout(300)
