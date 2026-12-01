@@ -58,6 +58,8 @@ De terraformingkolonies op de maan zijn stilgevallen. Onder de regolith is iets 
 | Tijd tussen golven en hive-kreten | ×1,25 | ×1 | ×0,8 |
 | Levenspunten hives | ×0,85 | ×1 | ×1,35 |
 
+**Moeilijkheid volgt de vorige missie** (dec 2026, in alle drie de campagnes): een campagnemissie speel je hoogstens op de hoogste moeilijkheid waarop je de **vorige missie** won. Won je missie 2 alleen op Normal, dan kan missie 3 op Easy of Normal, niet op Hard. In de briefing staat de te hoge knop grijs met een slotje (*🔒 Hard*), met ernaast wat je moet doen (*Hard opens once Hold Kappa is won on Hard.*). Staat je gekozen moeilijkheid hoger, dan start de missie op de hoogst toegelaten; je keuze zelf blijft bewaard voor de volgende missie. Missie 1, de trainingen en skirmish zijn vrij. Een missie die je met Shift-klik opent (vorige niet gewonnen) kan alleen op Easy; de dev-ontgrendeling (²) heft de grens op. Code: `diffCap` en `diffFor` in `js/engine/21-screens.js`; test: `tools/tests/diffcap.py`.
+
 **Een hive verdedigt zich.** Komen je soldaten binnen zijn *waarnemingsstraal* (standaard 8 tegels, × 0,8 op Easy en × 1,25 op Hard), dan merkt hij ze op: zijn bewakers vallen aan en hij baart een broed (daarna wacht hij 18 seconden voor hij opnieuw zo reageert). Elke treffer laat hem *krijsen* (hoogstens om de 12 seconden): weer een broed dat recht op de aanvaller afgaat. Zakt hij onder 60%, dan roept hij één keer de andere hives, en die sturen een golf naar hem toe. Er komen nooit meer broedsels als er al 60 Brood-eenheden op de kaart zijn.
 
 ### Moeilijkheid aanpassen

@@ -278,8 +278,21 @@ $('#b-voice').addEventListener('click',()=>{ if(BRIEF_VOICE.on){ BRIEF_VOICE.sto
 $('#b-start').addEventListener('click',()=>{ const m=briefMission(briefIdx); if(isCorpsMission(m.id)&&!selfOf()){ toast('Enlist your own soldier first, on the campaign screen.',true); return; } startMission(m); });
 $('#b-watch').addEventListener('click',()=>startMission(briefMission(briefIdx),{demo:true}));
 $('#camp-side').addEventListener('click',e=>{ const b=e.target.closest('[data-side]'); if(!b) return; ui.campSide=b.dataset.side; store.set('hc-camp-side',ui.campSide); buildCampaign(); });
-function syncDiff(){ document.querySelectorAll('.diff-seg').forEach(seg=>{ seg.innerHTML=Object.entries(DIFFICULTY).map(([k,d])=>`<button type="button" data-diff="${k}" class="${k===ui.diff?'on':''}">${d.label}</button>`).join(''); }); }
-document.addEventListener('click',e=>{ const b=e.target.closest('[data-diff]'); if(!b) return; ui.diff=b.dataset.diff; store.set('hc-diff',ui.diff); syncDiff(); });
+/* Dec 2026: a campaign mission can be played at most on the best difficulty the previous mission was won on
+   (mission 2 only won on Normal: mission 3 on Easy or Normal, not Hard). The first mission, the trainings and skirmish are free;
+   a mission opened with Shift-click (previous one not won) only on Easy; the dev unlock (²) lifts the cap. */
+function diffCap(m){ if(!m||m.training||m.id==='skirmish'||devUnlock) return null;
+  const L=listOf(m), i=L.indexOf(m); if(i<=0) return null;
+  const r=resultOf(L[i-1].id); return { diff:r?r.diff:'easy', prev:L[i-1], n:i }; }
+/* the difficulty a mission really starts on: your choice, lowered to the cap */
+function diffFor(m){ const c=diffCap(m); return c&&DIFF_RANK[ui.diff]>DIFF_RANK[c.diff]?c.diff:ui.diff; }
+function syncDiff(){ document.querySelectorAll('.diff-seg').forEach(seg=>{
+  const c=seg.closest('#s-brief')?diffCap(briefMission(briefIdx)):null, cur=c&&DIFF_RANK[ui.diff]>DIFF_RANK[c.diff]?c.diff:ui.diff;
+  seg.innerHTML=Object.entries(DIFFICULTY).map(([k,d])=>{ const shut=c&&DIFF_RANK[k]>DIFF_RANK[c.diff];
+    return `<button type="button" data-diff="${k}" class="${k===cur?'on':''}"${shut?` disabled aria-disabled="true" data-tip="${d.label} locked|Win ${c.prev.title} on ${d.label} first."`:''}>${shut?'🔒 ':''}${d.label}</button>`; }).join(''); });
+  const note=$('#b-diffcap'); if(note){ const c=diffCap(briefMission(briefIdx)), L=c&&Object.keys(DIFFICULTY).filter(k=>DIFF_RANK[k]>DIFF_RANK[c.diff]).map(k=>DIFFICULTY[k].label);
+    note.hidden=!(c&&L.length); if(c&&L.length) note.textContent=`${L.join(' and ')} ${L.length>1?'open':'opens'} once ${c.prev.title} is won on ${L.length>1?'that difficulty':L[0]}.`; } }
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-diff]'); if(!b||b.disabled) return; ui.diff=b.dataset.diff; store.set('hc-diff',ui.diff); syncDiff(); });
 function buildSkirmish(){
   $('#map-list').innerHTML=Object.entries(MAPS).map(([id,m])=>`<button type="button" class="mapcard ${id===ui.skMap?'on':''}" data-map="${id}"><canvas data-prev="${id}"></canvas>${m.custom?'<span class="tag">CUSTOM</span>':''}<span class="mt">${m.name}</span><span class="ms">${m.desc}</span>${m.custom?`<span class="del" data-delmap="${id}">Remove</span>`:''}</button>`).join('');
   document.querySelectorAll('[data-prev]').forEach(c=>{ const m=loadMap(c.dataset.prev); c.width=m.w*3; c.height=m.h*3; const x=c.getContext('2d'); x.imageSmoothingEnabled=false; x.drawImage(m.mini,0,0,c.width,c.height);
@@ -307,7 +320,7 @@ function skirmishMission(mapId){
 }
 let lastMission=null;
 function startMission(m,opts){
-  lastMission=m; newGame(m,ui.diff); ui.mode='game'; ui.placing=null; ui.amove=false; cv.classList.remove('amove');
+  lastMission=m; newGame(m,diffFor(m)); ui.mode='game'; ui.placing=null; ui.amove=false; cv.classList.remove('amove');
   show(null); const bt=$('#boot'); if(bt) bt.hidden=true; $('#hud').hidden=false; $('#tooltip').hidden=true; resize(); sizeMinimap();
   const cp=ptWorld(m.start.camera||'P'); centerOn(cp.x,cp.y);
   G.selDirty=true; G.objDirty=true; $('#btn-speed').textContent='1×'; setupSideHud(); ui.burrow=false; ui.rallyPick=false; missionTag();
