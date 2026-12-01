@@ -32,6 +32,14 @@ with sync_playwright() as p:
       step(1.5); const hk=G.ents.find(e=>!e.dead&&e.type==='husk'&&e.faction==='swarm');
       ok(!!hk,'a Husk crawled out'); if(hk){ const x0=hk.x, y0=hk.y; step(15); ok(Math.hypot(hk.x-co.x,hk.y-co.y)<2.5*T,'it stays where it was born ('+(Math.hypot(hk.x-co.x,hk.y-co.y)/T).toFixed(1)+' tiles), the gathering point is '+(dist(hk,G.swarm.rally)/T).toFixed(0)+' tiles off');
         setRally(h.x+3*T,h.y); ok(!hk.post,'a new gathering point calls it away'); }
+      /* a batch laid with the hive selected stays by the hive; one laid without goes to the gathering point */
+      for(const e of G.ents) if(!e.dead&&e.kind==='unit'&&e.faction==='swarm'&&!e.def.boss) e.dead=true; G.swarm.biomass=2000; G.swarm.hatchTeam=null;
+      G.swarm.rally={x:(rf.x+.5)*T,y:(rf.y+.5)*T}; selectEntities([h],false); swarmBreed('crawler',3); ok(h.batch&&h.batch.stay,'eggs laid at the selected hive: the batch stays');
+      batchRelease(h); step(5); let us=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.mine); step(10);
+      ok(us.length===3&&us.every(u=>dist(u,h)<5*T),'they wait by the hive ('+us.map(u=>(dist(u,h)/T).toFixed(1)).join(', ')+' tiles)');
+      for(const u of us) u.dead=true; selectEntities([],false); const r2=freeTilesNear(Math.floor(h.x/T)+10,Math.floor(h.y/T)+1,1)[0]; G.swarm.rally={x:(r2.x+.5)*T,y:(r2.y+.5)*T}; const n2=nestHive(); swarmBreed('crawler',2); ok(n2.batch&&!n2.batch.stay,'no hive selected: no stay');
+      batchRelease(n2); step(5); us=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.mine); step(25);
+      ok(us.length===2&&us.every(u=>dist(u,G.swarm.rally)<4*T||u.tunnel),'they go to the gathering point ('+us.map(u=>(dist(u,G.swarm.rally)/T).toFixed(1)).join(', ')+' tiles)');
     }catch(e){ ok(false,'error '+e.stack); } return out; }''')
     for l in r: print(l)
     b.close()

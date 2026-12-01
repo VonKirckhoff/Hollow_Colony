@@ -57,14 +57,14 @@ function broodSpot(u,r){ const S=BROOD_SPACE.spot, others=broodOthers(u), free=(
     if(free(x,y)&&(i===0||lineClear(r.x,r.y,x,y))) return {x,y}; }
   return {x:r.x,y:r.y}; }
 /* Q W E R: an egg in the nest's batch (Shift: several). The batch hatches all at once (see SWARM_PLAY.batch). */
-function swarmBreed(type,n){ const d=UNITS[type], nest=nestHive(); n=n||1;
+function swarmBreed(type,n){ const d=UNITS[type], nest=nestHive(), picked=G.sel.includes(nest); n=n||1;   /* picked: you selected this hive yourself */
   if(!nest){ toast('No hive left to hatch from.'); return 0; }
   if(!broodUnlocked(type)){ toast(`The brood cannot grow a ${d.name} yet.`); return 0; }
   let put=0;
   for(let k=0;k<n;k++){
     if(G.swarm.biomass<d.biomass){ if(!put) toast(`Not enough biomass: a ${d.name} costs ${d.biomass}.`); break; }
     if(broodUsed()>=broodCap()){ if(!put) toast(`The brood is at its limit (${broodCap()}). Spend it first.`); break; }
-    const B=nest.batch||(nest.batch={ items:[], quiet:0, grow:null, team:G.swarm.hatchTeam||null });
+    const B=nest.batch||(nest.batch={ items:[], quiet:0, grow:null, team:G.swarm.hatchTeam||null }); if(picked) B.stay=true;   /* laid at a hive you selected: the batch stays there when it hatches (Dec 2026) */
     G.swarm.biomass-=d.biomass; B.items.push(type); B.quiet=0; if(B.grow!=null) B.grow+=SWARM_PLAY.batch.per; put++; }
   if(put){ SFX.play('squelch',nest.x,nest.y); G.selDirty=true; }
   return put; }
@@ -79,10 +79,12 @@ function batchesTick(dt){ newNestTick(dt); for(const h of G.ents){ const B=h.bat
     B.grow-=dt; if(B.grow<=0){ h.batch=null; batchHatch(h,B); continue; }
     if(Math.ceil(B.grow)!==c0) G.selDirty=true; } }   /* the countdown on the card */
 /* every egg of a batch hatches at once; the new brood joins the batch's team and waits at that team's gathering point */
-function batchHatch(nest,B){ const team=B.team&&teamAlive(B.team)!==false?B.team:null, r=(team&&G.swarm.teamRally[team])||G.swarm.rally, out=[];
-  for(const type of B.items){ const u=spawnNearBuilding(type,'swarm',nest,r); if(!u){ G.swarm.biomass+=UNITS[type].biomass; continue; }
-    u.role='brood'; u.mine=true; u.guardAt={x:u.x,y:u.y}; if(team){ u.post=r?{x:r.x,y:r.y}:null; ((G.groups=G.groups||{})[team]=G.groups[team]||[]).push(u); }
-    if(r&&dist(u,r)>4*TILE&&!canReach(u,r)) tunnelTo(u,r);   /* the way is shut: it digs */
+/* a batch laid at a hive you selected (B.stay) waits by that hive, ready to strike from there; a later gathering point calls it away */
+function batchHatch(nest,B){ const team=B.team&&teamAlive(B.team)!==false?B.team:null, r=(team&&G.swarm.teamRally[team])||G.swarm.rally, out=[], stay=B.stay&&!(team&&G.swarm.teamRally[team]);   /* hatching into a team (T) with its own point: that point wins */
+  for(const type of B.items){ const u=spawnNearBuilding(type,'swarm',nest,stay?null:r); if(!u){ G.swarm.biomass+=UNITS[type].biomass; continue; }
+    u.role='brood'; u.mine=true; u.guardAt={x:u.x,y:u.y}; if(stay) u.post={x:u.x,y:u.y}; else if(team) u.post=r?{x:r.x,y:r.y}:null;
+    if(team) ((G.groups=G.groups||{})[team]=G.groups[team]||[]).push(u);
+    if(!stay&&r&&dist(u,r)>4*TILE&&!canReach(u,r)) tunnelTo(u,r);   /* the way is shut: it digs */
     G.fx.push({k:'boom',x:u.x,y:u.y,t:0.3,max:0.3,r:16,col:'#a6ff4a'}); out.push(u); }
   if(!out.length){ toast('The nest is surrounded.'); return; }
   SFX.play('hatch',nest.x,nest.y); G.selDirty=true;
@@ -171,7 +173,7 @@ function swarmButtons(){ const out=avatarButtons(), S=G.swarm, used=broodUsed(),
   /* the nest's batch: Hatch now first, then one icon per kind (click: take one back). The row is always there, so the rows below
      never jump down when a batch starts (Nov 2026); with no eggs Hatch now is greyed out. */
   const NB=nest&&nest.batch, BT=NB&&NB.items.length?NB:null;
-  if(BT){ const B=BT; out.push({row:'Batch',key:'Space',glyph:B.grow!=null?'◔':'◉',cost:B.grow!=null?`${Math.ceil(B.grow)}s`:`${Math.max(0,Math.ceil(P.quiet-B.quiet))}s`,active:B.grow!=null,tip:`Hatch now|${B.items.length} eggs${B.team?` for team ${B.team}`:''}. They hatch together ${B.grow!=null?'in a moment':`after ${P.quiet} s without a new egg, or now with Space`}.`,act:()=>batchRelease(nest)});
+  if(BT){ const B=BT; out.push({row:'Batch',key:'Space',glyph:B.grow!=null?'◔':'◉',cost:B.grow!=null?`${Math.ceil(B.grow)}s`:`${Math.max(0,Math.ceil(P.quiet-B.quiet))}s`,active:B.grow!=null,tip:`Hatch now|${B.items.length} eggs${B.team?` for team ${B.team}`:''}. They hatch together ${B.grow!=null?'in a moment':`after ${P.quiet} s without a new egg, or now with Space`}. ${B.stay&&!(B.team&&G.swarm.teamRally[B.team])?'Laid at the hive you selected: they wait by this hive.':'They go to the gathering point. Select the hive first to keep them by it.'}`,act:()=>batchRelease(nest)});
     const cnt={}; for(const t of B.items) cnt[t]=(cnt[t]||0)+1;
     for(const t of Object.keys(cnt)) out.push({row:'Batch',key:'',img:iconUrl(t),cost:'×'+cnt[t],off:B.grow!=null,tip:`${UNITS[t].name} egg|${B.grow!=null?'Growing: it hatches in a moment.':'Click to take one back (its biomass comes back).'}`,act:()=>{ if(B.grow==null) batchTakeBack(nest,t); }}); }
   else out.push({row:'Batch',key:'Space',glyph:'◉',off:true,tip:`Hatch now|No eggs in the batch${nest?'':' (no hive left)'}. Hatch brood above: the eggs wait here and hatch together after ${P.quiet} s without a new egg, or now with Space.`,act:()=>{}});
