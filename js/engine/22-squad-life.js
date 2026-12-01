@@ -468,6 +468,37 @@ function burnBody(b){ if(b.dead) return; dropBody(b); b.dead=true; addDecal(b.x,
    nor brood you sent somewhere with a right-click (u.sent, Nov 2026): it holds the spot you gave it and leaves the bodies to the others */
 function bodyFree(e){ return e.kind==='unit'&&!e.dead&&e.faction==='swarm'&&!e.def.boss&&!e.def.founder&&!e.def.seed&&!e.avatar&&!e.claim&&!e.haul&&!e.tunnel&&!e.sent&&(!e.target||dist(e,e.target)>4*TILE); }
 function dropBody(b){ const u=b.carrier; b.carrier=null; b.hidden=false; if(!u) return; u.haul=null; if(!u.dead){ u.claimMode='guard'; u.order=null; u.path=null; } }
+/* ---- room at the hive and the hypha's pull (Dec 2026) ----
+   A body brought home is laid on its own spot by the hive (bodySpot): at least BODY_SPACE.gap tiles from every other body there,
+   every mound (Cocoon) and every spot another body is on its way to, so the turnings never overlap. A body that lies on the hypha
+   of a hive but not by the hive itself is pulled there slowly by threads out of the hypha (bodyPull, BODY_SPACE.pull tiles per
+   second) to such a spot, unless a soldier stands next to it; a carrier is faster and takes over.
+   BODY_SPACE: gap = least tiles between two bodies (or mounds) at a hive · pull = tiles per second the hypha drags a body
+   · rings = how many rings of tiles round the hive may hold a body */
+const BODY_SPACE = { gap:1.7, pull:0.45, rings:3 };
+function bodySpot(h,from,self){ const s=h.size||1, W=G.map.w, others=[];
+  for(const e of G.ents){ if(e.dead||e===self) continue;
+    if(e.kind==='body'&&(e.home===h||e.spotH===h||dist(e,h)<(s+BODY_SPACE.rings+2)*TILE)) others.push(e.home||!e.spot?e:e.spot);
+    else if(e.type==='cocoon'&&dist(e,h)<(s+BODY_SPACE.rings+2)*TILE) others.push(e); }
+  let best=null, bs=Infinity, roomy=null, rm=-1;
+  for(let r=1;r<=BODY_SPACE.rings;r++) for(let y=h.ty-r;y<=h.ty+s-1+r;y++) for(let x=h.tx-r;x<=h.tx+s-1+r;x++){
+    if(x>h.tx-r&&x<h.tx+s-1+r&&y>h.ty-r&&y<h.ty+s-1+r) continue;   /* only the ring itself */
+    if(!walkableT(x,y)||G.block[y*W+x]) continue; const p={x:(x+.5)*TILE,y:(y+.5)*TILE};
+    const near=others.reduce((m,o)=>Math.min(m,Math.hypot(o.x-p.x,o.y-p.y)),Infinity), d=Math.hypot(p.x-from.x,p.y-from.y);
+    if(near>=BODY_SPACE.gap*TILE){ const sc=r*4*TILE+d; if(sc<bs){ bs=sc; best=p; } } else if(near>rm){ rm=near; roomy=p; } }
+  return best||roomy; }
+/* its spot by the hive: kept once chosen (other bodies leave room for it) */
+function spotFor(b,h,from){ if(!b.spot||b.spotH!==h){ b.spot=bodySpot(h,from||b,b); b.spotH=h; } return b.spot; }
+/* the hive whose hypha a body lies on (not a wall tunnel: that one takes it where it lies) */
+function pullHive(b){ if(creepAt(b.x,b.y)<CREEP.at) return null; const h=nearestOf(b,isNest); return h&&h.type==='hive'&&dist(b,h)<((h.creepR||2)+1.5)*TILE?h:null; }
+/* the hypha drags the body to its spot by the hive; there it is home */
+function bodyPull(b,h,dt){ const s=spotFor(b,h); if(!s){ b.pulling=false; return; }
+  if(b.guarded){ b.pulling=false; return; }   /* a soldier stands by it: the threads hold still */
+  const d=Math.hypot(s.x-b.x,s.y-b.y); if(d<TILE*0.25){ b.pulling=false; b.pullPath=null; b.x=s.x; b.y=s.y; bodyHome(b,h,null); return; }
+  if(!b.pullPath||b.pullTo!==s){ const q=findPath(b.x,b.y,s.x,s.y); b.pullPath=q&&q.length?q.map(p=>({x:p.x,y:p.y})):[]; b.pullPath.push({x:s.x,y:s.y}); b.pullTo=s; }
+  let step=BODY_SPACE.pull*TILE*dt; while(step>0&&b.pullPath.length){ const p=b.pullPath[0], dx=p.x-b.x, dy=p.y-b.y, l=Math.hypot(dx,dy);
+    if(l<=step){ b.x=p.x; b.y=p.y; step-=l; b.pullPath.shift(); } else { b.x+=dx/l*step; b.y+=dy/l*step; b.pullA=Math.atan2(dy,dx); step=0; } }
+  b.pulling=true; dragTrail(b); }
 /* the body reaches the creep around a hive: it is put down there, and the hive spits on it */
 function bodyHome(b,h,u){ const B=SQUAD.body; dropBody(b); b.home=h; b.t=B.time;
   if(u){ u.claim=null; u.claimMode=null; u.order=null; u.path=null; broodStay(u); }   /* playing the Swarm: the carrier stays at this hive, waiting for the next body */
@@ -475,6 +506,8 @@ function bodyHome(b,h,u){ const B=SQUAD.body; dropBody(b); b.home=h; b.t=B.time;
   G.fx.push({k:'boom',x:b.x,y:b.y,t:0.4,max:0.4,r:20,col:'#c38bff'});
   if(isVisible(b)){ SFX.play('squelch',b.x,b.y); G.fx.push({k:'text',x:b.x,y:b.y-24,t:1.4,max:1.4,txt:'HOME',col:'#c38bff'}); }
   if(G.side==='corps'&&isVisible(h)&&!G.saidFed){ G.saidFed=true; say('Dr. Maas','They dragged the body onto the hypha around their hive. The hive is going to spit on it. Burn it before it turns!','alert'); } }
+/* room enough where it lies, by this hive: no other body, mound or reserved spot closer than BODY_SPACE.gap */
+function roomAt(b,h){ return !G.ents.some(e=>!e.dead&&e!==b&&((e.kind==='body'&&(e.home===h||e.spotH===h)&&Math.hypot((e.home||!e.spot?e:e.spot).x-b.x,(e.home||!e.spot?e:e.spot).y-b.y)<BODY_SPACE.gap*TILE)||(e.type==='cocoon'&&dist(e,b)<BODY_SPACE.gap*TILE))); }
 function updateBodies(dt){ const B=SQUAD.body;
   for(const b of G.ents){ if(b.dead||b.kind!=='body') continue;
     if(b.carrier&&(b.carrier.dead||b.carrier.haul!==b)) dropBody(b);
@@ -497,7 +530,9 @@ function updateBodies(dt){ const B=SQUAD.body;
     if(G.side==='swarm'&&G.swarm.cfg.manualHaul&&!b.ordered) continue;   /* swarm.manualHaul (the training): a body only goes home once you gave the order (H) */
     /* lying right at the foot of a hive already (a soldier fell next to it), or on the creep of a wall tunnel: the nest takes it at once.
        Anywhere else on the creep it is carried on, up to the hive itself. */
-    if(!b.carrier&&!b.avatarBody){ const h=nearestOf(b,isNest); if(h&&(h.type==='hive'?gapTo(b,h)<TILE*1.2:(creepAt(b.x,b.y)>CREEP.at||dist(b,h)<((h.creepR||2)+1.5)*TILE)&&dist(b,h)<((h.creepR||2)+1.5)*TILE)){ bodyHome(b,h,null); continue; } }
+    if(!b.carrier&&!b.avatarBody){ const h=nearestOf(b,isNest); if(h&&(h.type==='hive'?gapTo(b,h)<TILE*1.2&&!b.pulling&&roomAt(b,h):(creepAt(b.x,b.y)>CREEP.at||dist(b,h)<((h.creepR||2)+1.5)*TILE)&&dist(b,h)<((h.creepR||2)+1.5)*TILE)){ bodyHome(b,h,null); continue; } }
+    /* on the hypha of a hive, but not by the hive (or no room where it lies): threads drag it slowly to a spot of its own (Dec 2026) */
+    if(!b.carrier&&!b.avatarBody){ const h=pullHive(b); if(h) bodyPull(b,h,dt); else b.pulling=false; if(b.dead||b.home) continue; } else b.pulling=false;
     /* now and then the body calls the nearest free Swarm units: one to carry it home, a few to guard it */
     b.seekT=(b.seekT||0)-dt; if(b.seekT>0) continue; b.seekT=1;
     const mine=G.ents.filter(e=>!e.dead&&e.claim===b), R=B.seek*TILE*(G.side==='swarm'?1.8:1);
@@ -521,8 +556,9 @@ function claimThink(u,dt){ const b=u.claim; if(!b) return false;
   if(b.carrier===u){ const h=nearestOf(u,isNest);   /* the nearest hive, or a shaft with creep */
     if(!h){ dropBody(b); return true; }
     const at=u.order&&u.order.type==='move'&&Math.hypot(u.x-u.order.x,u.y-u.order.y)<TILE*0.6;   /* reached the spot by the hive */
-    if(gapTo(u,h)<TILE*0.9||(h.type==='hive'&&at&&gapTo(u,h)<TILE*1.6)||(h.type!=='hive'&&dist(u,h)<((h.creepR||2)+1.5)*TILE)){ bodyHome(b,h,u); return false; }   /* a tunnel takes it anywhere on or at the edge of its creep */
-    if(!u.order||u.order.type!=='move'){ const s=h.type==='hive'?spawnSpotToward(h,u):creepSpot(h,u); u.order={type:'move',x:s.x,y:s.y}; setPath(u,s.x,s.y);
+    const spot=h.type==='hive'?spotFor(b,h,u):null;   /* Dec 2026: its own spot by the hive, with room round it (bodySpot) */
+    if((h.type==='hive'&&(spot?Math.hypot(u.x-spot.x,u.y-spot.y)<TILE*0.6||(at&&Math.hypot(u.order.x-spot.x,u.order.y-spot.y)<TILE*0.6):gapTo(u,h)<TILE*0.9||(at&&gapTo(u,h)<TILE*1.6)))||(h.type!=='hive'&&dist(u,h)<((h.creepR||2)+1.5)*TILE)){ bodyHome(b,h,u); return false; }   /* a tunnel takes it anywhere on or at the edge of its creep */
+    if(!u.order||u.order.type!=='move'||(spot&&Math.hypot(u.order.x-spot.x,u.order.y-spot.y)>TILE*0.6)){ const s=h.type==='hive'?(spot||spawnSpotToward(h,u)):creepSpot(h,u); u.order={type:'move',x:s.x,y:s.y}; setPath(u,s.x,s.y);
       if(!canReach(u,s)){ tunnelTo(u,s); if(isVisible(u)) SFX.play('land',u.x,u.y); } }   /* the way is shut: it digs down with the body */
     return true; }
   if(b.carrier){ u.claimMode='guard'; return true; }
@@ -534,6 +570,13 @@ function spawnSpotToward(b,from){ const s=b.size; let best=null, bd=Infinity;
   for(let y=b.ty-1;y<=b.ty+s;y++) for(let x=b.tx-1;x<=b.tx+s;x++){ if(x>=b.tx&&x<b.tx+s&&y>=b.ty&&y<b.ty+s) continue; if(!walkableT(x,y)) continue;
     const px=(x+.5)*TILE, py=(y+.5)*TILE, d=Math.hypot(px-from.x,py-from.y); if(d<bd){ bd=d; best={x:px,y:py}; } }
   return best||{x:b.x,y:b.y}; }
+/* taut pale threads from the hypha ahead of the body to the body itself, green where they come out of the ground */
+function drawBodyPull(b,now){ const a=b.pullA||0, cx=Math.cos(a), cy=Math.sin(a), nx=-cy, ny=cx;
+  for(let i=0;i<5;i++){ const q=creepNoise(i,b.id), lat=(i-2)*4, reach=16+q*10, wob=Math.sin(now/180+i*1.7)*1.5;
+    const ax=b.x+cx*reach+nx*(lat*1.6+wob), ay=b.y+cy*reach*0.6+ny*(lat*0.8)+2, bx=b.x+cx*4+nx*lat, by=b.y-2+ny*lat*0.5;
+    const g=ctx.createLinearGradient(ax,ay,bx,by); g.addColorStop(0,'rgba(166,255,74,.9)'); g.addColorStop(1,'rgba(214,203,226,.85)');
+    ctx.strokeStyle=g; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke();
+    ctx.fillStyle='rgba(166,255,74,.7)'; ctx.fillRect(Math.round(ax)-1,Math.round(ay)-1,2,2); } }
 function drawBody(b,now){ const sp=SPR[b.sprite]; if(!sp) return; const s=2, w=sp.w*s, h=sp.h*s, c=b.claim||0;
   /* being turned: it twitches, and the green spreads through it */
   const tw=c>0?Math.sin(now/(40+Math.random()*30))*0.12*c+(Math.random()<0.08*c?rand(-0.3,0.3):0):0;
@@ -544,6 +587,7 @@ function drawBody(b,now){ const sp=SPR[b.sprite]; if(!sp) return; const s=2, w=s
   /* their own uniform colours, a little duller (greener while it is being infected) */
   ctx.filter=c>0?`saturate(${0.6*(1-c)}) brightness(${0.8+0.15*c}) hue-rotate(${Math.round(60*c)}deg)`:'saturate(.65) brightness(.92) contrast(1.1)'; ctx.drawImage(b.face>0?sp.img:sp.flip,-w/2,-h/2,w,h); ctx.filter='none';
   ctx.restore(); ctx.globalAlpha=1;
-  if(b.spored||c>0) drawBodyTurn(b,w,h,now);   /* spores, threads, the mound it sinks under (25-hive-life.js) */
+  if(b.spored||c>0) drawBodyTurn(b,w,h,now);
+  if(b.pulling) drawBodyPull(b,now);   /* threads out of the hypha drag it to the hive (Dec 2026) */   /* spores, threads, the mound it sinks under (25-hive-life.js) */
   if(b.claim>0){ ctx.strokeStyle='#a6ff4a'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(b.x,b.y-2,12,-Math.PI/2,-Math.PI/2+Math.PI*2*b.claim); ctx.stroke(); }
   if(b.burn>0){ ctx.strokeStyle='#ff8a2a'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(b.x,b.y-2,15,-Math.PI/2,-Math.PI/2+Math.PI*2*b.burn); ctx.stroke(); } }

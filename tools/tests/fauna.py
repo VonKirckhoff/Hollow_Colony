@@ -13,10 +13,11 @@ with sync_playwright() as p:
       kill(gz,d); const body=G.ents.filter(e=>e.kind==='body'&&!e.dead&&e.fauna).pop(); const start=body?+(gapTo(body,h)/TILE).toFixed(1):null;
       let homeGap=null, egg=null, bloater=null, t=0; window.__shot=false;
       for(let i=0;i<30*90&&!bloater;i++){ __hc.update(1/30); t=i/30;
-        if(body.home&&homeGap==null) homeGap=+(gapTo(body,h)/TILE).toFixed(2);
+        if(body.home&&homeGap==null) homeGap=+(gapTo(body,body.home)/TILE).toFixed(2);   /* by its own hive: on a spot of its own (BODY_SPACE), at most a few rings out */
         if(!egg&&body.spored) egg=true;
         bloater=G.ents.find(x=>!x.dead&&x.type==='bloater')||null; }
       return { body:!!body, start, homeGap, egg, bloater:!!bloater, at:Math.round(t), home:body.home&&body.home.type }; }""")
-    print(r); ok&= r['body'] and r['start']>5 and r['homeGap'] is not None and r['homeGap']<1.3 and r['egg'] is not None and r['bloater']
+    BODY_RINGS=pg.evaluate('()=>BODY_SPACE.rings')
+    print(r); ok&= r['body'] and r['start']>5 and r['homeGap'] is not None and r['homeGap']<BODY_RINGS+0.3 and r['egg'] is not None and r['bloater']
     b.close()
 print(errs); print('ALL OK' if ok and not errs else 'FAIL')

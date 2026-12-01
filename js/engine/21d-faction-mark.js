@@ -13,3 +13,5 @@ function factionMark(f,cls){ const c=FACTION_MARK[f]||FACTION_MARK.corps, D=FACT
   return `<svg class="fmark${cls?' '+cls:''}" viewBox="6 6 52 52" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="25" fill="${c}"/><circle cx="28" cy="35" r="24.3" fill="${D}"/>${sign}</svg>`; }
 /* the faction of a mission: the Rogue jobs, the Mycelium, else the Corps (trainings and skirmish too) */
 const markOf=m=>m&&m.rogue?'rogue':m&&m.side==='swarm'?'swarm':'corps';
+/* the Field Manual (Factions and Campaigns tabs, Dec 2026): every <i data-fmark="corps|swarm|rogue"> becomes the faction's mark */
+document.querySelectorAll('[data-fmark]').forEach(el=>{ el.outerHTML=factionMark(el.dataset.fmark,'man'); });

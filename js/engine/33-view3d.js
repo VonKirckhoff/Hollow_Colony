@@ -543,6 +543,20 @@ function v3BodyTurn(e,g,T){ const U=g.userData, c=e.claim||0;
   K.sp.visible=!!e.spored; K.t.visible=c>0; K.m.uniforms.uCut.value=cr; K.m.uniforms.uClk.value+=dt*HUSK3D.pulse*1.4; K.m.uniforms.uBoost.value=0.3*sk;
   if(e.fauna) K.t.rotation.y=-g.rotation.y+((e.id%7)*0.9);   /* along the carcass, which lies turned in its group */
   g.position.y-=sk*SPIT.sink; }
+/* the hypha drags a body to the hive (b.pulling, Dec 2026): taut threads from the ground ahead of it to the body,
+   root (green) in the hypha, the tip (purple) on the body, pulses running along them */
+function v3BodyPull(e,g,T){ const U=g.userData;
+  if(!U.pull){ if(!e.pulling) return; const m=v3HuskThreadMat(); m.uniforms.uSw.value=0.15;
+    if(!GEO.pullThr) GEO.pullThr=v3HuskThreads('pullThrG',[{ pts:[new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,0.5),new THREE.Vector3(0,0,1)], ph:0, torso:false }],0.02);
+    U.pull={ m, th:[0,1,2,3,4].map(i=>{ const o=new THREE.Mesh(GEO.pullThr,m); o.frustumCulled=false; g.add(o); return o; }) }; (U.own||(U.own=[])).push(m); }
+  const K=U.pull, on=!!e.pulling; K.th.forEach(o=>o.visible=on); if(!on) return;
+  const dt=Math.min(0.1,Math.max(0,T-(K.lt??T))); K.lt=T; K.m.uniforms.uClk.value+=dt*HUSK3D.pulse*2;
+  const a=e.pullA||0, dx=Math.cos(a), dz=Math.sin(a), nx=-dz, nz=dx, gx=g.position.x, gz=g.position.z, gy=g.position.y, us=VIEW3D.unitScale;
+  g.updateMatrixWorld(true); const A=new THREE.Vector3(), B=new THREE.Vector3();
+  K.th.forEach((o,i)=>{ const q=((i*7+e.id)%5)/5, lat=(i-2)*0.11*us, reach=(0.55+q*0.35)*us, wob=Math.sin(T*2.2+i*1.7)*0.03;
+    A.set(gx+dx*reach+nx*(lat*1.6+wob),v3H(gx+dx*reach,gz+dz*reach)+0.02,gz+dz*reach+nz*(lat*1.6+wob));   /* out of the hypha ahead */
+    B.set(gx+dx*0.12*us+nx*lat,gy+0.16*us,gz+dz*0.12*us+nz*lat);   /* onto the body */
+    g.worldToLocal(A); g.worldToLocal(B); o.position.copy(A); o.lookAt(g.localToWorld(B.clone())); o.scale.set(1,1,A.distanceTo(B)); }); }
 function v3Mound(e){ const g=new THREE.Group(), U=g.userData, V=(x,y,z)=>new THREE.Vector3(x,y,z), f=!!e.fauna, rx=f?0.5:0.44, ry=f?0.26:0.22, rz=f?0.36:0.3;
   const inner=grp(); g.add(inner); U.inner=inner; inner.rotation.y=(e.face||1)>0?0:Math.PI;
   const flesh=shiny('#5c3e6e',{ specular:0x3a3044, shininess:30 }), dark=shiny('#3a2448',{ specular:0x3a3044, shininess:20 });
@@ -1813,12 +1827,13 @@ function v3Pose(e,g,T){ const U=g.userData, x=e.x/TILE, z=e.y/TILE; let y=v3H(x,
     if(e.downed){ g.rotation.x=-Math.PI/2*0.92; y+=0.12; } else if(e.stunT>0) g.rotation.z=Math.sin(T*9)*0.25;
     const lg=e.lunge>0?0.15:0; g.position.set(x+Math.sin(U.yaw)*lg,y,z+Math.cos(U.yaw)*lg);
     const s0=U.s0||(U.s0=g.scale.x), fl=e.flash>0?1.06:1; if(U.fl!==fl){ U.fl=fl; g.scale.setScalar(s0*fl); } return; }
-  if(U.fallen){ v3PoseFallen(e,g,T,x,z); if(e.spored||e.claim>0||U.turn) v3BodyTurn(e,g,T); return; }
+  if(U.fallen){ v3PoseFallen(e,g,T,x,z); if(e.spored||e.claim>0||U.turn) v3BodyTurn(e,g,T); if(e.pulling||U.pull) v3BodyPull(e,g,T); return; }
   if(e.kind!=='building'&&U.bob) y+=0.05+Math.sin(T*3+e.id)*0.04;
   if(U.seed) v3PoseSeed(U,T);
   if(U.relic) v3PoseRelic(e,U,T);
   g.position.set(x,y,z);
   if(e.kind==='body'&&(e.spored||e.claim>0||U.turn)) v3BodyTurn(e,g,T);   /* a grazer carcass being turned */
+  if(e.kind==='body'&&(e.pulling||U.pull)) v3BodyPull(e,g,T);   /* a carcass dragged by the hypha */
   if(e.kind!=='building') return;
   if(U.mound){ v3PoseMound(e,U,T); return; }
   g.scale.y=(!e.built&&e.progress!=null)?Math.max(0.08,e.progress):1;

@@ -520,6 +520,9 @@ const DEV_HELP = {
   'HUSK|hide':'The Graft: your Shambler counts as hidden with no soldier this many tiles close.',
   'HUSK|skipShambler':'On: a Husk of the Mycelium\'s Brood crawls out of its cocoon full grown. Off: it is a Shambler first and molts once. The creature you steer in The Graft is always a Shambler first.',
   /* eggs */
+  'BODY_SPACE|gap':'Least tiles between two bodies (or a body and a mound) at a hive, so their turnings never overlap. A body brought home gets a spot of its own.',
+  'BODY_SPACE|pull':'Tiles per second the hypha drags a body that lies on it but not by the hive, to a spot of its own by the hive (a soldier next to it holds it).',
+  'BODY_SPACE|rings':'How many rings of tiles round a hive may hold a body (the nearest free one is taken).',
   'SPIT|every':'Seconds between two spits of one hive (when several bodies lie in its hypha). It spits a glob of spores onto a body; then the threads crawl over it.',
   'SPIT|fly':'Seconds the glob of spores flies from the hive to the body.',
   'SPIT|crawl':'Share of the turning the threads spend crawling over the body; the rest of the time it sinks half into the ground.',

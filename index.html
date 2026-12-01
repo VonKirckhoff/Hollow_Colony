@@ -208,11 +208,11 @@
       <div class="note"><b>Cover</b>Rock or a building between a soldier and a Spitter cuts the damage he takes by 40%.</div>
       <div class="note"><b>Suppression</b>Anything a Gunner hits slows down for a moment.</div>
       <div class="note"><b>Acid blood</b>The Mycelium's Brood bleeds acid. Killing one up close burns your soldiers, and the pool keeps burning for 3 seconds.</div>
-      <div class="note"><b>Cocoons</b>Your dead are turned into cocoons that hatch in seconds. Burn them; a Pyro does triple damage.</div>
+      <div class="note"><b>Cocoons</b>Your dead, and the grazers the Mycelium's Brood kills, become cocoons: mounds of threads that beat faster and faster until a Husk (or a Sporebag) tears out. Burn or shoot them first: a Pyro's flame hits everything around it.</div>
       <div class="note"><b>Medic triage</b>The downed first, then the worst wounded. His sidearm only comes out when nobody nearby needs him.</div>
       <div class="note"><b>Down, not out</b>A soldier at 0 health goes down for 15 seconds. The Mycelium's Brood leaves him be: it wants the body. A Medic who reaches him patches him up in 4 seconds. Nobody comes, and he bleeds out.</div>
-      <div class="note"><b>The fallen</b>The Mycelium's Brood drags a body home to the hypha around a hive. There an egg opens, a Grafter latches on, and the body becomes a cocoon. Stand next to it, kill the carrier, shoot the eggs, or let a Pyro burn it.</div>
-      <div class="note"><b>Husks</b>An infected soldier. It hatches as a Twitcher, molts into a Shambler, then into a Husk; while it molts it takes extra damage. A Husk slips away to a quiet spot and takes root. Kill it before a new hive grows there.</div>
+      <div class="note"><b>The fallen</b>The Mycelium's Brood drags a body home to the hive; a body lying on the hypha is pulled there slowly by threads. By the hive, the hive spits spores on it, pale threads crawl over it and pull it half under, and it becomes a cocoon. Stand next to the body (the threads stop), kill the carrier, or let a Pyro burn the body or the cocoon.</div>
+      <div class="note"><b>Husks</b>A fallen soldier, remade. It tears out of its cocoon full grown, leaves the hypha and hunts your squad, and screams over every kill: soldiers close to it flinch. Badly hurt after a kill, it falls back to the hypha to heal.</div>
       <div class="note"><b>Darkness and flares</b>In dark missions everyone sees half as far. Flares light the ground for 45 seconds: three per mission, six in the dark.</div>
       <div class="note"><b>Motion tracker</b>Shows the Mycelium's Brood moving near your selected squad, even in the dark, and beeps faster as they close in.</div>
       <div class="note"><b>Mycelium tactics</b>Big waves may send bait first, or split up and come at you from the side.</div>
@@ -226,16 +226,16 @@
     <div class="mpanel" role="tabpanel" data-mpanel="factions" hidden>
     <h2 class="h">Factions</h2>
     <div class="factions">
-      <div class="faction"><b style="color:var(--corps)">Lunar Corps</b><span class="ftag">You</span>
+      <div class="faction"><b style="color:var(--corps)"><i data-fmark="corps"></i>Lunar Corps</b><span class="ftag">You</span>
         <ul><li>Salvage from crates and from Relay Towers on relay pads. Each tower adds supply.</li>
             <li>Train soldiers at the Command Post, or order them in at a landing pad.</li>
             <li>Troopers, Gunners and Pyros fight; Medics heal; Engineers build, repair and arm charges.</li></ul></div>
-      <div class="faction"><b style="color:var(--swarm)">The Mycelium</b><span class="ftag">Enemy</span>
+      <div class="faction"><b style="color:var(--swarm)"><i data-fmark="swarm"></i>The Mycelium</b><span class="ftag">Enemy</span>
         <ul><li>Grows from hives and comes in waves that get bigger.</li>
             <li>Crawlers and Scuttlers rush, Spitters lob acid from range, Brutes break walls.</li>
             <li>Everything living it kills becomes a cocoon: new Brood for the Mycelium.</li>
             <li>In its own campaign you are the Mycelium: hatch, hunt and bring the fallen home.</li></ul></div>
-      <div class="faction rogue"><b style="color:var(--rogue)">Rogue Strain</b><span class="ftag">Third campaign</span>
+      <div class="faction rogue"><b style="color:var(--rogue)"><i data-fmark="rogue"></i>Rogue Strain</b><span class="ftag">Third campaign</span>
         <ul><li>The seven survivors of the Osprey, written off as killed in action. They found Dr. Maas's samples and stopped answering the radio.</li>
             <li>No base, no dropship, no replacements: the same seven people from job to job, led by their Captain.</li>
             <li>They splice Mycelium DNA into their own blood. Strains make them faster, tougher or deadlier; taint makes them stranger, up to a feral fit.</li>
@@ -263,9 +263,10 @@
     <div class="mpanel" role="tabpanel" data-mpanel="campaigns" hidden>
     <h2 class="h">Campaigns</h2>
     <div class="notes">
-      <div class="note"><b>Training</b>Both campaigns start with a training (00) that walks you through every button. Press N to skip a step.</div>
-      <div class="note"><b>Playing the Mycelium</b>Pick The Mycelium on the campaign screen. Q W E R hatch, right-click sets the gathering point (or moves the swarm units you selected), A + click attacks, H brings the fallen home, B + click burrows up a small brood. Ctrl + a number keeps a group: flank or lure with two groups of your own.</div>
-      <div class="note rogue"><b>Rogue Strain</b>Opens once every Lunar Corps campaign mission is won on Normal or Hard. You play the seven survivors of the Osprey. The Mycelium's Brood you kill without fire can leave DNA samples: walk over them. Between jobs, splice them into the crew on the campaign screen. Taint makes them stronger and stranger: from 85% seizures, at 100% a feral fit. A crew Medic with a stabilizer dose fixes that (J). The crew wears black and dark brown with a red armband; soldiers in the normal Corps kit are the loyal Corps, and they shoot you on sight.</div>
+      <div class="note"><b><i data-fmark="corps"></i><i data-fmark="swarm"></i>Training</b>Both campaigns start with a training (00) that walks you through every button. Press N to skip a step.</div>
+      <div class="note"><b><i data-fmark="corps"></i>The Lunar Corps</b>Squad Dust on the Moon: the main campaign. Win a mission to open the next one; it can be played at most on the difficulty you won the one before on.</div>
+      <div class="note"><b><i data-fmark="swarm"></i>Playing the Mycelium</b>Pick The Mycelium on the campaign screen. Q W E R hatch, right-click sets the gathering point (or moves the swarm units you selected), A + click attacks, H brings the fallen home, B + click burrows up a small brood. Ctrl + a number keeps a group: flank or lure with two groups of your own.</div>
+      <div class="note rogue"><b><i data-fmark="rogue"></i>Rogue Strain</b>Opens once every Lunar Corps campaign mission is won on Normal or Hard. You play the seven survivors of the Osprey. The Mycelium's Brood you kill without fire can leave DNA samples: walk over them. Between jobs, splice them into the crew on the campaign screen. Taint makes them stronger and stranger: from 85% seizures, at 100% a feral fit. A crew Medic with a stabilizer dose fixes that (J). The crew wears black and dark brown with a red armband; soldiers in the normal Corps kit are the loyal Corps, and they shoot you on sight.</div>
       <div class="note"><b>Trophy wall</b>Win every campaign mission with your own soldier alive, for each role and each difficulty. Flawless: win a mission without losing a soldier, one per difficulty. Two grand trophies: all of the Lunar Corps, and every Mycelium mission on every difficulty.</div>
     </div>
     </div>
