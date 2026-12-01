@@ -2,7 +2,7 @@
 # and Among Them (the veil, choir pods, the stirred brood, the lull, the way down, Wolf in the Fold). Must end with ALL OK.
 from playwright.sync_api import sync_playwright
 errs=[]
-HEAD='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ const G=__hc.G; for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); },
+HEAD='''()=>{ devUnlock=true;   /* Dec 2026: lifts the campaign's difficulty cap (diffCap), so every case runs on the difficulty it picks (Normal unless it says) */ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ const G=__hc.G; for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); },
   crew=()=>__hc.G.ents.filter(e=>!e.dead&&e.crew), tp=(u,x,y)=>{ u.x=(x+.5)*TILE; u.y=(y+.5)*TILE; u.path=null; u.order=null; u.target=null; u.home={x:u.x,y:u.y}; },
   calm=()=>{ for(const e of __hc.G.ents) if(e.faction==='swarm'||e.faction==='loyal') e.invuln=true; },
   fall=u=>{ u.fellTo='corps'; ntFall(u); u.dead=true; },   /* the crew brings him down (counts for the relief) */
@@ -130,7 +130,9 @@ CASES=[
   const h=G.ents.find(e=>!e.dead&&e.type==='hive'&&Math.hypot(e.x-C.x,e.y-C.y)<20*TILE); const d=makeUnit('drone','swarm',C.x+16*TILE,C.y);   /* beyond the reach of the camp, its east Sentry Gun and the relief pad's ramp */ d.order={type:'hold'}; d.invuln=true;
   for(let i=0;i<240*30&&!G.over;i++){ __hc.update(1/30); if(i%10===0) for(const u of ring()){ if(u.def.builder) continue; far=Math.max(far,Math.hypot(u.x-C.x,u.y-C.y)/TILE); if(u.target&&(u.target.type==='hive'||u.target===d)) hive=true; } }
   ok(!hive,'nobody goes for a hive or a drone outside the camp'); ok(far<NT_RING.leash,'they stay in the camp (furthest '+far.toFixed(1)+' tiles)');
-  ok(h&&!h.dead,'the hive nearest the camp is left alone'); { const fr=Math.min(...ring().filter(u=>!u.def.heal&&!u.def.builder).map(u=>Math.hypot(u.ringAt.x-C.x,u.ringAt.y-C.y))); ok(ring().filter(u=>u.def.heal).every(u=>Math.hypot(u.ringAt.x-C.x,u.ringAt.y-C.y)<fr-TILE*0.5),'the Medics stand inside the ring of fighters'); }'''),
+  ok(h&&!h.dead,'the hive nearest the camp is left alone');
+  for(const e of G.ents) if(!e.dead&&e.faction==='swarm'&&e.kind==='unit') e.dead=true; for(const u of crew()) u.hidden=true; G.vars.raidAt=1e9; for(let i=0;i<30*30&&G.vars.tac&&G.vars.tac.mode!=='ring';i++) __hc.update(1/30);   /* a raid may be on (front line, Medics behind it: case \'the Medics stand behind the line\'): the ring is checked once it is quiet again (no Brood, the crew out of sight) */
+  { const fr=Math.min(...ring().filter(u=>!u.def.heal&&!u.def.builder).map(u=>Math.hypot(u.ringAt.x-C.x,u.ringAt.y-C.y))); ok(ring().filter(u=>u.def.heal).every(u=>Math.hypot(u.ringAt.x-C.x,u.ringAt.y-C.y)<fr-TILE*0.5),'the Medics stand inside the ring of fighters (mode '+(G.vars.tac&&G.vars.tac.mode)+')'); }'''),
 ('needle: grenades and the drop','''resetRogue(); const G=start('''+NT+'''); step(1); calm(); for(const e of G.ents) if(e.faction==='loyal'&&e.kind==='building') e.dead=true;
   const lt=crew().find(u=>u.type==='trooper'); lt.vet.rank=2; applyRank(lt); lt.invuln=true; for(const u of crew()) if(u!==lt){ tp(u,4,40); u.quiet=true; }
   const ring=()=>G.ents.filter(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.faction==='loyal');
