@@ -32,7 +32,7 @@ function buildCampaign(){
   /* the Rogue side is always shown; its jobs open once the whole Corps campaign is won on Normal or Hard (until then: locked, no splice lab) */
   const sw=ui.campSide==='swarm', rg=ui.campSide==='rogue', rOpen=rogueUnlocked(), rLock=rg&&!rOpen, L=campList(); $('#s-campaign').classList.toggle('swarm',sw); $('#s-campaign').classList.toggle('rogue',rg); $('#s-campaign').classList.toggle('rogue-locked',rLock);
   const rb=$('[data-side="rogue"]'); if(rb){ rb.hidden=false; rb.classList.toggle('locked',!rOpen); } $('#camp-side').classList.add('three');
-  document.querySelectorAll('[data-side]').forEach(b=>{ const on=b.dataset.side===ui.campSide; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
+  document.querySelectorAll('[data-side]').forEach(b=>{ if(!b.querySelector('.fmark')) b.insertAdjacentHTML('afterbegin',factionMark(b.dataset.side,'cs-mark')); const on=b.dataset.side===ui.campSide; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
   $('#camp-eyebrow').textContent=sw?'CAMPAIGN · THE MYCELIUM':rg?'CAMPAIGN · THE OSPREY CREW':'CAMPAIGN · LUNAR CORPS'; $('#camp-title').textContent=sw?'The Long Hunger':rg?'Rogue Strain':'Operation Hollow Light';
   for(const [k,LL] of [['corps',MISSIONS],['swarm',SWARM_MISSIONS],['rogue',ROGUE_MISSIONS]]){ const el=$('#cs-p-'+k); if(el) el.textContent=`${LL.filter(m=>isDone(m.id)).length} / ${LL.length} missions`; }   /* progress on the side buttons */
   if(!rOpen) $('#cs-p-rogue').textContent='🔒 Playable after the Corps campaign';
@@ -41,8 +41,8 @@ function buildCampaign(){
   const doneN=L.filter(m=>isDone(m.id)).length; $('#camp-progress').textContent=rLock?`Playable after the Corps campaign · ${L.length} jobs`:`${doneN} of ${L.length} missions complete`;
   if(devUnlock) $('#camp-progress').textContent+=' · DEV: all missions open'; $('#s-campaign').classList.toggle('dev-open',devUnlock);
   const trs=rg?[]:trainingsOf(sw?'swarm':'corps');
-  $('#mission-list').innerHTML=trs.map((tr,k)=>{ const trRes=ui.progress.results[tr.id]; return `<button class="mission training" type="button" data-mission="${-1-k}"><span class="num">${trs.length>1?'T'+(k+1):'00'}</span><span><div class="mt">${tr.title}</div><div class="ms">${tr.summary}</div></span><span class="st ${trRes?'done':''}">${trRes?'DONE':'TRAINING'}</span></button>`; }).join('')+L.map((m,i)=>{ const res=resultOf(m.id), done=!!res, un=!rLock&&isUnlocked(i);
-    return `<button class="mission" type="button" data-mission="${i}" ${un?'':rLock?`aria-disabled="true" data-rlock="1" title="Playable after the Corps campaign"`:`aria-disabled="true" title="Finish the previous mission first (Shift-click to play anyway)"`}><span class="num">${String(i+1).padStart(2,'0')}</span><span><div class="mt">${m.title}</div><div class="ms">${rLock?'Classified':m.summary} · ${MAPS[m.map].name}</div></span><span class="st ${done?'done':''}">${done?`COMPLETE<span class="badge d-${res.diff}">${DIFFICULTY[res.diff].label}</span>${res.time!=null?`<span class="best">${fmtTime(res.time)}</span>`:''}`:un?'READY':'LOCKED'}</span></button>`; }).join('');
+  $('#mission-list').innerHTML=trs.map((tr,k)=>{ const trRes=ui.progress.results[tr.id]; return `<button class="mission training" type="button" data-mission="${-1-k}"><span class="num">${factionMark(ui.campSide)}${trs.length>1?'T'+(k+1):'00'}</span><span><div class="mt">${tr.title}</div><div class="ms">${tr.summary}</div></span><span class="st ${trRes?'done':''}">${trRes?'DONE':'TRAINING'}</span></button>`; }).join('')+L.map((m,i)=>{ const res=resultOf(m.id), done=!!res, un=!rLock&&isUnlocked(i);
+    return `<button class="mission" type="button" data-mission="${i}" ${un?'':rLock?`aria-disabled="true" data-rlock="1" title="Playable after the Corps campaign"`:`aria-disabled="true" title="Finish the previous mission first (Shift-click to play anyway)"`}><span class="num">${factionMark(ui.campSide)}${String(i+1).padStart(2,'0')}</span><span><div class="mt">${m.title}</div><div class="ms">${rLock?'Classified':m.summary} · ${MAPS[m.map].name}</div></span><span class="st ${done?'done':''}">${done?`COMPLETE<span class="badge d-${res.diff}">${DIFFICULTY[res.diff].label}</span>${res.time!=null?`<span class="best">${fmtTime(res.time)}</span>`:''}`:un?'READY':'LOCKED'}</span></button>`; }).join('');
 }
 /* Your own soldier (Nov 2026): name and man/woman are picked once and never change. He is always a Trooper, in the Corps and in the Osprey crew. */
 let heroSex=null;
@@ -149,7 +149,7 @@ function buildTrophies(){
   $('#troph-lede').textContent=TROPH_TABS.find(t=>t.id===trophTab).text;
   $('#troph-hero').innerHTML=hero?`<b>★ ${hero.name}</b> <span class="rdim"><img alt="" src="${iconUrl(hero.type)}">${UNITS[hero.type].name}</span> <span>${TROPHY_COLS.map(c=>`${c.label} <b>${trophyProgress(hero,c.key)}/${MISSIONS.length}</b>`).join(' · ')}</span> <span class="tcount">${earned} / ${total} trophies</span>`
     :`<span>No soldier of your own yet. Name one on the campaign screen to start a trophy run.</span> <span class="tcount">${earned} / ${total} trophies</span>`;
-  $('#troph-tabs').innerHTML=TROPH_TABS.map(t=>`<button type="button" role="tab" class="${t.id}" data-ttab="${t.id}" aria-selected="${t.id===trophTab}">${t.name} <small>${tabs[t.id].have}/${tabs[t.id].need}</small></button>`).join('');
+  $('#troph-tabs').innerHTML=TROPH_TABS.map(t=>`<button type="button" role="tab" class="${t.id}" data-ttab="${t.id}" aria-selected="${t.id===trophTab}">${FACTION_MARK[t.id]?factionMark(t.id,'tab'):''}${t.name} <small>${tabs[t.id].have}/${tabs[t.id].need}</small></button>`).join('');
   $('#trophy-wall').className='trophies tab-'+trophTab; $('#trophy-wall').innerHTML=tabs[trophTab].html;
 }
 /* Intel from the Trophy wall: every trophy tab opens its own Intel tab (Back there returns here) */
@@ -206,7 +206,7 @@ function intelCard(img,name,role,fac,desc,note,st,tags,perk,anim){
     <p>${desc||''}</p>${note?`<p class="note">${note}</p>`:''}<dl>${st.join('')}</dl><div class="tags">${tags.filter(Boolean).map(x=>`<span>${x}</span>`).join('')}${perk}</div></article>`; }
 function buildIntel(){
   const TABS=INTEL_TABS; if(!TABS.some(t=>t.id===intelTab)) intelTab=TABS[0].id;   /* every tab always; Rogue Strain shows only a lock until the campaign opens (buildRogueIntelLock, 31-rogue.js) */
-  $('#intel-tabs').innerHTML=TABS.map(t=>`<button type="button" role="tab" class="${t.id==='swarm'?'swarm':t.rogue?'rogue':''}" data-itab="${t.id}" aria-selected="${t.id===intelTab}"${t.rogue&&!rogueUnlocked()?' title="Playable after the Corps campaign"':''}>${t.rogue&&!rogueUnlocked()?'🔒 ':''}${t.name}</button>`).join('');
+  $('#intel-tabs').innerHTML=TABS.map(t=>`<button type="button" role="tab" class="${t.id==='swarm'?'swarm':t.rogue?'rogue':''}" data-itab="${t.id}" aria-selected="${t.id===intelTab}"${t.rogue&&!rogueUnlocked()?' title="Playable after the Corps campaign"':''}>${t.rogue&&!rogueUnlocked()?'🔒 ':''}${FACTION_MARK[t.id]?factionMark(t.id,'tab'):''}${t.name}</button>`).join('');
   const T=TABS.find(t=>t.id===intelTab)||TABS[0];
   if(T.relics){ buildRelicIntel(); intelFit(); intelAnimMount(); return; }
   if(T.rogue){ buildRogueIntel(); intelFit(); intelAnimMount(); return; }
@@ -254,7 +254,7 @@ let briefIdx=0;
 function trainingsOf(side){ return Object.values(TRAINING).filter(t=>(t.side||'corps')===side); }
 function briefMission(i){ return i<0?trainingsOf(ui.campSide==='swarm'?'swarm':'corps')[-1-i]:campList()[i]; }
 function openBriefing(i){ briefIdx=i; const m=briefMission(i), sw=m.side==='swarm', rg=!!m.rogue;
-  $('#b-eyebrow').textContent=`${sw?'THE MYCELIUM · ':rg?'ROGUE STRAIN · ':''}${m.training?'TRAINING':(rg?'JOB ':'MISSION ')+(i+1)} · ${MAPS[m.map].name.toUpperCase()}`; $('#s-brief').classList.toggle('swarm',sw); $('#s-brief').classList.toggle('rogue',rg); $('#b-start').textContent=sw?'Wake':rg?'Go dark':'Deploy'; $('#b-title').textContent=m.title;
+  $('#b-eyebrow').textContent=`${sw?'THE MYCELIUM · ':rg?'ROGUE STRAIN · ':''}${m.training?'TRAINING':(rg?'JOB ':'MISSION ')+(i+1)} · ${MAPS[m.map].name.toUpperCase()}`; $('#s-brief').classList.toggle('swarm',sw); $('#s-brief').classList.toggle('rogue',rg); $('#b-start').textContent=sw?'Wake':rg?'Go dark':'Deploy'; $('#b-title').innerHTML=factionMark(markOf(m),'inl'); $('#b-title').append(m.title);
   $('#b-text').innerHTML=m.briefing.map(p=>`<p>${p}</p>`).join('');
   const res=resultOf(m.id); $('#b-eyebrow').textContent+= res?` · COMPLETED ON ${DIFFICULTY[res.diff].label.toUpperCase()}`:'';
   const nv=sw||rg?0:ui.roster.active.length; if(rg) $('#b-text').innerHTML+=rogueBriefNote(); $('#b-text').innerHTML+= nv?`<p class="rdim">${nv} veteran${nv>1?'s':''} on the roster will join this mission: ${ui.roster.active.slice(0,6).map(v=>`${RANKS[v.rank].abbr} ${v.name}`).join(', ')}${nv>6?'…':''}.</p>`:'';
@@ -343,7 +343,7 @@ $('#p-quit').addEventListener('click',()=>goMenu('menu'));
 function showEnd(){
   const o=G.over, m=G.mission; ui.mode='end';
   $('#e-eyebrow').textContent=o.win?'MISSION COMPLETE':'MISSION FAILED';
-  const t=$('#e-title'); t.textContent=o.win?'Victory':'Defeat'; t.className='h '+(o.win?'win':'lose');
+  const t=$('#e-title'); t.innerHTML=factionMark(markOf(m),'inl'); t.append(o.win?'Victory':'Defeat'); t.className='h '+(o.win?'win':'lose');
   $('#e-text').textContent=o.text;
   if(o.win && m.id!=='skirmish'){ const r=resultOf(m.id), pb=G.prevBest, up=pb&&DIFF_RANK[G.diffKey]>DIFF_RANK[pb.diff];
     $('#e-text').textContent+=` Completed on ${DIFFICULTY[G.diffKey].label}.${up?' New best difficulty!':pb&&pb.diff!==G.diffKey?` Your best remains ${DIFFICULTY[r.diff].label}.`:''}`; 
@@ -401,4 +401,4 @@ $('#e-report').addEventListener('click',()=>{ $('#s-end').classList.remove('watc
 function missionTag(){ const m=G.mission, sw=m.side==='swarm', L=listOf(m), i=m.training?-1:L.indexOf(m);
   const camp=m.training?(sw?'Mycelium training':'Corps training'):m.id==='skirmish'?'Skirmish':i>=0?`${sw?'The Mycelium':m.rogue?'Rogue Strain':'Lunar Corps'} campaign, mission ${i+1}`:'Mission';
   const diff=(sw?SWARM_DIFF:DIFFICULTY)[G.diffKey], d=diff&&diff.label?diff.label:G.diffKey;
-  $('#r-mtitle').textContent=i>=0?`${i+1}. ${m.title}`:m.title; $('#r-diff').textContent=d; $('#r-mission').dataset.tip=`${m.title}|${camp}. Difficulty: ${d}.`; }
+  $('#r-mark').innerHTML=factionMark(markOf(m)); $('#r-mtitle').textContent=i>=0?`${i+1}. ${m.title}`:m.title; $('#r-diff').textContent=d; $('#r-mission').dataset.tip=`${m.title}|${camp}. Difficulty: ${d}.`; }
