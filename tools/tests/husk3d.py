@@ -1,5 +1,5 @@
 # The Husk in 3D (Dec 2026, the Zwamkraag): bracket fungi in clusters on mycel flesh (3 left shoulder, 2 right, 3 spine) with green
-# warts and glowing gills, a cracked visor, gloved hands (no claws), threads from the seams trailing on the ground and a beard of
+# warts and glowing gills, a cracked visor, gloved hands (no claws), threads from the seams trailing on the ground (no beard since Dec 2026) and
 # threads (green to purple, pulses running outward), the scream (u.screamAt) flares the caps and throws the head back, the top
 # left-shoulder cap breaks off below HUSK3D.breakAt and grows back above regrowAt, the 2D sprite, Intel 3D for the Husk.
 from playwright.sync_api import sync_playwright
@@ -21,8 +21,8 @@ with sync_playwright() as p:
     r=J(pg,"""()=>{ const G=__hc.G, {h,best}=_t; G.devReveal=true; computeFog(); ui.follow=false; G.following=false; centerOn(best.x,best.y); for(let i=0;i<4;i++) render(performance.now()+i*16);
       const g=V3.objs.get(h), U=g&&g.userData; if(!U||!U.husk) return null; let claws=0, thr=0; g.traverse(o=>{ if(o.isMesh&&o.geometry===GEO.claw) claws++; if(o.isMesh&&o.material===U.husk.thrM) thr++; });
       const left=U.caps.filter(c=>c.c.position.x<-0.1).length, right=U.caps.filter(c=>c.c.position.x>0.1).length, spine=U.caps.length-left-right;
-      return [left,right,spine,claws,thr,U.harms.length,U.hlegs.length,GEO.huskSeams.attributes.aPh.count>0,GEO.huskBeard.attributes.aPh.count>0]; }""")
-    check('model: 3+2+3 caps, no claws, seam threads + beard, 2 arms, 2 legs', r and r[:3]==[3,2,3] and r[3]==0 and r[4]==2 and r[5]==2 and r[6]==2 and r[7] and r[8], r)
+      return [left,right,spine,claws,thr,U.harms.length,U.hlegs.length,GEO.huskSeams.attributes.aPh.count>0,!GEO.huskBeard]; }""")
+    check('model: 3+2+3 caps, no claws, seam threads (no beard), 2 arms, 2 legs', r and r[:3]==[3,2,3] and r[3]==0 and r[4]==1 and r[5]==2 and r[6]==2 and r[7] and r[8], r)
     r=J(pg,"""()=>{ const g=V3.objs.get(_t.h); const box=new THREE.Box3(); g.updateMatrixWorld(true); const gp=g.position; let minY=9;
       const p=GEO.huskSeams.attributes.position; for(let i=0;i<p.count;i++) minY=Math.min(minY,p.getY(i)); const u=GEO.huskSeams.attributes.uv; let tipLow=0,n=0; for(let i=0;i<p.count;i++) if(u.getX(i)>0.98){ n++; if(p.getY(i)<0.03) tipLow++; }
       return [+minY.toFixed(3), tipLow, n]; }""")

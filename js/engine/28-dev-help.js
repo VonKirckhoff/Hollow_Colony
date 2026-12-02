@@ -321,7 +321,7 @@ const DEV_HELP = {
   'CENTI3D|reach':'3D Crawler: how far the head strikes forward on a bite (tiles).',
   'CENTI3D|bend':'3D Crawler: how much the body bends into a turn.',
   'HUSK3D|scale':'3D Husk: size of the model inside its box (1 = as built; 0.88 stands as tall as a soldier).',
-  'HUSK3D|pulse':'3D Husk: speed of the green pulses running out along its threads (seams and beard).',
+  'HUSK3D|pulse':'3D Husk: speed of the green pulses running out along its threads (from the seams).',
   'HUSK3D|screamPulse':'3D Husk: extra pulse speed while it screams.',
   'HUSK3D|pulseGap':'3D Husk: pulses per thread length (more = closer together).',
   'HUSK3D|sway':'3D Husk: how much the threads sway (0 = still).',

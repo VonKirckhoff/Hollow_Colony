@@ -373,8 +373,8 @@ function v3PoseCentipede(e,U,T,mv,fight,ph){ const D=CENTI3D, N=U.segs.length, d
    Bracket fungi in clusters grow out of fleshy mycel lumps on both shoulders and down the spine (lobed caps, dark at the base and
    lighter towards a pale lip, glowing gills underneath, green warts on top like a fly agaric); armour pieces pushed loose; a cracked
    visor with green light behind it; ordinary gloved hands. Pale threads burst from the armour seams and trail on the ground behind it,
-   and a beard of threads hangs under the helmet: green at the root, purple at the tip, with green pulses running outward like the
-   veins of a hive (shader v3HuskThreadMat). It screams (u.screamAt, set in huskScream): head back, arms out, the caps flare open, the
+   green at the root, purple at the tip, with green pulses running outward like the veins of a hive (shader v3HuskThreadMat;
+   the beard of threads under the helmet went in Dec 2026: it walks head down, so no one saw it). It screams (u.screamAt, set in huskScream): head back, arms out, the caps flare open, the
    gills, warts and threads blaze, spores drift up. Below HUSK3D.breakAt health the top cap on its left shoulder breaks off and falls
    (V3.huskBits); it grows back once healed above regrowAt. Grown in a box HUSK3D.scale big so it stands as tall as a soldier. */
 const HUSK3D = { scale:0.88, pulse:0.55, screamPulse:1.6, pulseGap:1.6, sway:1, spores:14, scream:2.4, breakAt:0.5, regrowAt:0.75, glow:1 };
@@ -483,10 +483,6 @@ function v3Husk(g,U){ const C=HUSK_COL, H=HUSK3D, V=(x,y,z)=>new THREE.Vector3(x
       const g1=V(side*0.2,0.012,-0.14), g2=V(side*0.23,0.012,-0.14-len*0.5), g3=V(side*(0.25+len*0.15),0.012,-0.14-len), m1=a.clone().add(V(side*0.07,-0.05,-0.06)), m2=V((m1.x+g1.x)/2,Math.max(0.06,m1.y*0.4),(m1.z+g1.z)/2-0.03);
       return { pts:[a,m1,m2,g1,g2,g3], ph:i*0.37%1, torso:!!t }; }),0.0075); }
   const seamM=new THREE.Mesh(GEO.huskSeams,thrM); seamM.frustumCulled=false; root.add(seamM);
-  /* a beard of threads under the helmet */
-  if(!GEO.huskBeard) GEO.huskBeard=v3HuskThreads('huskBeardGeo',Array.from({length:9},(_,i)=>{ const x=-0.07+i*0.0175, z=0.05+Math.cos((i-4)/4*1.2)*0.06, L=0.13+((i*7)%5)*0.03+(i>2&&i<6?0.06:0), a=V(x,0.025,z);
-    return { pts:[a,a.clone().add(V(0,-L*0.25,0.012)),a.clone().add(V(0,-L*0.55,0.01)),a.clone().add(V(0,-L*0.8,-0.005)),a.clone().add(V(0,-L,-0.02))], ph:i*0.29%1, torso:false }; }),0.005);
-  const beardM=new THREE.Mesh(GEO.huskBeard,thrM); beardM.frustumCulled=false; neck.add(beardM);
   U.top=1.02*H.scale; return g; }
 /* posing the Husk: hunched, the head swaying; a shuffling walk with the left leg dragging; it raises both hands and lunges to grab;
    a scream (u.screamAt) throws the head back and the arms out and flares the caps; a hit makes it jerk back */
