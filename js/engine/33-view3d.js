@@ -1751,8 +1751,7 @@ function v3Ships(now,lights,put){ const T=now/1000, seen=new Set();
       const k=SHIP.size3d, x=P.gx/TILE, z=P.gy/TILE, gy=v3H(b.x/TILE,b.y/TILE), y=Math.max(gy,v3H(x,z))+0.85*k+P.alt/TILE*0.55*(1+(k-1)*0.5);
       g.scale.setScalar(k); g.position.set(x,y,z); g.rotation.set(P.bank*0.6,-P.hd,P.pitch*0.45);
       /* see-through while your own soldiers stand under it (low over the pad), so they stay in sight and can be picked */
-      let under=false; if(P.alt<60){ const c=Math.cos(P.hd), sn=Math.sin(P.hd); for(const u of G.ents){ if(u.dead||u.hidden||u.kind!=='unit'||u.faction!==G.side) continue;
-        const dx=u.x/TILE-x, dz=u.y/TILE-z, lu=dx*c+dz*sn, lv=-dx*sn+dz*c; if(lu>-2.05*k&&lu<1.95*k&&Math.abs(lv)<1.5*k){ under=true; break; } } }
+      const under=shipOverOwn(P);   /* 22-squad-life.js, the 2D ship uses it too */
       const dtf=Math.min(0.1,Math.max(0,(now-(U.tPrev||now))/1000)); U.tPrev=now; U.op=(U.op??1)+((under?SHIP.fade:1)-(U.op??1))*Math.min(1,dtf*6); v3ShipOpacity(g,U.op);
       U.hullP=P.hull; U.leftP=P.left; U.wx=x; U.wy=y+0.55*k; U.wz=z;
       for(const pod of U.pods){ pod.rotation.z=P.tilt*Math.PI/2; const L=(0.4+1.2*P.thrust*(0.85+0.15*Math.sin(T*40)))*(P.tilt>0.5?0.8:1.2); pod.userData.flame.scale.set(0.17,P.thrust>0.02?L:0.001,0.17); pod.userData.core.scale.set(0.08,P.thrust>0.02?L*0.6:0.001,0.08); }

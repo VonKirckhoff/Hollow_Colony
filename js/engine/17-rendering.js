@@ -35,7 +35,7 @@ function render(now){
   ctx.drawImage(m.ground,0,0,m.ground.width,m.ground.height,-cam.x,-cam.y,m.w*TILE,m.h*TILE);
   ctx.save(); ctx.translate(-cam.x,-cam.y);
   const vx0=cam.x-64, vy0=cam.y-64, vx1=cam.x+viewW()+64, vy1=cam.y+viewH()+64;
-  const inView=e=>e.x>vx0&&e.x<vx1&&e.y>vy0&&e.y<vy1;
+  const inView=e=>{ const q=e.type==='wreck'?200:0; return e.x>vx0-q&&e.x<vx1+q&&e.y>vy0-q&&e.y<vy1+q; };   /* the wreck is big (drawWreck2D) */
   drawCreep(now,vx0,vy0,vx1,vy1); drawCreepLife(now,vx0,vy0,vx1,vy1);   /* the living carpet around the hives */
   // decals
   for(const d of G.decals){ if(!inView(d)) continue; ctx.fillStyle=d.col; for(let i=0;i<5;i++){ const a=d.seed+i*1.7, rr=d.r*(0.35+0.25*((i*37+d.seed)%1)); ctx.fillRect(Math.round(d.x+Math.cos(a)*d.r*0.5-rr/2),Math.round(d.y+Math.sin(a)*d.r*0.35-rr/3),Math.round(rr),Math.round(rr*0.66)); } }
@@ -58,7 +58,7 @@ function render(now){
     if(e.kind==='building' && e.type!=='cocoon'){ if(G.seen[Math.floor(e.y/TILE)*m.w+Math.floor(e.x/TILE)]) list.push(e); continue; }
     if(isVisible(e)) list.push(e); else if(e.def&&e.def.cloak&&!e.retreating&&G.vis[Math.floor(e.y/TILE)*m.w+Math.floor(e.x/TILE)]) shimmer.push(e); }
   for(let i=list.length-1;i>=0;i--) if(list[i].def&&list[i].def.ground) list.splice(i,1);
-  list.sort((a,b)=>(a.kind==='building'?a.y+a.r*0.6:a.y)-(b.kind==='building'?b.y+b.r*0.6:b.y));
+  const depth=e=>e.type==='wreck'?-1e9:e.kind==='building'?e.y+e.r*0.6:e.y; list.sort((a,b)=>depth(a)-depth(b));   /* the wreck lies flat in the ground: under everyone */
   // selection rings
   for(const e of G.sel){ if(!e.dead&&e.def&&e.def.ground){ ctx.strokeStyle='#5fe3b0'; ctx.lineWidth=2; ctx.strokeRect(e.tx*TILE,e.ty*TILE,e.size*TILE,e.size*TILE); continue; }
     if(e.dead||!list.includes(e)) continue; ctx.strokeStyle=e.faction===G.side?'#5fe3b0':'#ff5a4f'; ctx.lineWidth=2;
@@ -177,11 +177,16 @@ function drawUnit(u){
   drawIdle(u,w,h,now); if(u.chargeT>0) drawSpitCharge(u,now); if(u.burnT>0) drawBurning(u,now); if(u.acidT>0) drawAcidOn(u,now); if(u.glintT>0&&u.vet&&u.vet.rank>0) drawGlint(u,y);
   if(u.suppressT>0 && isVisible(u)){ ctx.fillStyle='rgba(159,211,255,.85)'; for(let k=0;k<2;k++){ const yy=Math.round(u.y-30+k*4); ctx.fillRect(Math.round(u.x)-3,yy,2,2); ctx.fillRect(Math.round(u.x)+1,yy,2,2); ctx.fillRect(Math.round(u.x)-1,yy+2,2,2); } }
 }
+/* the crashed Osprey in 2D: its sprite holds the dropship at 1 px per art pixel turned by -0.32, so it is drawn at the 2D dropship's scale
+   (2.6 × shipK2d()) and turned to the 3D wreck's heading (v3Wreck: yaw 0.4 + hash2(id,1,1) × 0.6, nose along +x) */
+function drawWreck2D(b,art){ const s=2.6*shipK2d(), yaw=0.4+hash2(b.id,1,1)*0.6;
+  ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(-yaw); ctx.globalAlpha=0.4; ctx.fillStyle='#000'; ctx.beginPath(); ctx.ellipse(2*s,4*s,25*s,12*s,0,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
+  ctx.rotate(0.32); ctx.drawImage(art,Math.round(-32*s),Math.round(-28*s),Math.round(art.width*s),Math.round(art.height*s)); ctx.restore(); }
 function drawBuilding(b,now){
   const art=ARTC[b.def.art], s=2, w=art.width*s, h=art.height*s;
   let x=b.kind==='building'&&b.def.noBlock ? Math.round(b.x-w/2) : b.tx*TILE + Math.round((b.size*TILE-w)/2);
   let y=b.def.noBlock ? Math.round(b.y-h/2-4) : b.ty*TILE + Math.round((b.size*TILE-h)/2);
-  if(!b.def.noBlock&&b.type!=='hive') drawShadow(b.x+4,b.y+b.size*TILE*0.32,b.size*TILE*0.5,b.size*TILE*0.22);
+  if(!b.def.noBlock&&b.type!=='hive'&&b.type!=='wreck') drawShadow(b.x+4,b.y+b.size*TILE*0.32,b.size*TILE*0.5,b.size*TILE*0.22);
   if(b.type==='hive'){ const f=b.hp/b.maxHp, hurt=f<0.33?2:f<0.66?1:0;   /* hurt: roots wither, the heart slows */
     ctx.drawImage(hiveFrame((now/1000)*[1,0.75,0.5][hurt]+b.id*0.37,hurt),Math.round(b.x-w/2),Math.round(b.y-h/2-4),w,h); }   /* the root bulb beats on its own (hiveFrame) */
   else if(b.type==='choirpod'){ drawChoirPod(b,art,now); }   /* Rogue, Among Them */
@@ -190,6 +195,7 @@ function drawBuilding(b,now){
     if(b.husk){ drawHuskCocoon(b,now); const q=1-b.hatchT/b.hatchMax; p=1+0.05+0.14*(b.beat||0)+0.12*q; if(b.hatchT<1.5) jx=rand(-2,2); }
     const a2=b.husk?ARTC.huskcocoon:art, w2=a2.width*2, h2=a2.height*2;
     ctx.drawImage(a2,Math.round(b.x-w2*p/2+jx),Math.round(b.y-h2*p+6),Math.round(w2*p),Math.round(h2*p)); if(b.husk) drawHuskCracks(b); }
+  else if(b.type==='wreck'){ drawWreck2D(b,art); }   /* Dec 2026: as big as the 3D wreck and the 2D/3D dropship, on the same heading */
   else if(!b.built) drawSite(b,art,x,y,w,h,now);   /* scaffolding: it rises from the ground */
   else { ctx.drawImage(art,x,y,w,h); if(b.type==='sentry') drawSentryBarrel(b,x,y,w,h); }
   drawRadar(b,now); if(b.def.generator) drawGenerator(b,now); drawScratches(b); drawDamage(b,now);   /* cracks, sparks and fire as a structure gets hurt */

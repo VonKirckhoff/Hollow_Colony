@@ -307,9 +307,16 @@ function pickupLeave(b,s,why){ if(s.hull){ s.hull.dead=true; s.hull=null; } s.le
    On the ground: legs out, ramp down while it unloads (or waits for a pickup), engines idle.
    Take-off (3 s): it lifts on its engines, folds its legs, then the nose comes up and it turns away and speeds off.
    tilt: engines 0 = pushing back (flying) … 1 = blowing down (hovering) · pitch: nose up 0…1 · beams: landing lights 0…1 · legs, ramp 0…1 */
-const SHIP = { curve:0.32, liftAlt:42, lightReach:70, approach:0.9, turnFrom:0.7, size3d:2.5, wait:90, boardR:2.6, warnAt:30, fade:0.4, unloadHold:0.8 };
+const SHIP = { curve:0.32, liftAlt:42, lightReach:70, approach:0.9, turnFrom:0.7, size3d:2.5, match2d:0.88, wait:90, boardR:2.6, warnAt:30, fade:0.4, unloadHold:0.8 };
 /* Nov 2026: the 3D ship is SHIP.size3d times the 2D sprite. On a pad it sets down along the heading where its body (hull, wings, pods
    and the open ramp) covers the least rock, cliff or crater rim, or the map's edge; ties keep the old heading (nose east). */
+/* Dec 2026: the 2D ship is as big as the 3D one too. The 3D model is 4.0 tiles long at 1×, the 2D sprite (×2.6) 4.55, so the sprite is drawn
+   SHIP.size3d × SHIP.match2d times; the crashed Osprey's 2D picture follows (drawWreck2D in 17-rendering.js) */
+const shipK2d=()=>SHIP.size3d*SHIP.match2d;
+/* your own soldiers standing under a ship low over its pad: then it is see-through (SHIP.fade), in 2D and 3D, so they stay in sight and can be picked */
+function shipOverOwn(P){ if(P.alt>=60) return false; const k=SHIP.size3d, x=P.gx/TILE, z=P.gy/TILE, c=Math.cos(P.hd), sn=Math.sin(P.hd);
+  for(const u of G.ents){ if(u.dead||u.hidden||u.kind!=='unit'||u.faction!==G.side) continue;
+    const dx=u.x/TILE-x, dz=u.y/TILE-z, lu=dx*c+dz*sn, lv=-dx*sn+dz*c; if(lu>-2.05*k&&lu<1.95*k&&Math.abs(lv)<1.5*k) return true; } return false; }
 const SHIP_BLOCK = { '#':1, '^':1, '*':1, '%':1, '&':1 };   /* a crater rim ) is lower than the belly; plateau & only counts from the low ground */
 function shipBlocked(cx,cy,hd,k){ const m=G.map, c=Math.cos(hd), s=Math.sin(hd), high=m.tiles[Math.floor(cy)*m.w+Math.floor(cx)]==='&'; let n=0;
   for(let u=-2.1*k;u<=1.95*k;u+=0.5) for(let v=-1.5*k;v<=1.5*k;v+=0.5){ const x=Math.floor(cx+u*c-v*s), y=Math.floor(cy+u*s+v*c), t=x<0||y<0||x>=m.w||y>=m.h?'#':m.tiles[y*m.w+x];
@@ -335,22 +342,22 @@ function shipPoses(b){ const out=[], sm=(e0,e1,v)=>{ const t=clamp((v-e0)/(e1-e0
     if(k<0.25){ const q=k/0.25; out.push({ gx:b.x, gy:b.y, alt:SHIP.liftAlt*sm(0,1,q), hd:padHeading(b), scale:1+0.05*q, tilt:1, pitch:0, beams:0, legs:1-q, ramp:0, thrust:1, bank:0 }); }
     else { const q=(k-0.25)/0.75, D=820*q*q; out.push({ gx:b.x+Math.cos(a)*D, gy:b.y+Math.sin(a)*D, alt:SHIP.liftAlt+218*q, hd:angLerp(H,a,sm(0,0.9,q)), scale:1.05+0.3*q, tilt:1-sm(0,0.6,q), pitch:Math.sin(Math.min(1,q*2.2)*Math.PI/2)*(1-0.6*q), beams:0, legs:0, ramp:0, thrust:1, bank:Math.sin(q*Math.PI)*0.4 }); } }
   return out; }
-function drawShip(P,now){
-  const art=ARTC.dropship, sc=P.scale, w=art.width*2.6*sc, h=art.height*2.6*sc, sx=w/art.width, sy=h/art.height, gx=P.gx, gy=P.gy, alt=P.alt;
+function drawShip(P,now,op){
+  const art=ARTC.dropship, K=shipK2d(), sc=P.scale*K, w=art.width*2.6*sc, h=art.height*2.6*sc, sx=w/art.width, sy=h/art.height, gx=P.gx, gy=P.gy, alt=P.alt;
   /* shadow on the ground: smaller, softer and further off the higher the ship */
   ctx.save(); ctx.translate(gx+alt*0.28,gy+alt*0.42); ctx.rotate(P.hd); ctx.globalAlpha=Math.max(0.1,0.45-alt/600);
   ctx.fillStyle='#000'; ctx.beginPath(); ctx.ellipse(0,0,w*0.46*(1-0.2*P.pitch),h*0.34,0,0,Math.PI*2); ctx.fill(); ctx.restore();
   /* landing lights: two pools of light sweeping the ground ahead of the nose */
-  if(P.beams>0){ const f=P.beams, ahead=SHIP.lightReach+alt*0.35;
+  if(P.beams>0){ const f=P.beams, ahead=SHIP.lightReach*K+alt*0.35;
     ctx.save(); ctx.globalCompositeOperation='lighter';
-    for(const side of [-1,1]){ const sw=Math.sin(now/520+side)*22, lx=gx+Math.cos(P.hd)*ahead-Math.sin(P.hd)*(side*14+sw), ly=gy+Math.sin(P.hd)*ahead+Math.cos(P.hd)*(side*14+sw);
-      const g=ctx.createRadialGradient(lx,ly,0,lx,ly,26+alt*0.05); g.addColorStop(0,`rgba(255,240,200,${0.32*f})`); g.addColorStop(1,'rgba(255,240,200,0)');
-      ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(lx,ly,30+alt*0.06,20+alt*0.04,P.hd,0,Math.PI*2); ctx.fill();
+    for(const side of [-1,1]){ const sw=Math.sin(now/520+side)*22*K, lx=gx+Math.cos(P.hd)*ahead-Math.sin(P.hd)*(side*14*K+sw), ly=gy+Math.sin(P.hd)*ahead+Math.cos(P.hd)*(side*14*K+sw);
+      const g=ctx.createRadialGradient(lx,ly,0,lx,ly,26*K+alt*0.05); g.addColorStop(0,`rgba(255,240,200,${0.32*f})`); g.addColorStop(1,'rgba(255,240,200,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(lx,ly,30*K+alt*0.06,20*K+alt*0.04,P.hd,0,Math.PI*2); ctx.fill();
       ctx.strokeStyle=`rgba(255,240,200,${0.08*f})`; ctx.lineWidth=10; ctx.beginPath(); ctx.moveTo(gx+Math.cos(P.hd)*w*0.45,gy-alt*0.35+Math.sin(P.hd)*w*0.45); ctx.lineTo(lx,ly); ctx.stroke(); }
     ctx.restore(); }
   /* engines blowing down: a ring of hot air on the ground under a low ship */
-  if(P.tilt>0.5&&alt<70&&P.thrust>0.5){ const r=(1-alt/70)*(40+10*Math.sin(now/60)); ctx.save(); ctx.globalAlpha=0.18*P.tilt*(1-alt/70); ctx.strokeStyle='#ffd9a0'; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(gx,gy,r*1.3,r*0.9,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
-  ctx.save(); ctx.translate(gx,gy-alt*0.35); ctx.rotate(P.hd); if(P.pitch) ctx.scale(1-0.3*P.pitch,1+0.04*P.pitch);
+  if(P.tilt>0.5&&alt<70&&P.thrust>0.5){ const r=(1-alt/70)*(40+10*Math.sin(now/60))*K; ctx.save(); ctx.globalAlpha=0.18*P.tilt*(1-alt/70); ctx.strokeStyle='#ffd9a0'; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(gx,gy,r*1.3,r*0.9,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
+  ctx.save(); if(op!=null&&op<1) ctx.globalAlpha=op; ctx.translate(gx,gy-alt*0.35); ctx.rotate(P.hd); if(P.pitch) ctx.scale(1-0.3*P.pitch,1+0.04*P.pitch);
   /* landing legs folding out under the hull */
   if(P.legs>0){ const L=P.legs*7*sc; ctx.fillStyle='#0a0b10'; for(const [lx,ly] of [[-0.3,-0.36],[-0.3,0.36],[0.22,-0.32],[0.22,0.32]]){ const x0=lx*w, y0=ly*h; ctx.fillRect(Math.round(x0-1.5*sc),Math.round(y0+(ly<0?-L:0)),Math.round(3*sc),Math.round(L)); ctx.fillStyle='#5d6f83'; ctx.fillRect(Math.round(x0-3*sc),Math.round(y0+(ly<0?-L-2*sc:L-sc)),Math.round(6*sc),Math.round(3*sc)); ctx.fillStyle='#0a0b10'; } }
   ctx.drawImage(art,Math.round(-w/2),Math.round(-h/2),Math.round(w),Math.round(h));
@@ -363,14 +370,17 @@ function drawShip(P,now){
       const down=P.tilt*P.thrust; if(down>0.02){ ctx.fillStyle=`rgba(255,150,60,${0.5*down*f})`; ctx.beginPath(); ctx.arc(cx,cy,(4+6*down)*sc*f,0,Math.PI*2); ctx.fill(); ctx.fillStyle=`rgba(127,246,255,${0.45*down})`; ctx.beginPath(); ctx.arc(cx,cy,(2+2.5*down)*sc,0,Math.PI*2); ctx.fill(); }
       ctx.globalCompositeOperation='source-over';
       if(P.tilt>0.4){ ctx.strokeStyle=`rgba(10,11,16,${0.9*P.tilt})`; ctx.lineWidth=Math.max(1,1.5*sc); ctx.beginPath(); ctx.arc(cx,cy,3.2*sc,0,Math.PI*2); ctx.stroke(); } } }   /* the nozzle seen from above */
-  if(Math.floor(now/400)%2===0){ ctx.fillStyle='#ff5a4f'; ctx.fillRect(Math.round(-w*0.02),Math.round(-h/2),3,3); ctx.fillStyle='#5fe3b0'; ctx.fillRect(Math.round(-w*0.02),Math.round(h/2-3),3,3); }
+  if(Math.floor(now/400)%2===0){ const L=Math.round(3*K); ctx.fillStyle='#ff5a4f'; ctx.fillRect(Math.round(-w*0.02),Math.round(-h/2),L,L); ctx.fillStyle='#5fe3b0'; ctx.fillRect(Math.round(-w*0.02),Math.round(h/2-L),L,L); }
   if(P.ramp>0){ const L=12*sc*P.ramp; ctx.fillStyle='rgba(30,32,40,.92)'; ctx.fillRect(Math.round(-w/2-L+2*sc),Math.round(-9*sc),Math.round(L),Math.round(18*sc)); ctx.fillStyle='#f2c230'; ctx.fillRect(Math.round(-w/2-L+2*sc),Math.round(-9*sc),Math.max(1,Math.round(2*sc)),Math.round(18*sc)); }
   ctx.restore();
   if(P.hull!=null){ const bw=Math.round(w*0.5), x0=Math.round(gx-bw/2), y0=Math.round(gy-h*0.62);   /* a pickup: the hull and the seconds it still waits */
     ctx.fillStyle='#000'; ctx.fillRect(x0-1,y0-1,bw+2,6); ctx.fillStyle='#3a1512'; ctx.fillRect(x0,y0,bw,4); ctx.fillStyle=P.hull>0.5?'#5fe3b0':P.hull>0.25?'#ffb347':'#ff5a4f'; ctx.fillRect(x0,y0,Math.round(bw*P.hull),4);
     ctx.font='10px Silkscreen, monospace'; ctx.textAlign='center'; ctx.fillStyle='#000'; ctx.fillText(`LIFT-OFF ${Math.ceil(P.left)}s`,gx+1,y0-3); ctx.fillStyle=P.left<SHIP.warnAt?'#ff5a4f':'#ffd690'; ctx.fillText(`LIFT-OFF ${Math.ceil(P.left)}s`,gx,y0-4); }
 }
-function drawShips(now){ for(const b of G.ents){ if(b.dead||!b.def||!b.def.reinforce) continue; for(const P of shipPoses(b)) drawShip(P,now); } }
+const SHIP_FADE2D=new WeakMap();   /* per pad: how see-through each of its 2D ships is now (kept out of the save) */
+function drawShips(now){ for(const b of G.ents){ if(b.dead||!b.def||!b.def.reinforce) continue; shipPoses(b).forEach((P,i)=>{
+    let F=SHIP_FADE2D.get(b); if(!F) SHIP_FADE2D.set(b,F=[]); const dt=Math.min(0.1,Math.max(0,(now-(F.t||now))/1000)); if(i===0) F.t=now;   /* fade in and out like the 3D ship */
+    F[i]=(F[i]??1)+((shipOverOwn(P)?SHIP.fade:1)-(F[i]??1))*Math.min(1,dt*6); drawShip(P,now,F[i]); }); } }
 
 /* Voice volume slider in the top bar (0–100%), remembered in this browser. Releasing it plays a test line. */
 function initVoiceVolume(){ const r=$('#voice-vol'); if(!r) return; r.value=Math.round(ui.voiceVol*100);
