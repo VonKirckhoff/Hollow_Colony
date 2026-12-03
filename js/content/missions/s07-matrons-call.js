@@ -115,8 +115,8 @@ function mcTick(g){ const V=g.vars; if(!V.mcSqs||g.time<(V.mcT||0)) return; V.mc
   for(const S of [...V.mcSqs]){ const ms=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.mcSq===S.id), up=ms.filter(u=>!u.downed);
     if(!ms.length){ V.mcSqs.splice(V.mcSqs.indexOf(S),1); continue; } if(!up.length) continue;
     const f=up[0].formation, sq=up.filter(u=>u.formation===f), us=sq.length>1?sq:up;
-    if(S.side===0&&!alive(S.hive)){ const p=ptWorld('P'), h=hives().sort((a,b)=>dist(a,up[0])-dist(b,up[0]))[0];   /* their chamber burns: on to the next, or (wall down) for her */
-      if(h){ S.hive=h; S.state='go'; } else { S.side=(V.mcSqs.filter(o=>o.side===-1).length<=V.mcSqs.filter(o=>o.side===1).length)?-1:1; S.state='flank'; S.flankAt=null; } }
+    if(S.side===0&&!alive(S.hive)){ S.state='held'; continue; }   /* their chamber burns: the fire team forms up where it stands and holds there (it does not march on to
+       the next chamber: one chamber per team, as before Dec 2026; the next team comes for the next one). When the wall falls, mcAssault takes them along. */
     const tgt=S.side===0?S.hive:M; if(!alive(tgt)) continue;
     if(S.state==='muster'){ if(mcFormed(up)||g.time-S.at>MC_SQUAD.muster) S.state=S.side===0?'go':'flank'; else continue; }
     if(S.state==='wall'){ const pair=V.mcSqs.filter(o=>o.state==='wall'&&o.wallAt===S.wallAt);   /* the two halves of one split wait for each other */
