@@ -15,7 +15,8 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   for(const h of hives()) h.invuln=true;
   G.vars.raidAt=G.time; step(1); const S0=G.vars.mcSqs&&G.vars.mcSqs[0]; ok(!!S0&&S0.side===0&&S0.hive,'a fire team goes for a chamber');
   const team=G.ents.filter(e=>!e.dead&&e.mcSq===S0.id); ok(team.length>=3&&S0.state==='travel'&&team.every(u=>!u.formation),'it goes loose, no formation on the way ('+team.length+')');
-  const stD=dist(S0.stage,S0.hive)/TILE; ok(stD>3.5&&stD<MC_SQUAD.stage+1.5,'its spot lies '+stD.toFixed(1)+' tiles short of the chamber');
+  let nearC=99; for(let dy=-6;dy<=6;dy++) for(let dx=-6;dx<=6;dx++) if(creepAt(S0.stage.x+dx*TILE,S0.stage.y+dy*TILE)>0) nearC=Math.min(nearC,Math.hypot(dx,dy));
+  ok(creepAt(S0.stage.x,S0.stage.y)===0&&nearC<=MC_SQUAD.edge+1.5,'it forms up off the hypha, '+nearC.toFixed(1)+' tiles from its edge');
   let tt=0; while(tt<90&&S0.state==='travel'){ step(0.5); tt+=0.5; } ok(S0.state!=='travel','there in '+tt+' s');
   const t2=team.filter(u=>!u.dead&&!u.downed); ok(t2.length>=2&&t2.every(u=>u.formation===t2[0].formation)&&t2[0].formation&&t2[0].formation.shape==='wedge'&&t2[0].formation.rear,'there it forms one rear wedge');
   ok(team.length===MOTHER_RAID.size3+(G.diffKey==='hard'?MOTHER_RAID.hardExtra:0),'three chambers: '+team.length+' men ('+G.diffKey+')');
@@ -78,6 +79,9 @@ TRIES='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m)
   for(let k=0;k<6;k++){ for(const S of G.vars.mcSqs||[]) S.state='held'; G.vars.raidAt=G.time-1; step(0.5);
     const S=G.vars.mcSqs[G.vars.mcSqs.length-1]; got.push(G.ents.filter(e=>!e.dead&&e.mcSq===S.id).length);
     for(const e of G.ents) if(e.mcSq===S.id) e.dead=true; }
+  const bu=broodUsed; broodUsed=()=>1e9; for(const S of G.vars.mcSqs) S.state='held'; G.vars.raidAt=G.time-1; step(0.5);
+  const Sm=G.vars.mcSqs[G.vars.mcSqs.length-1], nm=G.ents.filter(e=>!e.dead&&e.mcSq===Sm.id).length; broodUsed=bu;
+  ok(nm===base+3+MOTHER_RAID.maxedExtra,'your brood at its limit: '+nm+' men (want '+(base+3+MOTHER_RAID.maxedExtra)+')');
   const want=[0,0,1,1,2,2].map(x=>base+x); ok(JSON.stringify(got)===JSON.stringify(want),'six teams at the same chamber: '+got.join(',')+' (want '+want.join(',')+')');
  }catch(e){ out.push('FAIL error '+e.message); } return out.join('\\n'); }'''
 diff=sys.argv[1] if len(sys.argv)>1 else 'hard'
