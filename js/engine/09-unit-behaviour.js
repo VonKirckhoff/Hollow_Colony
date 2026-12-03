@@ -246,7 +246,7 @@ function medicThink(u,dt){
   // move on to them; then orange, then top up the rest.
   if(u.healT<=0){ u.healT=0.3;
     const R=(u.order&&u.order.type==='move'?d.healRange:d.sight)*TILE;
-    const cands=G.ents.filter(e=>e.kind==='unit'&&!e.dead&&e.faction===u.faction&&e.def.bio&&!(e.vet&&e.vet.risen)&&e!==u&&e.hp<e.maxHp&&dist(u,e)<R&&leashed(e));   /* the risen cannot be healed */
+    const cands=G.ents.filter(e=>e.kind==='unit'&&!e.dead&&e.faction===u.faction&&e.def.bio&&!(e.vet&&e.vet.risen)&&e!==u&&e.hp<e.maxHp&&dist(u,e)<R&&leashed(e)&&(!u.ownSquad||!u.formation||e.formation===u.formation));   /* the risen cannot be healed; u.ownSquad: only his own squad's men (a raid's Medic never crosses over to the other squad) */
     if(u.spread){ const mine=e=>!G.ents.some(o=>o!==u&&!o.dead&&o.kind==='unit'&&o.faction===u.faction&&o.def.heal&&o.healTarget===e); for(let i=cands.length-1;i>=0;i--) if(!mine(cands[i])) cands.splice(i,1); }   /* a spread-out Medic never shares a patient: he leaves one another Medic is on to him */
     if(cands.length){ const worst=Math.min(...cands.map(hpZone)); const cur=ok(u.healTarget)?u.healTarget:null;
       if(!cur || hpZone(cur)>worst){ u.healTarget=cands.filter(e=>hpZone(e)===worst).reduce((a,b)=>dist(u,a)<=dist(u,b)?a:b); if(u.healTarget!==cur&&Math.random()<0.4) bark(u,'heal'); } }
@@ -263,6 +263,11 @@ function medicThink(u,dt){
   if(u.order && u.order.type==='support'){
     const squad=(u.order.squad||[]).filter(alive);
     if(t){ if(!inRange) goTo(u,t.x,t.y,dt,0.5); return; }
+    const back=u.order.behind;   /* a rear wedge's Medic (f.rear): he keeps MEDIC_REAR.back tiles behind the squad, on the side away from what it fights */
+    if(back&&alive(back)&&!back.hidden&&squad.length){ const cx=squad.reduce((a,e)=>a+e.x,0)/squad.length, cy=squad.reduce((a,e)=>a+e.y,0)/squad.length, dx=cx-back.x, dy=cy-back.y, dd=Math.hypot(dx,dy)||1;
+      let p={x:cx+dx/dd*MEDIC_REAR.back*TILE, y:cy+dy/dd*MEDIC_REAR.back*TILE}; if(!walkableP(p.x,p.y)) p={x:cx,y:cy};
+      if(Math.hypot(u.x-p.x,u.y-p.y)>MEDIC_REAR.slack*TILE) goTo(u,p.x,p.y,dt,0.6); else u.path=null;
+      u.home={x:u.x,y:u.y}; return; }
     const lead=squad.length ? squad.reduce((a,b)=>dist(u,a)<dist(u,b)?a:b) : null;
     if(!lead){ u.order=null; u.home={x:u.x,y:u.y}; return; }
     if(dist(u,lead)>2*TILE) goTo(u,lead.x,lead.y,dt,0.6);
@@ -276,6 +281,8 @@ function medicThink(u,dt){
 }
 /* u.spread (tiles): a Medic who keeps that far from the other Medics of his side while he heals (so one grenade never catches two of them):
    he heals from a spot around his patient, within reach, as far as he can get from the others (MEDIC_SPREAD.reach of his heal range) */
+/* a rear wedge's Medic in a fight (support order with behind): back = tiles behind the middle of his squad, slack = how far off that spot he may stand */
+const MEDIC_REAR = { back:1.6, slack:0.8 };
 const MEDIC_SPREAD = { reach:0.7, every:0.4, guard:1.8 };   /* guard (tiles): on his way he never steps closer to another Medic than this (Nov 2026: two walking past each other came within one grenade) */
 function medicSpread(u,t,inRange,dt){ const gap=u.spread*TILE, others=G.ents.filter(e=>e!==u&&!e.dead&&!e.downed&&e.kind==='unit'&&e.faction===u.faction&&e.def.heal);
   const goal=e=>e.spreadP||(e.order&&e.order.x!=null?e.order:null), far=p=>others.reduce((m,e)=>{ const q=goal(e); return Math.min(m,Math.hypot(e.x-p.x,e.y-p.y),q?Math.hypot(q.x-p.x,q.y-p.y):Infinity); },Infinity);   /* where the others stand, and where they are going */

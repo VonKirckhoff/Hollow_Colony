@@ -6,6 +6,12 @@
    She is not yours to steer (the boss AI keeps her), but she heals when she eats, and she defends herself.
    Win: keep her alive until the clock runs out. Lose: she dies. */
 const MOTHER_RAID = { first:60, every:90, hp:0.45 };
+/* Dec 2026: the Corps fights in squads. Every fire team marches in a wedge with its Medic behind the last rank (f.rear),
+   and once the wall is down the Corps splits into two squads that take the Matron from both sides (north and south of her).
+   muster: s a squad may take to form up before it marches; wallMuster: s the two squads wait at the wall for each other;
+   flankR: tiles from her where a squad goes before it attacks, flankAng: degrees round from the way back to the wall (more than 90: a little past her); flankMax: s at most on the way there; resume: s idle before it goes on;
+   medics: Medics the two squads must have between them (the Command Post sends what is missing when the wall falls). */
+const MC_SQUAD = { muster:8, wallMuster:25, flankR:5, flankAng:110, flankMax:40, resume:2, medics:2 };
 SWARM_MISSIONS.push(
   {
     id:'swarm-mother', side:'swarm', title:"The Matron's Call", map:'depths',
@@ -42,14 +48,15 @@ SWARM_MISSIONS.push(
           if(g.corps().length>=g.n(26)) return;
           const team=[...g.spawn('trooper','P',g.n(2+Math.min(4,r)),{faction:'corps'}), ...g.spawn('pyro','P',r>=4?2:1,{faction:'corps'})];
           if(r>=2) team.push(...g.spawn('gunner','P',1,{faction:'corps'})); if(r>=5) team.push(...g.spawn('medic','P',1,{faction:'corps'}));
-          motherRaid(g,team); g.say('Sgt. Kessler',r===1?'First team going down. Pyro up front.':`Team ${r} going down. Find a chamber and burn it.`); } },
+          mcSquad(g,team,g.vars.open?null:undefined); g.say('Sgt. Kessler',r===1?'First team going down. Pyro up front.':g.vars.open?`Team ${r} going down. Take her from the flank.`:`Team ${r} going down. Find a chamber and burn it.`); } },
       /* the wall: fed by the chambers */
       { repeat:true, when:()=>true, do:g=>{ const n=['a','b','c'].filter(k=>g.hiveAt(k)).length; for(const k of ['a','b','c']) if(!g.hiveAt(k)) g.unmark('ch'+k);
           g.setText('wall',`Keep the living wall standing: guard the three egg chambers (${n}/3)`);
           const m=g.vars.mother; if(m&&!m.dead) g.setText('mother',`Keep the Matron alive (${fmtClock(g.timerLeft())}, ${Math.round(100*m.hp/m.maxHp)}% health)`);
           if(n<(g.vars.chambers??3)){ g.vars.chambers=n; if(n>0) g.brood_say(n===2?'A chamber burns. The wall thins. Two still feed it.':'Another chamber burns. One alone feeds the wall now. Guard it!'); }
           if(n===0&&!g.vars.open){ g.vars.open=true; g.fail('wall'); g.openWall('lair'); g.brood_say('The wall rots away. Nothing stands between them and the Matron. To her, all of you!');
-            g.say('Cmdr. Varga','The membrane is down! Everyone into the lair!'); for(const u of g.corps()) if(!u.def.builder&&!u.def.heal){ u.retaking=null; } g.orderCorps(g.corps().filter(u=>!u.def.builder),'9','amove'); } } },
+            g.say('Cmdr. Varga','The membrane is down! Two squads, one round each side of her. Medics stay behind your men.'); mcAssault(g); } } },
+      { repeat:true, when:()=>true, do:g=>mcTick(g) },
       { when:g=>g.vars.mother && g.vars.mother.awake, do:g=>g.brood_say('She is awake and she is fighting. Throw yourselves between her and their fire.') },
       { when:g=>g.timerLeft()<=180 && g.time>5, do:g=>g.say('Cmdr. Varga','Three minutes, then we pull out. Whatever you have left, send it now.') },
       { when:g=>g.timerLeft()===0 && g.vars.mother && !g.vars.mother.dead, do:g=>{ g.complete('mother'); if(!g.vars.open) g.complete('wall');
@@ -59,7 +66,62 @@ SWARM_MISSIONS.push(
   }
 );
 function fmtClock(s){ if(!isFinite(s)) return '--:--'; s=Math.ceil(s); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
-/* a fire team goes for the chamber nearest the cave mouth that still lives, or for her lair once they are all gone */
-function motherRaid(g,team){ const p=ptWorld('P'), h=hives().sort((a,b)=>dist(a,p)-dist(b,p))[0];
-  const at=h?{x:Math.floor(h.x/TILE),y:Math.floor(h.y/TILE)}:'9'; g.orderCorps(team,at,'amove');
-  const w=h||ptWorld('9'); G.pings.push({x:w.x,y:w.y,t:0,col:'#ff5a4f'}); g.brood_say(h?'Fire is coming down the tunnels, for a chamber. Meet it.':'Fire is coming for the Matron herself!'); }
+/* A squad (u.mcSq = its id, g.vars.mcSqs): a wedge with its Medics behind (f.rear, u.ownSquad), Pyro at the tip.
+   side undefined: a fire team for the chamber nearest the cave mouth; side ±1 (null = whichever side has fewer men): a squad for the Matron,
+   north (-1) or south (+1) of her. States: muster (form up) → wall (the Matron's squads wait at the wall for each other) → flank → attack. */
+function mcSquad(g,team,side,at,state){ team=team.filter(u=>!u.dead&&!u.downed); if(!team.length) return null;
+  const V=g.vars, list=V.mcSqs||(V.mcSqs=[]), p=ptWorld('P');
+  if(side===null){ const n=k=>G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.mcSq&&(list.find(S=>S.id===e.mcSq)||{}).side===k).length; side=n(-1)<=n(1)?-1:1; }
+  const h=side===undefined?hives().sort((a,b)=>dist(a,p)-dist(b,p))[0]:null;
+  const S={ id:(V.mcSqN=(V.mcSqN||0)+1), side:side===undefined?0:side, hive:h||null, state:state||'muster', at:g.time };
+  list.push(S); const goal=h||g.vars.mother||ptWorld('9'), C={x:team.reduce((a,u)=>a+u.x,0)/team.length, y:team.reduce((a,u)=>a+u.y,0)/team.length};
+  const f={shape:'wedge',dir:Math.atan2(goal.y-C.y,goal.x-C.x),gap:1,seq:0,rear:true};
+  for(const u of team){ u.mcSq=S.id; u.retaking=null; u.leash=null; u.stance=null; u.home=null; u.order=null; u.target=null; u.path=null; u.slot=null; u.formation=f; if(u.def.heal) u.ownSquad=true; }
+  const spot=at||C; if(team.length>1) marchTo(team,spot.x,spot.y,'move',f.dir); else S.state=S.state==='muster'?'go':S.state;
+  G.pings.push({x:goal.x,y:goal.y,t:0,col:'#ff5a4f'});
+  if(side===undefined) g.brood_say(h?'Fire is coming down the tunnels, for a chamber. Meet it.':'Fire is coming for the Matron herself!');
+  else if(!at) g.brood_say('More of them come for the Matron, in a wedge, round her flank.');
+  return S; }
+/* the wall is down: every fighter (and the Medics) in two squads, a Medic each; they meet at the wall, then one goes north of her and one south */
+function mcAssault(g){ const V=g.vars; V.mcSqs=[];
+  for(const u of G.ents) if(u.mcSq){ u.mcSq=null; }
+  let men=g.corps().filter(u=>!u.def.builder&&!u.downed);
+  const meds=men.filter(u=>u.def.heal).length; if(meds<MC_SQUAD.medics&&g.has('hq')) men.push(...g.spawn('medic','P',MC_SQUAD.medics-meds,{faction:'corps'}));
+  const w=ptWorld('8'), m=V.mother||ptWorld('9'), a=Math.atan2(m.y-w.y,m.x-w.x), back={x:w.x-Math.cos(a)*3*TILE, y:w.y-Math.sin(a)*3*TILE};
+  const teams={'-1':[],'1':[]}, rank=u=>u.def.heal?0:u.type==='pyro'?1:u.type==='gunner'?2:3;   /* share out by kind, so each squad gets its Medic, Pyro and gunner */
+  men.sort((x,y)=>rank(x)-rank(y)); men.forEach((u,i)=>{ const k=rank(u)===0?(i%2?'1':'-1'):(teams['-1'].length<=teams['1'].length?'-1':'1'); teams[k].push(u); });
+  for(const k of ['-1','1']){ const sd=+k, px=-Math.sin(a)*sd*1.5*TILE, py=Math.cos(a)*sd*1.5*TILE; let at={x:back.x+px,y:back.y+py};
+    if(!walkableP(at.x,at.y)){ const t=nearestWalkable(Math.floor(at.x/TILE),Math.floor(at.y/TILE)); if(t) at={x:(t.x+.5)*TILE,y:(t.y+.5)*TILE}; }
+    mcSquad(g,teams[k],sd,at,'wall'); }
+  V.mcWallAt=g.time; }
+/* the spot beside her for a side: flankR tiles from her, flankAng degrees round from the way back to the wall (north -1, south +1) */
+function mcFlank(g,S){ const w=ptWorld('8'), m=g.vars.mother, b=Math.atan2(w.y-m.y,w.x-m.x)-S.side*MC_SQUAD.flankAng*Math.PI/180, r=MC_SQUAD.flankR*TILE;
+  let p={x:m.x+Math.cos(b)*r, y:m.y+Math.sin(b)*r}; if(!walkableP(p.x,p.y)){ const t=nearestWalkable(Math.floor(p.x/TILE),Math.floor(p.y/TILE)); if(t) p={x:(t.x+.5)*TILE,y:(t.y+.5)*TILE}; }
+  return p; }
+function mcGo(us,t){ if(!us.length||!alive(t)) return; if(us.length>1&&sharedForm(us)){ if(!attackInFormation(us,t,'amove')) engageTarget(us,t); } else corpsMove(us,t.x,t.y,'amove'); }
+const mcFormed=up=>up.every(u=>{ const p=formationSpot(u); return !p||Math.hypot(u.x-p.x,u.y-p.y)<TILE*0.9; })&&!(up[0].formation&&marching(up[0].formation));
+function mcTick(g){ const V=g.vars; if(!V.mcSqs||g.time<(V.mcT||0)) return; V.mcT=g.time+0.5; const M=V.mother;
+  if(V.open) for(const u of g.corps()){ if(u.mcSq||u.downed||u.def.builder) continue;   /* back on his feet (or left over): into the smaller squad, in its wedge */
+    const sz=S=>G.ents.filter(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.mcSq===S.id).length, S=V.mcSqs.filter(o=>o.side!==0&&sz(o)>0).sort((a,b)=>sz(a)-sz(b))[0];
+    if(!S){ mcSquad(g,[u],null); continue; }
+    const us=G.ents.filter(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.mcSq===S.id), f=us[0].formation;
+    u.mcSq=S.id; u.retaking=null; u.leash=null; u.stance=null; u.home=null; u.order=null; u.target=null; u.path=null; u.slot=null; u.formation=f; if(u.def.heal) u.ownSquad=true;
+    if(f) reformSquad([...us,u],f,f.march,false); }
+  for(const S of [...V.mcSqs]){ const ms=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.mcSq===S.id), up=ms.filter(u=>!u.downed);
+    if(!ms.length){ V.mcSqs.splice(V.mcSqs.indexOf(S),1); continue; } if(!up.length) continue;
+    const f=up[0].formation, sq=up.filter(u=>u.formation===f), us=sq.length>1?sq:up;
+    if(S.side===0&&!alive(S.hive)){ const p=ptWorld('P'), h=hives().sort((a,b)=>dist(a,up[0])-dist(b,up[0]))[0];   /* their chamber burns: on to the next, or (wall down) for her */
+      if(h){ S.hive=h; S.state='go'; } else { S.side=(V.mcSqs.filter(o=>o.side===-1).length<=V.mcSqs.filter(o=>o.side===1).length)?-1:1; S.state='flank'; S.flankAt=null; } }
+    const tgt=S.side===0?S.hive:M; if(!alive(tgt)) continue;
+    if(S.state==='muster'){ if(mcFormed(up)||g.time-S.at>MC_SQUAD.muster) S.state=S.side===0?'go':'flank'; else continue; }
+    if(S.state==='wall'){ const ready=V.mcSqs.filter(o=>o.state==='wall').every(o=>{ const os=G.ents.filter(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.mcSq===o.id); return !os.length||mcFormed(os); });
+      if(ready||g.time-(V.mcWallAt||S.at)>MC_SQUAD.wallMuster){ for(const o of V.mcSqs) if(o.state==='wall') o.state='flank'; } else continue; }
+    if(S.state==='flank'){   /* a move, not an attack-move: they shoot on the way (snapFire) but do not stop for her until they stand on their side */
+      if(!S.flankAt){ S.flankAt=g.time; const p=mcFlank(g,S); if(us.length>1&&sharedForm(us)) marchTo(us,p.x,p.y,'move',Math.atan2(M.y-p.y,M.x-p.x)); else corpsMove(us,p.x,p.y,'move'); continue; }
+      const busy=f&&marching(f)||up.some(u=>u.order&&u.order.type==='move');
+      if(!busy&&g.time-S.flankAt>1||g.time-S.flankAt>MC_SQUAD.flankMax){ S.state='go'; } else continue; }
+    if(S.state==='go'){ if(tgt.hidden) continue; S.state='attack'; S.idleAt=null; mcGo(us,tgt); continue; }
+    if(S.state==='attack'){ if(tgt.hidden){ S.idleAt=null; continue; }
+      const idle=up.every(u=>!u.target&&(!u.order||u.order.type==='hold'||u.order.type==='support'));
+      if(idle&&!(f&&marching(f))){ if(g.time-(S.idleAt=S.idleAt??g.time)>=MC_SQUAD.resume){ S.idleAt=null; mcGo(us,tgt); } }
+      else S.idleAt=null; } } }

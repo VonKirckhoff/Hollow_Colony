@@ -1,0 +1,53 @@
+# The Matron's Call (Dec 2026): fire teams march in a wedge with the Medic behind the last rank; once the wall is down the Corps
+# splits into two squads (a Medic each) that meet at the wall and take the Matron from the north and the south; a Medic
+# stays behind his own squad and never crosses over to the other side of her.
+import sys
+from playwright.sync_api import sync_playwright
+errs=[]
+JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); };
+ try{
+  step(1); const m=G.vars.mother; m.invuln=true;
+  /* a slot plan: the Medic of a rear wedge stands behind the last rank */
+  const mk=t=>makeUnit(t,'corps',-999,-999), tu=[mk('pyro'),mk('trooper'),mk('trooper'),mk('trooper'),mk('trooper'),mk('medic')];
+  const pl=slotPlan(tu,'wedge',30,true), minF=Math.min(...pl.slots.f.map(o=>o.x)); ok(pl.slots.s.every(o=>o.x<=minF-30*0.8),'rear wedge: the Medic a rank behind the last rank');
+  const pl2=slotPlan(tu,'wedge',30); ok(pl2.slots.s.every(o=>o.x>minF-30*0.3),'a plain wedge keeps him in the middle'); tu.forEach(u=>u.dead=true);
+  /* the first fire team */
+  G.vars.raidAt=G.time; step(1); const S0=G.vars.mcSqs&&G.vars.mcSqs[0]; ok(!!S0&&S0.side===0&&S0.hive,'a fire team goes for a chamber');
+  const team=G.ents.filter(e=>!e.dead&&e.mcSq===S0.id); ok(team.length>=3&&team.every(u=>u.formation===team[0].formation)&&team[0].formation.shape==='wedge'&&team[0].formation.rear,'in one rear wedge ('+team.length+')');
+  step(14); ok(S0.state!=='muster','it marches ('+S0.state+')');
+  /* the wall falls */
+  for(const e of G.ents) if(e.kind==='unit'&&e.faction==='swarm'&&!e.def.boss) e.dead=true;
+  for(const h of hives()){ h.dead=true; } step(1);
+  ok(G.vars.open,'the wall is down'); const sq=G.vars.mcSqs.filter(S=>S.side); ok(sq.length===2&&sq.some(S=>S.side===-1)&&sq.some(S=>S.side===1),'two squads, north and south');
+  const men=S=>G.ents.filter(e=>!e.dead&&!e.downed&&e.mcSq===S.id);
+  ok(sq.every(S=>men(S).some(u=>u.def.heal)),'a Medic in each ('+sq.map(S=>men(S).filter(u=>u.def.heal).length).join('/')+')');
+  ok(sq.every(S=>men(S).filter(u=>!u.def.heal).length>=2),'fighters in each ('+sq.map(S=>men(S).length).join('/')+')');
+  ok(sq.every(S=>men(S).every(u=>u.formation===men(S)[0].formation&&u.formation.rear)),'each in its own rear wedge');
+  for(const e of G.ents) if(e.faction==='corps') e.invuln=true;
+  let t=0, crossed=0, ahead=0, samples=0; const maxT=200;
+  while(t<maxT&&!sq.every(S=>S.state==='attack'&&men(S).some(u=>u.target===m))){ step(0.5); t+=0.5; }
+  ok(sq.every(S=>S.state==='attack'),'both squads attack ('+t+' s)');
+  const side=u=>{ const w=ptWorld('8'), a=Math.atan2(m.y-w.y,m.x-w.x); return -Math.sin(a)*(u.x-m.x)+Math.cos(a)*(u.y-m.y); };   /* >0 south of the line wall→her */
+  for(const S of sq){ const f=men(S).filter(u=>!u.def.heal), av=f.reduce((a,u)=>a+side(u),0)/f.length; ok(Math.sign(av)===S.side,'squad '+S.side+' stands on its own side of her ('+(av/TILE).toFixed(1)+' tiles)'); }
+  const ang=S=>{ const f=men(S).filter(u=>!u.def.heal); return Math.atan2(f.reduce((a,u)=>a+u.y-m.y,0),f.reduce((a,u)=>a+u.x-m.x,0)); };
+  let sep=Math.abs(Math.atan2(Math.sin(ang(sq[0])-ang(sq[1])),Math.cos(ang(sq[0])-ang(sq[1]))))*180/Math.PI; ok(sep>=90,'they stand round her from two sides ('+sep.toFixed(0)+'°)');
+  for(let i=0;i<30;i++){ step(0.5); for(const S of sq){ const us=men(S), f=us.filter(u=>!u.def.heal), md=us.filter(u=>u.def.heal); if(!f.length) continue;
+      const fd=f.reduce((a,u)=>a+dist(u,m),0)/f.length; for(const u of md){ samples++; if(Math.sign(side(u))!==S.side&&Math.abs(side(u))>TILE) crossed++; if(dist(u,m)<fd-TILE*0.3) ahead++; } } }
+  ok(samples>0&&crossed===0,'no Medic crosses to the other side of her ('+crossed+'/'+samples+')');
+  ok(ahead<=samples*0.1,'the Medics stay behind their men ('+ahead+'/'+samples+')');
+  /* a hurt man on the other side: a Medic only heals his own squad */
+  const a=men(sq[0]).find(u=>!u.def.heal), med1=men(sq[1]).find(u=>u.def.heal); a.hp=a.maxHp*0.3; step(2); ok(med1.healTarget!==a,'the other squad\\'s Medic leaves him to his own');
+  /* a man back on his feet joins a squad */
+  const lone=makeUnit('trooper','corps',ptWorld('P').x,ptWorld('P').y); step(1.5); ok(!!lone.mcSq&&lone.formation&&lone.formation.rear,'a loose man joins a squad');
+  /* save and load */
+  ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame(),'loaded'); const G2=__hc.G; for(let i=0;i<30;i++) __hc.update(1/30); const n2=G2.ents.filter(e=>!e.dead&&e.mcSq).length; ok(!G2.over&&G2.vars.mcSqs&&G2.vars.mcSqs.length>=2&&n2>=4,'save/load keeps the squads ('+n2+' men)');
+ }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }'''
+diff=sys.argv[1] if len(sys.argv)>1 else 'hard'
+with sync_playwright() as p:
+    b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
+    pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'TUNNEL' not in m.text else None)
+    pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
+    pg.evaluate("d=>{ ui.diff=d; startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-mother')); }",diff); pg.wait_for_timeout(300)
+    out=pg.evaluate(JS); pg.evaluate("()=>{ const m=__hc.G.vars.mother; centerOn(m.x,m.y); }"); pg.wait_for_timeout(500); pg.screenshot(path='/tmp/matroncall.png')
+    b.close()
+print(out); print(errs); print('ALL OK' if 'FAIL' not in out and not errs else 'FAILED')

@@ -16,7 +16,7 @@
    A new formation or spacing given on the march is taken up on the way: the guide does not stop.
    At the end every soldier gets his final place around the destination: the squad takes the spot you clicked, and a soldier
    whose place falls in the rock steps aside to the nearest free spot (the shape only shifts away when most of it does not fit). */
-const FORMATION = { maxRadius:4.5, spacing:24, minGap:14, march:0.9, catchUp:2, wait:1.5, slowest:0.4, turn:1.8, file:0.9, stay:0., standoff:0.5, engageAt:2 };   /* standoff: tiles beyond his fighters' usual range where a squad marching up to a target stops and attacks; engageAt: closer than that many tiles past the standoff it attacks at once */   /* stay: share of the places that must fit around the clicked spot; below that the whole shape shifts to where it fits */
+const FORMATION = { maxRadius:4.5, spacing:24, minGap:14, march:0.9, catchUp:2, wait:1.5, slowest:0.4, turn:1.8, file:0.9, stay:0., standoff:0.5, engageAt:2, rearGap:0.9 };   /* rearGap: spacings between a rear wedge's last rank and its Medics (f.rear); standoff: tiles beyond his fighters' usual range where a squad marching up to a target stops and attacks; engageAt: closer than that many tiles past the standoff it attacks at once */   /* stay: share of the places that must fit around the clicked spot; below that the whole shape shifts to where it fits */
 /* Tactical formations (Z circle, X wedge, V square, I line, W zigzag). Support units (medics, engineers, escorts)
    take the protected centre (behind the line in a line or zigzag); fighters form the outline, with Pyros and Gunners at the tip of the wedge.
    A line or zigzag faces the nearest enemy in sight when you form it. Hold the right mouse button and drag to choose
@@ -45,7 +45,8 @@ const formSpacing=f=>FORMATION.spacing*1.15*((f&&f.gap)||1);
 const marching=f=>!!(f&&f.march&&!f.march.done);
 /* the living members of a formation (the downed are not counted until they are back up) */
 function formMembers(f){ return G.ents.filter(e=>e.kind==='unit'&&!e.dead&&!e.downed&&e.formation===f); }
-function formationSlots(shape,nf,ns,sp,mid){   /* mid: the first support place is the very middle (an escort: Dr. Maas), the others stand round it */
+function formationSlots(shape,nf,ns,sp,mid,rear){   /* mid: the first support place is the very middle (an escort: Dr. Maas), the others stand round it;
+   rear (a wedge only, f.rear): the support stands in a row behind the last rank instead of inside the wedge (Dec 2026: the computer's raid wedges) */
   const f=[], s=[];
   if(shape==='circle'){ const r=Math.max(sp*2,nf*sp*1.35/(2*Math.PI)+sp*0.6); for(let i=0;i<nf;i++){ const a=i/nf*Math.PI*2; f.push({x:Math.cos(a)*r,y:Math.sin(a)*r}); } }
   else if(shape==='wedge'){ const ranks=Math.ceil((nf-1)/2), a=ranks*sp*0.85/2; f.push({x:a+sp*0.4,y:0});
@@ -59,13 +60,14 @@ function formationSlots(shape,nf,ns,sp,mid){   /* mid: the first support place i
   // support in the middle (slightly behind the tip for a wedge)
   const cx = shape==='wedge' ? -sp*0.5 : 0;
   if(FACING.has(shape)){ const bx=shape==='line'?-sp*1.2:-sp*1.4; for(let i=0;i<ns;i++) s.push({x:bx,y:(i-(ns-1)/2)*sp*1.3}); }
+  else if(rear&&shape==='wedge'&&!mid){ const bx=Math.min(...f.map(o=>o.x))-sp*FORMATION.rearGap; for(let i=0;i<ns;i++) s.push({x:bx,y:(i-(ns-1)/2)*sp*1.2}); }
   else if(ns===1) s.push({x:cx,y:0});
   else if(mid){ s.push({x:cx,y:0}); for(let i=0;i<ns-1;i++){ const a=i/(ns-1)*Math.PI*2+Math.PI/2; s.push({x:cx+Math.cos(a)*sp*0.85,y:Math.sin(a)*sp*0.85}); } }
   else for(let i=0;i<ns;i++){ const a=i/ns*Math.PI*2; s.push({x:cx+Math.cos(a)*sp*0.7,y:Math.sin(a)*sp*0.7}); }
   return {f,s};
 }
 /* which kind of unit goes to which place: a plan of slots (local, facing +x) for a shape (also drawn by the right-drag preview) */
-function slotPlan(units,shape,sp){
+function slotPlan(units,shape,sp,rear){
   if(shape==='custom'){ const c=customForm(); if(c) return customPlan(units,c,sp/(FORMATION.spacing*1.15)); shape='circle'; }
   let sup=units.filter(isSupport), fig=units.filter(u=>!isSupport(u));
   if(!fig.length){ fig=sup.splice(0); }
@@ -76,7 +78,7 @@ function slotPlan(units,shape,sp){
   if(FACING.has(shape)&&sup.length>2){ const med=sup.filter(u=>u.def.heal), oth=sup.filter(u=>!u.def.heal), h=Math.ceil(oth.length/2); sup=[...oth.slice(0,h),...med,...oth.slice(h)]; }
   /* an escort (Dr. Maas) in a circle, square or wedge stands in the very middle, the Medics and Engineers round her */
   const mid=!FACING.has(shape)&&sup.length>1&&sup.some(u=>u.def.escort); if(mid) sup=[...sup.filter(u=>u.def.escort).slice(0,1),...sup.filter((u,i,a)=>u!==a.find(x=>x.def.escort))];
-  return { shape, fig, sup, mid, slots:formationSlots(shape,fig.length,sup.length,sp,mid) }; }
+  return { shape, fig, sup, mid, slots:formationSlots(shape,fig.length,sup.length,sp,mid,rear) }; }
 /* your own formation: every place remembers the type that stood there; a Medic goes to a Medic's place, else to a support place, else anywhere.
    More soldiers than places: the rest line up behind. */
 function customPlan(units,c,k){ const slots=c.slots.map(o=>({x:o.x*k,y:o.y*k,type:o.type,sup:o.sup})).sort((a,b)=>b.x-a.x), pool=[...units], pairs=[];
@@ -85,8 +87,8 @@ function customPlan(units,c,k){ const slots=c.slots.map(o=>({x:o.x*k,y:o.y*k,typ
   return { shape:'custom', pairs }; }
 /* The places of a formation for these units, each with the role that may take it: cls (support or fighter; in your own
    formation the unit type) and, in a wedge, its row from the tip (0 = the tip) so the front ranks go forward. */
-function formPlaces(units,shape,sp){
-  const plan=slotPlan(units,shape,sp), places=[];
+function formPlaces(units,shape,sp,rear){
+  const plan=slotPlan(units,shape,sp,rear), places=[];
   if(plan.pairs){ for(const [u,o] of plan.pairs) places.push({x:o.x,y:o.y,cls:u.type,row:0}); return { shape:plan.shape, places, clsOf:u=>u.type, rankOf:()=>0 }; }
   const vip=plan.mid?plan.sup[0]:null, clsOf=u=>u===vip?'e':isSupport(u)?'s':'f', wedge=plan.shape==='wedge';   /* the escort in the middle has a place of her own */
   const pool=[...plan.fig]; if(wedge) pool.sort((a,b)=>(FRONT_RANK[a.type]??3)-(FRONT_RANK[b.type]??3));
@@ -147,7 +149,7 @@ const formFree=u=>!u.order||u.order.type==='hold'||u.order.form||u.order.rejoin;
 function giveSlot(u,f,local){ u.slot={x:local.x,y:local.y}; u.formSeq=f.seq; }
 /* Settle a formation around a spot: final places and orders. fromMarch: the march just arrived (orders keep their type). */
 function settleFormation(f,units,at,dir,type,fromMarch,force){
-  const F=formPlaces(units,f.shape,formSpacing(f)), pl=placeSpots(assignPlaces(units,F,dir),at.x,at.y,dir), pace=Math.min(...units.map(speedOf));
+  const F=formPlaces(units,f.shape,formSpacing(f),f.rear), pl=placeSpots(assignPlaces(units,F,dir),at.x,at.y,dir), pace=Math.min(...units.map(speedOf));
   const c=Math.cos(dir), s=Math.sin(dir); f.at={x:pl.x,y:pl.y}; f.dir=dir;
   let swept=false;
   for(const {u,x,y} of pl.spots){ const dx=x-pl.x, dy=y-pl.y; giveSlot(u,f,{x:dx*c+dy*s, y:-dx*s+dy*c});
@@ -170,7 +172,7 @@ function pathDirs(S,path){ const first=path.find(p=>Math.hypot(p.x-S.x,p.y-S.y)>
    faces the way it walked in, a circle or square keeps its orientation. A short step re-forms in place. */
 function marchTo(units,wx,wy,type,face){
   const f=units[0].formation; f.seq=(f.seq||0)+1; f.engaged=null;
-  const F=formPlaces(units,f.shape,formSpacing(f)), turns=TURNS.has(f.shape), was=f.march;
+  const F=formPlaces(units,f.shape,formSpacing(f),f.rear), turns=TURNS.has(f.shape), was=f.march;
   const S=squadSpot(units,f,F,f.dir), far=Math.hypot(wx-S.x,wy-S.y)>TILE*1.2;
   if(!far){ f.march=null; const dir=face!=null?face:f.dir; return finishPlace(f,units,{x:wx,y:wy},dir,type); }
   const path=findPath(S.x,S.y,wx,wy)||[{x:wx,y:wy}], last=path[path.length-1], pd=pathDirs(S,path);
@@ -188,7 +190,7 @@ function sweepNote(swept,units){ if(swept&&units.some(u=>u.faction==='corps')){ 
 /* Re-form a squad (a new shape, a new spacing, a soldier back up): on the march it is taken up on the way, else in place.
    force: your own key press, so everyone takes his new place; otherwise a soldier busy with his own work keeps at it. */
 function reformSquad(units,f,oldMarch,force){
-  f.seq=(f.seq||0)+1; const F=formPlaces(units,f.shape,formSpacing(f));
+  f.seq=(f.seq||0)+1; const F=formPlaces(units,f.shape,formSpacing(f),f.rear);
   if(oldMarch&&!oldMarch.done){ const m=f.march=oldMarch;
     const w=m.path[Math.min(m.i,m.path.length-1)], walk=Math.hypot(w.x-m.x,w.y-m.y)>4?angTo(m,w):m.head;
     if(TURNS.has(f.shape)){ m.head=walk; m.endDir=m.face!=null?m.face:m.arrive; } else { m.head=m.face!=null?m.face:f.dir; m.endDir=m.head; }
@@ -316,7 +318,7 @@ function backInFormation(u){ u.order=null; u.path=null; u.target=null; const f=u
 function formationsEngage(units,t){ for(const u of units){ const f=u.formation; if(f){ f.march=null; f.at=null; f.engaged=t||null; } } }
 /* the attack itself: fighters go for the target, Medics follow the squad, escorts stay put */
 function engageTarget(units,t){ formationsEngage(units,t); const squad=units.filter(u=>!u.def.heal&&!u.def.escort);
-  for(const u of units){ if(u.def.escort){ u.order=null; continue; } if(u.def.heal){ u.order={type:'support',squad}; u.path=null; continue; }
+  for(const u of units){ if(u.def.escort){ u.order=null; continue; } if(u.def.heal){ u.order={type:'support',squad,behind:u.formation&&u.formation.rear?t:null}; u.path=null; continue; }
     u.order={type:'attack',target:t}; u.target=t; u.path=null; u.goal=null; } }
 /* A whole squad in formation ordered to attack something out of reach marches up to it in its shape (an attack-move: it stops
    for whatever attacks it on the way) and only attacks once it stands at its fighters' range. Returns false when it attacks at once. */
@@ -324,7 +326,7 @@ function attackInFormation(units,t,type){ const f=sharedForm(units); if(!f||!t||
   const fighters=units.filter(u=>u.def.damage&&!u.def.heal&&!u.def.escort); if(!fighters.length) return false;
   const rs=fighters.map(u=>u.def.range+(u.rangeBonus||0)).sort((a,b)=>a-b), reach=(rs[Math.floor(rs.length/2)]+FORMATION.standoff)*TILE;   /* the usual range in this squad */
   const edge=p=>Math.max(0,Math.hypot(p.x-t.x,p.y-t.y)-(t.kind==='building'&&t.size?t.size*TILE/2:t.r||0));
-  const F=formPlaces(units,f.shape,formSpacing(f)), S=squadSpot(units,f,F,f.dir);
+  const F=formPlaces(units,f.shape,formSpacing(f),f.rear), S=squadSpot(units,f,F,f.dir);
   if(edge(S)<=reach+FORMATION.engageAt*TILE) return false;   /* close enough already */
   const path=findPath(S.x,S.y,t.x,t.y); if(!path||!path.length) return false;
   let stop=null, prev={x:S.x,y:S.y};   /* the first spot on the way from where the target is within reach */
