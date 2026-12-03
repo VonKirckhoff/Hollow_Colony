@@ -66,12 +66,21 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   /* save and load */
   ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame(),'loaded'); const G2=__hc.G; for(let i=0;i<30;i++) __hc.update(1/30); const n2=G2.ents.filter(e=>!e.dead&&e.mcSq).length; ok(!G2.over&&G2.vars.mcSqs&&G2.vars.mcSqs.length>=2&&n2>=4,'save/load keeps the squads ('+n2+' men)');
  }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }'''
+TRIES='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); };
+ try{ step(1); const base=MOTHER_RAID.size3+(G.diffKey==='hard'?MOTHER_RAID.hardExtra:0), got=[];
+  for(let k=0;k<6;k++){ for(const S of G.vars.mcSqs||[]) S.state='held'; G.vars.raidAt=G.time-1; step(0.5);
+    const S=G.vars.mcSqs[G.vars.mcSqs.length-1]; got.push(G.ents.filter(e=>!e.dead&&e.mcSq===S.id).length);
+    for(const e of G.ents) if(e.mcSq===S.id) e.dead=true; }
+  const want=[0,0,1,1,2,2].map(x=>base+x); ok(JSON.stringify(got)===JSON.stringify(want),'six teams at the same chamber: '+got.join(',')+' (want '+want.join(',')+')');
+ }catch(e){ out.push('FAIL error '+e.message); } return out.join('\\n'); }'''
 diff=sys.argv[1] if len(sys.argv)>1 else 'hard'
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'TUNNEL' not in m.text else None)
     pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     pg.evaluate("d=>{ ui.diff=d; startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-mother')); }",diff); pg.wait_for_timeout(300)
-    out=pg.evaluate(JS); pg.evaluate("()=>{ const m=__hc.G&&__hc.G.vars.mother; if(m) centerOn(m.x,m.y); }"); pg.wait_for_timeout(500); pg.screenshot(path='/tmp/matroncall.png')
+    tr=pg.evaluate(TRIES)
+    pg.evaluate("d=>{ ui.diff=d; startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-mother')); }",diff); pg.wait_for_timeout(300)
+    out=tr+'\n'+pg.evaluate(JS); pg.evaluate("()=>{ const m=__hc.G&&__hc.G.vars.mother; if(m) centerOn(m.x,m.y); }"); pg.wait_for_timeout(500); pg.screenshot(path='/tmp/matroncall.png')
     b.close()
 print(out); print(errs); print('ALL OK' if 'FAIL' not in out and not errs else 'FAILED')

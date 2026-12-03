@@ -261,6 +261,7 @@ const DEV_HELP = {
   'MOTHER_RAID|hardExtra':'The Matron\'s Call: extra men in every fire team on Hard while the wall stands.',
   'MOTHER_RAID|burnBio':'The Matron\'s Call: biomass the Mycelium gets at once for every egg chamber that burns.',
   'MOTHER_RAID|burnPause':'The Matron\'s Call: after a chamber burns, the next fire team comes this many seconds later at the earliest.',
+  'MOTHER_RAID|triesPer':'The Matron\'s Call: every this many fire teams sent at the same egg chamber, the next one there brings one man more.',
   'MC_SQUAD|muster':'The Matron\'s Call: seconds a fire team may take to form its wedge at the cave mouth before it marches.',
   'MC_SQUAD|wallMuster':'The Matron\'s Call: once the wall is down, the two squads wait at most this many seconds at the wall for each other before they go round her.',
   'MC_SQUAD|flankR':'The Matron\'s Call: how far (tiles) from the Matron each squad goes before it attacks.',
