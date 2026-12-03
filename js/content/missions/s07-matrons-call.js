@@ -16,9 +16,13 @@ const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:8, size2:7, size3:5, ha
    muster: s a squad may take to form up before it marches; wallMuster: s the two squads wait at the wall for each other;
    flankR: tiles from her where a squad goes before it attacks, flankAng: degrees round from the way back to the wall (more than 90: a little past her); flankMax: s at most on the way there; resume: s idle before it goes on;
    medics: Medics the two squads must have between them (the Command Post sends what is missing when the wall falls);
+   Dec 2026: a squad travels loose (no formation, each man his own way, so nobody hangs behind a rock waiting for the shape) and only
+   forms its wedge once there: stage = tiles before its chamber (along the path) where it forms up, arrive = tiles from that spot that
+   count as there, arriveShare = share of the men that must be there, travelMax = s at most on the way, formMax = s at most to form up,
+   nudge = s between sending a man again who stopped on the way.
    nearHive: tiles from its chamber where a fire team counts as there (it burned it itself: it holds; else it goes on to the next one).
    While the wall stands, no new fire team comes down as long as one is still on its way to a chamber or burning it (mcBusy, Dec 2026). */
-const MC_SQUAD = { muster:8, wallMuster:25, flankR:5, flankAng:110, flankMax:40, resume:2, medics:2, nearHive:8 };
+const MC_SQUAD = { muster:8, wallMuster:25, flankR:5, flankAng:110, flankMax:40, resume:2, medics:2, nearHive:8, stage:7, arrive:3, arriveShare:0.75, travelMax:70, formMax:8, nudge:6 };
 SWARM_MISSIONS.push(
   {
     id:'swarm-mother', side:'swarm', title:"The Matron's Call", map:'depths',
@@ -93,7 +97,9 @@ function mcSquad(g,team,side,at,state){ team=team.filter(u=>!u.dead&&!u.downed);
   list.push(S); const goal=h||g.vars.mother||ptWorld('9'), C={x:team.reduce((a,u)=>a+u.x,0)/team.length, y:team.reduce((a,u)=>a+u.y,0)/team.length};
   const f={shape:'wedge',dir:Math.atan2(goal.y-C.y,goal.x-C.x),gap:1,seq:0,rear:true};
   for(const u of team){ u.mcSq=S.id; u.retaking=null; u.leash=null; u.stance=null; u.home=null; u.order=null; u.target=null; u.path=null; u.slot=null; u.formation=f; if(u.def.heal) u.ownSquad=true; }
-  const spot=at||C; if(team.length>1) marchTo(team,spot.x,spot.y,'move',f.dir); else S.state=S.state==='muster'?'go':S.state;
+  if(h) mcTravel(g,S,team,mcStage(C,h,MC_SQUAD.stage),'go',h);   /* a fire team: loose to a spot short of its chamber, wedge there, then on */
+  else if(at) mcTravel(g,S,team,at,'wall',V.mother||ptWorld('9'));   /* a squad for her: loose to its spot by the wall, wedge there */
+  else mcTravel(g,S,team,C,'flank',V.mother||ptWorld('9'));
   G.pings.push({x:goal.x,y:goal.y,t:0,col:'#ff5a4f'});
   if(side===undefined) g.brood_say(h?'Fire is coming down the tunnels, for a chamber. Meet it.':'Fire is coming for the Matron herself!');
   else if(!at) g.brood_say('More of them come for the Matron, in a wedge, round her flank.');
@@ -119,6 +125,19 @@ function mcPincer(g,men,fresh){ const V=g.vars; V.mcSqs=V.mcSqs||[]; men=men.fil
 function mcFlank(g,S){ const w=ptWorld('8'), m=g.vars.mother, b=Math.atan2(w.y-m.y,w.x-m.x)-S.side*MC_SQUAD.flankAng*Math.PI/180, r=MC_SQUAD.flankR*TILE;
   let p={x:m.x+Math.cos(b)*r, y:m.y+Math.sin(b)*r}; if(!walkableP(p.x,p.y)){ const t=nearestWalkable(Math.floor(p.x/TILE),Math.floor(p.y/TILE)); if(t) p={x:(t.x+.5)*TILE,y:(t.y+.5)*TILE}; }
   return p; }
+/* the spot `R` tiles short of `t` along the way from `from` (a straight line back if there is no path) */
+function mcStage(from,t,R){ const path=findPath(from.x,from.y,t.x,t.y)||[], pts=[{x:from.x,y:from.y},...path]; let left=R*TILE, p=null;
+  if(pts.length<2||Math.hypot(pts[pts.length-1].x-t.x,pts[pts.length-1].y-t.y)>3*TILE) pts.push({x:t.x,y:t.y});
+  for(let i=pts.length-1;i>0&&!p;i--){ const a=pts[i-1], b=pts[i], d=Math.hypot(b.x-a.x,b.y-a.y); if(d>=left){ const k=left/d; p={x:b.x+(a.x-b.x)*k, y:b.y+(a.y-b.y)*k}; } else left-=d; }
+  p=p||{x:from.x,y:from.y}; if(!walkableP(p.x,p.y)){ const q=nearestWalkable(Math.floor(p.x/TILE),Math.floor(p.y/TILE)); if(q) p={x:(q.x+.5)*TILE,y:(q.y+.5)*TILE}; }
+  return p; }
+/* off they go, loose: no formation on the way (u.formation null), each man walks (and shoots on the move) to the spot; mcTick forms them up there */
+function mcTravel(g,S,us,spot,next,face){ S.state='travel'; S.stage={x:spot.x,y:spot.y}; S.next=next; S.dir=Math.atan2(face.y-spot.y,face.x-spot.x); S.travelAt=g.time; S.nudgeAt=g.time;
+  for(const u of us){ u.formation=null; u.slot=null; } corpsMove(us,spot.x,spot.y,'move'); }
+/* there: the wedge, facing on (Pyro at the tip, Medics behind) */
+function mcFormUp(g,S,up){ if(up.length<2){ S.state=S.next==='wall'?'wall':S.next; S.wallSince=g.time; return; }
+  const f={shape:'wedge',dir:S.dir,gap:1,seq:0,rear:true}; for(const u of up){ u.formation=f; u.slot=null; u.order=null; u.path=null; }
+  marchTo(up,S.stage.x,S.stage.y,'move',S.dir); S.formAt=g.time; if(S.next==='wall'){ S.state='wall'; S.wallSince=g.time; } else S.state='forming'; }
 function mcGo(us,t){ if(!us.length||!alive(t)) return; if(us.length>1&&sharedForm(us)){ if(!attackInFormation(us,t,'amove')) engageTarget(us,t); } else corpsMove(us,t.x,t.y,'amove'); }
 const mcFormed=up=>up.every(u=>{ const p=formationSpot(u); return !p||Math.hypot(u.x-p.x,u.y-p.y)<TILE*0.9; })&&!(up[0].formation&&marching(up[0].formation));
 function mcTick(g){ const V=g.vars; if(!V.mcSqs||g.time<(V.mcT||0)) return; V.mcT=g.time+0.5; const M=V.mother;
@@ -132,14 +151,21 @@ function mcTick(g){ const V=g.vars; if(!V.mcSqs||g.time<(V.mcT||0)) return; V.mc
     if(!ms.length){ V.mcSqs.splice(V.mcSqs.indexOf(S),1); continue; } if(!up.length) continue;
     const f=up[0].formation, sq=up.filter(u=>u.formation===f), us=sq.length>1?sq:up;
     if(S.side===0&&!alive(S.hive)){ const h=!S.near&&hives().sort((a,b)=>dist(a,up[0])-dist(b,up[0]))[0];   /* burned by another team before they got there: on to the next chamber */
-      if(h){ S.hive=h; S.state='go'; S.near=false; } else { S.state='held'; continue; } }
+      if(h){ S.hive=h; S.near=false; mcTravel(g,S,up,mcStage(up[0],h,MC_SQUAD.stage),'go',h); continue; } else { S.state='held'; continue; } }
     if(S.side===0&&up.some(u=>dist(u,S.hive)<MC_SQUAD.nearHive*TILE)) S.near=true;   /* their chamber burns: the fire team forms up where it stands and holds there (it does not march on to
        the next chamber: one chamber per team, as before Dec 2026; the next team comes for the next one). When the wall falls, mcAssault takes them along. */
     const tgt=S.side===0?S.hive:M; if(!alive(tgt)) continue;
+    if(S.state==='travel'){ const there=up.filter(u=>Math.hypot(u.x-S.stage.x,u.y-S.stage.y)<MC_SQUAD.arrive*TILE).length;
+      if(there>=Math.ceil(up.length*MC_SQUAD.arriveShare)||g.time-S.travelAt>MC_SQUAD.travelMax){ mcFormUp(g,S,up); continue; }
+      if(g.time-S.nudgeAt>MC_SQUAD.nudge){ S.nudgeAt=g.time; const lost=up.filter(u=>!u.target&&(!u.order||u.order.type!=='move')&&Math.hypot(u.x-S.stage.x,u.y-S.stage.y)>MC_SQUAD.arrive*TILE); if(lost.length) corpsMove(lost,S.stage.x,S.stage.y,'move'); }
+      continue; }
+    if(S.state==='forming'){ if(mcFormed(up)||g.time-S.formAt>MC_SQUAD.formMax) S.state=S.next; else continue; }
     if(S.state==='muster'){ if(mcFormed(up)||g.time-S.at>MC_SQUAD.muster) S.state=S.side===0?'go':'flank'; else continue; }
-    if(S.state==='wall'){ const pair=V.mcSqs.filter(o=>o.state==='wall'&&o.wallAt===S.wallAt);   /* the two halves of one split wait for each other */
-      const ready=pair.every(o=>{ const os=G.ents.filter(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.mcSq===o.id); return !os.length||mcFormed(os); });
-      if(ready||g.time-(S.wallAt??S.at)>MC_SQUAD.wallMuster){ for(const o of pair) o.state='flank'; } else continue; }
+    if(S.state==='wall'){ const pair=V.mcSqs.filter(o=>o.wallAt===S.wallAt&&(o.state==='wall'||o.state==='travel'));   /* the two halves of one split wait for each other at the wall */
+      const live=o=>G.ents.filter(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.mcSq===o.id);
+      const ready=pair.every(o=>!live(o).length||(o.state==='wall'&&mcFormed(live(o))));
+      const since=Math.max(...pair.filter(o=>o.state==='wall').map(o=>o.wallSince??o.wallAt??o.at));
+      if(ready||(pair.every(o=>o.state==='wall'||!live(o).length)&&g.time-since>MC_SQUAD.wallMuster)){ for(const o of pair) if(o.state==='wall') o.state='flank'; } else continue; }
     if(S.state==='flank'){   /* a move, not an attack-move: they shoot on the way (snapFire) but do not stop for her until they stand on their side */
       if(!S.flankAt){ S.flankAt=g.time; const p=mcFlank(g,S); if(us.length>1&&sharedForm(us)) marchTo(us,p.x,p.y,'move',Math.atan2(M.y-p.y,M.x-p.x)); else corpsMove(us,p.x,p.y,'move'); continue; }
       const busy=f&&marching(f)||up.some(u=>u.order&&u.order.type==='move');

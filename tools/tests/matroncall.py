@@ -11,9 +11,13 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   const mk=t=>makeUnit(t,'corps',-999,-999), tu=[mk('pyro'),mk('trooper'),mk('trooper'),mk('trooper'),mk('trooper'),mk('medic')];
   const pl=slotPlan(tu,'wedge',30,true), minF=Math.min(...pl.slots.f.map(o=>o.x)); ok(pl.slots.s.every(o=>o.x<=minF-30*0.8),'rear wedge: the Medic a rank behind the last rank');
   const pl2=slotPlan(tu,'wedge',30); ok(pl2.slots.s.every(o=>o.x>minF-30*0.3),'a plain wedge keeps him in the middle'); tu.forEach(u=>u.dead=true);
-  /* the first fire team */
+  /* the first fire team (the chambers sealed for now, so the checks below decide when one burns) */
+  for(const h of hives()) h.invuln=true;
   G.vars.raidAt=G.time; step(1); const S0=G.vars.mcSqs&&G.vars.mcSqs[0]; ok(!!S0&&S0.side===0&&S0.hive,'a fire team goes for a chamber');
-  const team=G.ents.filter(e=>!e.dead&&e.mcSq===S0.id); ok(team.length>=3&&team.every(u=>u.formation===team[0].formation)&&team[0].formation.shape==='wedge'&&team[0].formation.rear,'in one rear wedge ('+team.length+')');
+  const team=G.ents.filter(e=>!e.dead&&e.mcSq===S0.id); ok(team.length>=3&&S0.state==='travel'&&team.every(u=>!u.formation),'it goes loose, no formation on the way ('+team.length+')');
+  const stD=dist(S0.stage,S0.hive)/TILE; ok(stD>3.5&&stD<MC_SQUAD.stage+1.5,'its spot lies '+stD.toFixed(1)+' tiles short of the chamber');
+  let tt=0; while(tt<90&&S0.state==='travel'){ step(0.5); tt+=0.5; } ok(S0.state!=='travel','there in '+tt+' s');
+  const t2=team.filter(u=>!u.dead&&!u.downed); ok(t2.length>=2&&t2.every(u=>u.formation===t2[0].formation)&&t2[0].formation&&t2[0].formation.shape==='wedge'&&t2[0].formation.rear,'there it forms one rear wedge');
   ok(team.length===MOTHER_RAID.size3+(G.diffKey==='hard'?MOTHER_RAID.hardExtra:0),'three chambers: '+team.length+' men ('+G.diffKey+')');
   step(14); ok(S0.state!=='muster','it marches ('+S0.state+')');
   /* no new team while one is on its way or at work (mcBusy) */
@@ -27,16 +31,18 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   S0.near=true; S0.hive.dead=true; step(1); ok(S0.state==='held','there when it burned: it holds');
   ok(hives().length===1&&hives()[0].feed===3,'the last one feeds for three');
   step(5); ok(G.vars.mcSqs.length===1,'no team in the pause');
-  step(MOTHER_RAID.burnPause); const S1=G.vars.mcSqs[1]; ok(!!S1&&S1.side===0&&alive(S1.hive),'then the next fire team comes, for the last chamber');
+  { let w=0; while(w<MOTHER_RAID.burnPause+5&&G.vars.mcSqs.length<2){ step(0.25); w+=0.25; } } const S1=G.vars.mcSqs[1]; ok(!!S1&&S1.side===0&&alive(S1.hive),'then the next fire team comes, for the last chamber');
   if(S1){ const n1=G.ents.filter(e=>!e.dead&&e.mcSq===S1.id).length; ok(n1===MOTHER_RAID.size1+(G.diffKey==='hard'?MOTHER_RAID.hardExtra:0),'one chamber: '+n1+' men'); }
   /* the wall falls */
   for(const e of G.ents) if(e.kind==='unit'&&e.faction==='swarm'&&!e.def.boss) e.dead=true;
-  for(const h of hives()){ h.dead=true; } step(1);
+  for(const h of hives()){ h.dead=true; } step(1); G.vars.raidAt=G.time+1e6;   /* no fire teams of their own now: the cases below send them */
   ok(G.vars.open,'the wall is down'); const sq=G.vars.mcSqs.filter(S=>S.side); ok(sq.length===2&&sq.some(S=>S.side===-1)&&sq.some(S=>S.side===1),'two squads, north and south');
   const men=S=>G.ents.filter(e=>!e.dead&&!e.downed&&e.mcSq===S.id);
   ok(sq.every(S=>men(S).some(u=>u.def.heal)),'a Medic in each ('+sq.map(S=>men(S).filter(u=>u.def.heal).length).join('/')+')');
   ok(sq.every(S=>men(S).filter(u=>!u.def.heal).length>=2),'fighters in each ('+sq.map(S=>men(S).length).join('/')+')');
-  ok(sq.every(S=>men(S).every(u=>u.formation===men(S)[0].formation&&u.formation.rear)),'each in its own rear wedge');
+  ok(sq.every(S=>S.state==='travel'&&men(S).every(u=>!u.formation)),'both go loose to the wall');
+  let tw=0; while(tw<90&&sq.some(S=>S.state==='travel')){ step(0.5); tw+=0.5; }
+  ok(sq.every(S=>men(S).every(u=>u.formation===men(S)[0].formation&&u.formation&&u.formation.rear)),'at the wall each forms its own rear wedge ('+tw+' s)');
   for(const e of G.ents) if(e.faction==='corps') e.invuln=true;
   let t=0, crossed=0, ahead=0, samples=0; const maxT=200;
   while(t<maxT&&!sq.every(S=>S.state==='attack'&&men(S).some(u=>u.target===m))){ step(0.5); t+=0.5; }
@@ -53,13 +59,14 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   /* a hurt man on the other side: a Medic only heals his own squad */
   const a=men(sq[0]).find(u=>!u.def.heal), med1=men(sq[1]).find(u=>u.def.heal); a.hp=a.maxHp*0.3; step(2); ok(med1.healTarget!==a,'the other squad\\'s Medic leaves him to his own');
   /* a man back on his feet joins a squad */
-  const lone=makeUnit('trooper','corps',ptWorld('P').x,ptWorld('P').y); step(1.5); ok(!!lone.mcSq&&lone.formation&&lone.formation.rear,'a loose man joins a squad');
+  const lone=makeUnit('trooper','corps',ptWorld('P').x,ptWorld('P').y); step(1.5); const ls=G.vars.mcSqs.find(S=>S.id===lone.mcSq); ok(!!ls&&(ls.state==='travel'?!lone.formation:lone.formation&&lone.formation.rear),'a loose man joins a squad ('+(ls&&ls.state)+')');
   /* a fire team after the wall fell: two halves, a Medic each, they wait at the wall for each other and go round her together */
-  const before=G.vars.mcSqs.map(S=>S.id); G.vars.raidAt=G.time; step(1);
+  const before=G.vars.mcSqs.map(S=>S.id); G.vars.raidAt=G.time; step(1); G.vars.raidAt=G.time+1e6;
   const nw=G.vars.mcSqs.filter(S=>!before.includes(S.id)&&men(S).length>1);
   ok(nw.length===2&&nw.some(S=>S.side===-1)&&nw.some(S=>S.side===1),'a new fire team splits in two ('+nw.map(S=>S.side+':'+men(S).length).join(' ')+')');
-  ok(nw.every(S=>men(S).some(u=>u.def.heal)&&men(S).every(u=>u.formation===men(S)[0].formation&&u.formation.rear)),'each half a rear wedge with its Medic');
-  ok(nw.every(S=>S.state==='wall'&&S.wallAt===nw[0].wallAt),'both wait at the wall');
+  ok(nw.every(S=>men(S).some(u=>u.def.heal)&&S.state==='travel'&&S.wallAt===nw[0].wallAt),'each half with its Medic, loose on the way to the wall');
+  let w1=0; while(w1<90&&nw.some(S=>S.state==='travel')){ step(0.5); w1+=0.5; }
+  ok(nw.every(S=>men(S).every(u=>u.formation===men(S)[0].formation&&u.formation&&u.formation.rear)),'at the wall each half forms a rear wedge ('+w1+' s)');
   let w2=0; while(w2<60&&nw.some(S=>S.state==='wall')){ step(0.5); w2+=0.5; }
   ok(nw.every(S=>S.state!=='wall'),'and leave it together ('+w2+' s)');
   let w3=0; while(w3<120&&!nw.every(S=>S.state==='attack')){ step(0.5); w3+=0.5; } ok(nw.every(S=>S.state==='attack'),'both halves attack her ('+w3+' s) '+nw.map(S=>S.state+':'+men(S).length+':'+men(S).map(u=>u.order&&u.order.type).join(',')).join(' | '));
