@@ -42,7 +42,7 @@ function updateSwarm(dt){
   if(S.heirs) heirTakeover();
   const hs=spawners();
   if(!hs.length){ if((cfg.burrows||shafts().length) && cfg.waves && G.time>=S.nextWave && nextWaveDue()){   /* no hive left: they burrow up, or come up the mine shafts */ S.waveN++; launchWave(waveBudget()); S.nextWave=G.time+cfg.waves.every*G.diff.interval; } return; }
-  S.biomass+=cfg.rate*hs.reduce((n,h)=>n+(h.share||1),0)*dt;
+  S.biomass+=cfg.rate*hs.reduce((n,h)=>n+(h.share||1)*(h.feed||1),0)*dt;   /* h.feed: a mission's own income boost for one hive (The Matron's Call) */
   for(const h of hs){
     hiveWatch(h,dt);
     h.spawnT-=dt; if(h.spawnT>0) continue; h.spawnT=hiveOpt(h,'guardEvery',14)*rand(0.8,1.2);

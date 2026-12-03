@@ -14,14 +14,21 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   /* the first fire team */
   G.vars.raidAt=G.time; step(1); const S0=G.vars.mcSqs&&G.vars.mcSqs[0]; ok(!!S0&&S0.side===0&&S0.hive,'a fire team goes for a chamber');
   const team=G.ents.filter(e=>!e.dead&&e.mcSq===S0.id); ok(team.length>=3&&team.every(u=>u.formation===team[0].formation)&&team[0].formation.shape==='wedge'&&team[0].formation.rear,'in one rear wedge ('+team.length+')');
+  ok(team.length===MOTHER_RAID.size3+(G.diffKey==='hard'?MOTHER_RAID.hardExtra:0),'three chambers: '+team.length+' men ('+G.diffKey+')');
   step(14); ok(S0.state!=='muster','it marches ('+S0.state+')');
   /* no new team while one is on its way or at work (mcBusy) */
   G.vars.raidAt=G.time; step(1); ok(G.vars.mcSqs.length===1,'no new fire team while the first is at work');
   /* its chamber burned by someone else before it got there: on to the next */
-  S0.near=false; const h0=S0.hive; h0.dead=true; step(1); ok(S0.hive!==h0&&alive(S0.hive)&&S0.state!=='held','not there yet when it burned: on to the next chamber ('+S0.state+')');
+  const bio0=G.swarm.biomass, ra0=G.vars.raidAt; S0.near=false; const h0=S0.hive; h0.dead=true; step(1);
+  ok(G.swarm.biomass-bio0>=MOTHER_RAID.burnBio,'a chamber burns: +'+Math.round(G.swarm.biomass-bio0)+' biomass');
+  ok(hives().every(h=>Math.abs(h.feed-1.5)<1e-6),'the two left feed for three');
+  ok(G.vars.raidAt>=G.time+MOTHER_RAID.burnPause-1.5,'the next team waits '+MOTHER_RAID.burnPause+' s'); ok(S0.hive!==h0&&alive(S0.hive)&&S0.state!=='held','not there yet when it burned: on to the next chamber ('+S0.state+')');
   /* there and it burns: it holds, and the next team comes down */
   S0.near=true; S0.hive.dead=true; step(1); ok(S0.state==='held','there when it burned: it holds');
-  step(1.5); ok(G.vars.mcSqs.length===2&&G.vars.mcSqs[1].side===0&&alive(G.vars.mcSqs[1].hive),'then the next fire team comes, for the last chamber');
+  ok(hives().length===1&&hives()[0].feed===3,'the last one feeds for three');
+  step(5); ok(G.vars.mcSqs.length===1,'no team in the pause');
+  step(MOTHER_RAID.burnPause); const S1=G.vars.mcSqs[1]; ok(!!S1&&S1.side===0&&alive(S1.hive),'then the next fire team comes, for the last chamber');
+  if(S1){ const n1=G.ents.filter(e=>!e.dead&&e.mcSq===S1.id).length; ok(n1===MOTHER_RAID.size1+(G.diffKey==='hard'?MOTHER_RAID.hardExtra:0),'one chamber: '+n1+' men'); }
   /* the wall falls */
   for(const e of G.ents) if(e.kind==='unit'&&e.faction==='swarm'&&!e.def.boss) e.dead=true;
   for(const h of hives()){ h.dead=true; } step(1);
