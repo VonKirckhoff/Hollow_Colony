@@ -15,6 +15,13 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   G.vars.raidAt=G.time; step(1); const S0=G.vars.mcSqs&&G.vars.mcSqs[0]; ok(!!S0&&S0.side===0&&S0.hive,'a fire team goes for a chamber');
   const team=G.ents.filter(e=>!e.dead&&e.mcSq===S0.id); ok(team.length>=3&&team.every(u=>u.formation===team[0].formation)&&team[0].formation.shape==='wedge'&&team[0].formation.rear,'in one rear wedge ('+team.length+')');
   step(14); ok(S0.state!=='muster','it marches ('+S0.state+')');
+  /* no new team while one is on its way or at work (mcBusy) */
+  G.vars.raidAt=G.time; step(1); ok(G.vars.mcSqs.length===1,'no new fire team while the first is at work');
+  /* its chamber burned by someone else before it got there: on to the next */
+  S0.near=false; const h0=S0.hive; h0.dead=true; step(1); ok(S0.hive!==h0&&alive(S0.hive)&&S0.state!=='held','not there yet when it burned: on to the next chamber ('+S0.state+')');
+  /* there and it burns: it holds, and the next team comes down */
+  S0.near=true; S0.hive.dead=true; step(1); ok(S0.state==='held','there when it burned: it holds');
+  step(1.5); ok(G.vars.mcSqs.length===2&&G.vars.mcSqs[1].side===0&&alive(G.vars.mcSqs[1].hive),'then the next fire team comes, for the last chamber');
   /* the wall falls */
   for(const e of G.ents) if(e.kind==='unit'&&e.faction==='swarm'&&!e.def.boss) e.dead=true;
   for(const h of hives()){ h.dead=true; } step(1);

@@ -10,8 +10,10 @@ const MOTHER_RAID = { first:60, every:90, hp:0.45 };
    and once the wall is down the Corps splits into two squads that take the Matron from both sides (north and south of her).
    muster: s a squad may take to form up before it marches; wallMuster: s the two squads wait at the wall for each other;
    flankR: tiles from her where a squad goes before it attacks, flankAng: degrees round from the way back to the wall (more than 90: a little past her); flankMax: s at most on the way there; resume: s idle before it goes on;
-   medics: Medics the two squads must have between them (the Command Post sends what is missing when the wall falls). */
-const MC_SQUAD = { muster:8, wallMuster:25, flankR:5, flankAng:110, flankMax:40, resume:2, medics:2 };
+   medics: Medics the two squads must have between them (the Command Post sends what is missing when the wall falls);
+   nearHive: tiles from its chamber where a fire team counts as there (it burned it itself: it holds; else it goes on to the next one).
+   While the wall stands, no new fire team comes down as long as one is still on its way to a chamber or burning it (mcBusy, Dec 2026). */
+const MC_SQUAD = { muster:8, wallMuster:25, flankR:5, flankAng:110, flankMax:40, resume:2, medics:2, nearHive:8 };
 SWARM_MISSIONS.push(
   {
     id:'swarm-mother', side:'swarm', title:"The Matron's Call", map:'depths',
@@ -44,7 +46,7 @@ SWARM_MISSIONS.push(
       { when:g=>g.time>5, do:g=>g.say('Cmdr. Varga','She is wounded and she is cornered. Fire teams, one after the other. Burn the chambers, then finish her.') },
       { when:g=>g.time>20, do:g=>g.brood_say('Three egg chambers feed the wall before her lair. If all three burn, the wall falls and she lies open.') },
       /* fire teams from the cave mouth, bigger each time, towards the nearest chamber (or her, once they are gone) */
-      { repeat:true, when:g=>g.time>g.vars.raidAt && g.has('hq'), do:g=>{ g.vars.raidAt=g.time+MOTHER_RAID.every/(G.corpsDiff?G.corpsDiff.reinforce:1); const r=++g.vars.raids;
+      { repeat:true, when:g=>g.time>g.vars.raidAt && g.has('hq') && !mcBusy(g), do:g=>{ g.vars.raidAt=g.time+MOTHER_RAID.every/(G.corpsDiff?G.corpsDiff.reinforce:1); const r=++g.vars.raids;
           if(g.corps().length>=g.n(26)) return;
           const team=[...g.spawn('trooper','P',g.n(2+Math.min(4,r)),{faction:'corps'}), ...g.spawn('pyro','P',r>=4?2:1,{faction:'corps'})];
           if(r>=2) team.push(...g.spawn('gunner','P',1,{faction:'corps'})); if(r>=5) team.push(...g.spawn('medic','P',1,{faction:'corps'}));
@@ -66,6 +68,9 @@ SWARM_MISSIONS.push(
   }
 );
 function fmtClock(s){ if(!isFinite(s)) return '--:--'; s=Math.ceil(s); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+/* a fire team (before the wall falls) still on its way or at work on a chamber, with a man on his feet: no new team yet */
+function mcBusy(g){ const V=g.vars; if(V.open||!V.mcSqs) return false;
+  return V.mcSqs.some(S=>S.side===0&&S.state!=='held'&&G.ents.some(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.mcSq===S.id)); }
 /* A squad (u.mcSq = its id, g.vars.mcSqs): a wedge with its Medics behind (f.rear, u.ownSquad), Pyro at the tip.
    side undefined: a fire team for the chamber nearest the cave mouth; side ±1 (null = whichever side has fewer men): a squad for the Matron,
    north (-1) or south (+1) of her. States: muster (form up) → wall (the Matron's squads wait at the wall for each other) → flank → attack. */
@@ -115,7 +120,9 @@ function mcTick(g){ const V=g.vars; if(!V.mcSqs||g.time<(V.mcT||0)) return; V.mc
   for(const S of [...V.mcSqs]){ const ms=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.mcSq===S.id), up=ms.filter(u=>!u.downed);
     if(!ms.length){ V.mcSqs.splice(V.mcSqs.indexOf(S),1); continue; } if(!up.length) continue;
     const f=up[0].formation, sq=up.filter(u=>u.formation===f), us=sq.length>1?sq:up;
-    if(S.side===0&&!alive(S.hive)){ S.state='held'; continue; }   /* their chamber burns: the fire team forms up where it stands and holds there (it does not march on to
+    if(S.side===0&&!alive(S.hive)){ const h=!S.near&&hives().sort((a,b)=>dist(a,up[0])-dist(b,up[0]))[0];   /* burned by another team before they got there: on to the next chamber */
+      if(h){ S.hive=h; S.state='go'; S.near=false; } else { S.state='held'; continue; } }
+    if(S.side===0&&up.some(u=>dist(u,S.hive)<MC_SQUAD.nearHive*TILE)) S.near=true;   /* their chamber burns: the fire team forms up where it stands and holds there (it does not march on to
        the next chamber: one chamber per team, as before Dec 2026; the next team comes for the next one). When the wall falls, mcAssault takes them along. */
     const tgt=S.side===0?S.hive:M; if(!alive(tgt)) continue;
     if(S.state==='muster'){ if(mcFormed(up)||g.time-S.at>MC_SQUAD.muster) S.state=S.side===0?'go':'flank'; else continue; }

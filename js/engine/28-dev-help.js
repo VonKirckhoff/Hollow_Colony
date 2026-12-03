@@ -258,6 +258,7 @@ const DEV_HELP = {
   'MC_SQUAD|flankAng':'The Matron\'s Call: degrees round from the way back to the wall where each squad takes its place (north and south of her; over 90 = a little past her).',
   'MC_SQUAD|flankMax':'The Matron\'s Call: seconds a squad may take to reach its side of the Matron; then it attacks from where it stands.',
   'MC_SQUAD|resume':'The Matron\'s Call: seconds a squad may stand idle (after a fight, or while she was burrowed) before it attacks again.',
+  'MC_SQUAD|nearHive':'The Matron\'s Call: a fire team within this many tiles of its chamber counts as there; if the chamber burns after that it holds, if another team burned it first it goes on to the next one.',
   'MC_SQUAD|medics':'The Matron\'s Call: Medics the two squads must have between them when the wall falls; the Command Post sends what is missing.',
   'MEDIC_REAR|back':'A Medic of a rear wedge (the computer\'s squads in The Matron\'s Call) keeps this many tiles behind the middle of his squad, on the side away from what it fights.',
   'MEDIC_REAR|slack':'How far (tiles) that Medic may stand off his spot behind the squad before he walks back to it.',
