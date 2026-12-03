@@ -48,7 +48,7 @@ SWARM_MISSIONS.push(
           if(g.corps().length>=g.n(26)) return;
           const team=[...g.spawn('trooper','P',g.n(2+Math.min(4,r)),{faction:'corps'}), ...g.spawn('pyro','P',r>=4?2:1,{faction:'corps'})];
           if(r>=2) team.push(...g.spawn('gunner','P',1,{faction:'corps'})); if(r>=5) team.push(...g.spawn('medic','P',1,{faction:'corps'}));
-          mcSquad(g,team,g.vars.open?null:undefined); g.say('Sgt. Kessler',r===1?'First team going down. Pyro up front.':g.vars.open?`Team ${r} going down. Take her from the flank.`:`Team ${r} going down. Find a chamber and burn it.`); } },
+          if(g.vars.open) mcPincer(g,team,true); else mcSquad(g,team); g.say('Sgt. Kessler',r===1?'First team going down. Pyro up front.':g.vars.open?`Team ${r} going down. Split up at the wall, one half round each side.`:`Team ${r} going down. Find a chamber and burn it.`); } },
       /* the wall: fed by the chambers */
       { repeat:true, when:()=>true, do:g=>{ const n=['a','b','c'].filter(k=>g.hiveAt(k)).length; for(const k of ['a','b','c']) if(!g.hiveAt(k)) g.unmark('ch'+k);
           g.setText('wall',`Keep the living wall standing: guard the three egg chambers (${n}/3)`);
@@ -85,15 +85,20 @@ function mcSquad(g,team,side,at,state){ team=team.filter(u=>!u.dead&&!u.downed);
 /* the wall is down: every fighter (and the Medics) in two squads, a Medic each; they meet at the wall, then one goes north of her and one south */
 function mcAssault(g){ const V=g.vars; V.mcSqs=[];
   for(const u of G.ents) if(u.mcSq){ u.mcSq=null; }
-  let men=g.corps().filter(u=>!u.def.builder&&!u.downed);
+  mcPincer(g,g.corps().filter(u=>!u.def.builder&&!u.downed),false); }
+/* Two squads out of these men (Dec 2026: also every fire team that comes down after the wall fell, so the Corps never trickles in
+   one squad at a time): shared out by kind so each half has its Medic, Pyro and gunner (the Command Post sends the Medics that are
+   missing, MC_SQUAD.medics), they form up at the wall, wait there for each other, then one goes north of her and one south.
+   fresh: a new fire team (it says so), not the first split when the wall falls. */
+function mcPincer(g,men,fresh){ const V=g.vars; V.mcSqs=V.mcSqs||[]; men=men.filter(u=>!u.dead&&!u.downed); if(!men.length) return;
   const meds=men.filter(u=>u.def.heal).length; if(meds<MC_SQUAD.medics&&g.has('hq')) men.push(...g.spawn('medic','P',MC_SQUAD.medics-meds,{faction:'corps'}));
   const w=ptWorld('8'), m=V.mother||ptWorld('9'), a=Math.atan2(m.y-w.y,m.x-w.x), back={x:w.x-Math.cos(a)*3*TILE, y:w.y-Math.sin(a)*3*TILE};
   const teams={'-1':[],'1':[]}, rank=u=>u.def.heal?0:u.type==='pyro'?1:u.type==='gunner'?2:3;   /* share out by kind, so each squad gets its Medic, Pyro and gunner */
   men.sort((x,y)=>rank(x)-rank(y)); men.forEach((u,i)=>{ const k=rank(u)===0?(i%2?'1':'-1'):(teams['-1'].length<=teams['1'].length?'-1':'1'); teams[k].push(u); });
-  for(const k of ['-1','1']){ const sd=+k, px=-Math.sin(a)*sd*1.5*TILE, py=Math.cos(a)*sd*1.5*TILE; let at={x:back.x+px,y:back.y+py};
+  for(const k of ['-1','1']){ if(!teams[k].length) continue; const sd=+k, px=-Math.sin(a)*sd*1.5*TILE, py=Math.cos(a)*sd*1.5*TILE; let at={x:back.x+px,y:back.y+py};
     if(!walkableP(at.x,at.y)){ const t=nearestWalkable(Math.floor(at.x/TILE),Math.floor(at.y/TILE)); if(t) at={x:(t.x+.5)*TILE,y:(t.y+.5)*TILE}; }
-    mcSquad(g,teams[k],sd,at,'wall'); }
-  V.mcWallAt=g.time; }
+    const S=mcSquad(g,teams[k],sd,at,'wall'); if(S) S.wallAt=g.time; }
+  if(fresh) g.brood_say('More of them come down, and at the wall they split in two, one for each side of the Matron.'); }
 /* the spot beside her for a side: flankR tiles from her, flankAng degrees round from the way back to the wall (north -1, south +1) */
 function mcFlank(g,S){ const w=ptWorld('8'), m=g.vars.mother, b=Math.atan2(w.y-m.y,w.x-m.x)-S.side*MC_SQUAD.flankAng*Math.PI/180, r=MC_SQUAD.flankR*TILE;
   let p={x:m.x+Math.cos(b)*r, y:m.y+Math.sin(b)*r}; if(!walkableP(p.x,p.y)){ const t=nearestWalkable(Math.floor(p.x/TILE),Math.floor(p.y/TILE)); if(t) p={x:(t.x+.5)*TILE,y:(t.y+.5)*TILE}; }
@@ -114,8 +119,9 @@ function mcTick(g){ const V=g.vars; if(!V.mcSqs||g.time<(V.mcT||0)) return; V.mc
       if(h){ S.hive=h; S.state='go'; } else { S.side=(V.mcSqs.filter(o=>o.side===-1).length<=V.mcSqs.filter(o=>o.side===1).length)?-1:1; S.state='flank'; S.flankAt=null; } }
     const tgt=S.side===0?S.hive:M; if(!alive(tgt)) continue;
     if(S.state==='muster'){ if(mcFormed(up)||g.time-S.at>MC_SQUAD.muster) S.state=S.side===0?'go':'flank'; else continue; }
-    if(S.state==='wall'){ const ready=V.mcSqs.filter(o=>o.state==='wall').every(o=>{ const os=G.ents.filter(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.mcSq===o.id); return !os.length||mcFormed(os); });
-      if(ready||g.time-(V.mcWallAt||S.at)>MC_SQUAD.wallMuster){ for(const o of V.mcSqs) if(o.state==='wall') o.state='flank'; } else continue; }
+    if(S.state==='wall'){ const pair=V.mcSqs.filter(o=>o.state==='wall'&&o.wallAt===S.wallAt);   /* the two halves of one split wait for each other */
+      const ready=pair.every(o=>{ const os=G.ents.filter(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.mcSq===o.id); return !os.length||mcFormed(os); });
+      if(ready||g.time-(S.wallAt??S.at)>MC_SQUAD.wallMuster){ for(const o of pair) o.state='flank'; } else continue; }
     if(S.state==='flank'){   /* a move, not an attack-move: they shoot on the way (snapFire) but do not stop for her until they stand on their side */
       if(!S.flankAt){ S.flankAt=g.time; const p=mcFlank(g,S); if(us.length>1&&sharedForm(us)) marchTo(us,p.x,p.y,'move',Math.atan2(M.y-p.y,M.x-p.x)); else corpsMove(us,p.x,p.y,'move'); continue; }
       const busy=f&&marching(f)||up.some(u=>u.order&&u.order.type==='move');

@@ -4,9 +4,9 @@
 import sys
 from playwright.sync_api import sync_playwright
 errs=[]
-JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); };
+JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++){ const m=G.vars&&G.vars.mother; if(m&&G.vars.keepHer&&!m.dead) m.hp=Math.max(m.hp,m.maxHp*0.3); __hc.update(1/30); } };
  try{
-  step(1); const m=G.vars.mother; m.invuln=true;
+  step(1); const m=G.vars.mother; G.vars.keepHer=true;   /* not invuln: her burrow clears that; she is topped up to 30% instead */
   /* a slot plan: the Medic of a rear wedge stands behind the last rank */
   const mk=t=>makeUnit(t,'corps',-999,-999), tu=[mk('pyro'),mk('trooper'),mk('trooper'),mk('trooper'),mk('trooper'),mk('medic')];
   const pl=slotPlan(tu,'wedge',30,true), minF=Math.min(...pl.slots.f.map(o=>o.x)); ok(pl.slots.s.every(o=>o.x<=minF-30*0.8),'rear wedge: the Medic a rank behind the last rank');
@@ -39,6 +39,15 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   const a=men(sq[0]).find(u=>!u.def.heal), med1=men(sq[1]).find(u=>u.def.heal); a.hp=a.maxHp*0.3; step(2); ok(med1.healTarget!==a,'the other squad\\'s Medic leaves him to his own');
   /* a man back on his feet joins a squad */
   const lone=makeUnit('trooper','corps',ptWorld('P').x,ptWorld('P').y); step(1.5); ok(!!lone.mcSq&&lone.formation&&lone.formation.rear,'a loose man joins a squad');
+  /* a fire team after the wall fell: two halves, a Medic each, they wait at the wall for each other and go round her together */
+  const before=G.vars.mcSqs.map(S=>S.id); G.vars.raidAt=G.time; step(1);
+  const nw=G.vars.mcSqs.filter(S=>!before.includes(S.id)&&men(S).length>1);
+  ok(nw.length===2&&nw.some(S=>S.side===-1)&&nw.some(S=>S.side===1),'a new fire team splits in two ('+nw.map(S=>S.side+':'+men(S).length).join(' ')+')');
+  ok(nw.every(S=>men(S).some(u=>u.def.heal)&&men(S).every(u=>u.formation===men(S)[0].formation&&u.formation.rear)),'each half a rear wedge with its Medic');
+  ok(nw.every(S=>S.state==='wall'&&S.wallAt===nw[0].wallAt),'both wait at the wall');
+  let w2=0; while(w2<60&&nw.some(S=>S.state==='wall')){ step(0.5); w2+=0.5; }
+  ok(nw.every(S=>S.state!=='wall'),'and leave it together ('+w2+' s)');
+  let w3=0; while(w3<120&&!nw.every(S=>S.state==='attack')){ step(0.5); w3+=0.5; } ok(nw.every(S=>S.state==='attack'),'both halves attack her ('+w3+' s) '+nw.map(S=>S.state+':'+men(S).length+':'+men(S).map(u=>u.order&&u.order.type).join(',')).join(' | '));
   /* save and load */
   ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame(),'loaded'); const G2=__hc.G; for(let i=0;i<30;i++) __hc.update(1/30); const n2=G2.ents.filter(e=>!e.dead&&e.mcSq).length; ok(!G2.over&&G2.vars.mcSqs&&G2.vars.mcSqs.length>=2&&n2>=4,'save/load keeps the squads ('+n2+' men)');
  }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }'''
@@ -48,6 +57,6 @@ with sync_playwright() as p:
     pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'TUNNEL' not in m.text else None)
     pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     pg.evaluate("d=>{ ui.diff=d; startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-mother')); }",diff); pg.wait_for_timeout(300)
-    out=pg.evaluate(JS); pg.evaluate("()=>{ const m=__hc.G.vars.mother; centerOn(m.x,m.y); }"); pg.wait_for_timeout(500); pg.screenshot(path='/tmp/matroncall.png')
+    out=pg.evaluate(JS); pg.evaluate("()=>{ const m=__hc.G&&__hc.G.vars.mother; if(m) centerOn(m.x,m.y); }"); pg.wait_for_timeout(500); pg.screenshot(path='/tmp/matroncall.png')
     b.close()
 print(out); print(errs); print('ALL OK' if 'FAIL' not in out and not errs else 'FAILED')
