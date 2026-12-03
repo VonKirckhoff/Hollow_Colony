@@ -94,6 +94,11 @@ function engage(u,dt,hold){
   if(Math.abs(t.x-u.x)>2) u.face=t.x>=u.x?1:-1;
   if(dd<=reach&&fireBlocked(u,t)){   /* rock or a membrane in the way: go round for a clear shot (an order of yours), otherwise look for another target */
     if(hold||!(u.order&&u.order.type==='attack')){ u.target=null; return; } goTo(u,t.x,t.y,dt,0.5); return; }
+  if(dd<=reach&&t.def.boss&&u.faction!==G.side&&u.faction!=='swarm'){   /* the computer's soldiers keep off a boss (the Matron, the Heir): never right next to her (KEEP_OFF) */
+    const keep=Math.min(KEEP_OFF.gap*TILE,reach*KEEP_OFF.share);
+    if(dd<keep){ const dx=u.x-t.x, dy=u.y-t.y, l=Math.hypot(dx,dy)||1, p={x:u.x+dx/l*TILE*1.5, y:u.y+dy/l*TILE*1.5};
+      if(walkableP(p.x,p.y)) goTo(u,p.x,p.y,dt,0.3); else { u.path=null; u.goal=null; }
+      if(u.cd<=0) fire(u,t); return; } }
   if(dd<=reach){ u.path=null; u.goal=null; if(u.cd<=0) fire(u,t); }
   else if(hold){ u.target=null; }
   else if(u.slotLeash!=null&&!(u.order&&u.order.type==='attack')&&slotLeashed(u,t)){ u.target=null; }   /* a squad that keeps its shape (The Hollow Choir): no chasing far from his place */
@@ -254,6 +259,15 @@ function medicThink(u,dt){
   const t=ok(u.healTarget)?u.healTarget:null;
   const inRange = t && dist(u,t) <= d.healRange*TILE;
   if(!t && d.damage) snapFire(u,dt);   /* healing always comes first; only then the sidearm */
+  if(!inRange&&u.faction!==G.side&&u.faction!=='swarm'){   /* the computer's Medic keeps off a boss too (KEEP_OFF), unless he is at work on a patient */
+    const b=G.ents.find(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.def.boss&&e.faction!==u.faction&&gapTo(u,e)<KEEP_OFF.gap*TILE*KEEP_OFF.medic);
+    if(b){ const sq=u.formation?G.ents.filter(e=>e!==u&&!e.dead&&!e.downed&&e.kind==='unit'&&e.formation===u.formation&&!e.def.heal):[];
+      const cands=[], g0=gapTo(u,b);
+      if(sq.length){ const cx=sq.reduce((a,e)=>a+e.x,0)/sq.length, cy=sq.reduce((a,e)=>a+e.y,0)/sq.length, dx=cx-b.x, dy=cy-b.y, l=Math.hypot(dx,dy)||1;   /* behind his own squad, on its side of her */
+        cands.push({x:cx+dx/l*MEDIC_REAR.back*TILE, y:cy+dy/l*MEDIC_REAR.back*TILE}); }
+      { const dx=u.x-b.x, dy=u.y-b.y, l=Math.hypot(dx,dy)||1; for(const a of [0,0.6,-0.6,1.2,-1.2]){ const c=Math.cos(a), s2=Math.sin(a); cands.push({x:u.x+(dx*c-dy*s2)/l*TILE*1.5, y:u.y+(dx*s2+dy*c)/l*TILE*1.5}); } }   /* else straight away, or a little to either side of it */
+      const p=cands.find(q=>walkableP(q.x,q.y)&&Math.hypot(q.x-b.x,q.y-b.y)-b.r>g0+TILE*0.3);
+      if(p){ goTo(u,p.x,p.y,dt,0.3); return; } } }
   if(inRange && t.downed){ patchUp(u,t,dt); }
   else if(inRange){ const hh=Math.min(t.maxHp-t.hp,d.heal*(u.dmgMul||1)*dt); t.hp+=hh; if(u.vet){ u.vet.healed=(u.vet.healed||0)+hh; u.vet.hb=(u.vet.hb||0)+hh; if(u.vet.hb>=VET_XP.healPerXp){ u.vet.hb-=VET_XP.healPerXp; gainXP(u,1); } } u.beam=t; SFX.play('heal',u.x,u.y); if(Math.abs(t.x-u.x)>2) u.face=t.x>u.x?1:-1;
     if(Math.random()<dt*3) G.fx.push({k:'text',x:t.x+rand(-6,6),y:t.y-14,t:0.7,max:0.7,txt:'+',col:'#7dffbf'});
@@ -283,6 +297,9 @@ function medicThink(u,dt){
    he heals from a spot around his patient, within reach, as far as he can get from the others (MEDIC_SPREAD.reach of his heal range) */
 /* a rear wedge's Medic in a fight (support order with behind): back = tiles behind the middle of his squad, slack = how far off that spot he may stand */
 const MEDIC_REAR = { back:1.6, slack:0.8 };
+/* the computer's soldiers against a boss (the Matron, the Heir): they step back while firing when closer to her edge than gap tiles
+   (or share of their reach, for short arms like the Pyro's); their Medics keep medic × gap off her when not at work on a patient */
+const KEEP_OFF = { gap:3, share:0.75, medic:1.3 };
 const MEDIC_SPREAD = { reach:0.7, every:0.4, guard:1.8 };   /* guard (tiles): on his way he never steps closer to another Medic than this (Nov 2026: two walking past each other came within one grenade) */
 function medicSpread(u,t,inRange,dt){ const gap=u.spread*TILE, others=G.ents.filter(e=>e!==u&&!e.dead&&!e.downed&&e.kind==='unit'&&e.faction===u.faction&&e.def.heal);
   const goal=e=>e.spreadP||(e.order&&e.order.x!=null?e.order:null), far=p=>others.reduce((m,e)=>{ const q=goal(e); return Math.min(m,Math.hypot(e.x-p.x,e.y-p.y),q?Math.hypot(q.x-p.x,q.y-p.y):Infinity); },Infinity);   /* where the others stand, and where they are going */

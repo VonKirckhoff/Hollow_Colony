@@ -5,13 +5,13 @@
    Her lair is sealed by living membrane fed by the three chambers: while one lives, the wall holds. When all three burn, it opens.
    She is not yours to steer (the boss AI keeps her), but she heals when she eats, and she defends herself.
    Win: keep her alive until the clock runs out. Lose: she dies. */
-const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:8, size2:7, size3:5, hardExtra:3, burnBio:180, burnPause:10, triesPer:2, maxedExtra:2 };
+const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:8, size2:7, size3:5, hardExtra:3, burnBio:180, burnPause:10, triesPer:2, maxedExtra:2, openExtra:1 };
 /* Dec 2026 (the first phase was too hard): while the wall stands a fire team's size goes by the chambers still alive, not by how many
    teams came before: size1/size2/size3 men with 1/2/3 chambers alive (Pyro and gunner included), hardExtra more on Hard. Every chamber that burns
    gives the Mycelium burnBio biomass at once, the chambers left feed it as fast as all three did (the income does not drop), and the
    next fire team comes burnPause s later at the earliest. Every triesPer teams sent at the same chamber, the next one there brings one
    man more; maxedExtra more Troopers come along in any team (also after the wall falls) while your Mycelium's Brood is at its limit
-   (broodUsed() >= broodCap()) (h.mcTries: 1st and 2nd as is, 3rd and 4th +1, 5th and 6th +2 ...). After the wall falls the teams grow with their number as before. */
+   (broodUsed() >= broodCap()); after the wall falls every fire team brings openExtra more Troopers per half (squad) (h.mcTries: 1st and 2nd as is, 3rd and 4th +1, 5th and 6th +2 ...). After the wall falls the teams grow with their number as before. */
 /* Dec 2026: the Corps fights in squads. Every fire team marches in a wedge with its Medic behind the last rank (f.rear),
    and once the wall is down the Corps splits into two squads that take the Matron from both sides (north and south of her).
    muster: s a squad may take to form up before it marches; wallMuster: s the two squads wait at the wall for each other;
@@ -23,9 +23,10 @@ const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:8, size2:7, size3:5, ha
    nudge = s between sending a man again who stopped on the way.
    edge = tiles before the hypha (on the way to its chamber) where a fire team forms up (Dec 2026: on the hypha itself they came on
    in a single file); if the way has no hypha, `stage` tiles short of the chamber.
+   circleGap = spacing of the tight circle a squad for the Matron forms at the wall and goes into her lair in (Dec 2026).
    nearHive: tiles from its chamber where a fire team counts as there (it burned it itself: it holds; else it goes on to the next one).
    While the wall stands, no new fire team comes down as long as one is still on its way to a chamber or burning it (mcBusy, Dec 2026). */
-const MC_SQUAD = { muster:8, wallMuster:25, flankR:5, flankAng:110, flankMax:40, resume:2, medics:2, nearHive:8, stage:7, arrive:3, arriveShare:0.75, travelMax:70, formMax:8, nudge:6, edge:3 };
+const MC_SQUAD = { muster:8, wallMuster:25, flankR:5, flankAng:110, flankMax:40, resume:2, medics:2, nearHive:8, stage:7, arrive:3, arriveShare:0.75, travelMax:70, formMax:8, nudge:6, edge:3, circleGap:0.7 };
 SWARM_MISSIONS.push(
   {
     id:'swarm-mother', side:'swarm', title:"The Matron's Call", map:'depths',
@@ -64,7 +65,7 @@ SWARM_MISSIONS.push(
           if(!g.vars.open){ const p=ptWorld('P'), h=hives().sort((a,b)=>dist(a,p)-dist(b,p))[0], tries=h?(h.mcTries||0):0; if(h) h.mcTries=tries+1;   /* the chamber this team will go for (as mcSquad picks it) */
             const n=Math.max(1,hives().length), men=MOTHER_RAID['size'+Math.min(3,n)]+(G.diffKey==='hard'?MOTHER_RAID.hardExtra:0)+Math.floor(tries/Math.max(1,MOTHER_RAID.triesPer));   /* by the chambers left, one more per triesPer tries at it */
             team=[...g.spawn('pyro','P',1,{faction:'corps'}), ...g.spawn('gunner','P',1,{faction:'corps'}), ...g.spawn('trooper','P',Math.max(1,men-2),{faction:'corps'})]; }
-          else { team=[...g.spawn('trooper','P',g.n(2+Math.min(4,r)),{faction:'corps'}), ...g.spawn('pyro','P',r>=4?2:1,{faction:'corps'})];
+          else { team=[...g.spawn('trooper','P',g.n(2+Math.min(4,r))+2*MOTHER_RAID.openExtra,{faction:'corps'}), ...g.spawn('pyro','P',r>=4?2:1,{faction:'corps'})];
             if(r>=2) team.push(...g.spawn('gunner','P',1,{faction:'corps'})); if(r>=5) team.push(...g.spawn('medic','P',1,{faction:'corps'})); }
           if(broodUsed()>=broodCap()&&MOTHER_RAID.maxedExtra>0) team.push(...g.spawn('trooper','P',MOTHER_RAID.maxedExtra,{faction:'corps'}));   /* your brood is full: they send more */
           if(g.vars.open) mcPincer(g,team,true); else mcSquad(g,team); g.say('Sgt. Kessler',r===1?'First team going down. Pyro up front.':g.vars.open?`Team ${r} going down. Split up at the wall, one half round each side.`:`Team ${r} going down. Find a chamber and burn it.`); } },
@@ -143,7 +144,7 @@ function mcTravel(g,S,us,spot,next,face){ S.state='travel'; S.stage={x:spot.x,y:
   for(const u of us){ u.formation=null; u.slot=null; } corpsMove(us,spot.x,spot.y,'move'); }
 /* there: the wedge, facing on (Pyro at the tip, Medics behind) */
 function mcFormUp(g,S,up){ if(up.length<2){ S.state=S.next==='wall'?'wall':S.next; S.wallSince=g.time; return; }
-  const f={shape:'wedge',dir:S.dir,gap:1,seq:0,rear:true}; for(const u of up){ u.formation=f; u.slot=null; u.order=null; u.path=null; }
+  const f=S.side?{shape:'circle',dir:S.dir,gap:MC_SQUAD.circleGap,seq:0,rear:true}:{shape:'wedge',dir:S.dir,gap:1,seq:0,rear:true};   /* for her: a tight circle */ for(const u of up){ u.formation=f; u.slot=null; u.order=null; u.path=null; }
   marchTo(up,S.stage.x,S.stage.y,'move',S.dir); S.formAt=g.time; if(S.next==='wall'){ S.state='wall'; S.wallSince=g.time; } else S.state='forming'; }
 function mcGo(us,t){ if(!us.length||!alive(t)) return; if(us.length>1&&sharedForm(us)){ if(!attackInFormation(us,t,'amove')) engageTarget(us,t); } else corpsMove(us,t.x,t.y,'amove'); }
 const mcFormed=up=>up.every(u=>{ const p=formationSpot(u); return !p||Math.hypot(u.x-p.x,u.y-p.y)<TILE*0.9; })&&!(up[0].formation&&marching(up[0].formation));

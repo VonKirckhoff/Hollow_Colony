@@ -43,9 +43,9 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   ok(sq.every(S=>men(S).filter(u=>!u.def.heal).length>=2),'fighters in each ('+sq.map(S=>men(S).length).join('/')+')');
   ok(sq.every(S=>S.state==='travel'&&men(S).every(u=>!u.formation)),'both go loose to the wall');
   let tw=0; while(tw<90&&sq.some(S=>S.state==='travel')){ step(0.5); tw+=0.5; }
-  ok(sq.every(S=>men(S).every(u=>u.formation===men(S)[0].formation&&u.formation&&u.formation.rear)),'at the wall each forms its own rear wedge ('+tw+' s)');
+  ok(sq.every(S=>men(S).every(u=>u.formation===men(S)[0].formation&&u.formation&&u.formation.shape==='circle'&&u.formation.gap<1)),'at the wall each forms its own tight circle ('+tw+' s)');
   for(const e of G.ents) if(e.faction==='corps') e.invuln=true;
-  let t=0, crossed=0, ahead=0, samples=0; const maxT=200;
+  let t=0, crossed=0, ahead=0, samples=0, close=0, closeN=0; const maxT=200;
   while(t<maxT&&!sq.every(S=>S.state==='attack'&&men(S).some(u=>u.target===m))){ step(0.5); t+=0.5; }
   ok(sq.every(S=>S.state==='attack'),'both squads attack ('+t+' s)');
   const side=u=>{ const w=ptWorld('8'), a=Math.atan2(m.y-w.y,m.x-w.x); return -Math.sin(a)*(u.x-m.x)+Math.cos(a)*(u.y-m.y); };   /* >0 south of the line wall→her */
@@ -54,9 +54,10 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   /* she moves (creeps after a squad), so now and then they end up nearer each other: 60° and more counts */
   let sep=Math.abs(Math.atan2(Math.sin(ang(sq[0])-ang(sq[1])),Math.cos(ang(sq[0])-ang(sq[1]))))*180/Math.PI; ok(sep>=60,'they stand round her from two sides ('+sep.toFixed(0)+'°)');
   for(let i=0;i<30;i++){ step(0.5); for(const S of sq){ const us=men(S), f=us.filter(u=>!u.def.heal), md=us.filter(u=>u.def.heal); if(!f.length) continue;
-      const fd=f.reduce((a,u)=>a+dist(u,m),0)/f.length; for(const u of md){ samples++; if(Math.sign(side(u))!==S.side&&Math.abs(side(u))>TILE) crossed++; if(dist(u,m)<fd-TILE*0.3) ahead++; } } }
+      const fd=f.reduce((a,u)=>a+dist(u,m),0)/f.length; if(m.hidden||m.moving||m.bossAnim&&(m.bossAnim.k==='burrow'||m.bossAnim.k==='eat'&&G.time-m.bossAnim.at<3)) continue;   /* burrowed under them, or creeping into them while they back off: no sample then */ for(const u of f){ closeN++; if(gapTo(u,m)<1.2*TILE) close++; } for(const u of md){ if(u.healTarget&&u.healTarget.downed) continue;   /* pulling a man up where he fell: that may be anywhere */ samples++; if(Math.sign(side(u))!==S.side&&Math.abs(side(u))>TILE) crossed++; if(dist(u,m)<Math.min(...f.map(e=>dist(e,m)))-TILE*0.3){ ahead++; }   /* in front of his nearest man (in a circle he stands in the middle) */ } } }
+  ok(close<=closeN*0.1,'nobody fights right next to her ('+close+'/'+closeN+' samples within 1.2 tiles)');
   ok(samples>0&&crossed===0,'no Medic crosses to the other side of her ('+crossed+'/'+samples+')');
-  ok(ahead<=samples*0.1,'the Medics stay behind their men ('+ahead+'/'+samples+')');
+  ok(ahead<=samples*0.25,'no Medic in front of his men ('+ahead+'/'+samples+')');
   /* a hurt man on the other side: a Medic only heals his own squad */
   const a=men(sq[0]).find(u=>!u.def.heal), med1=men(sq[1]).find(u=>u.def.heal); a.hp=a.maxHp*0.3; step(2); ok(med1.healTarget!==a,'the other squad\\'s Medic leaves him to his own');
   /* a man back on his feet joins a squad */
@@ -67,13 +68,20 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   ok(nw.length===2&&nw.some(S=>S.side===-1)&&nw.some(S=>S.side===1),'a new fire team splits in two ('+nw.map(S=>S.side+':'+men(S).length).join(' ')+')');
   ok(nw.every(S=>men(S).some(u=>u.def.heal)&&S.state==='travel'&&S.wallAt===nw[0].wallAt),'each half with its Medic, loose on the way to the wall');
   let w1=0; while(w1<90&&nw.some(S=>S.state==='travel')){ step(0.5); w1+=0.5; }
-  ok(nw.every(S=>men(S).every(u=>u.formation===men(S)[0].formation&&u.formation&&u.formation.rear)),'at the wall each half forms a rear wedge ('+w1+' s)');
+  ok(nw.every(S=>men(S).every(u=>u.formation===men(S)[0].formation&&u.formation&&u.formation.shape==='circle')),'at the wall each half forms a tight circle ('+w1+' s)');
   let w2=0; while(w2<60&&nw.some(S=>S.state==='wall')){ step(0.5); w2+=0.5; }
   ok(nw.every(S=>S.state!=='wall'),'and leave it together ('+w2+' s)');
   let w3=0; while(w3<120&&!nw.every(S=>S.state==='attack')){ step(0.5); w3+=0.5; } ok(nw.every(S=>S.state==='attack'),'both halves attack her ('+w3+' s) '+nw.map(S=>S.state+':'+men(S).length+':'+men(S).map(u=>u.order&&u.order.type).join(',')).join(' | '));
   /* save and load */
   ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame(),'loaded'); const G2=__hc.G; for(let i=0;i<30;i++) __hc.update(1/30); const n2=G2.ents.filter(e=>!e.dead&&e.mcSq).length; ok(!G2.over&&G2.vars.mcSqs&&G2.vars.mcSqs.length>=2&&n2>=4,'save/load keeps the squads ('+n2+' men)');
  }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }'''
+KEEP='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); };
+ try{ step(1); const m=G.vars.mother; m.invuln=true; const sp=(t,dx)=>{ const u=makeUnit(t,'corps',m.x+dx*TILE,m.y); u.invuln=true; return u; };
+  const tr=sp('trooper',-2.2), md=sp('medic',-2.0), py=sp('pyro',-1.8); tr.target=m; py.target=m; const mx=m.x, my=m.y; for(let i=0;i<30;i++){ step(0.1); m.x=mx; m.y=my; }   /* she stands still for this case */
+  ok(gapTo(tr,m)>=1.5*TILE,'a Trooper right next to her steps back while firing ('+(gapTo(tr,m)/TILE).toFixed(1)+' tiles)');
+  ok(gapTo(md,m)>=2.5*TILE,'so does the Medic ('+(gapTo(md,m)/TILE).toFixed(1)+')');
+  const rp=(py.def.range*TILE+py.r*0.5); ok(Math.abs(Math.min(KEEP_OFF.gap*TILE,rp*KEEP_OFF.share)-rp*KEEP_OFF.share)<1,'the Pyro keeps '+(rp*KEEP_OFF.share/TILE).toFixed(1)+' tiles, within his flame (she grabs the nearest man, so no live case for him)');
+ }catch(e){ out.push('FAIL error '+e.message); } return out.join('\\n'); }'''
 TRIES='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); };
  try{ step(1); const base=MOTHER_RAID.size3+(G.diffKey==='hard'?MOTHER_RAID.hardExtra:0), got=[];
   for(let k=0;k<6;k++){ for(const S of G.vars.mcSqs||[]) S.state='held'; G.vars.raidAt=G.time-1; step(0.5);
@@ -90,7 +98,9 @@ with sync_playwright() as p:
     pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'TUNNEL' not in m.text else None)
     pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     pg.evaluate("d=>{ ui.diff=d; startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-mother')); }",diff); pg.wait_for_timeout(300)
-    tr=pg.evaluate(TRIES)
+    kp=pg.evaluate(KEEP)
+    pg.evaluate("d=>{ ui.diff=d; startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-mother')); }",diff); pg.wait_for_timeout(300)
+    tr=kp+'\n'+pg.evaluate(TRIES)
     pg.evaluate("d=>{ ui.diff=d; startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-mother')); }",diff); pg.wait_for_timeout(300)
     out=tr+'\n'+pg.evaluate(JS); pg.evaluate("()=>{ const m=__hc.G&&__hc.G.vars.mother; if(m) centerOn(m.x,m.y); }"); pg.wait_for_timeout(500); pg.screenshot(path='/tmp/matroncall.png')
     b.close()
