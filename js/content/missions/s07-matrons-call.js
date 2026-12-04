@@ -5,7 +5,7 @@
    Her lair is sealed by living membrane fed by the three chambers: while one lives, the wall holds. When all three burn, it opens.
    She is not yours to steer (the boss AI keeps her), but she heals when she eats, and she defends herself.
    Win: keep her alive until the clock runs out. Lose: she dies. */
-const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:10, size2:8, size3:6, hardExtra:5, burnBio:180, burnPause:10, triesPer:2, maxedExtra:5, openExtra:1 };
+const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:9, size2:7, size3:6, hardExtra:3, burnBio:180, burnPause:10, triesPer:2, maxedExtra:5, openExtra:1 };
 /* Dec 2026 (the first phase was too hard): while the wall stands a fire team's size goes by the chambers still alive, not by how many
    teams came before: size1/size2/size3 men with 1/2/3 chambers alive (Pyro and gunner included), hardExtra more on Hard. Every chamber that burns
    gives the Mycelium burnBio biomass at once, the chambers left feed it as fast as all three did (the income does not drop), and the
