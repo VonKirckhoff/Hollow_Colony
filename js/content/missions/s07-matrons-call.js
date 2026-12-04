@@ -60,7 +60,7 @@ SWARM_MISSIONS.push(
       { when:g=>g.time>20, do:g=>g.brood_say('Three egg chambers feed the wall before her lair. If all three burn, the wall falls and she lies open.') },
       /* fire teams from the cave mouth, bigger each time, towards the nearest chamber (or her, once they are gone) */
       { repeat:true, when:g=>g.time>g.vars.raidAt && g.has('hq') && !mcBusy(g), do:g=>{ g.vars.raidAt=g.time+MOTHER_RAID.every/(G.corpsDiff?G.corpsDiff.reinforce:1); const r=++g.vars.raids;
-          if(g.corps().length>=g.n(26)) return;
+          if(mcCount(g)>=g.n(26)) return;   /* the soldier cap, without the teams that hold at a chamber they burned (mcCount) */
           let team;
           if(!g.vars.open){ const p=ptWorld('P'), h=hives().sort((a,b)=>dist(a,p)-dist(b,p))[0], tries=h?(h.mcTries||0):0; if(h) h.mcTries=tries+1;   /* the chamber this team will go for (as mcSquad picks it) */
             const n=Math.max(1,hives().length), men=MOTHER_RAID['size'+Math.min(3,n)]+(G.diffKey==='hard'?MOTHER_RAID.hardExtra:0)+Math.floor(tries/Math.max(1,MOTHER_RAID.triesPer));   /* by the chambers left, one more per triesPer tries at it */
@@ -88,6 +88,10 @@ SWARM_MISSIONS.push(
   }
 );
 function fmtClock(s){ if(!isFinite(s)) return '--:--'; s=Math.ceil(s); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+/* soldiers that count for the cap on new fire teams (Dec 2026): not the fire teams that hold by a chamber they burned (state 'held').
+   They stood there for the rest of phase 1 and filled the cap, so after the second chamber no team came for the third. */
+function mcCount(g){ const held=new Set((g.vars.mcSqs||[]).filter(S=>S.side===0&&S.state==='held').map(S=>S.id));
+  return g.corps().filter(u=>!(u.mcSq&&held.has(u.mcSq))).length; }
 /* a fire team (before the wall falls) still on its way or at work on a chamber, with a man on his feet: no new team yet */
 function mcBusy(g){ const V=g.vars; if(V.open||!V.mcSqs) return false;
   return V.mcSqs.some(S=>S.side===0&&S.state!=='held'&&G.ents.some(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.mcSq===S.id)); }

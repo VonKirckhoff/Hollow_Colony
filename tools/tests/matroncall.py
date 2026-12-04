@@ -63,7 +63,7 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   /* a man back on his feet joins a squad */
   const lone=makeUnit('trooper','corps',ptWorld('P').x,ptWorld('P').y); step(1.5); const ls=G.vars.mcSqs.find(S=>S.id===lone.mcSq); ok(!!ls&&(ls.state==='travel'?!lone.formation:lone.formation&&lone.formation.rear),'a loose man joins a squad ('+(ls&&ls.state)+')');
   /* a fire team after the wall fell: two halves, a Medic each, they wait at the wall for each other and go round her together */
-  const before=G.vars.mcSqs.map(S=>S.id); G.vars.raidAt=G.time; step(1); G.vars.raidAt=G.time+1e6;
+  const before=G.vars.mcSqs.map(S=>S.id); { const cc=()=>G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'&&!e.def.escort), cap=Math.max(1,Math.round(26*(G.corpsDiff?G.corpsDiff.reinforce:1))); for(const u of cc().filter(u=>u.type==='trooper').slice(0,Math.max(0,cc().length-cap+4))) u.dead=true; }   /* everybody invuln: thin them out under the soldier cap */ G.vars.raidAt=G.time; step(1); G.vars.raidAt=G.time+1e6;
   const nw=G.vars.mcSqs.filter(S=>!before.includes(S.id)&&men(S).length>1);
   ok(nw.length===2&&nw.some(S=>S.side===-1)&&nw.some(S=>S.side===1),'a new fire team splits in two ('+nw.map(S=>S.side+':'+men(S).length).join(' ')+')');
   ok(nw.every(S=>men(S).some(u=>u.def.heal)&&S.state==='travel'&&S.wallAt===nw[0].wallAt),'each half with its Medic, loose on the way to the wall');
@@ -92,6 +92,15 @@ TRIES='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m)
   ok(nm===base+3+MOTHER_RAID.maxedExtra,'your brood at its limit: '+nm+' men (want '+(base+3+MOTHER_RAID.maxedExtra)+')');
   const want=[0,0,1,1,2,2].map(x=>base+x); ok(JSON.stringify(got)===JSON.stringify(want),'six teams at the same chamber: '+got.join(',')+' (want '+want.join(',')+')');
  }catch(e){ out.push('FAIL error '+e.message); } return out.join('\\n'); }'''
+CAP='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++){ for(const e of G.ents) if(e.faction==='corps') e.invuln=true; __hc.update(1/30); } };
+ try{ step(1);
+  for(let k=0;k<2;k++){ G.vars.raidAt=G.time-1; step(1); const S=G.vars.mcSqs[G.vars.mcSqs.length-1]; S.near=true; S.hive.dead=true; step(1); step(MOTHER_RAID.burnPause+2); }
+  const cap=Math.max(1,Math.round(26*(G.corpsDiff?G.corpsDiff.reinforce:1)));
+  const fill=cap-G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'&&!e.def.escort).length;   /* the two teams that hold at their burned chambers fill the cap */
+  const S1=G.vars.mcSqs[1]; for(let i=0;i<Math.max(0,fill)+1;i++){ const u=makeUnit('trooper','corps',S1.stage.x,S1.stage.y); u.mcSq=S1.id; G.ents.push(u); }
+  const n0=G.vars.mcSqs.length; G.vars.raidAt=G.time-1; step(2);
+  ok(G.vars.mcSqs.length===n0+1&&alive(G.vars.mcSqs[n0].hive),'the teams that hold at burned chambers do not fill the cap: a team comes for the last chamber ('+n0+' → '+G.vars.mcSqs.length+')');
+ }catch(e){ out.push('FAIL error '+e.message); } return out.join('\\n'); }'''
 diff=sys.argv[1] if len(sys.argv)>1 else 'hard'
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
@@ -101,6 +110,8 @@ with sync_playwright() as p:
     kp=pg.evaluate(KEEP)
     pg.evaluate("d=>{ ui.diff=d; startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-mother')); }",diff); pg.wait_for_timeout(300)
     tr=kp+'\n'+pg.evaluate(TRIES)
+    pg.evaluate("d=>{ ui.diff=d; startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-mother')); }",diff); pg.wait_for_timeout(300)
+    tr=tr+'\n'+pg.evaluate(CAP)
     pg.evaluate("d=>{ ui.diff=d; startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-mother')); }",diff); pg.wait_for_timeout(300)
     out=tr+'\n'+pg.evaluate(JS); pg.evaluate("()=>{ const m=__hc.G&&__hc.G.vars.mother; if(m) centerOn(m.x,m.y); }"); pg.wait_for_timeout(500); pg.screenshot(path='/tmp/matroncall.png')
     b.close()
