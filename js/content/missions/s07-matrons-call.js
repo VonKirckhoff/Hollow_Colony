@@ -10,7 +10,7 @@ const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:7, size2:6, size3:5,
   hardExtra:2, easyHp:1.25, easyDmg:1, burnBio:180, burnPause:10, triesPer:2, 
   maxedExtra:2, openExtra:2, reinforce:1.35, gone:3, fwd:12, low:4 };
 /* Dec 2026: once the wall is down the next fire team comes (after gone s) as soon as low or fewer of the fire teams' men still stand
-   (it used to wait until none stood), so the lair never empties; openExtra went from 1 to 2 Troopers per squad (three squads now). */
+   (it used to wait until none stood), so the lair never empties; openExtra went from 1 to 2 Troopers per squad. */
 /* Dec 2026: once the wall is down the fire teams no longer walk the whole way from the cave mouth (some 50 s): they rope down a borehole
    fwd tiles short of the wall, along the way from the camp (mcEntry), so a passive player loses within the 2 to 3 minutes. */
 /* Dec 2026: fire teams come as fast on Easy and Normal as on Hard: every/reinforce s apart on every difficulty (not the difficulty's own
@@ -25,11 +25,10 @@ const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:7, size2:6, size3:5,
    man more; maxedExtra more Troopers come along in any team (also after the wall falls) while your Mycelium's Brood is at its limit
    (broodUsed() >= broodCap()); after the wall falls every fire team brings openExtra more Troopers per half (squad) (h.mcTries: 1st and 2nd as is, 3rd and 4th +1, 5th and 6th +2 ...). After the wall falls the teams grow with their number as before. */
 /* Dec 2026: the Corps fights in squads. Every fire team marches in a wedge with its Medic behind the last rank (f.rear),
-   and once the wall is down the Corps splits into three squads: two take the Matron from both sides (north and south of her),
-   the third holds a line at the tunnel (MC_SQUAD.lineIn).
+   and once the wall is down the Corps splits into two squads that take the Matron from both sides (north and south of her).
    muster: s a squad may take to form up before it marches; wallMuster: s the two squads wait at the wall for each other;
    flankR: tiles from her where a squad goes before it attacks, flankAng: degrees round from the way back to the wall (more than 90: a little past her); flankMax: s at most on the way there; resume: s idle before it goes on;
-   medics: Medics the three squads must have between them (the Command Post sends what is missing when the wall falls);
+   medics: Medics the two squads must have between them (the Command Post sends what is missing when the wall falls);
    Dec 2026: a squad travels loose (no formation, each man his own way, so nobody hangs behind a rock waiting for the shape) and only
    forms its wedge once there: stage = tiles before its chamber (along the path) where it forms up, arrive = tiles from that spot that
    count as there, arriveShare = share of the men that must be there, travelMax = s at most on the way, formMax = s at most to form up,
@@ -56,12 +55,7 @@ const MC_MATRON = { regen:0, feedHeal:0.01, lairTimes:0, killMin:120, killMax:18
    delay: s a garrison flight takes; safe: s a replacement off the ramp cannot be hurt (so the Brood cannot eat him on the pad);
    gather: s after the first death the drop waits for more of them, so one flight brings them together. */
 const MC_CAMP = { delay:20, safe:30, gather:4 };
-const MC_SQUAD = { muster:8, wallMuster:25, flankR:5, flankAng:110, flankMax:40, resume:2, medics:3, nearHive:8, stage:7, arrive:3, arriveShare:0.75, travelMax:70, formMax:8, nudge:6, edge:3, circleGap:0.7, lineIn:8, lineGap:1.5, lineWait:6 };
-/* Dec 2026: three squads go into her lair: two in a tight circle (north and south of her, as before) and a third (side 2) that stands
-   in a line at the mouth of the tunnel, facing her, and fires from there (hold). Dec 2026: the line stands wide apart (lineGap 1.5, was 0.6: just over two tiles between men, bossCluster counts within two), and lineIn went from 6 to 8 tiles: a wide line did not fit where the tunnel opens:
-   tight, it was the biggest bunch and she broke out under it time and again (bossCluster), away from the two circles. lineIn: tiles past the wall (towards her) where
-   the line stands; lineGap: its spacing (1 = normal); lineWait: s she may stay out of its reach before the line steps forward, in its
-   shape, just far enough to have her in reach again (then it holds there). */
+const MC_SQUAD = { muster:8, wallMuster:25, flankR:5, flankAng:110, flankMax:40, resume:2, medics:2, nearHive:8, stage:7, arrive:3, arriveShare:0.75, travelMax:70, formMax:8, nudge:6, edge:3, circleGap:0.7 };
 SWARM_MISSIONS.push(
   {
     id:'swarm-mother', side:'swarm', title:"The Matron's Call", map:'depths',
@@ -104,11 +98,11 @@ SWARM_MISSIONS.push(
             const n=Math.max(1,hives().length), men=MOTHER_RAID['size'+Math.min(3,n)]+(G.diffKey==='hard'?MOTHER_RAID.hardExtra:0)+Math.floor(tries/Math.max(1,MOTHER_RAID.triesPer));   /* by the chambers left, one more per triesPer tries at it */
             team=[...g.spawn('pyro','P',1,{faction:'corps'}), ...g.spawn('gunner','P',1,{faction:'corps'}), ...g.spawn('trooper','P',Math.max(1,men-2),{faction:'corps'})];
             }
-          else { const E=mcEntry(g); team=[...g.spawn('trooper',E,g.n(2+Math.min(4,r))+3*MOTHER_RAID.openExtra,{faction:'corps'}), ...g.spawn('pyro',E,r>=4?2:1,{faction:'corps'})];
+          else { const E=mcEntry(g); team=[...g.spawn('trooper',E,g.n(2+Math.min(4,r))+2*MOTHER_RAID.openExtra,{faction:'corps'}), ...g.spawn('pyro',E,r>=4?2:1,{faction:'corps'})];
             if(r>=2) team.push(...g.spawn('gunner',E,1,{faction:'corps'})); if(r>=5) team.push(...g.spawn('medic',E,1,{faction:'corps'})); mcRopes(g); }
           if(broodUsed()>=broodCap()&&MOTHER_RAID.maxedExtra>0) team.push(...g.spawn('trooper',mcEntry(g),MOTHER_RAID.maxedExtra,{faction:'corps'}));   /* your brood is full: they send more */
           if(G.diffKey==='easy') for(const u of team){ const k=MOTHER_RAID.easyHp/(u.hpMul||1); u.maxHp*=k; u.hp*=k; u.hpMul=MOTHER_RAID.easyHp; u.dmgMul=u.diffDmg=MOTHER_RAID.easyDmg; }   /* on Easy as tough as on Normal, also after the wall falls (Dec 2026: Easy's teams could not finish her) */
-          if(g.vars.open) mcPincer(g,team,true); else mcSquad(g,team); g.say('Sgt. Kessler',r===1?'First team going down. Pyro up front.':g.vars.open?`Team ${r} roping down the borehole by the wall. Split in three there: one round each side, one in a line at the tunnel.`:`Team ${r} going down. Find a chamber and burn it.`); } },
+          if(g.vars.open) mcPincer(g,team,true); else mcSquad(g,team); g.say('Sgt. Kessler',r===1?'First team going down. Pyro up front.':g.vars.open?`Team ${r} roping down the borehole by the wall. Split up there, one half round each side.`:`Team ${r} going down. Find a chamber and burn it.`); } },
       /* the wall: fed by the chambers */
       { repeat:true, when:()=>true, do:g=>{ const n=['a','b','c'].filter(k=>g.hiveAt(k)).length; for(const k of ['a','b','c']) if(!g.hiveAt(k)) g.unmark('ch'+k);
           g.setText('wall',`Keep the living wall standing: guard the three egg chambers (${n}/3)`);
@@ -117,7 +111,7 @@ SWARM_MISSIONS.push(
             G.swarm.biomass+=MOTHER_RAID.burnBio*lost; if(n>0) for(const h of hives()) h.feed=3/n;   /* the Matron calls harder: the chambers left feed as much as all three did (h.feed in the director's income) */
             g.vars.raidAt=Math.max(g.vars.raidAt,g.time+MOTHER_RAID.burnPause); G.fx.push({k:'text',x:ptWorld('9').x,y:ptWorld('9').y-30,t:2.5,max:2.5,txt:'+'+MOTHER_RAID.burnBio*lost+' biomass',col:'#b6ff7a'}); if(n>0) g.brood_say(n===2?'A chamber burns. The wall thins. The Matron screams, and the two left swell with her call.':'Another chamber burns. One alone feeds the wall now, and she pours all she has into it. Guard it!'); }
           if(n===0&&!g.vars.open){ g.vars.open=true; g.fail('wall'); g.openWall('lair'); g.brood_say('The wall rots away, and the chambers that fed her are ash. She withers. Nothing stands between them and the Matron now.');
-            g.say('Cmdr. Varga','The membrane is down! Three squads: one round each side of her, one in a line at the tunnel. Medics stay behind your men.'); mcAssault(g); } } },
+            g.say('Cmdr. Varga','The membrane is down! Two squads, one round each side of her. Medics stay behind your men.'); mcAssault(g); } } },
       { repeat:true, when:()=>true, do:g=>mcCampTick(g) },
       { repeat:true, when:()=>true, do:g=>mcTick(g) },
       { repeat:true, when:g=>g.vars.open, do:g=>mcPace(g) },
@@ -162,7 +156,7 @@ function mcBusy(g){ const V=g.vars; if(V.open||!V.mcSqs) return false;
   return V.mcSqs.some(S=>S.side===0&&S.state!=='held'&&G.ents.some(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.mcSq===S.id)); }
 /* A squad (u.mcSq = its id, g.vars.mcSqs): a wedge with its Medics behind (f.rear, u.ownSquad), Pyro at the tip.
    side undefined: a fire team for the chamber nearest the cave mouth; side ±1 (null = whichever side has fewer men): a squad for the Matron,
-   north (-1) or south (+1) of her, or 2: the line at the tunnel (Dec 2026). States: muster (form up) → wall (the Matron's squads wait at the wall for each other) → flank → attack (the line: → line, mcLine). */
+   north (-1) or south (+1) of her. States: muster (form up) → wall (the Matron's squads wait at the wall for each other) → flank → attack. */
 function mcSquad(g,team,side,at,state){ team=team.filter(u=>!u.dead&&!u.downed); if(!team.length) return null;
   const V=g.vars, list=V.mcSqs||(V.mcSqs=[]), p=ptWorld('P');
   if(side===null){ const n=k=>G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.mcSq&&(list.find(S=>S.id===e.mcSq)||{}).side===k).length; side=n(-1)<=n(1)?-1:1; }
@@ -178,8 +172,7 @@ function mcSquad(g,team,side,at,state){ team=team.filter(u=>!u.dead&&!u.downed);
   if(side===undefined) g.brood_say(h?'Fire is coming down the tunnels, for a chamber. Meet it.':'Fire is coming for the Matron herself!');
   else if(!at) g.brood_say('More of them come for the Matron, in a wedge, round her flank.');
   return S; }
-/* the wall is down: every fighter (and the Medics) in three squads, a Medic each; they meet at the wall, then one goes north of her, one south
-   and one holds a line at the tunnel */
+/* the wall is down: every fighter (and the Medics) in two squads, a Medic each; they meet at the wall, then one goes north of her and one south */
 function mcAssault(g){ const V=g.vars; V.mcSqs=[];
   for(const u of G.ents) if(u.mcSq){ u.mcSq=null; }
   mcPincer(g,g.corps().filter(u=>!u.def.builder&&!u.downed&&!u.mcCamp),false); }   /* the camp's garrison stays home (MC_CAMP) */
@@ -190,32 +183,16 @@ function mcAssault(g){ const V=g.vars; V.mcSqs=[];
 function mcPincer(g,men,fresh){ const V=g.vars; V.mcSqs=V.mcSqs||[]; men=men.filter(u=>!u.dead&&!u.downed); if(!men.length) return;
   const meds=men.filter(u=>u.def.heal).length; if(meds<MC_SQUAD.medics&&g.has('hq')) men.push(...g.spawn('medic',mcEntry(g),MC_SQUAD.medics-meds,{faction:'corps'}));
   const w=ptWorld('8'), m=V.mother||ptWorld('9'), a=Math.atan2(m.y-w.y,m.x-w.x), back={x:w.x-Math.cos(a)*3*TILE, y:w.y-Math.sin(a)*3*TILE};
-  const teams={'-1':[],'1':[],'2':[]}, rank=u=>u.def.heal?0:u.type==='pyro'?1:u.type==='gunner'?2:3;   /* share out by kind, so each squad gets its Medic and gunner; Pyros go round her (the line stands too far off for flame) */
-  const least=ks=>ks.reduce((b,k)=>teams[k].length<teams[b].length?k:b);
-  men.sort((x,y)=>rank(x)-rank(y)); let mi=0; men.forEach(u=>{ const r=rank(u), k=r===0?['-1','1','2'][mi++%3]:r===1?least(['-1','1']):least(['2','-1','1']); teams[k].push(u); });
-  for(const k of ['-1','1','2']){ if(!teams[k].length) continue; const sd=+k, o=sd===2?0:sd, px=-Math.sin(a)*o*1.5*TILE, py=Math.cos(a)*o*1.5*TILE; let at={x:back.x+px,y:back.y+py};
+  const teams={'-1':[],'1':[]}, rank=u=>u.def.heal?0:u.type==='pyro'?1:u.type==='gunner'?2:3;   /* share out by kind, so each squad gets its Medic, Pyro and gunner */
+  men.sort((x,y)=>rank(x)-rank(y)); men.forEach((u,i)=>{ const k=rank(u)===0?(i%2?'1':'-1'):(teams['-1'].length<=teams['1'].length?'-1':'1'); teams[k].push(u); });
+  for(const k of ['-1','1']){ if(!teams[k].length) continue; const sd=+k, px=-Math.sin(a)*sd*1.5*TILE, py=Math.cos(a)*sd*1.5*TILE; let at={x:back.x+px,y:back.y+py};
     if(!walkableP(at.x,at.y)){ const t=nearestWalkable(Math.floor(at.x/TILE),Math.floor(at.y/TILE)); if(t) at={x:(t.x+.5)*TILE,y:(t.y+.5)*TILE}; }
     const S=mcSquad(g,teams[k],sd,at,'wall'); if(S) S.wallAt=g.time; }
-  if(fresh) g.brood_say('More of them come down, and at the wall they split in three: one for each side of the Matron, one in a line at the tunnel.'); }
+  if(fresh) g.brood_say('More of them come down, and at the wall they split in two, one for each side of the Matron.'); }
 /* the spot beside her for a side: flankR tiles from her, flankAng degrees round from the way back to the wall (north -1, south +1) */
-function mcFlank(g,S){ if(S.side===2) return mcLineSpot(g); const w=ptWorld('8'), m=g.vars.mother, b=Math.atan2(w.y-m.y,w.x-m.x)-S.side*MC_SQUAD.flankAng*Math.PI/180, r=MC_SQUAD.flankR*TILE;
+function mcFlank(g,S){ const w=ptWorld('8'), m=g.vars.mother, b=Math.atan2(w.y-m.y,w.x-m.x)-S.side*MC_SQUAD.flankAng*Math.PI/180, r=MC_SQUAD.flankR*TILE;
   let p={x:m.x+Math.cos(b)*r, y:m.y+Math.sin(b)*r}; if(!walkableP(p.x,p.y)){ const t=nearestWalkable(Math.floor(p.x/TILE),Math.floor(p.y/TILE)); if(t) p={x:(t.x+.5)*TILE,y:(t.y+.5)*TILE}; }
   return p; }
-/* the line's spot: MC_SQUAD.lineIn tiles past the wall, on the way from the wall to her: where the tunnel opens into her lair (the throat right behind the wall is only two tiles wide) */
-function mcLineSpot(g){ const w=ptWorld('8'), m=g.vars.mother||ptWorld('9'), a=Math.atan2(m.y-w.y,m.x-w.x), r=MC_SQUAD.lineIn*TILE;
-  let p={x:w.x+Math.cos(a)*r, y:w.y+Math.sin(a)*r}; if(!walkableP(p.x,p.y)){ const t=nearestWalkable(Math.floor(p.x/TILE),Math.floor(p.y/TILE)); if(t) p={x:(t.x+.5)*TILE,y:(t.y+.5)*TILE}; }
-  return p; }
-/* the line holds where it stands and fires at her (and whatever comes) in reach; out of reach for lineWait s: one step forward, in line */
-function mcLine(g,S,us,f,M){ if(f&&marching(f)) return;
-  for(const u of us){ if(!u.order||u.order.type==='move'&&!u.path||u.order.type==='attack'){ u.order={type:'hold'}; } u.stance='hold'; u.home={x:u.x,y:u.y}; }
-  const fi=us.filter(u=>u.def.damage&&!u.def.heal); if(!fi.length) return;
-  const rs=fi.map(u=>u.def.range+(u.rangeBonus||0)).sort((a,b)=>a-b), reach=rs[Math.floor(rs.length/2)]*TILE;
-  const C={x:fi.reduce((a,u)=>a+u.x,0)/fi.length, y:fi.reduce((a,u)=>a+u.y,0)/fi.length}, dd=Math.hypot(M.x-C.x,M.y-C.y)-(M.r||0);
-  if(dd<=reach){ S.outAt=null; return; }
-  if(g.time-(S.outAt=S.outAt??g.time)<MC_SQUAD.lineWait) return; S.outAt=null;
-  const l=Math.hypot(M.x-C.x,M.y-C.y)||1, k=(M.r||0)+reach*0.85; let p={x:M.x+(C.x-M.x)/l*k, y:M.y+(C.y-M.y)/l*k};
-  if(!walkableP(p.x,p.y)){ const t=nearestWalkable(Math.floor(p.x/TILE),Math.floor(p.y/TILE)); if(!t) return; p={x:(t.x+.5)*TILE,y:(t.y+.5)*TILE}; }
-  for(const u of us){ u.stance=null; u.home=null; } if(us.length>1&&sharedForm(us)) marchTo(us,p.x,p.y,'move',Math.atan2(M.y-p.y,M.x-p.x)); else corpsMove(us,p.x,p.y,'move'); }
 /* the spot `R` tiles short of `t` along the way from `from` (a straight line back if there is no path) */
 function mcStage(from,t,R){ const path=findPath(from.x,from.y,t.x,t.y)||[], pts=[{x:from.x,y:from.y},...path]; let left=R*TILE, p=null;
   if(pts.length<2||Math.hypot(pts[pts.length-1].x-t.x,pts[pts.length-1].y-t.y)>3*TILE) pts.push({x:t.x,y:t.y});
@@ -230,7 +207,7 @@ function mcTravel(g,S,us,spot,next,face){ S.state='travel'; S.stage={x:spot.x,y:
   for(const u of us){ u.formation=null; u.slot=null; } corpsMove(us,spot.x,spot.y,'move'); }
 /* there: the wedge, facing on (Pyro at the tip, Medics behind) */
 function mcFormUp(g,S,up){ if(up.length<2){ S.state=S.next==='wall'?'wall':S.next; S.wallSince=g.time; return; }
-  const f=S.side===2?{shape:'line',dir:S.dir,gap:MC_SQUAD.lineGap,seq:0,rear:true}:S.side?{shape:'circle',dir:S.dir,gap:MC_SQUAD.circleGap,seq:0,rear:true}:{shape:'wedge',dir:S.dir,gap:1,seq:0,rear:true};   /* for her: a tight circle, or a tight line for the tunnel */ for(const u of up){ u.formation=f; u.slot=null; u.order=null; u.path=null; }
+  const f=S.side?{shape:'circle',dir:S.dir,gap:MC_SQUAD.circleGap,seq:0,rear:true}:{shape:'wedge',dir:S.dir,gap:1,seq:0,rear:true};   /* for her: a tight circle */ for(const u of up){ u.formation=f; u.slot=null; u.order=null; u.path=null; }
   marchTo(up,S.stage.x,S.stage.y,'move',S.dir); S.formAt=g.time; if(S.next==='wall'){ S.state='wall'; S.wallSince=g.time; } else S.state='forming'; }
 function mcGo(us,t){ if(!us.length||!alive(t)) return; if(us.length>1&&sharedForm(us)){ if(!attackInFormation(us,t,'amove')) engageTarget(us,t); } else corpsMove(us,t.x,t.y,'amove'); }
 const mcFormed=up=>up.every(u=>{ const p=formationSpot(u); return !p||Math.hypot(u.x-p.x,u.y-p.y)<TILE*0.9; })&&!(up[0].formation&&marching(up[0].formation));
@@ -264,7 +241,6 @@ function mcTick(g){ const V=g.vars; if(!V.mcSqs||g.time<(V.mcT||0)) return; V.mc
       if(!S.flankAt){ S.flankAt=g.time; const p=mcFlank(g,S); if(us.length>1&&sharedForm(us)) marchTo(us,p.x,p.y,'move',Math.atan2(M.y-p.y,M.x-p.x)); else corpsMove(us,p.x,p.y,'move'); continue; }
       const busy=f&&marching(f)||up.some(u=>u.order&&u.order.type==='move');
       if(!busy&&g.time-S.flankAt>1||g.time-S.flankAt>MC_SQUAD.flankMax){ S.state='go'; } else continue; }
-    if(S.side===2&&(S.state==='go'||S.state==='attack'||S.state==='line')){ S.state='line'; if(!tgt.hidden) mcLine(g,S,up,f,tgt); continue; }
     if(S.state==='go'){ if(tgt.hidden) continue; S.state='attack'; S.idleAt=null; mcGo(us,tgt); continue; }
     if(S.state==='attack'){ if(tgt.hidden){ S.idleAt=null; continue; }
       const idle=up.every(u=>!u.target&&(!u.order||u.order.type==='hold'||u.order.type==='support'));

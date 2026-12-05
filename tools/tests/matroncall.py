@@ -1,6 +1,6 @@
 # The Matron's Call (Dec 2026): fire teams march in a wedge with the Medic behind the last rank; once the wall is down the Corps
-# splits into three squads (a Medic each) that meet at the wall: two take the Matron from the north and the south (a Medic
-# stays behind his own squad and never crosses over to the other side of her), the third holds a wide line at the tunnel (so she does not break out under it).
+# splits into two squads (a Medic each) that meet at the wall and take the Matron from the north and the south; a Medic
+# stays behind his own squad and never crosses over to the other side of her.
 import sys
 from playwright.sync_api import sync_playwright
 errs=[]
@@ -37,33 +37,17 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   /* the wall falls */
   for(const e of G.ents) if(e.kind==='unit'&&e.faction==='swarm'&&!e.def.boss) e.dead=true;
   for(const h of hives()){ h.dead=true; } step(1); G.vars.raidAt=G.time+1e6;   /* no fire teams of their own now: the cases below send them */
-  ok(G.vars.open,'the wall is down'); const all=G.vars.mcSqs.filter(S=>S.side), sq=all.filter(S=>S.side!==2), ln=all.find(S=>S.side===2); ok(sq.length===2&&sq.some(S=>S.side===-1)&&sq.some(S=>S.side===1)&&!!ln&&all.length===3,'three squads: north, south and the line at the tunnel');
+  ok(G.vars.open,'the wall is down'); const sq=G.vars.mcSqs.filter(S=>S.side); ok(sq.length===2&&sq.some(S=>S.side===-1)&&sq.some(S=>S.side===1),'two squads, north and south');
   const men=S=>G.ents.filter(e=>!e.dead&&!e.downed&&e.mcSq===S.id);
-  ok(all.every(S=>men(S).some(u=>u.def.heal)),'a Medic in each ('+all.map(S=>men(S).filter(u=>u.def.heal).length).join('/')+')');
-  ok(all.every(S=>men(S).filter(u=>!u.def.heal).length>=2),'fighters in each ('+all.map(S=>men(S).length).join('/')+')');
-  ok(all.every(S=>S.state==='travel'&&men(S).every(u=>!u.formation)),'all three go loose to the wall');
-  ok(men(ln).every(u=>u.type!=='pyro'),'no Pyro in the line (his flame does not reach that far)');
-  let tw=0; while(tw<90&&all.some(S=>S.state==='travel')){ step(0.5); tw+=0.5; }
-  { const lm=men(ln); ok(lm.every(u=>u.formation===lm[0].formation&&u.formation&&u.formation.shape==='line'&&u.formation.gap>1.4),'at the wall the third forms a wide line ('+(lm[0]&&lm[0].formation&&lm[0].formation.shape)+')'); }
+  ok(sq.every(S=>men(S).some(u=>u.def.heal)),'a Medic in each ('+sq.map(S=>men(S).filter(u=>u.def.heal).length).join('/')+')');
+  ok(sq.every(S=>men(S).filter(u=>!u.def.heal).length>=2),'fighters in each ('+sq.map(S=>men(S).length).join('/')+')');
+  ok(sq.every(S=>S.state==='travel'&&men(S).every(u=>!u.formation)),'both go loose to the wall');
+  let tw=0; while(tw<90&&sq.some(S=>S.state==='travel')){ step(0.5); tw+=0.5; }
   ok(sq.every(S=>men(S).every(u=>u.formation===men(S)[0].formation&&u.formation&&u.formation.shape==='circle'&&u.formation.gap<1)),'at the wall each forms its own tight circle ('+tw+' s)');
   for(const e of G.ents) if(e.faction==='corps') e.invuln=true;
-  { let tl=0; while(tl<120&&!(ln.state==='line'&&!marching(men(ln)[0].formation))){ step(0.25); tl+=0.25; }
-    const L=mcLineSpot(G), lm=men(ln), lf=lm.filter(u=>!u.def.heal), c={x:lf.reduce((a,u)=>a+u.x,0)/lf.length,y:lf.reduce((a,u)=>a+u.y,0)/lf.length};
-    ok(ln.state==='line'&&Math.hypot(c.x-L.x,c.y-L.y)<3*TILE,'the line stands at the tunnel ('+ln.state+', '+(Math.hypot(c.x-L.x,c.y-L.y)/TILE).toFixed(1)+' tiles from its spot)');
-    const a=lm[0].formation.dir, sp=u=>formationSpot(u)||u, across=lf.map(u=>-Math.sin(a)*(u.x-c.x)+Math.cos(a)*(u.y-c.y)), deep=lf.map(u=>{ const q=sp(u); return Math.cos(a)*(q.x-c.x)+Math.sin(a)*(q.y-c.y); });   /* depth from their places: a man may be stepping back from her this moment */
-    ok(Math.max(...deep.map(Math.abs))<1*TILE&&Math.max(...across)-Math.min(...across)>(lf.length-1)*0.6*TILE,'shoulder to shoulder across the tunnel, facing her (depth '+(Math.max(...deep.map(Math.abs))/TILE).toFixed(2)+', width '+((Math.max(...across)-Math.min(...across))/TILE).toFixed(1)+' tiles)');
-    const acS=lf.map(u=>{ const q=sp(u); return -Math.sin(a)*(q.x-c.x)+Math.cos(a)*(q.y-c.y); }).sort((x,y)=>x-y), gaps=acS.slice(1).map((v,i)=>v-acS[i]);   /* from their places in the line, not where a man stands this moment */ { const P=us=>us.map(u=>formationSpot(u)||u), bunch=us=>{ const q=P(us); return Math.max(...q.map(e=>q.filter(o=>Math.hypot(o.x-e.x,o.y-e.y)<2*TILE).length)); }, bl=bunch(men(ln)), bc=sq.map(S=>bunch(men(S)));
-      ok(Math.min(...gaps)>1*TILE&&bc.every(n=>n>bl),'wide apart (gaps '+(Math.min(...gaps)/TILE).toFixed(2)+'..'+(Math.max(...gaps)/TILE).toFixed(2)+' tiles): less bunched than either circle, so not where she breaks out ('+bl+' vs '+bc.join('/')+' within 2 tiles)'); }
-    step(1); ok(marching(lm[0].formation)||lm.filter(u=>!u.def.heal).every(u=>!u.order||u.order.type==='hold'||u.order.rejoin),'the line holds ('+lm.map(u=>u.type+':'+(u.order&&u.order.type)+(u.path?'p':'')).join(',')+')');
-    const reachL=Math.min(...lf.map(u=>u.def.range))*TILE, gapL=()=>{ const q=lf.filter(u=>!u.dead); return q.reduce((s,u)=>s+dist(u,m),0)/q.length-(m.r||0); };
-    if(gapL()>reachL+TILE){ const g0=gapL(); let tw2=0; while(tw2<MC_SQUAD.lineWait+15&&gapL()>reachL+TILE){ step(0.5); tw2+=0.5; } ok(gapL()<g0-0.5*TILE||gapL()<=reachL+TILE,'she stays out of reach: the line steps forward ('+(g0/TILE).toFixed(1)+' → '+(gapL()/TILE).toFixed(1)+' tiles, '+tw2+' s)'); }
-    { let tw3=0; while(tw3<20&&marching(lm[0].formation)){ step(0.5); tw3+=0.5; } const lf2=men(ln).filter(u=>!u.def.heal); ok(lf2.every(u=>u.formation&&u.formation.shape==='line'),'still in line after the step'); }
-    const mx=m.x,my=m.y, L2=c; m.x=L2.x+Math.cos(a)*3.5*TILE; m.y=L2.y+Math.sin(a)*3.5*TILE; let fired=false; for(let i=0;i<12&&!fired;i++){ step(0.25); m.x=L2.x+Math.cos(a)*3.5*TILE; m.y=L2.y+Math.sin(a)*3.5*TILE; fired=lf.some(u=>u.target===m); }
-    ok(fired,'it fires at her once she is in reach'); m.x=mx; m.y=my; }
   let t=0, crossed=0, ahead=0, samples=0, close=0, closeN=0; const maxT=200;
   while(t<maxT&&!sq.every(S=>S.state==='attack'&&men(S).some(u=>u.target===m))){ step(0.5); t+=0.5; }
   ok(sq.every(S=>S.state==='attack'),'both squads attack ('+t+' s)');
-
   const side=u=>{ const w=ptWorld('8'), a=Math.atan2(m.y-w.y,m.x-w.x); return -Math.sin(a)*(u.x-m.x)+Math.cos(a)*(u.y-m.y); };   /* >0 south of the line wall→her */
   for(const S of sq){ const f=men(S).filter(u=>!u.def.heal), av=f.reduce((a,u)=>a+side(u),0)/f.length; ok(Math.sign(av)===S.side,'squad '+S.side+' stands on its own side of her ('+(av/TILE).toFixed(1)+' tiles)'); }
   const ang=S=>{ const f=men(S).filter(u=>!u.def.heal); return Math.atan2(f.reduce((a,u)=>a+u.y-m.y,0),f.reduce((a,u)=>a+u.x-m.x,0)); };
@@ -81,13 +65,13 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   /* a fire team after the wall fell: two halves, a Medic each, they wait at the wall for each other and go round her together */
   const before=G.vars.mcSqs.map(S=>S.id); { const cc=()=>G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'&&!e.def.escort), cap=Math.max(1,Math.round(26*(G.corpsDiff?G.corpsDiff.reinforce:1))); for(const u of cc().filter(u=>u.type==='trooper').slice(0,Math.max(0,cc().length-cap+4))) u.dead=true; }   /* everybody invuln: thin them out under the soldier cap */ G.vars.raidAt=G.time; step(1); G.vars.raidAt=G.time+1e6;
   const nw=G.vars.mcSqs.filter(S=>!before.includes(S.id)&&men(S).length>1);
-  ok(nw.length===3&&nw.some(S=>S.side===-1)&&nw.some(S=>S.side===1)&&nw.some(S=>S.side===2),'a new fire team splits in three ('+nw.map(S=>S.side+':'+men(S).length).join(' ')+')');
+  ok(nw.length===2&&nw.some(S=>S.side===-1)&&nw.some(S=>S.side===1),'a new fire team splits in two ('+nw.map(S=>S.side+':'+men(S).length).join(' ')+')');
   ok(nw.every(S=>men(S).some(u=>u.def.heal)&&S.state==='travel'&&S.wallAt===nw[0].wallAt),'each half with its Medic, loose on the way to the wall');
   let w1=0; while(w1<90&&nw.some(S=>S.state==='travel')){ step(0.5); w1+=0.5; }
-  ok(nw.every(S=>men(S).every(u=>u.formation===men(S)[0].formation&&u.formation&&u.formation.shape===(S.side===2?'line':'circle'))),'at the wall two form a tight circle, one a line ('+w1+' s)');
+  ok(nw.every(S=>men(S).every(u=>u.formation===men(S)[0].formation&&u.formation&&u.formation.shape==='circle')),'at the wall each half forms a tight circle ('+w1+' s)');
   let w2=0; while(w2<60&&nw.some(S=>S.state==='wall')){ step(0.5); w2+=0.5; }
   ok(nw.every(S=>S.state!=='wall'),'and leave it together ('+w2+' s)');
-  let w3=0; while(w3<120&&!nw.every(S=>S.state===(S.side===2?'line':'attack'))){ step(0.5); w3+=0.5; } ok(nw.every(S=>S.state===(S.side===2?'line':'attack')),'two attack her, the line holds the tunnel ('+w3+' s) '+nw.map(S=>S.state+':'+men(S).length+':'+men(S).map(u=>u.order&&u.order.type).join(',')).join(' | '));
+  let w3=0; while(w3<120&&!nw.every(S=>S.state==='attack')){ step(0.5); w3+=0.5; } ok(nw.every(S=>S.state==='attack'),'both halves attack her ('+w3+' s) '+nw.map(S=>S.state+':'+men(S).length+':'+men(S).map(u=>u.order&&u.order.type).join(',')).join(' | '));
   /* save and load */
   ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame(),'loaded'); const G2=__hc.G; for(let i=0;i<30;i++) __hc.update(1/30); const n2=G2.ents.filter(e=>!e.dead&&e.mcSq).length; ok(!G2.over&&G2.vars.mcSqs&&G2.vars.mcSqs.length>=2&&n2>=4,'save/load keeps the squads ('+n2+' men)');
  }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }'''
