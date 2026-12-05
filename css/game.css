@@ -111,6 +111,21 @@ button{font:inherit;color:inherit;}
 .portrait.taint-warn.dim,.sel-cell.taint-warn.dim{border-color:#7a1a14;box-shadow:0 0 0 1px #7a1a14;}
 .sel-cell i{position:absolute;left:3px;right:3px;bottom:2px;height:3px;background:#26120f;}
 .sel-cell i s{display:block;height:100%;}
+.sel-compact{gap:6px;}
+.sel-ctile{width:58px;height:50px;background:#0b0c11;border:1px solid var(--line);position:relative;cursor:pointer;}
+.sel-ctile:hover{border-color:var(--ink);}
+.sel-ctile img{width:34px;height:34px;margin:3px 0 0 3px;image-rendering:pixelated;pointer-events:none;}
+.sel-ctile .cnt{position:absolute;right:4px;top:2px;font-family:var(--f-display);font-size:13px;color:var(--corps);text-shadow:0 1px 0 #000;pointer-events:none;}
+.sel-ctile .hurt{position:absolute;right:4px;top:19px;font-family:var(--f-display);font-size:9px;color:#ff5a4f;text-shadow:0 1px 0 #000;pointer-events:none;}
+.sel-ctile i{position:absolute;left:3px;right:3px;bottom:3px;height:4px;background:#26120f;}
+.sel-ctile i s{display:block;height:100%;}
+.sel-dense{gap:3px;}
+.sel-dense .sel-ctile{width:40px;height:36px;}
+.sel-dense .sel-ctile img{width:24px;height:24px;margin:2px 0 0 2px;}
+.sel-dense .sel-ctile .cnt{font-size:11px;right:2px;top:1px;}
+.sel-dense .sel-ctile .hurt{right:2px;top:14px;}
+.sel-dense .sel-ctile i{height:3px;bottom:2px;}
+.sel-ctile.taint-warn{border-color:#ff5a4f;box-shadow:0 0 0 1px #ff5a4f,0 0 10px rgba(255,90,79,.55);}
 .hint{color:var(--dim);line-height:1.5;max-width:60ch;}
 .hint kbd{font-family:var(--f-display);font-size:10px;color:var(--corps);border:1px solid var(--line);padding:1px 4px;}
 

@@ -60,6 +60,14 @@ function renderSelection(){
   el.innerHTML=groupChips(sel)+'<div class="sel-groups">'+order.map(type=>{ const list=groups.get(type).sort((a,b)=>(b.xp||0)-(a.xp||0)||a.id-b.id);
     return `<div class="sel-group"><div class="sel-ghead" data-type="${type}" data-tip="${list[0].def.name}|Click to select only these.">${list[0].def.name}<b>${list.length}</b></div><div class="sel-gcells">`+
       list.map(e=>`<div class="sel-cell${taintWarnCls(e)}" data-only="${e.id}" data-tip="${unitTitle(e)}|Click to select only this one.${groupsOf(e).length?' Group '+groupsOf(e).join(', ')+'.':''}"><img alt="" src="${iconUrl(e.type)}">${rankBadge(e)}${groupsOf(e).length?`<span class="grp">${groupsOf(e).join('')}</span>`:''}<i><s style="width:${clamp(e.hp/e.maxHp,0,1)*100}%;background:${hpColor(e.hp/e.maxHp)}"></s></i></div>`).join('')+'</div></div>'; }).join('')+'</div>';
+  /* a big selection (a whole swarm) would need scrolling: then one tile per type instead, with its count and the type's health together */
+  const box=el.querySelector('.sel-groups');
+  if(box && box.scrollHeight>box.clientHeight+1) el.innerHTML=groupChips(sel)+'<div class="sel-groups sel-compact">'+order.map(type=>{ const list=groups.get(type);
+    let hp=0, max=0, hurt=0; for(const e of list){ hp+=Math.max(0,e.hp); max+=e.maxHp; if(e.hp<e.maxHp*0.5) hurt++; } const f=max?clamp(hp/max,0,1):0;
+    return `<div class="sel-ctile${list.some(e=>taintWarnCls(e))?' taint-warn':''}" data-type="${type}" data-tip="${list[0].def.name} ×${list.length}|Health together ${Math.round(f*100)}%.${hurt?` ${hurt} below half.`:''} Click to select only these.">`+
+      `<img alt="" src="${iconUrl(type)}"><span class="cnt">${list.length}</span>${hurt?`<span class="hurt">${hurt}</span>`:''}<i><s style="width:${f*100}%;background:${hpColor(f)}"></s></i></div>`; }).join('')+'</div>';
+  /* a narrow screen: smaller tiles still */
+  const cb=el.querySelector('.sel-compact'); if(cb && cb.scrollHeight>cb.clientHeight+1) cb.classList.add('sel-dense');
 }
 /* Select all (Orders row, always there, also with nothing selected): every unit of yours on the map, e.g. to put them all in one formation. Ctrl+A. */
 function selAllBtn(){ return {row:'Orders',key:'^A',glyph:'⊞',tip:'Select all|Selects every unit of yours on the whole map, so you can put them all in one formation at once. Press again: the camera jumps to them. Key Ctrl+A.',act:selectAllUnits}; }
