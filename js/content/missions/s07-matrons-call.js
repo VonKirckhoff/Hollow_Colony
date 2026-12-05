@@ -8,7 +8,9 @@
    Win: keep her alive until the clock runs out. Lose: she dies. */
 const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:7, size2:6, size3:5, 
   hardExtra:2, easyHp:1.25, easyDmg:1, burnBio:180, burnPause:10, triesPer:2, 
-  maxedExtra:2, openExtra:1, reinforce:1.35, gone:3 };
+  maxedExtra:2, openExtra:1, reinforce:1.35, gone:3, fwd:12 };
+/* Dec 2026: once the wall is down the fire teams no longer walk the whole way from the cave mouth (some 50 s): they rope down a borehole
+   fwd tiles short of the wall, along the way from the camp (mcEntry), so a passive player loses within the 2 to 3 minutes. */
 /* Dec 2026: fire teams come as fast on Easy and Normal as on Hard: every/reinforce s apart on every difficulty (not the difficulty's own
    reinforce; Easy used to wait 120 s and sent only one team after the wall fell). Once the wall is down and no man of a fire team still
    stands (the camp's garrison does not count), the next team comes down after gone s, not at the next turn of the clock. */
@@ -92,11 +94,11 @@ SWARM_MISSIONS.push(
             const n=Math.max(1,hives().length), men=MOTHER_RAID['size'+Math.min(3,n)]+(G.diffKey==='hard'?MOTHER_RAID.hardExtra:0)+Math.floor(tries/Math.max(1,MOTHER_RAID.triesPer));   /* by the chambers left, one more per triesPer tries at it */
             team=[...g.spawn('pyro','P',1,{faction:'corps'}), ...g.spawn('gunner','P',1,{faction:'corps'}), ...g.spawn('trooper','P',Math.max(1,men-2),{faction:'corps'})];
             }
-          else { team=[...g.spawn('trooper','P',g.n(2+Math.min(4,r))+2*MOTHER_RAID.openExtra,{faction:'corps'}), ...g.spawn('pyro','P',r>=4?2:1,{faction:'corps'})];
-            if(r>=2) team.push(...g.spawn('gunner','P',1,{faction:'corps'})); if(r>=5) team.push(...g.spawn('medic','P',1,{faction:'corps'})); }
-          if(broodUsed()>=broodCap()&&MOTHER_RAID.maxedExtra>0) team.push(...g.spawn('trooper','P',MOTHER_RAID.maxedExtra,{faction:'corps'}));   /* your brood is full: they send more */
+          else { const E=mcEntry(g); team=[...g.spawn('trooper',E,g.n(2+Math.min(4,r))+2*MOTHER_RAID.openExtra,{faction:'corps'}), ...g.spawn('pyro',E,r>=4?2:1,{faction:'corps'})];
+            if(r>=2) team.push(...g.spawn('gunner',E,1,{faction:'corps'})); if(r>=5) team.push(...g.spawn('medic',E,1,{faction:'corps'})); mcRopes(g); }
+          if(broodUsed()>=broodCap()&&MOTHER_RAID.maxedExtra>0) team.push(...g.spawn('trooper',mcEntry(g),MOTHER_RAID.maxedExtra,{faction:'corps'}));   /* your brood is full: they send more */
           if(G.diffKey==='easy') for(const u of team){ const k=MOTHER_RAID.easyHp/(u.hpMul||1); u.maxHp*=k; u.hp*=k; u.hpMul=MOTHER_RAID.easyHp; u.dmgMul=u.diffDmg=MOTHER_RAID.easyDmg; }   /* on Easy as tough as on Normal, also after the wall falls (Dec 2026: Easy's teams could not finish her) */
-          if(g.vars.open) mcPincer(g,team,true); else mcSquad(g,team); g.say('Sgt. Kessler',r===1?'First team going down. Pyro up front.':g.vars.open?`Team ${r} going down. Split up at the wall, one half round each side.`:`Team ${r} going down. Find a chamber and burn it.`); } },
+          if(g.vars.open) mcPincer(g,team,true); else mcSquad(g,team); g.say('Sgt. Kessler',r===1?'First team going down. Pyro up front.':g.vars.open?`Team ${r} roping down the borehole by the wall. Split up there, one half round each side.`:`Team ${r} going down. Find a chamber and burn it.`); } },
       /* the wall: fed by the chambers */
       { repeat:true, when:()=>true, do:g=>{ const n=['a','b','c'].filter(k=>g.hiveAt(k)).length; for(const k of ['a','b','c']) if(!g.hiveAt(k)) g.unmark('ch'+k);
           g.setText('wall',`Keep the living wall standing: guard the three egg chambers (${n}/3)`);
@@ -127,6 +129,15 @@ function mcPace(g){ const m=g.vars.mother, V=g.vars, P=MC_MATRON; if(!m||m.dead)
   m.hpFloor=floor>1?floor:null;   /* damage() keeps her above it */
   if(m.def.feedHeal!==(ceil>low?P.feedHeal:0)) m.def={...m.def, feedHeal:ceil>low?P.feedHeal:0};   /* withered all the way: eating no longer heals her, or she would never fall */
   if(m.hp>top){ m.hp=top; if(g.time>=(V.witherAt||0)&&!m.hidden){ V.witherAt=g.time+P.withered; G.fx.push({k:'text',x:m.x+rand(-20,20),y:m.y-70,t:1.2,max:1.2,txt:'WITHERS',col:'#b07ad8'}); } } }
+/* where a fire team comes in: the cave mouth, or once the wall is down the borehole MOTHER_RAID.fwd tiles short of the wall (tile coords) */
+function mcEntry(g){ const V=g.vars; if(!V.open) return 'P'; if(V.fwd) return V.fwd;
+  const a=ptWorld('P'), w=ptWorld('8'), path=findPath(a.x,a.y,w.x,w.y)||[], pts=[a,...path]; let left=MOTHER_RAID.fwd*TILE, p=null;
+  for(let i=pts.length-1;i>0&&!p;i--){ const q=pts[i-1], b=pts[i], d=Math.hypot(b.x-q.x,b.y-q.y); if(d>=left){ const k=left/d; p={x:b.x+(q.x-b.x)*k, y:b.y+(q.y-b.y)*k}; } else left-=d; }
+  if(!p) return 'P'; let t={x:Math.floor(p.x/TILE),y:Math.floor(p.y/TILE)}; if(!walkableT(t.x,t.y)){ const n=nearestWalkable(t.x,t.y); if(n) t={x:n.x,y:n.y}; else return 'P'; }
+  return V.fwd=t; }
+/* ropes down the borehole: a ping and a mark where they land */
+function mcRopes(g){ const t=g.vars.fwd; if(!t) return; const x=(t.x+.5)*TILE, y=(t.y+.5)*TILE;
+  G.pings.push({x,y,t:2.5,col:'#ff6a3a'}); G.fx.push({k:'text',x,y:y-30,t:2,max:2,txt:'ROPES DOWN',col:'#ffb070'}); }
 /* men of a fire team still on their feet (not the camp's garrison) */
 function mcFighters(){ return G.ents.filter(u=>!u.dead&&u.kind==='unit'&&u.faction==='corps'&&!u.mcCamp&&!u.downed&&!u.def.builder).length; }
 function fmtClock(s){ if(!isFinite(s)) return '--:--'; s=Math.ceil(s); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
@@ -164,7 +175,7 @@ function mcAssault(g){ const V=g.vars; V.mcSqs=[];
    missing, MC_SQUAD.medics), they form up at the wall, wait there for each other, then one goes north of her and one south.
    fresh: a new fire team (it says so), not the first split when the wall falls. */
 function mcPincer(g,men,fresh){ const V=g.vars; V.mcSqs=V.mcSqs||[]; men=men.filter(u=>!u.dead&&!u.downed); if(!men.length) return;
-  const meds=men.filter(u=>u.def.heal).length; if(meds<MC_SQUAD.medics&&g.has('hq')) men.push(...g.spawn('medic','P',MC_SQUAD.medics-meds,{faction:'corps'}));
+  const meds=men.filter(u=>u.def.heal).length; if(meds<MC_SQUAD.medics&&g.has('hq')) men.push(...g.spawn('medic',mcEntry(g),MC_SQUAD.medics-meds,{faction:'corps'}));
   const w=ptWorld('8'), m=V.mother||ptWorld('9'), a=Math.atan2(m.y-w.y,m.x-w.x), back={x:w.x-Math.cos(a)*3*TILE, y:w.y-Math.sin(a)*3*TILE};
   const teams={'-1':[],'1':[]}, rank=u=>u.def.heal?0:u.type==='pyro'?1:u.type==='gunner'?2:3;   /* share out by kind, so each squad gets its Medic, Pyro and gunner */
   men.sort((x,y)=>rank(x)-rank(y)); men.forEach((u,i)=>{ const k=rank(u)===0?(i%2?'1':'-1'):(teams['-1'].length<=teams['1'].length?'-1':'1'); teams[k].push(u); });

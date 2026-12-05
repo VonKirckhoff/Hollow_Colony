@@ -271,6 +271,7 @@ const DEV_HELP = {
   'MC_MATRON|killMax':'The Matron\'s Call: once the wall falls, she withers along a curve that reaches zero after this many seconds (but stops at last).',
   'MC_MATRON|last':'The Matron\'s Call: share of her health (when the wall fell) where withering stops; the rest the Corps must shoot away, she never dies by herself.',
   'MOTHER_RAID|reinforce':'The Matron\'s Call: fire teams come every/reinforce s apart, on every difficulty (1.35 = as on Hard).',
+  'MOTHER_RAID|fwd':'The Matron\'s Call: once the wall is down, fire teams rope down a borehole this many tiles short of the wall (along the way from the camp) instead of walking from the cave mouth.',
   'MOTHER_RAID|gone':'The Matron\'s Call: once the wall is down and no fire team man stands, the next team comes after this many seconds.',
   'MC_MATRON|withered':'The Matron\'s Call: seconds between two WITHERS marks while she bleeds out.',
   'MOTHER_RAID|burnBio':'The Matron\'s Call: biomass the Mycelium gets at once for every egg chamber that burns.',

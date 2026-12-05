@@ -1,4 +1,4 @@
-# The Matron's Call (Dec 2026): fire teams come as fast on Easy and Normal as on Hard; once the wall is down she withers only
+# The Matron's Call (Dec 2026): after the wall falls the teams rope down a borehole MOTHER_RAID.fwd tiles short of the wall; fire teams come as fast on Easy and Normal as on Hard; once the wall is down she withers only
 # down to MC_MATRON.last and never dies by herself; with no fire team man standing, the next team comes after MOTHER_RAID.gone s.
 import sys
 from playwright.sync_api import sync_playwright
@@ -17,8 +17,9 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   ok(!m.dead,'no fight: she is still alive after '+t+' s');
   ok(m.hp<=G.vars.paceHp*MC_MATRON.last+1&&m.hp>0,'withered down to '+Math.round(100*m.hp/G.vars.paceHp)+'% of what she had, no further');
   ok(teams>=20,'fire teams keep coming ('+teams+')'); ok(Math.max(...waits.slice(1))<=MOTHER_RAID.gone+1.5,'each within '+MOTHER_RAID.gone+' s once the last is gone (max '+Math.max(...waits.slice(1)).toFixed(1)+')');
+  { const E=G.vars.fwd, w=ptWorld('8'); ok(!!E&&Math.hypot((E.x+.5)*TILE-w.x,(E.y+.5)*TILE-w.y)/TILE<=MOTHER_RAID.fwd+3,'they rope down near the wall ('+(E&&Math.round(Math.hypot((E.x+.5)*TILE-w.x,(E.y+.5)*TILE-w.y)/TILE))+' tiles), not at the cave mouth'); }
   /* now let them fight: they finish her */
-  let k=0, log=[]; while(k<120&&!m.dead){ step(1); k++; if(k%10==0) log.push(k+':'+Math.round(m.hp)+'/'+mcFighters()+'/'+G.vars.mcSqs.filter(S=>S.side).map(S=>S.state).join(',')+'/'+(G.vars.raidAt-G.time).toFixed(0)+'/'+(G.over?'over':'')); } out.push(log.join(' ')); ok(m.dead,'a fire team kills her in '+k+' s'); step(1); ok(G.over&&!G.over.win,'mission lost');
+  let k=0, log=[]; while(k<90&&!m.dead){ step(1); k++; if(k%10==0) log.push(k+':'+Math.round(m.hp)+'/'+mcFighters()+'/'+G.vars.mcSqs.filter(S=>S.side).map(S=>S.state).join(',')+'/'+(G.vars.raidAt-G.time).toFixed(0)+'/'+(G.over?'over':'')); } out.push(log.join(' ')); ok(m.dead,'a fire team kills her in '+k+' s'); step(1); ok(G.over&&!G.over.win,'mission lost');
  }catch(e){ ok(false,'error '+e.message+' '+e.stack); } return out.join('\\n'); }'''
 res=[]
 with sync_playwright() as p:
