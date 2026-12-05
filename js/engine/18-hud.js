@@ -74,7 +74,9 @@ function selAllBtn(){ return {row:'Orders',key:'^A',glyph:'⊞',tip:'Select all|
 function cmdButtons(){
   if(G.side==='swarm'){ const o=swarmButtons(); if(!ui.placing) o.push(selAllBtn()); return o; }
   const {units,blds}=primaryGroup(); const out=[];
-  if(ui.placing){ out.push({row:'Placing',key:'Esc',glyph:'✕',tip:'Cancel|Stop placing the building.',act:()=>{ui.placing=null;G.selDirty=true;}}); return out; }
+  if(ui.placing){ const pd=BUILDINGS[ui.placing.type], pk=ui.placing.deploy?'D':pd.key;   /* the building being placed stays on the card, lit, so a pressed R still shows on its button */
+    if(pd) out.push({row:'Placing',key:pk,img:ARTURL[ui.placing.deploy?'sentry':pd.art],active:true,fid:(ui.placing.deploy?'Sentry':'Build')+'|'+pk+'|',tip:`${ui.placing.deploy?'Deploy sentry':pd.name}|Click a free spot on the map to place it. Right-click or Esc cancels.`,act:()=>{}});
+    out.push({row:'Placing',key:'Esc',glyph:'✕',tip:'Cancel|Stop placing the building.',act:()=>{ui.placing=null;G.selDirty=true;}}); return out; }
   if(!units.length) out.push(selAllBtn());
   if(units.length){
     const st=stanceOf(units);
@@ -124,4 +126,5 @@ function renderCmdCard(){ CMDS=cmdButtons();
   const hl=G.tutHL&&G.tutHL.keys;
   const btn=(c,i)=>`<button type="button" class="cmd ${c.off?'off':''} ${c.active?'active':''} ${hl&&hl.includes(String(c.key).toLowerCase())?'tut-hl':''}" data-cmd="${i}" data-key="${c.key||''}" data-tip="${c.tip}">${c.img?`<img alt="" src="${c.img}">`:`<span class="glyph">${c.glyph}</span>`}<span class="key">${c.key}</span>${c.cost?`<span class="cost">${c.cost}</span>`:''}</button>`;
   $('#cmdcard').innerHTML=CMD_ROWS.map(r=>{ const items=CMDS.map((c,i)=>[c,i]).filter(([c])=>(c.row||'Orders')===r); if(!items.length) return '';
-    return `<div class="cmdrow"><span class="cmdlbl">${r}</span><div class="cmdbtns">${items.map(([c,i])=>btn(c,i)).join('')}</div></div>`; }).join(''); }
+    return `<div class="cmdrow"><span class="cmdlbl">${r}</span><div class="cmdbtns">${items.map(([c,i])=>btn(c,i)).join('')}</div></div>`; }).join('');
+  if(typeof paintCmdFlash==='function') paintCmdFlash(); }   /* a pressed button keeps its lit edge through the rebuild (20b-button-flash.js) */

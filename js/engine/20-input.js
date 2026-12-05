@@ -72,7 +72,7 @@ function minimapPointer(e){ const r=mm.getBoundingClientRect(); const x=(e.clien
 mm.addEventListener('pointerdown',e=>{ if(!G) return; e.preventDefault(); const p=minimapPointer(e); if(e.button===2){ if(!G.over) smartCommand(p.x,p.y); return; } mmDrag=true; p.move(); });
 mm.addEventListener('pointermove',e=>{ if(mmDrag&&G) minimapPointer(e).move(); });
 // HUD clicks (delegated, on pointerdown so rebuilt markup never swallows a click)
-$('#cmdcard').addEventListener('pointerdown',e=>{ const b=e.target.closest('[data-cmd]'); if(!b) return; e.preventDefault(); const c=CMDS[+b.dataset.cmd]; if(c) c.act(e); G.selDirty=true; });
+$('#cmdcard').addEventListener('pointerdown',e=>{ const b=e.target.closest('[data-cmd]'); if(!b) return; e.preventDefault(); const c=CMDS[+b.dataset.cmd]; if(c){ flashCmd(c); c.act(e); } G.selDirty=true; });
 $('#selection').addEventListener('pointerdown',e=>{ const q=e.target.closest('[data-cancel]'); if(q){ const b=G.sel[0]; if(b) cancelTrain(b,+q.dataset.cancel); return; }
   const gh=e.target.closest('[data-type]'); if(gh){ selectEntities(G.sel.filter(x=>!x.dead&&x.type===gh.dataset.type),false); return; }
   const o=e.target.closest('[data-only]'); if(o){ const ent=G.sel.find(x=>x.id===+o.dataset.only); if(ent){ selectEntities([ent],false); if(e.detail>1) centerOn(ent.x,ent.y); } } });
@@ -123,7 +123,7 @@ window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return;
   const zk=camHeightKey(e); if(zk){ e.preventDefault(); stepCamHeight(zk); return; }
   if(k==='n'&&G.mission.training){ G.vars.skip=true; toast('Step skipped.',true); return; }   /* training: skip a step */
-  const c=CMDS.find(c=>c.key.toLowerCase()===k); if(c){ e.preventDefault(); c.act(e); G.selDirty=true; }
+  const c=CMDS.find(c=>c.key.toLowerCase()===k); if(c){ e.preventDefault(); if(!e.repeat) flashCmd(c); c.act(e); G.selDirty=true; }
 });
 window.addEventListener('keyup',e=>{ ui.keys[e.key]=false; });
 /* Camera height (+ closer, − higher up, 0 back to normal). The point in the middle of the screen stays put. */

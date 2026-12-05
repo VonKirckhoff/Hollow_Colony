@@ -140,6 +140,8 @@ Huidige afstelling: *Burn the Brood* gebruikt de per-hive-instellingen hierboven
 **Trainen bij de Command Post:** T = Trooper, G = Gunner, M = Medic, F = Pyro, E = Engineer.
 **Bouwen met een Engineer:** R = Relay Tower, T = Sentry Gun, B = Barricade.
 
+**Ingedrukte knoppen lichten op (dec 2026):** elke knop die je indrukt, met de muis of met zijn sneltoets, krijgt even een oplichtende amberen rand (`BTN_FLASH`: ~0,35 s vol, daarna vervagen, samen 0,6 s). Zo zie je op een video welke knoppen gebruikt werden: R licht de Relay Tower-knop op, H de Defensive-knop, C de Follow-knop, − en + de camera-knoppen, P/Esc de Menu-knop, F3 de 2D/3D-knop. Tijdens het plaatsen van een gebouw blijft dat gebouw naast Esc op het commandopaneel staan (rij Placing), zodat de oplichting zichtbaar blijft. Het werkt ook in pauze en in het menu. Test: `tools/tests/flash.py`.
+
 Bovenaan zie je **Salvage**, **Supply**, **Troops** (aantal eigen eenheden op het veld; beweeg de muis erover voor de verdeling per type) en eventueel een **timer**.
 
 ---
