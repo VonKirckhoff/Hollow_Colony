@@ -229,13 +229,14 @@ function placementSpot(){
   const p=ui.placing, d=BUILDINGS[p.type];
   let tx=Math.floor(ui.mouse.wx/TILE - d.size/2 + 0.5), ty=Math.floor(ui.mouse.wy/TILE - d.size/2 + 0.5);
   if(d.needsSite){ let best=null, bd=Infinity; for(const s of relaySites()){ const dd=Math.hypot(s.x+1-ui.mouse.wx/TILE,s.y+1-ui.mouse.wy/TILE); if(dd<bd){ bd=dd; best=s; } } if(best&&bd<3.5){ tx=best.x; ty=best.y; } }
-  return {tx,ty,ok:canPlace(p.type,tx,ty)&&(p.deploy||G.salvage>=d.cost)};
+  return {tx,ty,ok:canPlace(p.type,tx,ty)&&(p.deploy||G.salvage>=d.cost)&&!placeRuleMsg(p.type,tx,ty)};
 }
 function drawPlacement(){
   if(!ui.placing) return; const d=BUILDINGS[ui.placing.type], s=placementSpot(), art=ARTC[d.art];
   ctx.globalAlpha=0.6; ctx.drawImage(art,s.tx*TILE+Math.round((d.size*TILE-art.width*2)/2),s.ty*TILE+Math.round((d.size*TILE-art.height*2)/2),art.width*2,art.height*2); ctx.globalAlpha=1;
   ctx.fillStyle=s.ok?'rgba(95,227,176,.22)':'rgba(255,90,79,.3)'; ctx.fillRect(s.tx*TILE,s.ty*TILE,d.size*TILE,d.size*TILE);
   ctx.strokeStyle=s.ok?'#5fe3b0':'#ff5a4f'; ctx.lineWidth=2; ctx.strokeRect(s.tx*TILE+1,s.ty*TILE+1,d.size*TILE-2,d.size*TILE-2);
+  const z=G.mission.placeZone&&G.mission.placeZone(ui.placing.type); if(z){ ctx.strokeStyle='rgba(95,227,176,.6)'; ctx.lineWidth=2; ctx.setLineDash([6,5]); ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); }   /* where this build must go (mission.placeZone) */
   if(d.range){ ctx.strokeStyle='rgba(255,179,71,.35)'; ctx.setLineDash([4,6]); ctx.beginPath(); ctx.arc((s.tx+d.size/2)*TILE,(s.ty+d.size/2)*TILE,d.range*TILE,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); }
 }
 function renderMenuBg(now){

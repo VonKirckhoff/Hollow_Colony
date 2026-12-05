@@ -2,7 +2,7 @@
 # until he has built a Relay Tower on the station's relay pad (the only pad that counts here, 120 salvage from the crates); then the first drop
 # (3 Troopers + Pyro) brings the breaching kit; only an Engineer picks it up, and only then does the Breach point appear; he falls with it: it drops
 # where he fell. Engineer lost before the tower, or with the tower down and the doors shut: lost. Every drop needs the tower; the station's spare
-# parts make up the salvage when nothing is left to collect. Save/load with the kit carried. Dec 2026: nothing else is built until the tower has stood (mission.buildFirst). Must end with ALL OK.
+# parts make up the salvage when nothing is left to collect. Save/load with the kit carried. Dec 2026: nothing else is built until the tower has stood (mission.buildFirst); then a Sentry Gun beside the tower (DUST_GUARD, mission.placeRule/placeZone) before the Breach point appears; he may pack it up later. Must end with ALL OK.
 from playwright.sync_api import sync_playwright
 errs=[]
 HEAD='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ const G=__hc.G; for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); },
@@ -16,8 +16,12 @@ HEAD='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{
   relay=()=>__hc.G.ents.find(e=>!e.dead&&e.type==='relay'),
   start=()=>{ __hc.startMission(MISSIONS.find(m=>m.id==='dust-landing')); const G=__hc.G; step(0.5); calm(); for(const u of corps()){ u.invuln=true; tp(u,44,33); }
     G.vars.ambushAt=null; G.vars.ambush=[]; step(1); return G; },
-  build=()=>{ const G=__hc.G, e=eng(); G.salvage=Math.max(G.salvage,120); G.salvage-=120; e.order={type:'build',btype:'relay',tx:36,ty:34}; e.path=null;
-    for(let i=0;i<60&&!(relay()&&relay().built);i++){ calm(); step(1); } return relay()&&relay().built; },
+  build=(open)=>{ const G=__hc.G, e=eng(); G.salvage=Math.max(G.salvage,120); G.salvage-=120; e.order={type:'build',btype:'relay',tx:36,ty:34}; e.path=null;
+    for(let i=0;i<60&&!(relay()&&relay().built);i++){ calm(); step(1); } const up=relay()&&relay().built;
+    if(up&&!open&&!G.vars.guarded){ step(0.5); G.vars.guarded=true; G.api.complete('guard'); }   /* the tower's Sentry Gun (Dec 2026) is tested in its own cases */
+    return up; },
+  sentryAt=(tx,ty)=>{ const G=__hc.G, e=eng(); selectEntities([e]); startPlacing('sentry'); if(!ui.placing) return 'no placing'; ui.mouse.wx=(tx+.5)*TILE; ui.mouse.wy=(ty+.5)*TILE; const s0=G.salvage; tryPlace(false); ui.placing=null; return G.salvage<s0?'ordered':'refused'; },
+  guardUp=()=>{ for(let i=0;i<40&&!__hc.G.vars.guarded;i++){ calm(); step(1); } return __hc.G.vars.guarded; },
   landed=()=>{ for(let i=0;i<70&&!kit();i++){ calm(); step(1); } return kit(); }; try{ '''
 TAIL=''' }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }'''
 CASES=[
@@ -68,6 +72,20 @@ CASES=[
   kill(relay(),null); step(1); ok(!waitsFirst('sentry'),'the tower falls later: Sentry Guns stay free');
   ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame()&&!waitsFirst('sentry'),'it survives save/load'); goMenu('menu');
   __hc.startMission(MISSIONS.find(m=>m.id==='dust-landing')); ok(waitsFirst('sentry'),'a new game starts over'); goMenu('menu');'''),
+('the tower gets its Sentry Gun first (Dec 2026)','''const G=start(); ok(build(true),'tower up'); step(1); const o=()=>G.objectives.find(o=>o.id==='guard');
+  ok(o()&&o().state==='active','objective: a Sentry Gun beside the tower ('+(o()&&o().text)+')'); ok(!!G.mission.placeZone('sentry'),'a green ring shows where it may go');
+  G.salvage=300; const e=eng(); tp(e,39,36); ok(sentryAt(46,38)==='refused'&&G.salvage===300,'too far from the tower: refused, no salvage spent');
+  ok(/Relay Tower/.test(placeRuleMsg('sentry',46,38)||''),'the message names the tower'); ok(sentryAt(39,37)==='ordered','beside the tower: ordered');
+  ok(guardUp()&&o().state==='done','built: objective done'); ok(G.msgs.some(m=>/pack it up/.test(m.text||m.t||'')),'Kessler: he may take it along later');
+  ok(!G.mission.placeZone('sentry')&&!placeRuleMsg('sentry',60,40),'after that a Sentry Gun may go anywhere');
+  const k=landed(); tp(e,k.x/TILE-0.5,k.y/TILE-0.5); step(4); ok(e.kit&&site(),'kit picked up: the Breach point appears');
+  const sg=G.ents.find(x=>!x.dead&&x.type==='sentry'); e.order={type:'pack',target:sg}; for(let i=0;i<20&&!e.carry;i++){ calm(); step(0.5); } ok(!!e.carry,'he can pack the guard up');
+  selectEntities([e]); startPlacing('sentry',true); ok(!!ui.placing,'and set it down elsewhere'); ui.placing=null; ok(G.vars.guarded,'the job stays done');'''),
+('kit before the Sentry Gun: the doors wait (Dec 2026)','''const G=start(); build(true); const k=landed(); const e=eng(); tp(e,k.x/TILE-0.5,k.y/TILE-0.5); step(4);
+  ok(e.kit&&!site(),'he has the kit, but no Breach point yet'); ok(G.msgs.some(m=>/Sentry Gun beside the tower first/.test(m.text||m.t||'')),'Varga: the tower needs its guard first');
+  G.salvage=100; tp(e,40,35); ok(sentryAt(39,37)==='ordered','sentry ordered'); ok(guardUp(),'guard up'); step(3); ok(site()&&G.objectives.some(o=>o.id==='breach'),'now the Breach point appears');'''),
+('nothing left for the Sentry Gun: spare parts (Dec 2026)','''const G=start(); for(const c of G.ents) if(c.kind==='crate'&&c.value&&!c.relic) c.dead=true; build(true); G.salvage=0; step(2);
+  ok(G.salvage>=BUILDINGS.sentry.cost,'the locker pays for it ('+G.salvage+')'); ok(G.msgs.some(m=>/spare parts/.test(m.text||m.t||'')),'Kessler says so');'''),
 ('save and load with the kit carried','''const G=start(); build(); const k=landed(); const e=eng(); tp(e,k.x/TILE-0.5,k.y/TILE-0.5); step(4); ok(e.kit&&site(),'carried, site up');
   ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame(),'loaded'); const G2=__hc.G; step(0.5); const e2=eng(); ok(e2&&e2.kit&&e2.kit.tag==='breach'&&site(),'still carried, the site is still there');
   e2.invuln=false; e2.dead=true; step(1); ok(kit()&&!site(),'and still drops'); goMenu('menu');'''),

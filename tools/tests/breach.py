@@ -13,7 +13,7 @@ HEAD='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{
   doors=()=>__hc.G.ents.filter(e=>!e.dead&&e.type==='door'&&e.tag==='north').length,
   start=()=>{ __hc.startMission(MISSIONS.find(m=>m.id==='dust-landing')); const G=__hc.G; step(0.5); calm();
     const r=makeBuilding('relay','corps',36,34,true); r.invuln=true; for(const e of G.ents) if(!e.dead&&e.type==='engineer') e.dead=true;   /* Nov 2026: the tower stands, the case brings its own Engineer */
-    G.vars.ambushAt=null; G.vars.ambush=[]; G.vars.relayAsk=true; G.vars.relayUp=true; G.vars.kitOut=true; for(const t of G.triggers) if(/relayAsk && dustRelay\(\)/.test(String(t.when))) t.fired=true; return G; },
+    G.vars.ambushAt=null; G.vars.ambush=[]; G.vars.relayAsk=true; G.vars.relayUp=true; G.vars.guarded=true; G.vars.kitOut=true; for(const t of G.triggers) if(/relayAsk && dustRelay\(\)/.test(String(t.when))) t.fired=true; return G; },
   spawnEng=()=>{ const u=__hc.G.api.spawn('engineer',{x:45,y:37},1)[0]; u.kit={tag:'breach',name:'Breaching kit'}; return u; },
   eng=()=>__hc.G.ents.find(e=>!e.dead&&e.type==='engineer'); try{ '''
 TAIL=''' }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }'''

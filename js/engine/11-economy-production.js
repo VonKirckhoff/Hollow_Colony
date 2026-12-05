@@ -46,6 +46,9 @@ function buildMaxMsg(type){ return `No more ${BUILDINGS[type].name}s: ${buildMax
    not to a Sentry Gun first). G.builtDone[type] is set when a new one of ours is finished; once it stood, the rest is free, also after it falls. */
 function waitsFirst(type){ const f=G.mission.buildFirst; return !!f && type!==f && !(G.builtDone&&G.builtDone[f]); }
 function waitsFirstMsg(type){ return `The ${BUILDINGS[G.mission.buildFirst].name} comes first: no ${BUILDINGS[type].name} until it stands.`; }
+/* mission.placeRule(type,tx,ty) = a message when this spot is not allowed for that type right now, else null (Dec 2026, Dust Landing: the tower's Sentry Gun);
+   mission.placeZone(type) = {x,y,r} in world units, drawn as a green ring while placing. Both build and deploy obey it. */
+function placeRuleMsg(type,tx,ty){ return (G.mission.placeRule&&G.mission.placeRule(type,tx,ty))||null; }
 function limitOf(type){ const l=(G.mission.limits||{})[type]; return l===undefined?Infinity:l; }
 function atLimit(type){ return fielded(type)>=limitOf(type); }
 function limitMsg(type){ return `Limit reached: ${limitOf(type)} ${BUILDINGS[type].name}s in this mission. Pack one up first.`; }

@@ -17,6 +17,12 @@ const DUST_BREACH={ at:{x:44,y:26}, arm:10, fuse:10, blast:4.5, own:40, wave:40 
 const DUST_RELAY={ pad:{x:36,y:34}, mid:{x:37,y:35} };
 const DUST_BLIND=120;   /* the pickup without a tower and without an Engineer to build one: the Icarus comes in blind, this many seconds (Nov 2026) */
 const DUST_KIT={ tag:'breach', name:'Breaching kit' };
+/* Dec 2026: before the doors, the Engineer sets a Sentry Gun beside the Relay Tower to guard it (one of his two, buildMax).
+   r = how close to the tower (tiles) it must stand; once one stood there the job is done for good: he may pack it up and take it to the hives */
+const DUST_GUARD={ r:6 };
+const dustGuard=()=>{ const t=dustRelay(); return t&&G.ents.find(e=>!e.dead&&e.kind==='building'&&e.type==='sentry'&&e.faction==='corps'&&e.built&&dist(e,t)<=DUST_GUARD.r*TILE); };
+const dustGuardOpen=()=>G.vars&&G.vars.guardAsk&&!G.vars.guarded?dustRelay():null;   /* the tower, while it still waits for its Sentry Gun */
+const dustGuardSite=()=>{ const t=dustRelay(); return t&&G.ents.find(e=>!e.dead&&e.kind==='building'&&e.type==='sentry'&&e.faction==='corps'&&dist(e,t)<=DUST_GUARD.r*TILE); };
 const dustRelay=()=>G.ents.find(e=>!e.dead&&e.kind==='building'&&e.type==='relay'&&e.faction==='corps'&&e.built);
 const dustRelaySite=()=>G.ents.find(e=>!e.dead&&e.kind==='building'&&e.type==='relay'&&e.faction==='corps');
 /* the radio: a drop only goes out while the tower stands */
@@ -50,7 +56,7 @@ MISSIONS.push(
     briefing:[
       'Kappa Station stopped transmitting thirty hours ago. Its last data burst held a single word: <i>inside</i>.',
       'Your squad, call sign DUST, lands in the canyons south-west of the station. Two routes lead there. Find out what happened and recover any salvage the drop pods scattered.',
-      'There is no Command Post on this operation. The station has a landing pad, but the Icarus can only find it through a Relay Tower beside it: your Engineer builds one on the station\'s relay pad, with salvage from the crates the drop pods scattered. No tower, no reinforcements.',
+      'There is no Command Post on this operation. The station has a landing pad, but the Icarus can only find it through a Relay Tower beside it: your Engineer builds one on the station\'s relay pad, with salvage from the crates the drop pods scattered. No tower, no reinforcements. Then a Sentry Gun beside the tower to guard it, before you touch the doors.',
       'Keep your Medic behind the rifles, and keep your Engineer alive: he is the only one who can raise that tower.'
     ],
     start:{ salvage:0, camera:'P',
@@ -60,6 +66,9 @@ MISSIONS.push(
     landingZone:{ tx:45, ty:37, scripted:true },   // the station pad: only this script sends the dropship
     relayPads:[ DUST_RELAY.pad ],   /* Nov 2026: the Relay Tower only goes up on the station's pad (the one by the drop zone does not count here) */
     buildMax:{ sentry:2 },   /* the Engineer brings two Sentry Guns' worth of parts: two in all, a destroyed one is not replaced (Nov 2026) */
+    /* Dec 2026: while the tower still waits for its Sentry Gun, a Sentry Gun only goes up within DUST_GUARD.r tiles of it (built or set down) */
+    placeRule:(type,tx,ty)=>{ const t=dustGuardOpen(); if(type!=='sentry'||!t) return null; return Math.hypot((tx+.5)*TILE-t.x,(ty+.5)*TILE-t.y)>DUST_GUARD.r*TILE?`First the tower's guard: set this Sentry Gun within ${DUST_GUARD.r} tiles of the Relay Tower.`:null; },
+    placeZone:type=>{ const t=dustGuardOpen(); return type==='sentry'&&t?{x:t.x,y:t.y,r:DUST_GUARD.r*TILE}:null; },
     buildFirst:'relay',   /* Dec 2026: nothing else is built until the Relay Tower has stood, so the crate salvage cannot go to a Sentry Gun first */
     swarm:{ biomass:95, rate:2.3, guardMax:7, guardEvery:16, hiveRage:4, aggro:0, waves:null,
       unlock:{ spitter:300, brute:9999 } },   /* aggro:0 until the blast doors open */
@@ -107,7 +116,22 @@ MISSIONS.push(
           g.complete('relay'); g.unmark('relay'); g.vars.relayUp=true; g.vars.relayWas=true; g.vars.drop1=true; g.vars.drop1At=g.time;
           g.say('Cmdr. Varga','Relay is up, Icarus has your signal. She is inbound with three rifles and a Pyro, and the breaching kit for those doors. Hold the platform.');
           g.airdrop([['trooper',3],['pyro',1]],18); g.addObjective('drop','Wait for reinforcements on the landing pad'); g.marker('lz',{x:46,y:38},'Landing pad');
-          g.vars.relayNoteAt=g.time+8; } },
+          g.vars.relayNoteAt=g.time+8; g.vars.guardAsk=true; g.vars.guardHintAt=g.time+16;
+          g.addObjective('guard',`Engineer: set up a Sentry Gun beside the Relay Tower (within ${DUST_GUARD.r} tiles)`); } },
+      /* Dec 2026: the tower gets a Sentry Gun before the doors are blown */
+      { when:g=>g.vars.guardHintAt && g.time>g.vars.guardHintAt && !g.vars.guarded, do:g=>{
+          g.say('Sgt. Kessler',`That tower is our only line home. Engineer, select him, press T for Sentry Gun and set it down beside the tower, within ${DUST_GUARD.r} tiles. It costs 100 and it is one of your two, so place it well. Later you can pack it up (U) and take it to the nests, if you want.`); } },
+      { repeat:true, when:g=>g.vars.guardAsk && !g.vars.guarded, do:g=>{ const site=dustGuardSite();
+          g.setText('guard',site?'Cover the Engineer while the Sentry Gun goes up':`Engineer: set up a Sentry Gun beside the Relay Tower (within ${DUST_GUARD.r} tiles, salvage ${Math.min(Math.floor(G.salvage),100)}/100)`); } },
+      /* nothing left to pay for it: the spare parts locker again, so the mission never gets stuck (not when both Sentry Guns are already spent) */
+      { repeat:true, when:g=>g.vars.guardAsk && !g.vars.guarded && dustRelay() && !dustGuardSite() && !atBuildMax('sentry') && G.salvage+G.ents.filter(e=>!e.dead&&e.kind==='crate'&&e.value&&!e.relic&&!e.rogue&&!e.supply&&!e.kit).reduce((n,c)=>n+c.value,0)<BUILDINGS.sentry.cost, do:g=>{
+          g.give(Math.max(0,BUILDINGS.sentry.cost-Math.floor(G.salvage))); if(g.vars.guardSpares) return; g.vars.guardSpares=true;
+          g.say('Sgt. Kessler','Last of the spare parts from the station locker. Enough for one Sentry Gun by the tower.'); } },
+      /* both Sentry Guns spent (lost while going up) and none left to carry: nothing to put there, so the doors do not wait for it */
+      { repeat:true, when:g=>g.vars.guardAsk && !g.vars.guarded && atBuildMax('sentry') && !G.ents.some(e=>!e.dead&&((e.kind==='building'&&e.type==='sentry'&&e.faction==='corps')||(e.kind==='unit'&&e.carry&&e.carry.type==='sentry'))), do:g=>{
+          g.vars.guarded=true; g.fail('guard'); g.say('Sgt. Kessler','No Sentry Guns left for the tower. It will have to do without. Keep the Brood off it yourselves.'); } },
+      { repeat:true, when:g=>g.vars.guardAsk && !g.vars.guarded && dustGuard(), do:g=>{ g.vars.guarded=true; g.complete('guard');
+          g.say('Sgt. Kessler','Sentry is up, the tower has a guard. If you would rather have it at the nests later, the Engineer can pack it up and carry it.'); } },
       { when:g=>g.vars.relayNoteAt && g.time>g.vars.relayNoteAt, do:g=>g.say('Sgt. Kessler','Remember that: no relay, no reinforcements. If the Mycelium\'s Brood tears that tower down, nothing lands until the Engineer has a new one up.') },
       /* the tower is down: say so, once per loss */
       { repeat:true, when:g=>g.vars.relayWas && !dustRelay() && !dustRelaySite(), do:g=>{ g.vars.relayWas=false; if(g.vars.extract) return;
@@ -138,10 +162,12 @@ MISSIONS.push(
       { repeat:true, when:g=>g.vars.kitHeld, do:g=>{ const st=g.charge('breach');
           if(st==='armed'||st==='blown'){ g.vars.kitHeld=false; for(const e of G.ents) if(e.kit&&e.kit.tag===DUST_KIT.tag&&e.kind==='unit') delete e.kit; return; }
           const u=dustKitCarrier(); if(u){ g.vars.kitAt={x:u.x,y:u.y}; return; } dustKitLost(g); } },
-      { repeat:true, when:g=>g.vars.rearm && g.charge('breach')===null, do:g=>{ const B=DUST_BREACH; g.vars.rearm=false;
+      { repeat:true, when:g=>g.vars.rearm && g.vars.guarded && g.charge('breach')===null, do:g=>{ const B=DUST_BREACH; g.vars.rearm=false;
           g.chargeSite(B.at,'breach',{ arm:B.arm, fuse:B.fuse, blast:B.blast, own:B.own, reset:true, opens:'north', name:'breaching charge' });
           g.marker('breach',B.at,'Breach point'); g.ping(B.at); } },
-      { when:g=>g.vars.breachAt && g.time>g.vars.breachAt && g.vars.kitHeld && g.charge('breach')===null, do:g=>{ const B=DUST_BREACH;
+      /* he has the kit but the tower has no Sentry Gun yet: first that (Dec 2026) */
+      { when:g=>g.vars.kitHeld && !g.vars.guarded, do:g=>g.say('Cmdr. Varga','Not yet, Dust. Nobody blows those doors while the relay stands unguarded. Put a Sentry Gun beside the tower first.') },
+      { when:g=>g.vars.breachAt && g.time>g.vars.breachAt && g.vars.kitHeld && g.vars.guarded && g.charge('breach')===null, do:g=>{ const B=DUST_BREACH;
           g.chargeSite(B.at,'breach',{ arm:B.arm, fuse:B.fuse, blast:B.blast, own:B.own, reset:true, opens:'north', name:'breaching charge' });
           g.marker('breach',B.at,'Breach point'); g.ping(B.at); g.reveal(B.at,3,4);
           g.addObjective('breach','Blow the blast doors: the Engineer arms the breaching charge');

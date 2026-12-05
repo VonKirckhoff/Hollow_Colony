@@ -29,7 +29,7 @@ function tryPlace(keep){
   const s=placementSpot(), d=BUILDINGS[ui.placing.type];
   if(atLimit(ui.placing.type)){ toast(limitMsg(ui.placing.type)); ui.placing=null; G.selDirty=true; return; }
   if(ui.placing.deploy){
-    if(!s.ok){ toast('Cannot deploy there.'); return; }
+    if(!s.ok){ toast(placeRuleMsg(ui.placing.type,s.tx,s.ty)||'Cannot deploy there.'); return; }
     const carriers=myUnits().filter(u=>u.carry&&u.carry.type===ui.placing.type&&!(u.order&&u.order.deploy)); if(!carriers.length){ ui.placing=null; G.selDirty=true; return; }
     const cx=(s.tx+d.size/2)*TILE, cy=(s.ty+d.size/2)*TILE; carriers.sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy));
     const u=carriers[0]; SFX.play('place'); bark(u,'build'); u.order={type:'build',btype:ui.placing.type,tx:s.tx,ty:s.ty,deploy:true}; u.target=null; u.path=null; u.goal=null;
@@ -37,6 +37,7 @@ function tryPlace(keep){
   if(atBuildMax(ui.placing.type)){ toast(buildMaxMsg(ui.placing.type)); ui.placing=null; G.selDirty=true; return; }
   if(waitsFirst(ui.placing.type)){ toast(waitsFirstMsg(ui.placing.type)); ui.placing=null; G.selDirty=true; return; }
   if(G.salvage<d.cost){ toast('Not enough salvage.'); return; }
+  if(!s.ok&&placeRuleMsg(ui.placing.type,s.tx,s.ty)){ toast(placeRuleMsg(ui.placing.type,s.tx,s.ty)); return; }
   if(!s.ok){ toast(d.needsSite?(G.mission.relayPads?'Here the Relay Tower can only go on the marked relay pad.':'Relay Towers must be built on a free, explored relay pad.'):'Cannot build there.'); return; }
   const eng=myUnits().filter(u=>u.def.builder&&!u.carry); if(!eng.length){ ui.placing=null; return; }
   const cx=(s.tx+d.size/2)*TILE, cy=(s.ty+d.size/2)*TILE;
