@@ -6,7 +6,9 @@
    She is not yours to steer (the boss AI keeps her), she defends herself, and she heals a little when she eats (MC_MATRON).
    Once the wall falls she withers and dies within 2 to 3 minutes (mcPace), so the mission is about holding the chambers.
    Win: keep her alive until the clock runs out. Lose: she dies. */
-const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:6, size2:6, size3:5, hardExtra:1, easyHp:1.25, easyDmg:1, burnBio:180, burnPause:10, triesPer:2, maxedExtra:2, openExtra:1 };
+const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:7, size2:6, size3:5, 
+  hardExtra:2, easyHp:1.25, easyDmg:1, burnBio:180, burnPause:10, triesPer:2, 
+  maxedExtra:2, openExtra:1 };
 /* Dec 2026 (the first phase was too hard): while the wall stands a fire team's size goes by the chambers still alive, not by how many
    teams came before: size1/size2/size3 men with 1/2/3 chambers alive (Pyro and gunner included), hardExtra more on Hard. On Easy the fire teams (only while the wall stands) are as tough as on Normal: easyHp health, easyDmg damage
    (Dec 2026: with Easy's weaker soldiers a player who does nothing at all still held a chamber until the clock ran out; Easy stays easier
