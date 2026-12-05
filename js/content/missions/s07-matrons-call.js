@@ -3,11 +3,14 @@
    The Matron lies wounded in her lair under Tycho Maw. The Lunar Corps has dug in at the cave mouth and sends fire teams
    with Pyros down the tunnels, one every MOTHER_RAID.every seconds, bigger each time, to burn the egg chambers.
    Her lair is sealed by living membrane fed by the three chambers: while one lives, the wall holds. When all three burn, it opens.
-   She is not yours to steer (the boss AI keeps her), but she heals when she eats, and she defends herself.
+   She is not yours to steer (the boss AI keeps her), she defends herself, and she heals a little when she eats (MC_MATRON).
+   Once the wall falls she withers and dies within 2 to 3 minutes (mcPace), so the mission is about holding the chambers.
    Win: keep her alive until the clock runs out. Lose: she dies. */
-const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:6, size2:6, size3:5, hardExtra:1, burnBio:180, burnPause:10, triesPer:2, maxedExtra:2, openExtra:1 };
+const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:6, size2:6, size3:5, hardExtra:1, easyHp:1.25, easyDmg:1, burnBio:180, burnPause:10, triesPer:2, maxedExtra:2, openExtra:1 };
 /* Dec 2026 (the first phase was too hard): while the wall stands a fire team's size goes by the chambers still alive, not by how many
-   teams came before: size1/size2/size3 men with 1/2/3 chambers alive (Pyro and gunner included), hardExtra more on Hard. Every chamber that burns
+   teams came before: size1/size2/size3 men with 1/2/3 chambers alive (Pyro and gunner included), hardExtra more on Hard. On Easy the fire teams (only while the wall stands) are as tough as on Normal: easyHp health, easyDmg damage
+   (Dec 2026: with Easy's weaker soldiers a player who does nothing at all still held a chamber until the clock ran out; Easy stays easier
+   through its slower teams and lower ranks). Every chamber that burns
    gives the Mycelium burnBio biomass at once, the chambers left feed it as fast as all three did (the income does not drop), and the
    next fire team comes burnPause s later at the earliest. Every triesPer teams sent at the same chamber, the next one there brings one
    man more; maxedExtra more Troopers come along in any team (also after the wall falls) while your Mycelium's Brood is at its limit
@@ -26,6 +29,12 @@ const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:6, size2:6, size3:5, ha
    circleGap = spacing of the tight circle a squad for the Matron forms at the wall and goes into her lair in (Dec 2026).
    nearHive: tiles from its chamber where a fire team counts as there (it burned it itself: it holds; else it goes on to the next one).
    While the wall stands, no new fire team comes down as long as one is still on its way to a chamber or burning it (mcBusy, Dec 2026). */
+/* Dec 2026: the fight with the Matron lasts 2 to 3 minutes on every difficulty, so the mission is about how long the chambers hold.
+   In this mission she does not heal by herself (regen, as UNITS.broodmother.regen), heals feedHeal of her health per soldier she eats
+   and never drags herself back to her lair (lairTimes). Once the wall falls she withers (mcPace): with the health she had then (h0),
+   she never sinks below h0×(1−s/killMin) (hpFloor in damage: the Corps cannot kill her before killMin s) and never stays above
+   h0×(1−s/killMax) (she bleeds out: dead at killMax s at the latest), s = seconds since the wall fell. withered: s between two 'WITHERS' marks. */
+const MC_MATRON = { regen:0, feedHeal:0.01, lairTimes:0, killMin:120, killMax:180, withered:3 };
 const MC_SQUAD = { muster:8, wallMuster:25, flankR:5, flankAng:110, flankMax:40, resume:2, medics:2, nearHive:8, stage:7, arrive:3, arriveShare:0.75, travelMax:70, formMax:8, nudge:6, edge:3, circleGap:0.7 };
 SWARM_MISSIONS.push(
   {
@@ -35,7 +44,7 @@ SWARM_MISSIONS.push(
       'The Matron is hurt. The soft ones burned her deep, and she lies in her chamber under the Maw, too weak to rise. She calls, and every one of us hears it.',
       'Their camp sits at the cave mouth in the south-west. From there they send hunters down the tunnels, with fire, again and again, each time more of them.',
       'Three egg chambers feed the living wall in front of her lair. As long as one of them lives, the wall holds and nothing reaches her. <b>Keep her alive</b> until the soft ones give up.',
-      'She heals when she eats. If they reach her, give her something soft to eat.'
+      'The chambers keep her alive. If all three burn, she withers, and it will not take them long to finish her. <b>Hold the chambers as long as you can.</b>'
     ],
     start:{ camera:{x:46,y:30}, rally:{x:46,y:30},
       units:[ ['engineer','P',1], ['trooper','P',4], ['gunner','P',1], ['pyro','P',1], ['medic','P',1] ],
@@ -50,7 +59,7 @@ SWARM_MISSIONS.push(
     triggers:[
       { when:g=>g.time>0.1, do:g=>{ swarmBrood();
           g.wall('8',2.3,'lair');
-          const m=g.vars.mother=g.spawn('broodmother','9',1,{order:'boss'})[0]; m.hp=m.maxHp*MOTHER_RAID.hp; g.boss(m,'The Matron');
+          const m=g.vars.mother=g.spawn('broodmother','9',1,{order:'boss'})[0]; m.hp=m.maxHp*MOTHER_RAID.hp; m.def={...m.def, regen:MC_MATRON.regen, feedHeal:MC_MATRON.feedHeal, lairTimes:MC_MATRON.lairTimes}; g.boss(m,'The Matron');
           g.place('sentry','P',3,-2); g.place('sentry','P',4,1);
           for(const u of g.corps()){ u.order={type:'hold'}; u.stance='hold'; u.home={x:u.x,y:u.y}; }
           for(const k of ['a','b','c']) g.marker('ch'+k,k,'Egg chamber');
@@ -64,7 +73,8 @@ SWARM_MISSIONS.push(
           let team;
           if(!g.vars.open){ const p=ptWorld('P'), h=hives().sort((a,b)=>dist(a,p)-dist(b,p))[0], tries=h?(h.mcTries||0):0; if(h) h.mcTries=tries+1;   /* the chamber this team will go for (as mcSquad picks it) */
             const n=Math.max(1,hives().length), men=MOTHER_RAID['size'+Math.min(3,n)]+(G.diffKey==='hard'?MOTHER_RAID.hardExtra:0)+Math.floor(tries/Math.max(1,MOTHER_RAID.triesPer));   /* by the chambers left, one more per triesPer tries at it */
-            team=[...g.spawn('pyro','P',1,{faction:'corps'}), ...g.spawn('gunner','P',1,{faction:'corps'}), ...g.spawn('trooper','P',Math.max(1,men-2),{faction:'corps'})]; }
+            team=[...g.spawn('pyro','P',1,{faction:'corps'}), ...g.spawn('gunner','P',1,{faction:'corps'}), ...g.spawn('trooper','P',Math.max(1,men-2),{faction:'corps'})];
+            if(G.diffKey==='easy') for(const u of team){ const k=MOTHER_RAID.easyHp/(u.hpMul||1); u.maxHp*=k; u.hp*=k; u.hpMul=MOTHER_RAID.easyHp; u.dmgMul=u.diffDmg=MOTHER_RAID.easyDmg; } }
           else { team=[...g.spawn('trooper','P',g.n(2+Math.min(4,r))+2*MOTHER_RAID.openExtra,{faction:'corps'}), ...g.spawn('pyro','P',r>=4?2:1,{faction:'corps'})];
             if(r>=2) team.push(...g.spawn('gunner','P',1,{faction:'corps'})); if(r>=5) team.push(...g.spawn('medic','P',1,{faction:'corps'})); }
           if(broodUsed()>=broodCap()&&MOTHER_RAID.maxedExtra>0) team.push(...g.spawn('trooper','P',MOTHER_RAID.maxedExtra,{faction:'corps'}));   /* your brood is full: they send more */
@@ -76,9 +86,10 @@ SWARM_MISSIONS.push(
           if(n<(g.vars.chambers??3)){ const lost=(g.vars.chambers??3)-n; g.vars.chambers=n;
             G.swarm.biomass+=MOTHER_RAID.burnBio*lost; if(n>0) for(const h of hives()) h.feed=3/n;   /* the Matron calls harder: the chambers left feed as much as all three did (h.feed in the director's income) */
             g.vars.raidAt=Math.max(g.vars.raidAt,g.time+MOTHER_RAID.burnPause); G.fx.push({k:'text',x:ptWorld('9').x,y:ptWorld('9').y-30,t:2.5,max:2.5,txt:'+'+MOTHER_RAID.burnBio*lost+' biomass',col:'#b6ff7a'}); if(n>0) g.brood_say(n===2?'A chamber burns. The wall thins. The Matron screams, and the two left swell with her call.':'Another chamber burns. One alone feeds the wall now, and she pours all she has into it. Guard it!'); }
-          if(n===0&&!g.vars.open){ g.vars.open=true; g.fail('wall'); g.openWall('lair'); g.brood_say('The wall rots away. Nothing stands between them and the Matron. To her, all of you!');
+          if(n===0&&!g.vars.open){ g.vars.open=true; g.fail('wall'); g.openWall('lair'); g.brood_say('The wall rots away, and the chambers that fed her are ash. She withers. Nothing stands between them and the Matron now.');
             g.say('Cmdr. Varga','The membrane is down! Two squads, one round each side of her. Medics stay behind your men.'); mcAssault(g); } } },
       { repeat:true, when:()=>true, do:g=>mcTick(g) },
+      { repeat:true, when:g=>g.vars.open, do:g=>mcPace(g) },
       { when:g=>g.vars.mother && g.vars.mother.awake, do:g=>g.brood_say('She is awake and she is fighting. Throw yourselves between her and their fire.') },
       { when:g=>g.timerLeft()<=180 && g.time>5, do:g=>g.say('Cmdr. Varga','Three minutes, then we pull out. Whatever you have left, send it now.') },
       { when:g=>g.timerLeft()===0 && g.vars.mother && !g.vars.mother.dead, do:g=>{ g.complete('mother'); if(!g.vars.open) g.complete('wall');
@@ -87,6 +98,13 @@ SWARM_MISSIONS.push(
     ]
   }
 );
+/* the wall is down: she withers, and dies between MC_MATRON.killMin and killMax s from now, whatever the Corps sends */
+function mcPace(g){ const m=g.vars.mother, V=g.vars, P=MC_MATRON; if(!m||m.dead) return;
+  if(V.paceAt==null){ V.paceAt=g.time; V.paceHp=m.hp; }
+  const s=g.time-V.paceAt, h0=V.paceHp, floor=h0*(1-s/P.killMin), ceil=h0*(1-s/P.killMax);
+  if(ceil<=0){ m.hpFloor=null; m.hp=0; m.invuln=false; kill(m,null); return; }
+  m.hpFloor=floor>1?floor:null;   /* damage() keeps her above it */
+  if(m.hp>ceil){ m.hp=ceil; if(g.time>=(V.witherAt||0)&&!m.hidden){ V.witherAt=g.time+P.withered; G.fx.push({k:'text',x:m.x+rand(-20,20),y:m.y-70,t:1.2,max:1.2,txt:'WITHERS',col:'#b07ad8'}); } } }
 function fmtClock(s){ if(!isFinite(s)) return '--:--'; s=Math.ceil(s); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
 /* soldiers that count for the cap on new fire teams (Dec 2026): not the fire teams that hold by a chamber they burned (state 'held').
    They stood there for the rest of phase 1 and filled the cap, so after the second chamber no team came for the third. */

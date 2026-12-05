@@ -91,7 +91,7 @@ function damage(t,amt,src){
     if(d.t>D.minLeft) d.t=Math.max(D.minLeft,d.t-amt/t.maxHp*D.hitTime); return; }
   if(t.kind==='unit'&&t.faction==='swarm'&&t.def.bio!==false&&!(t.splatT>G.time)){ t.splatT=G.time+0.12; hitSplat(t,src); }   /* green ichor */
   if(t.faction===G.side&&!t.def.ground) hurtNote(t,amt,src);   /* heavy damage: the screen edge glows red */
-  const was=t.hp; t.hp-=amt; if((t.def.noDestroy||t.noDestroy)&&t.hp<1) t.hp=1; t.flash=0.07;
+  const was=t.hp; t.hp-=amt; if((t.def.noDestroy||t.noDestroy)&&t.hp<1) t.hp=1; if(t.hpFloor!=null&&t.hp<t.hpFloor) t.hp=Math.min(was,t.hpFloor); t.flash=0.07;   /* t.hpFloor: a mission keeps it alive above this (The Matron's Call, mcPace) */
   if(t.osprey&&!t.ospBroke&&t.hp<t.maxHp*OSPREY.breakAt){ ospreyBreak(t,src); return; }   /* the Osprey crew never dies in a Corps mission: he breaks off and runs (32-osprey.js) */
   /* a drill soldier (training): inside his zone he gets up again at once; outside it he falls like anyone (or, with t.drill.noBody(), dies without leaving a body) */
   if(t.drill&&t.hp<1){ const z=t.drill; if(!z.r||Math.hypot(t.x-z.x,t.y-z.y)<=z.r){ t.hp=t.maxHp*z.rise; z.held=(z.held||0)+1; G.fx.push({k:'text',x:t.x,y:t.y-24,t:1,max:1,txt:'HOLDS',col:'#ffb347'}); }
