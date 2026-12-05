@@ -84,6 +84,7 @@ function damage(t,amt,src){
   t.calm=0; t.hitAt=G.time;
   if(t.faction==='wild'&&src&&src.x!=null) t.scareFrom={x:src.x,y:src.y};   /* a grazer bolts away from what hit it (FAUNA in 09-unit-behaviour.js) */
   const armor=t.armor!=null?t.armor:t.def.armor; if(armor) amt*=1-armor;   /* t.armor: per mission (mission.tough) */
+  if(t.hitMul&&src&&src.faction==='corps') amt*=t.hitMul;   /* t.hitMul: a mission makes the Corps hit harder on this one (The Matron's Call: incendiary rounds, mcPace) */
   amt=coverDamage(t,amt,src);
   if(t.auraT>0) amt*=1-AURA.armor;   /* the Captain's leadership */
   if(t.molt>0) amt*=MOLT.vuln;   /* a Husk shedding its skin is soft */

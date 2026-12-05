@@ -18,6 +18,10 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   ok(m.hp<=G.vars.paceHp*MC_MATRON.last+1&&m.hp>0,'withered down to '+Math.round(100*m.hp/G.vars.paceHp)+'% of what she had, no further');
   ok(teams>=20,'fire teams keep coming ('+teams+')'); ok(Math.max(...waits.slice(1))<=MOTHER_RAID.gone+1.5,'each within '+MOTHER_RAID.gone+' s once the last is gone (max '+Math.max(...waits.slice(1)).toFixed(1)+')');
   { const E=G.vars.fwd, w=ptWorld('8'); ok(!!E&&Math.hypot((E.x+.5)*TILE-w.x,(E.y+.5)*TILE-w.y)/TILE<=MOTHER_RAID.fwd+3,'they rope down near the wall ('+(E&&Math.round(Math.hypot((E.x+.5)*TILE-w.x,(E.y+.5)*TILE-w.y)/TILE))+' tiles), not at the cave mouth'); }
+  ok(G.vars.fire&&m.hitMul===MC_MATRON.fireMul,'after '+MC_MATRON.fireAt+' s incendiary rounds: the Corps hits her '+m.hitMul+'x as hard');
+  { const keep=G.ents.filter(u=>!u.dead&&u.kind==='unit'&&u.faction==='corps'&&!u.mcCamp&&!u.def.builder); let w=0; while(w<20&&mcFighters()<=MOTHER_RAID.low){ step(0.5); w+=0.5; }
+    for(const u of G.ents.filter(u=>!u.dead&&u.kind==='unit'&&u.faction==='corps'&&!u.mcCamp&&!u.def.builder).slice(MOTHER_RAID.low)) u.dead=true; for(const u of G.ents) if(u.faction==='corps') u.invuln=true;
+    const r=G.vars.raids; let t2=0; while(t2<15&&G.vars.raids===r){ step(0.5); t2+=0.5; } ok(G.vars.raids>r&&t2<=MOTHER_RAID.gone+1.5,'with '+MOTHER_RAID.low+' of them still up the next team comes ('+t2+' s)'); for(const u of G.ents) if(u.faction==='corps'&&!u.campSafe) u.invuln=false; }
   /* now let them fight: they finish her */
   let k=0, log=[]; while(k<90&&!m.dead){ step(1); k++; if(k%10==0) log.push(k+':'+Math.round(m.hp)+'/'+mcFighters()+'/'+G.vars.mcSqs.filter(S=>S.side).map(S=>S.state).join(',')+'/'+(G.vars.raidAt-G.time).toFixed(0)+'/'+(G.over?'over':'')); } out.push(log.join(' ')); ok(m.dead,'a fire team kills her in '+k+' s'); step(1); ok(G.over&&!G.over.win,'mission lost');
  }catch(e){ ok(false,'error '+e.message+' '+e.stack); } return out.join('\\n'); }'''

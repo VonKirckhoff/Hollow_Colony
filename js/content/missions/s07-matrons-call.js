@@ -8,7 +8,9 @@
    Win: keep her alive until the clock runs out. Lose: she dies. */
 const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:7, size2:6, size3:5, 
   hardExtra:2, easyHp:1.25, easyDmg:1, burnBio:180, burnPause:10, triesPer:2, 
-  maxedExtra:2, openExtra:1, reinforce:1.35, gone:3, fwd:12 };
+  maxedExtra:2, openExtra:2, reinforce:1.35, gone:3, fwd:12, low:4 };
+/* Dec 2026: once the wall is down the next fire team comes (after gone s) as soon as low or fewer of the fire teams' men still stand
+   (it used to wait until none stood), so the lair never empties; openExtra went from 1 to 2 Troopers per squad (three squads now). */
 /* Dec 2026: once the wall is down the fire teams no longer walk the whole way from the cave mouth (some 50 s): they rope down a borehole
    fwd tiles short of the wall, along the way from the camp (mcEntry), so a passive player loses within the 2 to 3 minutes. */
 /* Dec 2026: fire teams come as fast on Easy and Normal as on Hard: every/reinforce s apart on every difficulty (not the difficulty's own
@@ -42,7 +44,9 @@ const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:7, size2:6, size3:5,
    and never drags herself back to her lair (lairTimes). Once the wall falls she withers (mcPace): with the health she had then (h0),
    she never sinks below h0×(1−s/killMin) (hpFloor in damage: the Corps cannot kill her before killMin s) and never stays above
    h0×(1−s/killMax) (she bleeds out: dead at killMax s at the latest), s = seconds since the wall fell. withered: s between two 'WITHERS' marks. */
-const MC_MATRON = { regen:0, feedHeal:0.01, lairTimes:0, killMin:120, killMax:180, withered:3, last:0.05 };
+const MC_MATRON = { regen:0, feedHeal:0.01, lairTimes:0, killMin:120, killMax:180, withered:3, last:0.05, fireAt:150, fireMul:4 };
+/* Dec 2026, the 3-minute net: fireAt s after the wall fell the Corps switches to incendiary rounds and hits her fireMul times as hard
+   (m.hitMul in damage), so the last of her goes before killMax however hard your brood fights; the floor (killMin) still holds. */
 /* Dec 2026: she only dies in a fight. Withering takes her down to last (share of her health when the wall fell) and no further:
    the last of her the Corps has to shoot away (they keep coming, MOTHER_RAID.gone), and from then on a soldier she eats no longer heals her. */
 /* Dec 2026: the camp at the cave mouth cannot be taken (a swarm used to overrun it, tear down the Command Post, and then no fire team came at all).
@@ -52,9 +56,10 @@ const MC_MATRON = { regen:0, feedHeal:0.01, lairTimes:0, killMin:120, killMax:18
    delay: s a garrison flight takes; safe: s a replacement off the ramp cannot be hurt (so the Brood cannot eat him on the pad);
    gather: s after the first death the drop waits for more of them, so one flight brings them together. */
 const MC_CAMP = { delay:20, safe:30, gather:4 };
-const MC_SQUAD = { muster:8, wallMuster:25, flankR:5, flankAng:110, flankMax:40, resume:2, medics:3, nearHive:8, stage:7, arrive:3, arriveShare:0.75, travelMax:70, formMax:8, nudge:6, edge:3, circleGap:0.7, lineIn:6, lineGap:0.6, lineWait:6 };
+const MC_SQUAD = { muster:8, wallMuster:25, flankR:5, flankAng:110, flankMax:40, resume:2, medics:3, nearHive:8, stage:7, arrive:3, arriveShare:0.75, travelMax:70, formMax:8, nudge:6, edge:3, circleGap:0.7, lineIn:8, lineGap:1.5, lineWait:6 };
 /* Dec 2026: three squads go into her lair: two in a tight circle (north and south of her, as before) and a third (side 2) that stands
-   in a tight line at the mouth of the tunnel, facing her, and fires from there (hold). lineIn: tiles past the wall (towards her) where
+   in a line at the mouth of the tunnel, facing her, and fires from there (hold). Dec 2026: the line stands wide apart (lineGap 1.5, was 0.6: just over two tiles between men, bossCluster counts within two), and lineIn went from 6 to 8 tiles: a wide line did not fit where the tunnel opens:
+   tight, it was the biggest bunch and she broke out under it time and again (bossCluster), away from the two circles. lineIn: tiles past the wall (towards her) where
    the line stands; lineGap: its spacing (1 = normal); lineWait: s she may stay out of its reach before the line steps forward, in its
    shape, just far enough to have her in reach again (then it holds there). */
 SWARM_MISSIONS.push(
@@ -99,7 +104,7 @@ SWARM_MISSIONS.push(
             const n=Math.max(1,hives().length), men=MOTHER_RAID['size'+Math.min(3,n)]+(G.diffKey==='hard'?MOTHER_RAID.hardExtra:0)+Math.floor(tries/Math.max(1,MOTHER_RAID.triesPer));   /* by the chambers left, one more per triesPer tries at it */
             team=[...g.spawn('pyro','P',1,{faction:'corps'}), ...g.spawn('gunner','P',1,{faction:'corps'}), ...g.spawn('trooper','P',Math.max(1,men-2),{faction:'corps'})];
             }
-          else { const E=mcEntry(g); team=[...g.spawn('trooper',E,g.n(2+Math.min(4,r))+2*MOTHER_RAID.openExtra,{faction:'corps'}), ...g.spawn('pyro',E,r>=4?2:1,{faction:'corps'})];
+          else { const E=mcEntry(g); team=[...g.spawn('trooper',E,g.n(2+Math.min(4,r))+3*MOTHER_RAID.openExtra,{faction:'corps'}), ...g.spawn('pyro',E,r>=4?2:1,{faction:'corps'})];
             if(r>=2) team.push(...g.spawn('gunner',E,1,{faction:'corps'})); if(r>=5) team.push(...g.spawn('medic',E,1,{faction:'corps'})); mcRopes(g); }
           if(broodUsed()>=broodCap()&&MOTHER_RAID.maxedExtra>0) team.push(...g.spawn('trooper',mcEntry(g),MOTHER_RAID.maxedExtra,{faction:'corps'}));   /* your brood is full: they send more */
           if(G.diffKey==='easy') for(const u of team){ const k=MOTHER_RAID.easyHp/(u.hpMul||1); u.maxHp*=k; u.hp*=k; u.hpMul=MOTHER_RAID.easyHp; u.dmgMul=u.diffDmg=MOTHER_RAID.easyDmg; }   /* on Easy as tough as on Normal, also after the wall falls (Dec 2026: Easy's teams could not finish her) */
@@ -116,8 +121,8 @@ SWARM_MISSIONS.push(
       { repeat:true, when:()=>true, do:g=>mcCampTick(g) },
       { repeat:true, when:()=>true, do:g=>mcTick(g) },
       { repeat:true, when:g=>g.vars.open, do:g=>mcPace(g) },
-      /* the wall is down and no fire team is left on its feet: the next one comes at once (she must die by their hands, never by herself) */
-      { repeat:true, when:g=>g.vars.open && g.vars.mother && !g.vars.mother.dead && g.vars.raidAt>g.time+MOTHER_RAID.gone && !mcFighters(g), do:g=>{ g.vars.raidAt=g.time+MOTHER_RAID.gone; } },
+      /* the wall is down and only MOTHER_RAID.low or fewer of the fire teams stand: the next one comes at once (she must die by their hands, never by herself) */
+      { repeat:true, when:g=>g.vars.open && g.vars.mother && !g.vars.mother.dead && g.vars.raidAt>g.time+MOTHER_RAID.gone && mcFighters(g)<=MOTHER_RAID.low, do:g=>{ g.vars.raidAt=g.time+MOTHER_RAID.gone; } },
       { when:g=>g.vars.mother && g.vars.mother.awake, do:g=>g.brood_say('She is awake and she is fighting. Throw yourselves between her and their fire.') },
       { when:g=>g.timerLeft()<=180 && g.time>5, do:g=>g.say('Cmdr. Varga','Three minutes, then we pull out. Whatever you have left, send it now.') },
       { when:g=>g.timerLeft()===0 && g.vars.mother && !g.vars.mother.dead, do:g=>{ g.complete('mother'); if(!g.vars.open) g.complete('wall');
@@ -133,6 +138,8 @@ function mcPace(g){ const m=g.vars.mother, V=g.vars, P=MC_MATRON; if(!m||m.dead)
   const low=h0*P.last, top=Math.max(ceil,low);   /* withering stops at `last`: the end is the Corps' work */
   m.hpFloor=floor>1?floor:null;   /* damage() keeps her above it */
   if(m.def.feedHeal!==(ceil>low?P.feedHeal:0)) m.def={...m.def, feedHeal:ceil>low?P.feedHeal:0};   /* withered all the way: eating no longer heals her, or she would never fall */
+  if(s>=P.fireAt&&!V.fire){ V.fire=true; g.say('Sgt. Kessler','Switch to incendiary rounds! Pour it into her, all of you!'); G.fx.push({k:'text',x:m.x,y:m.y-90,t:2,max:2,txt:'INCENDIARY ROUNDS',col:'#ff8a3c'}); }
+  m.hitMul=V.fire?P.fireMul:null;   /* damage(): the Corps hits her that much harder */
   if(m.hp>top){ m.hp=top; if(g.time>=(V.witherAt||0)&&!m.hidden){ V.witherAt=g.time+P.withered; G.fx.push({k:'text',x:m.x+rand(-20,20),y:m.y-70,t:1.2,max:1.2,txt:'WITHERS',col:'#b07ad8'}); } } }
 /* where a fire team comes in: the cave mouth, or once the wall is down the borehole MOTHER_RAID.fwd tiles short of the wall (tile coords) */
 function mcEntry(g){ const V=g.vars; if(!V.open) return 'P'; if(V.fwd) return V.fwd;
