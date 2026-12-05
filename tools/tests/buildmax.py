@@ -3,7 +3,7 @@
 from playwright.sync_api import sync_playwright
 errs=[]
 JS='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ const G=__hc.G; for(let i=0;i<s*30&&!G.over;i++){ for(const e of G.ents) if(e.faction==='swarm'&&e.kind==='unit') e.dead=true; __hc.update(1/30); } };
- try{ __hc.startMission(MISSIONS.find(m=>m.id==='dust-landing')); const G=__hc.G; step(0.5); G.vars.ambushAt=1e9; G.salvage=1000;
+ try{ __hc.startMission(MISSIONS.find(m=>m.id==='dust-landing')); const G=__hc.G; step(0.5); G.vars.ambushAt=1e9; G.salvage=1000; G.builtDone={relay:true};   /* buildFirst is tested in dustrelay.py */
   const e=G.api.spawn('engineer',{x:45,y:37},1)[0]; step(0.5); selectEntities([e]);
   ok(buildMaxOf('sentry')===2&&!atBuildMax('sentry'),'Dust Landing allows 2 Sentry Guns');
   const build=(tx,ty)=>{ startPlacing('sentry'); if(!ui.placing) return false; ui.mouse.wx=(tx+.5)*TILE; ui.mouse.wy=(ty+.5)*TILE; tryPlace(false); return true; };

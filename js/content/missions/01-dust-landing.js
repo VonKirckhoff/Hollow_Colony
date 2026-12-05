@@ -60,6 +60,7 @@ MISSIONS.push(
     landingZone:{ tx:45, ty:37, scripted:true },   // the station pad: only this script sends the dropship
     relayPads:[ DUST_RELAY.pad ],   /* Nov 2026: the Relay Tower only goes up on the station's pad (the one by the drop zone does not count here) */
     buildMax:{ sentry:2 },   /* the Engineer brings two Sentry Guns' worth of parts: two in all, a destroyed one is not replaced (Nov 2026) */
+    buildFirst:'relay',   /* Dec 2026: nothing else is built until the Relay Tower has stood, so the crate salvage cannot go to a Sentry Gun first */
     swarm:{ biomass:95, rate:2.3, guardMax:7, guardEvery:16, hiveRage:4, aggro:0, waves:null,
       unlock:{ spitter:300, brute:9999 } },   /* aggro:0 until the blast doors open */
     objectives:[
@@ -73,7 +74,7 @@ MISSIONS.push(
       { when:g=>g.time>0.1, do:g=>{ for(const y of DUST_DOOR_ROWS) for(let x=40;x<=48;x++) g.wall({x,y},0,'north','door'); G.shaftWarned=true; } },   /* (our own lines about the shafts, below) */
       { when:g=>g.time>0.2, do:g=>{ g.marker('station','1','Kappa Station'); g.reveal('1',4,6); } },
       { when:g=>g.time>1,  do:g=>g.say('Cmdr. Varga','Dust, this is Varga. You are down. Follow the canyons north-east to Kappa Station, the metal platform under the marker, and report.') },
-      { when:g=>g.time>9,  do:g=>g.say('Sgt. Kessler','Drop pods scattered salvage through the canyons. Walk over a crate to recover it. Keep it: the Engineer needs 120 for a Relay Tower at the station.') },
+      { when:g=>g.time>9,  do:g=>g.say('Sgt. Kessler','Drop pods scattered salvage through the canyons. Walk over a crate to recover it. Keep it: the Engineer needs 120 for a Relay Tower at the station, and the tower comes first. No Sentry Guns until it stands.') },
       { repeat:true, when:()=>true, do:g=>{
           const n=Math.min(3,g.stat('crates')); g.setText('crates',`Recover 3 salvage crates (${n}/3)`); if(n>=3) g.complete('crates'); } },
 
@@ -98,7 +99,7 @@ MISSIONS.push(
           g.say('Sgt. Kessler',`Select the Engineer, press R for Relay Tower and click the relay pad marked on the platform. It costs 120 salvage${G.salvage<120?': we are short, so go back for the crates the drop pods scattered in the canyons':''}. Cover him while he builds.`); } },
       { repeat:true, when:g=>g.vars.relayAsk && !g.vars.relayUp, do:g=>{ const site=dustRelaySite();
           g.setText('relay',site?'Cover the Engineer while the Relay Tower goes up':`Build a Relay Tower on the station's relay pad (salvage ${Math.min(Math.floor(G.salvage),120)}/120)`); } },
-      /* nothing left to pay for it (salvage spent on Sentry Guns, crates gone): the station's spare parts make up the rest, so the mission never gets stuck */
+      /* nothing left to pay for it (crates gone, or a tower lost later and the salvage spent): the station's spare parts make up the rest, so the mission never gets stuck */
       { repeat:true, when:g=>g.vars.relayAsk && !dustRelaySite() && G.salvage+G.ents.filter(e=>!e.dead&&e.kind==='crate'&&e.value&&!e.relic&&!e.rogue&&!e.supply&&!e.kit).reduce((n,c)=>n+c.value,0)<120, do:g=>{
           const need=Math.max(0,120-Math.floor(G.salvage)); g.give(need); if(g.vars.spares) return; g.vars.spares=true;
           g.say('Sgt. Kessler','There is a spare parts locker in the station. Not much, but with what we have it is enough for one tower. Do not lose it.'); } },

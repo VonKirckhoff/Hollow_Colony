@@ -350,7 +350,7 @@ function builderThink(u,dt){
     const sp=hasPerk(u)?PERKS.engineer.speed:1;   /* Lieutenant Engineer: twice as fast */ b.weldT=0.25;   /* welding sparks on the scaffolding */
     if(b.deploy){ b.progress+=dt*sp/bd.deployTime; b.hp=b.carryHp*(0.3+0.7*Math.min(1,b.progress)); }
     else { b.progress+=dt*sp/bd.buildTime; b.hp=Math.min(b.maxHp,b.hp+b.maxHp*0.9*dt*sp/bd.buildTime); }
-    if(b.progress>=1){ b.built=true; b.progress=1; sentryUnfolds(b); const mine=b.faction===G.side; if(!b.deploy&&mine){ G.stats.built++; gainXP(u,VET_XP.build); } b.deploy=false; if(mine||isVisible(b)) SFX.play('complete',b.x,b.y); if(mine) say('Engineer',`${bd.name} online.`,'sys'); G.selDirty=true; }   /* another side's (Needle and Thread's garrison rebuilding): no message, no stats */
+    if(b.progress>=1){ b.built=true; b.progress=1; sentryUnfolds(b); const mine=b.faction===G.side; if(!b.deploy&&mine){ G.stats.built++; gainXP(u,VET_XP.build); G.builtDone=G.builtDone||{}; G.builtDone[b.type]=true; } b.deploy=false; if(mine||isVisible(b)) SFX.play('complete',b.x,b.y); if(mine) say('Engineer',`${bd.name} online.`,'sys'); G.selDirty=true; }   /* another side's (Needle and Thread's garrison rebuilding): no message, no stats */
   } else { const rr=Math.min(b.maxHp-b.hp,d.repair*dt*(hasPerk(u)?PERKS.engineer.speed:1)); b.hp+=rr; if(u.vet){ u.vet.repaired=(u.vet.repaired||0)+rr; u.vet.rb=(u.vet.rb||0)+rr; if(u.vet.rb>=VET_XP.repairPerXp){ u.vet.rb-=VET_XP.repairPerXp; gainXP(u,1); } } }
 }
 

@@ -42,6 +42,10 @@ function buildMaxOf(type){ const l=(G.mission.buildMax||{})[type]; return l===un
 function buildsSpent(type){ let n=(G.builtNew&&G.builtNew[type])||0; for(const e of G.ents) if(!e.dead&&e.kind==='unit'&&e.faction==='corps'&&e.order&&e.order.type==='build'&&!e.order.site&&!e.order.deploy&&e.order.btype===type) n++; return n; }
 function atBuildMax(type){ return buildsSpent(type)>=buildMaxOf(type); }
 function buildMaxMsg(type){ return `No more ${BUILDINGS[type].name}s: ${buildMaxOf(type)} is all this mission allows, and a lost one is not replaced.`; }
+/* mission.buildFirst:'relay' = the Engineers build nothing else until one of these has stood (Dec 2026, Dust Landing: the salvage must go to the Relay Tower,
+   not to a Sentry Gun first). G.builtDone[type] is set when a new one of ours is finished; once it stood, the rest is free, also after it falls. */
+function waitsFirst(type){ const f=G.mission.buildFirst; return !!f && type!==f && !(G.builtDone&&G.builtDone[f]); }
+function waitsFirstMsg(type){ return `The ${BUILDINGS[G.mission.buildFirst].name} comes first: no ${BUILDINGS[type].name} until it stands.`; }
 function limitOf(type){ const l=(G.mission.limits||{})[type]; return l===undefined?Infinity:l; }
 function atLimit(type){ return fielded(type)>=limitOf(type); }
 function limitMsg(type){ return `Limit reached: ${limitOf(type)} ${BUILDINGS[type].name}s in this mission. Pack one up first.`; }

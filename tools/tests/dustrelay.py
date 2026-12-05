@@ -2,7 +2,7 @@
 # until he has built a Relay Tower on the station's relay pad (the only pad that counts here, 120 salvage from the crates); then the first drop
 # (3 Troopers + Pyro) brings the breaching kit; only an Engineer picks it up, and only then does the Breach point appear; he falls with it: it drops
 # where he fell. Engineer lost before the tower, or with the tower down and the doors shut: lost. Every drop needs the tower; the station's spare
-# parts make up the salvage when nothing is left to collect. Save/load with the kit carried. Must end with ALL OK.
+# parts make up the salvage when nothing is left to collect. Save/load with the kit carried. Dec 2026: nothing else is built until the tower has stood (mission.buildFirst). Must end with ALL OK.
 from playwright.sync_api import sync_playwright
 errs=[]
 HEAD='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ const G=__hc.G; for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); },
@@ -58,6 +58,16 @@ CASES=[
 ('no tower and no Engineer: a blind approach','''const G=start(); build(); landed(); G.vars.second=true; G.vars.open=true; G.vars.breach=true; G.charges={breach:{state:'blown'}}; kill(relay(),null); step(1); const e=eng(); e.invuln=false; e.dead=true; step(1);
   for(const h of G.ents) if(!h.dead&&h.type==='hive') kill(h,null); step(2); ok(!G.over,'not lost'); ok(G.vars.blind&&G.vars.extract,'the Icarus comes in blind');
   ok(G.timer&&Math.round(G.timer.end-G.time)>=DUST_BLIND-3,'slower ('+Math.round(G.timer.end-G.time)+' s)'); ok(G.objectives.find(o=>o.id==='rerelay').state==='failed','the rebuild objective fails');'''),
+('the tower comes first: no Sentry Gun before it stands (Dec 2026)','''const G=start(); const e=eng(); G.salvage=120; selectEntities([e]);
+  ok(waitsFirst('sentry')&&!waitsFirst('relay'),'a Sentry Gun waits for the tower, the tower does not');
+  startPlacing('sentry'); ok(!ui.placing&&G.salvage===120,'placing a Sentry Gun is refused, the salvage stays');
+  startPlacing('relay'); ok(!!ui.placing&&ui.placing.type==='relay','the tower can be placed'); ui.placing=null;
+  e.order={type:'build',btype:'relay',tx:36,ty:34}; e.path=null; G.salvage-=120; for(let i=0;i<5;i++){ calm(); step(1); } ok(relay()&&!relay().built&&waitsFirst('sentry'),'tower still going up: still no Sentry Gun');
+  for(let i=0;i<60&&!(relay()&&relay().built);i++){ calm(); step(1); } ok(relay()&&relay().built,'the tower stands'); ok(!waitsFirst('sentry'),'now Sentry Guns are free');
+  G.salvage=100; selectEntities([e]); startPlacing('sentry'); ok(!!ui.placing,'a Sentry Gun can be placed'); ui.placing=null;
+  kill(relay(),null); step(1); ok(!waitsFirst('sentry'),'the tower falls later: Sentry Guns stay free');
+  ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame()&&!waitsFirst('sentry'),'it survives save/load'); goMenu('menu');
+  __hc.startMission(MISSIONS.find(m=>m.id==='dust-landing')); ok(waitsFirst('sentry'),'a new game starts over'); goMenu('menu');'''),
 ('save and load with the kit carried','''const G=start(); build(); const k=landed(); const e=eng(); tp(e,k.x/TILE-0.5,k.y/TILE-0.5); step(4); ok(e.kit&&site(),'carried, site up');
   ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame(),'loaded'); const G2=__hc.G; step(0.5); const e2=eng(); ok(e2&&e2.kit&&e2.kit.tag==='breach'&&site(),'still carried, the site is still there');
   e2.invuln=false; e2.dead=true; step(1); ok(kit()&&!site(),'and still drops'); goMenu('menu');'''),
