@@ -37,14 +37,23 @@ const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:7, size2:6, size3:5,
    she never sinks below h0×(1−s/killMin) (hpFloor in damage: the Corps cannot kill her before killMin s) and never stays above
    h0×(1−s/killMax) (she bleeds out: dead at killMax s at the latest), s = seconds since the wall fell. withered: s between two 'WITHERS' marks. */
 const MC_MATRON = { regen:0, feedHeal:0.01, lairTimes:0, killMin:120, killMax:180, withered:3 };
+/* Dec 2026: the camp at the cave mouth cannot be taken (a swarm used to overrun it, tear down the Command Post, and then no fire team came at all).
+   The Command Post is sealed behind blast shutters (invuln, SEALED); floodlights by the camp (a camp generator, sealed too) light it,
+   and in that light the Mycelium's Brood is slow and clumsy (mission.lightBlind, SWARM_LIGHT); the garrison (the men it starts with) is
+   filled up again by the Icarus: every man of it who dies is replaced, as often as needed (mcCamp).
+   delay: s a garrison flight takes; safe: s a replacement off the ramp cannot be hurt (so the Brood cannot eat him on the pad);
+   gather: s after the first death the drop waits for more of them, so one flight brings them together. */
+const MC_CAMP = { delay:20, safe:30, gather:4 };
 const MC_SQUAD = { muster:8, wallMuster:25, flankR:5, flankAng:110, flankMax:40, resume:2, medics:2, nearHive:8, stage:7, arrive:3, arriveShare:0.75, travelMax:70, formMax:8, nudge:6, edge:3, circleGap:0.7 };
 SWARM_MISSIONS.push(
   {
     id:'swarm-mother', side:'swarm', title:"The Matron's Call", map:'depths',
+    landingZone:{ tx:10, ty:45, scripted:true }, lightBlind:true,
     summary:'The Matron is hurt and the soft ones are coming down the tunnels. Keep her alive.',
     briefing:[
       'The Matron is hurt. The soft ones burned her deep, and she lies in her chamber under the Maw, too weak to rise. She calls, and every one of us hears it.',
       'Their camp sits at the cave mouth in the south-west. From there they send hunters down the tunnels, with fire, again and again, each time more of them.',
+      'Do not waste the Mycelium\'s Brood on that camp. Their nest of steel is sealed shut, their lamps burn our eyes, and every soft one that falls there is replaced from the sky.',
       'Three egg chambers feed the living wall in front of her lair. As long as one of them lives, the wall holds and nothing reaches her. <b>Keep her alive</b> until the soft ones give up.',
       'The chambers keep her alive. If all three burn, she withers, and it will not take them long to finish her. <b>Hold the chambers as long as you can.</b>'
     ],
@@ -64,6 +73,7 @@ SWARM_MISSIONS.push(
           const m=g.vars.mother=g.spawn('broodmother','9',1,{order:'boss'})[0]; m.hp=m.maxHp*MOTHER_RAID.hp; m.def={...m.def, regen:MC_MATRON.regen, feedHeal:MC_MATRON.feedHeal, lairTimes:MC_MATRON.lairTimes}; g.boss(m,'The Matron');
           g.place('sentry','P',3,-2); g.place('sentry','P',4,1);
           for(const u of g.corps()){ u.order={type:'hold'}; u.stance='hold'; u.home={x:u.x,y:u.y}; }
+          mcCampSetup(g);
           for(const k of ['a','b','c']) g.marker('ch'+k,k,'Egg chamber');
           g.setTimer(720,'Retreat'); g.vars.raidAt=MOTHER_RAID.first; g.vars.raids=0; } },
       { when:g=>g.time>1, do:g=>g.brood_say('The Matron calls. She is hurt, and the soft ones smell it. They are coming down the tunnels from the cave mouth.') },
@@ -90,6 +100,7 @@ SWARM_MISSIONS.push(
             g.vars.raidAt=Math.max(g.vars.raidAt,g.time+MOTHER_RAID.burnPause); G.fx.push({k:'text',x:ptWorld('9').x,y:ptWorld('9').y-30,t:2.5,max:2.5,txt:'+'+MOTHER_RAID.burnBio*lost+' biomass',col:'#b6ff7a'}); if(n>0) g.brood_say(n===2?'A chamber burns. The wall thins. The Matron screams, and the two left swell with her call.':'Another chamber burns. One alone feeds the wall now, and she pours all she has into it. Guard it!'); }
           if(n===0&&!g.vars.open){ g.vars.open=true; g.fail('wall'); g.openWall('lair'); g.brood_say('The wall rots away, and the chambers that fed her are ash. She withers. Nothing stands between them and the Matron now.');
             g.say('Cmdr. Varga','The membrane is down! Two squads, one round each side of her. Medics stay behind your men.'); mcAssault(g); } } },
+      { repeat:true, when:()=>true, do:g=>mcCampTick(g) },
       { repeat:true, when:()=>true, do:g=>mcTick(g) },
       { repeat:true, when:g=>g.vars.open, do:g=>mcPace(g) },
       { when:g=>g.vars.mother && g.vars.mother.awake, do:g=>g.brood_say('She is awake and she is fighting. Throw yourselves between her and their fire.') },
@@ -136,7 +147,7 @@ function mcSquad(g,team,side,at,state){ team=team.filter(u=>!u.dead&&!u.downed);
 /* the wall is down: every fighter (and the Medics) in two squads, a Medic each; they meet at the wall, then one goes north of her and one south */
 function mcAssault(g){ const V=g.vars; V.mcSqs=[];
   for(const u of G.ents) if(u.mcSq){ u.mcSq=null; }
-  mcPincer(g,g.corps().filter(u=>!u.def.builder&&!u.downed),false); }
+  mcPincer(g,g.corps().filter(u=>!u.def.builder&&!u.downed&&!u.mcCamp),false); }   /* the camp's garrison stays home (MC_CAMP) */
 /* Two squads out of these men (Dec 2026: also every fire team that comes down after the wall fell, so the Corps never trickles in
    one squad at a time): shared out by kind so each half has its Medic, Pyro and gunner (the Command Post sends the Medics that are
    missing, MC_SQUAD.medics), they form up at the wall, wait there for each other, then one goes north of her and one south.
@@ -173,7 +184,7 @@ function mcFormUp(g,S,up){ if(up.length<2){ S.state=S.next==='wall'?'wall':S.nex
 function mcGo(us,t){ if(!us.length||!alive(t)) return; if(us.length>1&&sharedForm(us)){ if(!attackInFormation(us,t,'amove')) engageTarget(us,t); } else corpsMove(us,t.x,t.y,'amove'); }
 const mcFormed=up=>up.every(u=>{ const p=formationSpot(u); return !p||Math.hypot(u.x-p.x,u.y-p.y)<TILE*0.9; })&&!(up[0].formation&&marching(up[0].formation));
 function mcTick(g){ const V=g.vars; if(!V.mcSqs||g.time<(V.mcT||0)) return; V.mcT=g.time+0.5; const M=V.mother;
-  if(V.open) for(const u of g.corps()){ if(u.mcSq||u.downed||u.def.builder) continue;   /* back on his feet (or left over): into the smaller squad, in its wedge */
+  if(V.open) for(const u of g.corps()){ if(u.mcSq||u.mcCamp||u.downed||u.def.builder) continue;   /* back on his feet (or left over): into the smaller squad, in its wedge */
     const sz=S=>G.ents.filter(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.mcSq===S.id).length, S=V.mcSqs.filter(o=>o.side!==0&&sz(o)>0).sort((a,b)=>sz(a)-sz(b))[0];
     if(!S){ mcSquad(g,[u],null); continue; }
     const us=G.ents.filter(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.mcSq===S.id), f=us[0].formation;
@@ -207,3 +218,30 @@ function mcTick(g){ const V=g.vars; if(!V.mcSqs||g.time<(V.mcT||0)) return; V.mc
       const idle=up.every(u=>!u.target&&(!u.order||u.order.type==='hold'||u.order.type==='support'));
       if(idle&&!(f&&marching(f))){ if(g.time-(S.idleAt=S.idleAt??g.time)>=MC_SQUAD.resume){ S.idleAt=null; mcGo(us,tgt); } }
       else S.idleAt=null; } } }
+/* The camp cannot be taken (Dec 2026, MC_CAMP): a sealed Command Post, sealed floodlights, and a garrison the Icarus fills up again.
+   g.vars.camp = [{type, home, id, due}]: one slot per man the camp started with; id = the man in it (u.mcCamp), due = on a flight. */
+function mcCampSetup(g){ const V=g.vars, hq=G.ents.find(e=>!e.dead&&e.kind==='building'&&e.type==='hq');
+  if(hq){ hq.invuln=true; hq.status={txt:'SEALED',col:'#ff9a3c'}; V.hq=hq; }
+  const gen=g.place('generator','P',1,3); if(gen){ gen.label='Camp floodlights'; gen.camp=true; gen.powered=true; gen.hp=gen.maxHp; gen.invuln=true; G.stats.built--; }
+  V.camp=g.corps().map(u=>{ u.mcCamp=true; return { type:u.type, home:{x:u.x,y:u.y}, id:u.id, due:false }; }); }
+function mcCampTick(g){ const V=g.vars; if(!V.camp) return; const byId=id=>G.ents.find(e=>e.id===id&&!e.dead);
+  const lz=G.ents.find(e=>!e.dead&&e.def&&e.def.reinforce&&!e.noOrders);
+  /* landed: the men off this flight take the empty slots (by type); they cannot be hurt for MC_CAMP.safe s, then walk to their place and hold */
+  if(V.campFlight&&lz&&!lz.flight){ V.campFlight=false;
+    const fresh=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'&&!e.mcCamp&&!e.mcSq&&dist(e,lz)<6*TILE);
+    for(const sl of V.camp){ if(!sl.due) continue; const u=fresh.find(e=>e.type===sl.type&&!e.mcCamp); sl.due=false; if(!u) continue;
+      sl.id=u.id; u.mcCamp=true; u.invuln=true; u.campSafe=g.time+MC_CAMP.safe; u.home={x:sl.home.x,y:sl.home.y}; u.stance='hold';
+      u.order={type:'move',x:sl.home.x,y:sl.home.y}; setPath(u,sl.home.x,sl.home.y); } }
+  for(const sl of V.camp){ const u=sl.id!=null&&byId(sl.id); if(!u) continue;
+    if(u.campSafe&&g.time>=u.campSafe){ u.campSafe=null; u.invuln=false; }
+    if(u.order&&u.order.type==='move'&&!u.path&&Math.hypot(u.x-sl.home.x,u.y-sl.home.y)<TILE){ u.order={type:'hold'}; } }
+  /* dead men leave their slot empty; while the Command Post stands the Icarus brings their replacements */
+  const empty=V.camp.filter(sl=>!sl.due&&!(sl.id!=null&&byId(sl.id)));
+  if(!empty.length){ V.campLostAt=null; return; }
+  for(const sl of empty) sl.id=null;
+  if(V.campLostAt==null) V.campLostAt=g.time;
+  if(V.campFlight||!lz||!g.has('hq')||g.time-V.campLostAt<MC_CAMP.gather) return;
+  const n={}; for(const sl of empty){ sl.due=true; n[sl.type]=(n[sl.type]||0)+1; }
+  g.airdrop(Object.entries(n),MC_CAMP.delay); V.campFlight=true; V.campLostAt=null;
+  g.say('Dropship Icarus',`Icarus inbound to the cave mouth, ${empty.length} for the camp.`);
+  if(!V.saidCamp){ V.saidCamp=true; g.brood_say('More soft ones fall from the sky to fill the camp. It will not empty. The chambers matter, not their nest.'); } }

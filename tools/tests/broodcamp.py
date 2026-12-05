@@ -25,7 +25,7 @@ CASES={
    ok(m.def.regen===0&&m.def.feedHeal===MC_MATRON.feedHeal&&m.def.lairTimes===0,'she does not heal by herself, eats for 1%, never goes back to her lair'); ok(UNITS.broodmother.regen>0,'the Matron elsewhere keeps her own healing');
    const h0=m.hp; step(2); ok(m.hp<h0,'once the wall is down she withers ('+Math.round(100*m.hp/m.maxHp)+'%)'); damage(m,1e7,null); ok(!m.dead&&m.hp>0,'the Corps cannot kill her in the first two minutes');
    step(60); ok(!m.dead,'still alive after a minute'); m.invuln=false; damage(m,1e7,null); step(1); ok(!m.dead,'still alive however hard they hit');
-   G.timer.end=G.time+999; step(70); ok(m.dead,'after two minutes the Corps can finish her'); ''',
+   G.timer.end=G.time+999; step(70); damage(m,1e7,null); step(0.2); ok(m.dead,'after two minutes the Corps can finish her');   /* Dec 2026: the camp's garrison stays home now, so the test lands the blow itself */ ''',
  'swarm-mother-pace':'''step(1); const m=G.vars.mother; calm(); m.invuln=false; for(const h of hives()) h.dead=true; step(1); G.timer.end=G.time+999;
    let t=0; while(!m.dead&&t<200){ step(1); t++; } ok(m.dead&&t>=118&&t<=181,'once the wall is down she dies in 2 to 3 minutes ('+t+' s)');
    ok(G.over&&!G.over.win,'and the mission is lost');''',
