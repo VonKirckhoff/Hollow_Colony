@@ -4,13 +4,16 @@
    with Pyros down the tunnels, one every MOTHER_RAID.every seconds, bigger each time, to burn the egg chambers.
    Her lair is sealed by living membrane fed by the three chambers: while one lives, the wall holds. When all three burn, it opens.
    She is not yours to steer (the boss AI keeps her), she defends herself, and she heals a little when she eats (MC_MATRON).
-   Once the wall falls she withers and dies within 2 to 3 minutes (mcPace), so the mission is about holding the chambers.
+   Once the wall falls she withers (mcPace) and the Corps kills her within 2 to 3 minutes, so the mission is about holding the chambers.
    Win: keep her alive until the clock runs out. Lose: she dies. */
 const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:7, size2:6, size3:5, 
   hardExtra:2, easyHp:1.25, easyDmg:1, burnBio:180, burnPause:10, triesPer:2, 
-  maxedExtra:2, openExtra:1 };
+  maxedExtra:2, openExtra:1, reinforce:1.35, gone:3 };
+/* Dec 2026: fire teams come as fast on Easy and Normal as on Hard: every/reinforce s apart on every difficulty (not the difficulty's own
+   reinforce; Easy used to wait 120 s and sent only one team after the wall fell). Once the wall is down and no man of a fire team still
+   stands (the camp's garrison does not count), the next team comes down after gone s, not at the next turn of the clock. */
 /* Dec 2026 (the first phase was too hard): while the wall stands a fire team's size goes by the chambers still alive, not by how many
-   teams came before: size1/size2/size3 men with 1/2/3 chambers alive (Pyro and gunner included), hardExtra more on Hard. On Easy the fire teams (only while the wall stands) are as tough as on Normal: easyHp health, easyDmg damage
+   teams came before: size1/size2/size3 men with 1/2/3 chambers alive (Pyro and gunner included), hardExtra more on Hard. On Easy the fire teams (since Dec 2026 also after the wall falls) are as tough as on Normal: easyHp health, easyDmg damage
    (Dec 2026: with Easy's weaker soldiers a player who does nothing at all still held a chamber until the clock ran out; Easy stays easier
    through its slower teams and lower ranks). Every chamber that burns
    gives the Mycelium burnBio biomass at once, the chambers left feed it as fast as all three did (the income does not drop), and the
@@ -36,7 +39,9 @@ const MOTHER_RAID = { first:60, every:90, hp:0.45, size1:7, size2:6, size3:5,
    and never drags herself back to her lair (lairTimes). Once the wall falls she withers (mcPace): with the health she had then (h0),
    she never sinks below h0×(1−s/killMin) (hpFloor in damage: the Corps cannot kill her before killMin s) and never stays above
    h0×(1−s/killMax) (she bleeds out: dead at killMax s at the latest), s = seconds since the wall fell. withered: s between two 'WITHERS' marks. */
-const MC_MATRON = { regen:0, feedHeal:0.01, lairTimes:0, killMin:120, killMax:180, withered:3 };
+const MC_MATRON = { regen:0, feedHeal:0.01, lairTimes:0, killMin:120, killMax:180, withered:3, last:0.05 };
+/* Dec 2026: she only dies in a fight. Withering takes her down to last (share of her health when the wall fell) and no further:
+   the last of her the Corps has to shoot away (they keep coming, MOTHER_RAID.gone), and from then on a soldier she eats no longer heals her. */
 /* Dec 2026: the camp at the cave mouth cannot be taken (a swarm used to overrun it, tear down the Command Post, and then no fire team came at all).
    The Command Post is sealed behind blast shutters (invuln, SEALED); floodlights by the camp (a camp generator, sealed too) light it,
    and in that light the Mycelium's Brood is slow and clumsy (mission.lightBlind, SWARM_LIGHT); the garrison (the men it starts with) is
@@ -80,16 +85,17 @@ SWARM_MISSIONS.push(
       { when:g=>g.time>5, do:g=>g.say('Cmdr. Varga','She is wounded and she is cornered. Fire teams, one after the other. Burn the chambers, then finish her.') },
       { when:g=>g.time>20, do:g=>g.brood_say('Three egg chambers feed the wall before her lair. If all three burn, the wall falls and she lies open.') },
       /* fire teams from the cave mouth, bigger each time, towards the nearest chamber (or her, once they are gone) */
-      { repeat:true, when:g=>g.time>g.vars.raidAt && g.has('hq') && !mcBusy(g), do:g=>{ g.vars.raidAt=g.time+MOTHER_RAID.every/(G.corpsDiff?G.corpsDiff.reinforce:1); const r=++g.vars.raids;
+      { repeat:true, when:g=>g.time>g.vars.raidAt && g.has('hq') && !mcBusy(g), do:g=>{ g.vars.raidAt=g.time+MOTHER_RAID.every/MOTHER_RAID.reinforce; const r=++g.vars.raids;
           if(mcCount(g)>=g.n(26)) return;   /* the soldier cap, without the teams that hold at a chamber they burned (mcCount) */
           let team;
           if(!g.vars.open){ const p=ptWorld('P'), h=hives().sort((a,b)=>dist(a,p)-dist(b,p))[0], tries=h?(h.mcTries||0):0; if(h) h.mcTries=tries+1;   /* the chamber this team will go for (as mcSquad picks it) */
             const n=Math.max(1,hives().length), men=MOTHER_RAID['size'+Math.min(3,n)]+(G.diffKey==='hard'?MOTHER_RAID.hardExtra:0)+Math.floor(tries/Math.max(1,MOTHER_RAID.triesPer));   /* by the chambers left, one more per triesPer tries at it */
             team=[...g.spawn('pyro','P',1,{faction:'corps'}), ...g.spawn('gunner','P',1,{faction:'corps'}), ...g.spawn('trooper','P',Math.max(1,men-2),{faction:'corps'})];
-            if(G.diffKey==='easy') for(const u of team){ const k=MOTHER_RAID.easyHp/(u.hpMul||1); u.maxHp*=k; u.hp*=k; u.hpMul=MOTHER_RAID.easyHp; u.dmgMul=u.diffDmg=MOTHER_RAID.easyDmg; } }
+            }
           else { team=[...g.spawn('trooper','P',g.n(2+Math.min(4,r))+2*MOTHER_RAID.openExtra,{faction:'corps'}), ...g.spawn('pyro','P',r>=4?2:1,{faction:'corps'})];
             if(r>=2) team.push(...g.spawn('gunner','P',1,{faction:'corps'})); if(r>=5) team.push(...g.spawn('medic','P',1,{faction:'corps'})); }
           if(broodUsed()>=broodCap()&&MOTHER_RAID.maxedExtra>0) team.push(...g.spawn('trooper','P',MOTHER_RAID.maxedExtra,{faction:'corps'}));   /* your brood is full: they send more */
+          if(G.diffKey==='easy') for(const u of team){ const k=MOTHER_RAID.easyHp/(u.hpMul||1); u.maxHp*=k; u.hp*=k; u.hpMul=MOTHER_RAID.easyHp; u.dmgMul=u.diffDmg=MOTHER_RAID.easyDmg; }   /* on Easy as tough as on Normal, also after the wall falls (Dec 2026: Easy's teams could not finish her) */
           if(g.vars.open) mcPincer(g,team,true); else mcSquad(g,team); g.say('Sgt. Kessler',r===1?'First team going down. Pyro up front.':g.vars.open?`Team ${r} going down. Split up at the wall, one half round each side.`:`Team ${r} going down. Find a chamber and burn it.`); } },
       /* the wall: fed by the chambers */
       { repeat:true, when:()=>true, do:g=>{ const n=['a','b','c'].filter(k=>g.hiveAt(k)).length; for(const k of ['a','b','c']) if(!g.hiveAt(k)) g.unmark('ch'+k);
@@ -103,6 +109,8 @@ SWARM_MISSIONS.push(
       { repeat:true, when:()=>true, do:g=>mcCampTick(g) },
       { repeat:true, when:()=>true, do:g=>mcTick(g) },
       { repeat:true, when:g=>g.vars.open, do:g=>mcPace(g) },
+      /* the wall is down and no fire team is left on its feet: the next one comes at once (she must die by their hands, never by herself) */
+      { repeat:true, when:g=>g.vars.open && g.vars.mother && !g.vars.mother.dead && g.vars.raidAt>g.time+MOTHER_RAID.gone && !mcFighters(g), do:g=>{ g.vars.raidAt=g.time+MOTHER_RAID.gone; } },
       { when:g=>g.vars.mother && g.vars.mother.awake, do:g=>g.brood_say('She is awake and she is fighting. Throw yourselves between her and their fire.') },
       { when:g=>g.timerLeft()<=180 && g.time>5, do:g=>g.say('Cmdr. Varga','Three minutes, then we pull out. Whatever you have left, send it now.') },
       { when:g=>g.timerLeft()===0 && g.vars.mother && !g.vars.mother.dead, do:g=>{ g.complete('mother'); if(!g.vars.open) g.complete('wall');
@@ -111,13 +119,16 @@ SWARM_MISSIONS.push(
     ]
   }
 );
-/* the wall is down: she withers, and dies between MC_MATRON.killMin and killMax s from now, whatever the Corps sends */
+/* the wall is down: she withers down to MC_MATRON.last, the Corps cannot kill her before killMin s, and the last of her they shoot away */
 function mcPace(g){ const m=g.vars.mother, V=g.vars, P=MC_MATRON; if(!m||m.dead) return;
   if(V.paceAt==null){ V.paceAt=g.time; V.paceHp=m.hp; }
   const s=g.time-V.paceAt, h0=V.paceHp, floor=h0*(1-s/P.killMin), ceil=h0*(1-s/P.killMax);
-  if(ceil<=0){ m.hpFloor=null; m.hp=0; m.invuln=false; kill(m,null); return; }
+  const low=h0*P.last, top=Math.max(ceil,low);   /* withering stops at `last`: the end is the Corps' work */
   m.hpFloor=floor>1?floor:null;   /* damage() keeps her above it */
-  if(m.hp>ceil){ m.hp=ceil; if(g.time>=(V.witherAt||0)&&!m.hidden){ V.witherAt=g.time+P.withered; G.fx.push({k:'text',x:m.x+rand(-20,20),y:m.y-70,t:1.2,max:1.2,txt:'WITHERS',col:'#b07ad8'}); } } }
+  if(m.def.feedHeal!==(ceil>low?P.feedHeal:0)) m.def={...m.def, feedHeal:ceil>low?P.feedHeal:0};   /* withered all the way: eating no longer heals her, or she would never fall */
+  if(m.hp>top){ m.hp=top; if(g.time>=(V.witherAt||0)&&!m.hidden){ V.witherAt=g.time+P.withered; G.fx.push({k:'text',x:m.x+rand(-20,20),y:m.y-70,t:1.2,max:1.2,txt:'WITHERS',col:'#b07ad8'}); } } }
+/* men of a fire team still on their feet (not the camp's garrison) */
+function mcFighters(){ return G.ents.filter(u=>!u.dead&&u.kind==='unit'&&u.faction==='corps'&&!u.mcCamp&&!u.downed&&!u.def.builder).length; }
 function fmtClock(s){ if(!isFinite(s)) return '--:--'; s=Math.ceil(s); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
 /* soldiers that count for the cap on new fire teams (Dec 2026): not the fire teams that hold by a chamber they burned (state 'held').
    They stood there for the rest of phase 1 and filled the cap, so after the second chamber no team came for the third. */

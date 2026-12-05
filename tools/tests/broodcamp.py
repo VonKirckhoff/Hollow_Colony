@@ -27,7 +27,7 @@ CASES={
    step(60); ok(!m.dead,'still alive after a minute'); m.invuln=false; damage(m,1e7,null); step(1); ok(!m.dead,'still alive however hard they hit');
    G.timer.end=G.time+999; step(70); damage(m,1e7,null); step(0.2); ok(m.dead,'after two minutes the Corps can finish her');   /* Dec 2026: the camp's garrison stays home now, so the test lands the blow itself */ ''',
  'swarm-mother-pace':'''step(1); const m=G.vars.mother; calm(); m.invuln=false; for(const h of hives()) h.dead=true; step(1); G.timer.end=G.time+999;
-   let t=0; while(!m.dead&&t<200){ step(1); t++; } ok(m.dead&&t>=118&&t<=181,'once the wall is down she dies in 2 to 3 minutes ('+t+' s)');
+   let t=0; while(!m.dead&&t<200){ step(1); t++; } ok(m.dead&&t>=118&&t<=240,'once the wall is down the Corps kills her in 2 to 4 minutes ('+t+' s)');
    ok(G.over&&!G.over.win,'and the mission is lost');''',
  'swarm-seed':'''step(1); ok(hives().length===3,'three nests'); ok(G.ents.filter(e=>!e.dead&&e.oldEgg).length===3,'three old eggs'); ok(G.swarm.cfg.seedMax===5,'up to five Seedling nests');
    calm(); for(const h of hives()) h.invuln=false; step(92); ok((G.scorch||[]).length>=1,'a strike from orbit is coming'); const s=G.scorch[0]; const h=hives().find(h=>Math.hypot(h.x-s.x,h.y-s.y)<TILE); const hp=h?h.hp:0;
