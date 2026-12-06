@@ -67,6 +67,8 @@ STAGES='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m
   const h=makeUnit('husk','swarm',u.x+60,u.y+60); huskHatched(h); ok(h.stage===HUSK_STAGES.length-1&&!h.stageName,'a Husk of the Brood crawls out full grown');
   }catch(e){ out.push('FAIL error '+e.message+' '+e.stack.split('\\n')[1]); } return out.join('\\n'); }'''
 RELAY='''()=>{ const G=__hc.G, V=G.vars, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); }; try{
+  /* (Dec 2026) this case is about the tower: keep your own creature alive, or the hunter team ends the mission before the checks are done */
+  const up0=__hc.update; __hc.update=dt=>{ if(G.avatar&&!G.avatar.dead) G.avatar.invuln=true; up0(dt); };
   step(1); const r=graftRelay(); ok(!!r&&r.clickOnly&&r.ty<12,'a Relay Tower in the north cavern ('+(r&&r.tx)+','+(r&&r.ty)+')');
   ok(graftGarrison().length===14&&G.ents.filter(e=>!e.dead&&e.faction==='corps'&&e.graftPost==='tunnel').length===2,'fourteen in the garrison, two in the tunnel');
   ok(!!G.ents.find(e=>!e.dead&&e.type==='lz'),'a Landing Zone at the station');
@@ -104,6 +106,7 @@ RELAY='''()=>{ const G=__hc.G, V=G.vars, out=[], ok=(c,m)=>out.push((c?'OK   ':'
   /* the tower falls: no more ships */
   kill(r,null); step(1); ok(V.cut&&G.objectives.find(o=>o.id==='relay').state==='done','the tower is down: objective done');
   kill(graftGarrison()[0],null); step(3); ok(!G.ents.some(e=>e.type==='lz'&&e.flight),'no tower: no ship for the next loss');
+  __hc.update=up0;
   }catch(e){ out.push('FAIL error '+e.message+' '+e.stack.split('\\n')[1]); } return out.join('\\n'); }'''
 CAMERA='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++){ __hc.update(1/30); updateCamera(1/30); } }; try{
   /* Nov 2026: steering other brood in the Seedling phase, the camera follows that brood, not your Husk beside the Seedling */

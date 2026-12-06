@@ -50,7 +50,8 @@ with sync_playwright() as p:
     for t in range(8):
         J(pg,"()=>{ for(let i=0;i<150;i++) update(0.1); G.vars.cardOpen=false; renderCmdCard(); }"); states.append(('t'+str(t),J(pg,POS)))
     J(pg,"()=>{ const a=G.avatar; const u=makeUnit('husk','swarm',a.x,a.y); u.stage=HUSK_STAGES.length-1; u.role='avatar'; a.dead=true; setAvatar(u); G.vars.seedPhase=true; G.over=null; renderCmdCard(); }"); states.append(('husk',J(pg,POS)))
-    J(pg,"()=>{ const n=hives()[0]; const s=makeUnit('seedling','swarm',n.x+40,n.y); s.graftSeed=true; s.role='brood'; selectEntities([s],false); renderCmdCard(); }"); states.append(('seedling selected',J(pg,POS)))
+    J(pg,"()=>{ for(const e of G.ents) if(e.graftSeed) e.dead=true; const n=hives()[0]; const s=makeUnit('seedling','swarm',n.x+40,n.y); s.graftSeed=true; s.role='brood'; selectEntities([s],false); renderCmdCard(); }"); states.append(('seedling selected',J(pg,POS)))
+    # (Dec 2026) any Seedling the nest laid during the run is cleared first: there is only ever one
     check('graft: Take root lights up with the Seedling selected', J(pg,"()=>!CMDS.find(c=>c.key==='F').off"))
     J(pg,"()=>{ G.avatar.dead=true; selectEntities([],false); renderCmdCard(); }"); states.append(('husk dead',J(pg,POS)))
     check('graft: one row label each, no Avatar row', J(pg,"()=>[...document.querySelectorAll('#cmdcard .cmdlbl')].map(l=>l.textContent).join()")=='Brood,Batch,Orders')

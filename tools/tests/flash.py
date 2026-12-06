@@ -16,9 +16,9 @@ with sync_playwright() as p:
     check('nothing lit at the start', J(pg,"()=>!document.querySelector('[data-flash]')"))
     pg.keyboard.press(key.lower()); pg.wait_for_timeout(120)
     check('placing: the building stays on the card', J(pg,"()=>!!ui.placing&&CMDS.some(c=>c.row==='Placing'&&c.key===BUILDINGS.relay.key)"))
-    check('its key lights up its button', J(pg,LIT,key)); pg.screenshot(path='/home/claude/flash-r.png')
+    check('its key lights up its button', J(pg,LIT,key))
     J(pg,"()=>{ for(let i=0;i<5;i++) renderCmdCard(); }")
-    check('still lit after the card is rebuilt', J(pg,LIT,key))
+    check('still lit after the card is rebuilt', J(pg,LIT,key)); pg.screenshot(path='/home/claude/flash-r.png')   # (Dec 2026) screenshot after the check: on a busy machine it outlasted the 0.6 s flash
     pg.wait_for_timeout(900)
     check('faded out after a while', J(pg,LIT,key) is False and J(pg,"()=>!document.querySelector('[data-flash]')"))
     pg.keyboard.press('Escape'); pg.wait_for_timeout(150)

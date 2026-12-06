@@ -45,8 +45,8 @@ with sync_playwright() as p:
     check('casings are cleaned up', r==0, r)
     # damage
     r=J(pg,"""()=>{ const U=V3.objs.get(_s).userData; _s.hp=_s.maxHp*0.45; _step(0.2); const flying=V3.bits.filter(b=>b.flat).map(b=>b.o.position.y); const vis=U.plate.visible;
-      _step(3); const rested=V3.bits.filter(b=>b.flat&&b.rest).length;
-      _s.hp=_s.maxHp*0.2; const s0=V3.smoke.length; _step(1); const sm=V3.smoke.length-s0, sp=V3.sparks.length;
+      for(let k=0;k<60;k++){ _s.hp=_s.maxHp*0.45; _step(0.05); } const rested=V3.bits.filter(b=>b.flat&&b.rest).length;
+      const s0=V3.smoke.length; for(let k=0;k<20;k++){ _s.hp=_s.maxHp*0.2; _step(0.05); } const sm=V3.smoke.length-s0, sp=V3.sparks.length;   /* (Dec 2026) held at 20%: the squad's Engineer would mend it */
       _s.hp=_s.maxHp; _step(0.2); return [vis, flying.length, rested, sm, sp, U.plate.visible]; }""")
     print('damage',r)
     check('below 50% a plate flies off and lands', (not r[0]) and r[1]==1 and r[2]==1, r)

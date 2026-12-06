@@ -11,16 +11,19 @@ with sync_playwright() as p:
       step(1); const h=hives()[0], T=TILE;
       for(const e of G.ents) if(!e.dead&&e.faction==='corps'){ e.invuln=true; if(e.kind==='unit'){ e.quiet=true; e.order={type:'hold'}; } }   G.swarm.cfg.spareFauna=true;
       for(const e of G.ents) if(!e.dead&&e.kind==='unit'&&e.faction==='swarm'&&!e.def.boss) e.dead=true;   /* only the brood of this test */
-      const f=freeTilesNear(Math.floor(h.x/T)+6,Math.floor(h.y/T)+1,1)[0], goal=freeTilesNear(Math.floor(h.x/T)+12,Math.floor(h.y/T)+1,1)[0];
+      /* (Dec 2026) the body must lie off the hypha: on it the hypha drags it home by itself (bodyPull) and no creature is needed */
+      const hx=Math.floor(h.x/T), hy=Math.floor(h.y/T), offHypha=(x,y)=>walkableT(x,y)&&!creepAt((x+.5)*T,(y+.5)*T);
+      let f=null; for(let r=6;r<30&&!f;r++) for(let dy=-r;dy<=r&&!f;dy++) for(const dx of [r,-r]) if(!f&&offHypha(hx+dx,hy+dy)&&offHypha(hx+dx+(dx>0?6:-6),hy+dy)&&offHypha(hx+dx+(dx>0?1:-1),hy+dy)) f={x:hx+dx,y:hy+dy};
+      const goal={x:f.x+(f.x>hx?6:-6),y:f.y}, back=f.x>hx?-1:1; ok(!creepAt((f.x+.5)*T,(f.y+.5)*T),'the body lies off the hypha');
       /* one Scuttler sent with a right-click, walking right past a body */
-      const a=makeUnit('drone','swarm',(f.x+.5)*T-T,(f.y+.5)*T); a.mine=true; a.role='brood';
+      const a=makeUnit('drone','swarm',(f.x+.5)*T+back*T,(f.y+.5)*T); a.mine=true; a.role='brood';
       selectEntities([a],false); swarmRight((goal.x+.5)*T,(goal.y+.5)*T); ok(a.sent,'right-click marks it as sent');
       makeBody({x:(f.x+.5)*T,y:(f.y+.5)*T,type:'trooper',def:UNITS.trooper}); const body=G.ents[G.ents.length-1];
       let claimed=false; for(let i=0;i<30*20;i++){ __hc.update(1/30); if(a.claim) claimed=true; }
       ok(!claimed&&!a.haul,'the sent one leaves the body alone');
       ok(Math.hypot(a.x-(goal.x+.5)*T,a.y-(goal.y+.5)*T)<2*T,'it reached its spot and holds it ('+(Math.hypot(a.x-(goal.x+.5)*T,a.y-(goal.y+.5)*T)/T).toFixed(1)+' tiles)');
       /* a free one nearby: it fetches the body */
-      const c=makeUnit('drone','swarm',body.x+2*T,body.y); c.mine=true; c.role='brood'; c.post={x:c.x,y:c.y};
+      const c=makeUnit('drone','swarm',body.x-back*T,body.y); c.mine=true; c.role='brood'; c.post={x:c.x,y:c.y};
       let byC=false; for(let i=0;i<30*40&&!body.home;i++){ __hc.update(1/30); if(body.carrier===c) byC=true; if(a.claim) claimed=true; }
       ok(byC&&!!body.home,'another, free one fetched it'); ok(!claimed,'the sent one still did not');
       /* H with the sent one selected: it goes */
