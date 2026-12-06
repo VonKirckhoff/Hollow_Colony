@@ -51,7 +51,7 @@ ROGUE_MISSIONS.push(
           g.setTimer(240,'Clean-up team'); g.vars.dustDue=true; } },
       { when:g=>g.vars.dustDue&&g.time>g.vars.radioT+9, do:g=>g.crewSay('Capt. Kerckhoffs','Clean-up team. They do not take prisoners, they take samples. Finish it and get underground.') },
       { repeat:true, when:g=>!g.vars.dnaDone, do:g=>{ const n=g.dna(); g.setText('dna',`Bottle Mycelium DNA (${Math.min(6,n)}/6)`); if(n>=6){ g.vars.dnaDone=true; g.complete('dna'); } } },
-      /* both done: out through the Swarm tunnel in the south wall */
+      /* both done: out through the Mycelium tunnel in the south wall */
       { when:g=>g.isDone('freezer')&&g.vars.dnaDone, do:g=>{ g.addObjective('escape','Everyone into the Mycelium tunnel in the south wall (right-click it)'); g.exitMark('exit'); g.openExit();
           g.crewSay('Devreese','That is enough to start with. The tunnel in the south wall, Captain. They dug it; it goes deep.'); g.vars.escape=true; } },
       { repeat:true, when:g=>g.vars.escape&&!g.vars.won, do:g=>g.setText('escape',`Everyone into the Mycelium tunnel in the south wall, right-click it (${g.out()}/${g.out()+g.crewUp()})`) },

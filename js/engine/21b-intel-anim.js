@@ -24,7 +24,6 @@ function iaShadow(c,x,y,rx){ c.fillStyle='rgba(0,0,0,.35)'; c.beginPath(); c.ell
 function iaGlow(c,x,y,r,col){ const g=c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,col); g.addColorStop(1,'rgba(0,0,0,0)'); c.globalCompositeOperation='lighter'; c.fillStyle=g; c.fillRect(x-r,y-r,r*2,r*2); c.globalCompositeOperation='source-over'; }
 function iaDot(c,x,y,col,s=1){ c.fillStyle=col; c.fillRect(Math.round(x),Math.round(y),s,s); }
 function iaRing(c,x,y,r,col,a){ c.globalAlpha=Math.max(0,a); c.strokeStyle=col; c.lineWidth=1; c.beginPath(); c.ellipse(x,y,r,r*0.45,0,0,Math.PI*2); c.stroke(); c.globalAlpha=1; }
-function iaFloor(c,col){ c.fillStyle=col||'#171920'; c.fillRect(0,IA_GROUND,IA_BOX,IA_BOX-IA_GROUND); for(let i=0;i<9;i++) iaDot(c,iaHash(i,1)*IA_BOX,IA_GROUND+1+iaHash(i,2)*5,'#262934'); }
 function iaUnitScale(key,max=26){ const sp=SPR[key]; return sp?Math.min(2,max/sp.h,40/sp.w):2; }
 /* a soldier who fires now and then: bursts of `shots` rounds every `every` seconds (a Gunner fires longer, a Pyro a flame) */
 function iaShooter(c,t,key,o={}){ const sc=iaUnitScale(key), x=17, y=IA_GROUND, cy=iaCyc(t,o.every||2.4), look=iaCyc(t,5.3);

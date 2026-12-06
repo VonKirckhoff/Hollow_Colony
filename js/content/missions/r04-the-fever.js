@@ -5,8 +5,8 @@
    A Corps sweep team is burning the canyon's hives one by one: get there first. Then out through the south mine shaft. */
 const FV_ORDER=['d','e','c','b','a'];   /* the order in which the sweep team burns the hives */
 /* FV_SWEEP: how the sweep team works a hive. They stop `stand` tiles short of it in a circle (`ring` tiles across, Pyro, Medic and
-   Engineer in the middle) and hold there against whatever comes. Once nothing of the Swarm is within `clear` tiles of the circle (or going for one of them) for `quiet` seconds,
-   the rifles go in to shoot the hive from range; the Pyro joins once it is below `pyroAt` health. If the Swarm comes again, back into the circle. */
+   Engineer in the middle) and hold there against whatever comes. Once nothing of the Mycelium is within `clear` tiles of the circle (or going for one of them) for `quiet` seconds,
+   the rifles go in to shoot the hive from range; the Pyro joins once it is below `pyroAt` health. If the Mycelium comes again, back into the circle. */
 const FV_SWEEP={ stand:6.5, ring:1.7, clear:5.5, quiet:4, pyroAt:0.5 };
 /* Where the sweep team makes its circle: `stand` tiles from the hive, on open ground (the circle fits), with a clear line of fire to the hive
    (no rock wall in between) and on the hive's near side by foot (the walk from there to the hive is not much longer than the straight line).

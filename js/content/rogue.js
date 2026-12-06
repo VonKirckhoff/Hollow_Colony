@@ -44,8 +44,8 @@ const STRAIN_ORDER = ['crawler','drone','spitter','brute','husk','hive'];
             feral = at this much he snaps: feralTime seconds out of control, then he collapses (collapse s) and drops to after.
    stab:    start = stabilizer doses at the start of every mission · amount = taint one dose takes away · reach = tiles
             formula = extra doses at the start of every mission once the crew has Dr. Maas's formula (Needle and Thread)
-   veil:    (missions with veil:true, Among Them) taint = from this much taint the Swarm does not see him (Hive Scent: always)
-            broken = seconds the Swarm sees him after he fires a shot
+   veil:    (missions with veil:true, Among Them) taint = from this much taint the Mycelium does not see him (Hive Scent: always)
+            broken = seconds the Mycelium sees him after he fires a shot
    dna:     chance per kill that a sample drops (not when it burnt) · hive = samples from a hive killed without fire · life = seconds a sample lies there
    loyal:   the Lunar Corps that hunts the crew: help = tiles within which they come to help each other · hp / dmg per difficulty · xp per kill */
 const ROGUE = {

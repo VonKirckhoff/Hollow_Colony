@@ -6,7 +6,7 @@
    - Splice (campaign screen, Rogue side): a sample strain gives a soldier a lasting ability (STRAINS) and taint.
    - Taint: double-edged. More damage (fever), the hunt passes him by, the creep heals him; but from 85 he has seizures and at 100
      he goes feral for a while: out of your control, then he collapses. A Medic with a stabilizer dose (J) brings it down.
-   - The loyal Lunar Corps (faction 'loyal') hunts the crew: they fight the Swarm and the crew alike.
+   - The loyal Lunar Corps (faction 'loyal') hunts the crew: they fight the Mycelium and the crew alike.
    Tunables: ROGUE (js/content/rogue.js), also in the dev panel (tab Rogue). */
 const ROGUE_KEY='hc-rogue';
 const isRogue=()=>!!(G&&G.mission&&G.mission.rogue);
@@ -74,7 +74,7 @@ function rogueStrainApply(u){ const s=u.vet.strains||[];
   if(u.feral) u.speedMul*=1.3; }
 /* fever: taint makes him hit harder (fire() multiplies by this) */
 function feverOf(u){ return u&&u.crew&&u.vet&&u.vet.taint>0 ? 1+u.vet.taint*ROGUE.taint.fever : 1; }
-/* the Swarm smells one of its own: the hunt passes him by (taint ≥ scent, or the Hive strain) */
+/* the Mycelium smells one of its own: the hunt passes him by (taint ≥ scent, or the Hive strain) */
 function rogueHuntSkip(e){ return !!(e.crew&&e.vet&&(e.scent||e.vet.taint>=ROGUE.taint.scent)); }
 
 /* ---- the crew's voice: their own lines (ROGUE_VOICE), and a tone that drops as the taint climbs ---- */
@@ -303,14 +303,14 @@ function rogueApi(){ return {
   ending(k){ G.rogue.ending=k; },
   /* formula(): Maas's formula is in the crew's hands; from the next job on Devreese brews ROGUE.stab.formula doses before every job */
   formula(){ G.rogue.formula=true; },
-  /* the veil (missions with veil:true): veiled(u) = the Swarm does not see him right now; veilKin(u) = his blood is far enough gone (or Hive Scent) */
+  /* the veil (missions with veil:true): veiled(u) = the Mycelium does not see him right now; veilKin(u) = his blood is far enough gone (or Hive Scent) */
   veiled:u=>veiled(u), veilKin:u=>veilKin(u),
   /* lull(seconds): the brood sleeps: it attacks nobody and the hunt stops; lulled() = still asleep */
   lull(sec){ G.rogue.lullUntil=G.time+sec; if(G.rogue.huntWas===undefined){ G.rogue.huntWas=G.swarm.cfg.hunt; G.swarm.cfg.hunt=false; } },
   lulled:()=>G.time<(G.rogue.lullUntil||0)
 }; }
 
-/* ---- the veil (a mission with veil:true, Among Them): the Swarm does not see one of its own ----
+/* ---- the veil (a mission with veil:true, Among Them): the Mycelium does not see one of its own ----
    A crew member with ROGUE.veil.taint or more (or the Hive Scent strain) walks among the brood unseen: no Swarm unit or hive picks him
    as a target. Firing a shot (or going feral) tears the veil: for ROGUE.veil.broken seconds they see him like anyone else. */
 function veilOn(){ return isRogue()&&!!G.rogue&&!!G.mission.veil; }

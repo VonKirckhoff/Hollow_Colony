@@ -1,5 +1,5 @@
 'use strict';
-/* ---------- 2w. playing as the Swarm ----------
+/* ---------- 2w. playing as the Mycelium ----------
    You are the Brood, not a general: you do not steer single units. You decide what hatches, where the brood gathers,
    where it strikes and how. The units fight on their own.
      Brood (Q W E R)  put an egg of a Crawler, Drone, Spitter or Brute in the batch of your nest (the selected hive, else the hive nearest
@@ -165,7 +165,7 @@ function burrowAt(x,y){ const B=SWARM_PLAY.burrow; ui.burrow=false; cv.classList
   B.units.forEach((type,i)=>{ const s=tiles[i]; if(!s) return; const u=makeUnit(type,'swarm',(s.x+.5)*TILE,(s.y+.5)*TILE); u.role='brood'; u.mine=true; u.guardAt={x,y};
     for(let j=0;j<6;j++) G.fx.push({k:'ember',x:u.x+rand(-10,10),y:u.y+rand(-4,6),vx:rand(-50,50),vy:rand(-80,-20),t:0.7,max:0.7,col:'#8a7a6a'}); });
   addDecal(x,y,22,'rgba(30,26,22,.6)'); SFX.play('land',x,y); G.swarm.rally={x,y}; G.pings.push({x,y,t:0,col:'#c38bff'}); }
-/* the command card while playing the Swarm */
+/* the command card while playing the Mycelium */
 function swarmButtons(){ const out=avatarButtons(), S=G.swarm, used=broodUsed(), cap=broodCap();
   const P=SWARM_PLAY.batch, nest=nestHive();
   for(const t of SWARM_PLAY.brood.concat(S.cfg.seedling?['seedling']:[])){ const d=UNITS[t], un=broodUnlocked(t);
@@ -216,7 +216,7 @@ function swarmHud(){ $('#r-salvage').textContent=Math.floor(G.swarm.biomass); co
 function setupSideHud(){ const sw=swarmSide(), lbl=(id,t)=>{ const el=$(id); if(el){ const l=el.closest('.res').querySelector('.lbl'); if(l) l.textContent=t; } };
   lbl('#r-salvage',sw?'Biomass':'Salvage'); lbl('#r-supply',sw?'Brood':'Supply'); lbl('#r-troops',sw?'Creatures':'Troops');
   $('#r-troops-wrap').dataset.tip=sw?'The Mycelium\'s Brood on the field|Your brood, the hive guards and everything that hatched on its own.':'Troops|';
-  document.body.classList.toggle('as-swarm',sw); if(typeof trackerLabel==='function') trackerLabel(); }
+  document.body.classList.toggle('as-swarm',sw); }
 const SWARM_HINT='You are the Mycelium. Drag to select brood units and <kbd>Right-click</kbd> to move them; with nothing selected, right-click calls the brood together. <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> hatch (click a hive to hatch there), <kbd>A</kbd> + click attacks, <kbd>H</kbd> brings the fallen home.';
 /* the Lunar Corps as the computer: a squad answers when one of its buildings or soldiers nearby is hit */
 function corpsMove(us,x,y,mode){ for(const u of us){ u.home=null; u.stance=null; } moveGroup(us,x,y,mode); }
@@ -229,7 +229,7 @@ function updateCorpsAI(dt){ if(!swarmSide()) return; G.corpsT=(G.corpsT||0)-dt; 
     if(foe){ u.target=foe; if(!u.home) u.home={x:u.x,y:u.y}; } } }
 /* mission helper: the starting swarm units become your brood (Kappa Siege's raids moved to ksRaid in its mission file, Nov 2026) */
 function swarmBrood(){ for(const u of G.ents) if(!u.dead&&u.kind==='unit'&&u.faction==='swarm'&&u.homeHive==null&&!u.def.boss){ u.role='brood'; u.mine=true; u.order=null; } }
-/* ---------- Hive Sense: the Swarm's own tracker (K, or the Sense button) ----------
+/* ---------- Hive Sense: the Mycelium's own tracker (K, or the Sense button) ----------
    The brood feels the warm bodies of the Lunar Corps around your selection (or around the gathering point, with nothing selected).
    red = a soldier · orange = easy prey: a soldier alone or in a small knot (at most aloneMax soldiers and guns within alone tiles),
    or a drill soldier lured out of his ring (training) · yellow = a fallen soldier or carcass in the field, waiting for H.

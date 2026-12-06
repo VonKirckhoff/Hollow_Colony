@@ -2,7 +2,7 @@
 /* Rogue 7: Among Them
    Tycho Maw, the night after Hunted. Over the Highlands the Seed broke out of its case and burrowed home to the Matron's lair; the crew
    follows it. The Magpie sets the crew down on the landing ridge in the south; the way down into the Maw Depths
-   is an old shaft in the north wall, right under the biggest nest. The plain is the Swarm's: five hives, far too many to fight.
+   is an old shaft in the north wall, right under the biggest nest. The plain is the Mycelium's: five hives, far too many to fight.
    The veil (mission.veil, 31-rogue.js): a crew member with ROGUE.veil.taint or more (or Hive Scent) walks among the brood unseen until he fires.
    Three choir pods by the nests keep the brood awake. A veiled crew member quiets one by standing at it (job.pod seconds); each pod that
    goes quiet drops a Hive sample and sends the brood after the clean ones on the ridge. Once all three are quiet, the brood sleeps for

@@ -34,7 +34,7 @@ MISSIONS.push(
       { when:g=>g.time>1, do:g=>g.say('Cmdr. Varga','Dust, three charges, three nests. Pick your order, but keep both Engineers alive. Without them nothing gets armed.') },
       { when:g=>g.time>9, do:g=>g.say('Sgt. Kessler','Clear the guards first. Then park an Engineer on the red site and do not let him move.') },
 
-      // each charge: the Swarm comes for it once armed; when it blows, the nest is buried
+      // each charge: the Mycelium comes for it once armed; when it blows, the nest is buried
       ...DS_SITES.map(s=>({ when:g=>g.charge(s.tag)==='armed', do:g=>{
           g.say('Cmdr. Varga',`${s.name} charge is live. They can feel it. Hold until it blows!`); g.ping(s.at);
           g.wave(70+g.vars.blown*20, s.at); g.vars['w'+s.tag]=g.time+22; } })),

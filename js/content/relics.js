@@ -2,7 +2,7 @@
 /* Hollow Colony — relics: things hidden on the campaign maps, to find and keep (they are remembered in this browser, hc-relics).
    kind 'item': walk a soldier over it to pick it up.
    kind 'egg':  an ancient egg. Stand a soldier next to it with no Swarm close by for EGG_RELIC.secure seconds to take it.
-                The Swarm wants it too: some time into the mission a hive sends a few Drones for it, and if they hold it
+                The Mycelium wants it too: some time into the mission a hive sends a few Drones for it, and if they hold it
                 for EGG_RELIC.hatch seconds with no soldier close by, it wakes and grows into a new hive.
    at: a tile on the map of that mission. Found relics show in Intel (tab Relics) and on the trophy wall.
    An item, once found, is gone from the map for good. An ancient egg lies there again every time you play the mission. */

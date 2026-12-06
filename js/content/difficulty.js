@@ -1,6 +1,6 @@
 'use strict';
 /* Hollow Colony — difficulty settings. */
-/* 1e. DIFFICULTY — multipliers for the Swarm.
+/* 1e. DIFFICULTY — multipliers for the Mycelium.
    hp: Swarm unit health · dmg: Swarm damage · budget: size of waves and of a hive's emergency brood
    interval: time between waves and between hive screams (lower = more often) · hiveHp: hive health
    aggro: how far a hive notices your soldiers (× its aggro radius) */

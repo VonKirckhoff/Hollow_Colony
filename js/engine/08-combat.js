@@ -3,7 +3,7 @@
 function hostile(a,b){ if(a===b||a==='none'||b==='none') return false; if(a==='wild') return false; if(b==='wild') return a==='swarm'; return true; }
 function visibleTo(faction,e){ if(faction!==(G?G.side:'corps')) return true; return isVisible(e); }   /* the computer's side sees everything its units could */
 function isVisible(e){ if(e.faction===G.side) return true; if(e.def&&e.def.cloak&&!(e.revealT>0)) return false; const tx=Math.floor(e.x/TILE), ty=Math.floor(e.y/TILE), i=ty*G.map.w+tx; return (e.kind==='building'&&e.type!=='cocoon') ? G.seen[i]>0 : G.vis[i]>0; }
-/* the Swarm leaves a generator alone once it is off: there is nothing left in it to break (it cannot be destroyed) */
+/* the Mycelium leaves a generator alone once it is off: there is nothing left in it to break (it cannot be destroyed) */
 function deadGen(u,t){ return u.faction==='swarm' && t.def && t.def.generator && !t.powered; }
 /* Line of fire: a rock wall (#, high rock ^, crystal *, cliff %) and a Swarm membrane stop gunfire, acid, flame, either way.
    Low rock does not: you shoot over a crater rim ( ) ). Lobbed things (grenades, the Matron's eggs and acid rain) fly over.
@@ -17,9 +17,9 @@ function fireBlocked(u,t){ const m=G.map, W=m.w, S=membraneTiles(), dx=t.x-u.x, 
     if(FIRE_BLOCK[m.tiles[k]]||(S.has(k)&&t.type!=='membrane')) return true; } return false; }
 const NEST_PARTS=new Set(['hive','egg','cocoon']);   /* what a squad with u.noNest leaves alone: the nest itself and what lies at its foot */
 function validTarget(u,t,explicit){ return t && !t.dead && !t.invuln && !deadGen(u,t) && !(t.downed&&spareDowned(u)) && !(u.truce&&t.faction===u.truce) && !(u.spare&&t===u.spare) && (explicit||!outLeash(u,t)) && !(t.truce&&t.truce===u.faction) && t.kind!=='crate' && !(t.clickOnly&&u.faction==='swarm'&&!explicit) && !(u.noNest&&NEST_PARTS.has(t.type)&&!explicit) && t.faction!==u.faction && (explicit||hostile(u.faction,t.faction)) && visibleTo(u.faction,t) && !(t.crew&&u.faction==='swarm'&&veiled(t)); }   /* Rogue: the veil (Among Them) */
-/* the Swarm (except the Matron) leaves a downed soldier alone: it wants the body */
+/* the Mycelium (except the Matron) leaves a downed soldier alone: it wants the body */
 function spareDowned(u){ return u.faction==='swarm'&&!(u.def&&u.def.boss)&&!u.avatar; }   /* the creature you steer may feed on the fallen */
-/* the Swarm wants the escort (Dr. Maas) above all: in a fight it picks her over a soldier up to pull tiles closer, and hunters within hunt tiles of her go for her */
+/* the Mycelium wants the escort (Dr. Maas) above all: in a fight it picks her over a soldier up to pull tiles closer, and hunters within hunt tiles of her go for her */
 const SWARM_VIP = { pull:3, hunt:22 };
 /* u.leash {x,y,r} (px): a unit that guards a spot (Needle and Thread's garrison) never picks a target standing further than r from it */
 const outLeash=(u,t)=>!!u.leash&&Math.hypot(t.x-u.leash.x,t.y-u.leash.y)>u.leash.r;
@@ -29,14 +29,14 @@ function findTarget(u,rangeTiles,unitsOnly){
     if(unitsOnly && (e.kind!=='unit'||e.def.passive)) continue;
     if(e.downed&&spareDowned(u)) continue;
     if(deadGen(u,e)) continue;
-    if(e.faction==='wild'&&u.faction==='swarm'&&!u.avatar&&G.swarm.cfg.spareFauna) continue;   /* a mission can leave the grazers to your own creature */   /* the Swarm wants the body, not a corpse full of holes */
+    if(e.faction==='wild'&&u.faction==='swarm'&&!u.avatar&&G.swarm.cfg.spareFauna) continue;   /* a mission can leave the grazers to your own creature */   /* the Mycelium wants the body, not a corpse full of holes */
     if(outLeash(u,e)) continue;   /* a garrison on a leash only fights what comes near its camp */
     if(e.clickOnly&&u.faction==='swarm') continue;   /* The Graft's Relay Tower: the Brood only goes for it when you send it */
     if(u.noNest&&NEST_PARTS.has(e.type)) continue;   /* The Hollow Choir: a search team on its way into a nest's room holds its fire on the nest (hive, eggs, cocoons) until the circle stands */
     if(e.invuln || (u.truce&&e.faction===u.truce) || (e.truce&&e.truce===u.faction)) continue;
     if(e.crew&&u.faction==='swarm'&&veiled(e)) continue;   /* Rogue: the brood looks right through one of its own (the veil, Among Them) */
     const d=dist(u,e)-e.r; if(d>R) continue; if(!visibleTo(u.faction,e)) continue; if(fireBlocked(u,e)) continue;   /* not through rock or a membrane */
-    let score=d + (e.downed ? 90 : 0) + (e.kind==='building' ? 70 : 0) + (e.def.boss ? 80 : 0) + (e.type==='cocoon' ? -40 : 0) + (e.faction==='wild' ? 90 : 0) + (e.def.escort&&u.faction==='swarm' ? -SWARM_VIP.pull*TILE : 0) + (e.scent&&u.faction==='swarm' ? 4*TILE : 0);   /* Hive Scent (Rogue): the brood picks him last */   /* the Swarm goes for an escort (Dr. Maas) first */
+    let score=d + (e.downed ? 90 : 0) + (e.kind==='building' ? 70 : 0) + (e.def.boss ? 80 : 0) + (e.type==='cocoon' ? -40 : 0) + (e.faction==='wild' ? 90 : 0) + (e.def.escort&&u.faction==='swarm' ? -SWARM_VIP.pull*TILE : 0) + (e.scent&&u.faction==='swarm' ? 4*TILE : 0);   /* Hive Scent (Rogue): the brood picks him last */   /* the Mycelium goes for an escort (Dr. Maas) first */
     if(score<bs){ bs=score; best=e; } }
   return best;
 }
@@ -137,15 +137,15 @@ function kill(e,src){
     if(e.faction==='corps') obituary(e); if(e.faction==='corps'&&e.def.bio&&e.fallT==null) soldierFalls(e);
     if(src&&src.avatar) avatarFed(src,e);
     if(src&&src.type==='husk'&&!src.dead&&e.faction==='corps'&&e.kind==='unit') huskScream(src);   /* a Husk screams over its kill */   /* the creature you steer grows by feeding */
-    if(G.side==='swarm' && e.faction==='corps' && !e.def.escort){ G.stats.kills++; G.swarm.biomass+=SWARM_PLAY.kill; }   /* playing the Swarm: every soldier who dies (also one who bleeds out) feeds the brood */
+    if(G.side==='swarm' && e.faction==='corps' && !e.def.escort){ G.stats.kills++; G.swarm.biomass+=SWARM_PLAY.kill; }   /* playing the Mycelium: every soldier who dies (also one who bleeds out) feeds the brood */
     if(e.faction==='swarm' && e.def.bio!==false) splashAcid(e);
     if(e.faction==='swarm' && !e.def.boss) meltFx(e);   /* it curls up and melts into its own acid */
     if(e.def.burst) bloaterBurst(e);
     if(e.faction==='swarm' && src && src.faction==='corps'){ if(G.side==='corps') G.stats.kills++; if(src.vet){ src.vet.kills++; gainXP(src, VET_XP[e.type]||VET_XP.kill); } }
     if(e.order && e.order.type==='build' && !e.order.site && !e.order.deploy) G.salvage+=BUILDINGS[e.order.btype].cost;
     if(e.faction==='corps' && e.def.bio && src && src.def && src.def.boss && src.def.feedHeal && !src.dead){ src.hp=Math.min(src.maxHp,src.hp+src.def.feedHeal*src.maxHp); if(typeof bossAnim==='function') bossAnim(src,'eat'); G.fx.push({k:'text',x:src.x,y:src.y-80,t:1.2,max:1.2,txt:'FEEDS',col:'#a6ff4a'}); }   /* what she kills, she eats: it heals her */
-    if((e.faction==='corps'||e.faction==='loyal') && e.def.bio && !e.noBody && !(e.vet&&e.vet.risen) && !(src&&src.def&&src.def.boss) && walkableP(e.x,e.y)) makeBody(e);   /* the Swarm can claim it later */
-    else if(e.faction==='wild' && e.def.bio && src && src.faction==='swarm' && !(src.def&&src.def.boss) && walkableP(e.x,e.y)) makeBody(e,true);   /* fauna: the Swarm drags the carcass home, the hive turns it into a Bloater (also a grazer your own creature in The Graft kills) */
+    if((e.faction==='corps'||e.faction==='loyal') && e.def.bio && !e.noBody && !(e.vet&&e.vet.risen) && !(src&&src.def&&src.def.boss) && walkableP(e.x,e.y)) makeBody(e);   /* the Mycelium can claim it later */
+    else if(e.faction==='wild' && e.def.bio && src && src.faction==='swarm' && !(src.def&&src.def.boss) && walkableP(e.x,e.y)) makeBody(e,true);   /* fauna: the Mycelium drags the carcass home, the hive turns it into a Bloater (also a grazer your own creature in The Graft kills) */
     else if(e.faction!=='corps' && e.def.bio && src && src.faction==='swarm' && !(src.def&&src.def.boss) && walkableP(e.x,e.y) && creepAt(e.x,e.y)>0.3){   /* nothing hatches off the creep */
       const c=makeBuilding('cocoon','swarm',Math.floor(e.x/TILE),Math.floor(e.y/TILE),true); c.x=e.x; c.y=e.y; c.r=9;
       c.hatchT=BUILDINGS.cocoon.hatch; c.hatchType=e.faction==='wild'?'bloater':(e.def.supply||1)>=2?'drone':'crawler'; G.swarm.biomass+=12; G.stats.cocoons++;   /* fauna becomes a Bloater */

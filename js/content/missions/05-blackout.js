@@ -1,7 +1,7 @@
 'use strict';
 /* Mission 5: Blackout
    Darkness mission: everyone sees less, and only running generators light the streets.
-   Engineers repair the four generators; a running generator draws the Swarm. Win when all four run at once.
+   Engineers repair the four generators; a running generator draws the Mycelium. Win when all four run at once.
    A fifth, small generator lights the camp around the Command Post (it runs from the start and does not count for the objective).
    Three old mine shafts: once the hives are burnt, the waves keep coming up out of them. */
 MISSIONS.push(
@@ -39,7 +39,7 @@ MISSIONS.push(
       { when:g=>g.time>8, do:g=>g.say('Sgt. Kessler','Engineers: right-click a generator to repair it. It comes online at full strength. Keep rifles with them, we are blind out there.') },
       { when:g=>g.time>14, do:g=>{ for(const k of ['1','2','3','4']){ const gen=g.generatorAt(k); if(gen&&!gen.powered) g.marker('gen'+k,k,'Generator'); } } },
 
-      // count, markers, and the Swarm coming for every generator that lights up
+      // count, markers, and the Mycelium coming for every generator that lights up
       { repeat:true, when:g=>g.vars.on, do:g=>{
           const n=g.vars.town=['1','2','3','4'].filter(k=>{ const x=g.generatorAt(k); return x&&x.powered; }).length; g.setText('power',`Run all four generators at the same time (${n}/4)`);
           for(const k of ['1','2','3','4']){ const gen=g.generatorAt(k); if(!gen) continue; const was=!!g.vars.on[k];

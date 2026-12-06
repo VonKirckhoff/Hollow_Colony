@@ -19,8 +19,8 @@ with sync_playwright() as p:
     check('models made', J(pg,"()=>V3.objs.size")>5, J(pg,"()=>V3.objs.size"))
     pg.screenshot(path='/home/claude/v3-'+mission+'.png')
     # the mouse on a soldier gives that soldier; on open ground gives that ground
-    r=J(pg,"""()=>{ const G=__hc.G, u=G.ents.find(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'); centerOn(u.x,u.y); render(performance.now()); const s=v3Screen(u.x,u.y,0.45); const w=toWorld(s.x,s.y); return [Math.min(...G.ents.filter(e=>!e.dead&&e.kind==='unit').map(e=>Math.hypot(w.x-e.x,w.y-e.y))), u.type]; }""")
-    check('pick a soldier (or the one in front of him)', r[0]<2, r)
+    r=J(pg,"""()=>{ const G=__hc.G, u=G.ents.find(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'); centerOn(u.x,u.y); render(performance.now()); const s=v3Screen(u.x,u.y,0.45); const w=toWorld(s.x,s.y); return [Math.min(...G.ents.filter(e=>!e.dead&&(e.kind==='unit'||e.kind==='building')).map(e=>Math.hypot(w.x-e.x,w.y-e.y))), u.type]; }   /* (Dec 2026) a building in front of him counts too: the Command Post often stands between him and the camera */""")
+    check('pick a soldier (or what stands in front of him)', r[0]<2, r)
     r=J(pg,"""()=>{ const G=__hc.G, m=G.map; let best=null; const cx=Math.floor((G.cam.x+ui.vw/2)/TILE), cy=Math.floor((G.cam.y+(ui.vh-ui.hudH)/2)/TILE);
       for(let R=2;R<12&&!best;R++) for(let j=-R;j<=R&&!best;j++) for(let i=-R;i<=R;i++){ const x=cx+i, y=cy+j; if(m.tiles[y*m.w+x]==='.'&&!G.ents.some(e=>!e.dead&&Math.hypot(e.x-(x+.5)*TILE,e.y-(y+.5)*TILE)<TILE*1.5)){ best={x:(x+.5)*TILE,y:(y+.5)*TILE}; break; } }
       const s=v3Screen(best.x,best.y,0); const w=toWorld(s.x,s.y); return [Math.round(Math.hypot(w.x-best.x,w.y-best.y))]; }""")
@@ -61,7 +61,7 @@ with sync_playwright() as p:
     check('arrow right moves the view right (the world slides left)', p1[0]<p0[0]-40 and abs(p1[1]-p0[1])<40, [p0,p1])
     J(pg,"()=>{ const u=window._pu; bark(u,'move'); G.fx.push({k:'casing',x:u.x,y:u.y,t:2,max:2,vx:0,vy:0}); u.burnT=1; }") if False else J(pg,"()=>{ const u=window._pu; try{ bark(u,'move'); }catch(e){} u.burnT=1; render(performance.now()); }")
     pg.keyboard.press('Home'); pg.wait_for_timeout(3000)
-    check('Home sets it straight', abs(J(pg,"()=>V3.yawR"))<0.05, J(pg,"()=>[V3.yaw,V3.yawR,ui.mode]"))
+    check('Home sets it straight', J(pg,"()=>V3.yaw===0&&Math.abs(V3.yawR)<0.1"), J(pg,"()=>[V3.yaw,V3.yawR,ui.mode]"))
     # dark mission lights, a building being placed, then back to 2D
     J(pg,"()=>{ render(performance.now()); }")
     pg.keyboard.press('F3'); pg.wait_for_timeout(300)

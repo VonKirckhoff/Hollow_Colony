@@ -62,7 +62,7 @@ MISSIONS.push(
     start:{ salvage:0, camera:'P',
       units:[ ['trooper','P',3], ['gunner','P',1], ['medic','P',1], ['engineer','P',1] ],
       buildings:[], hives:['c','a'],
-      shafts:[ {...DUST_SHAFT_E, wall:'e'}, {...DUST_SHAFT_W, wall:'w'} ] },   // old mine shafts in the canyon walls: the Swarm keeps coming up out of these
+      shafts:[ {...DUST_SHAFT_E, wall:'e'}, {...DUST_SHAFT_W, wall:'w'} ] },   // old mine shafts in the canyon walls: the Mycelium keeps coming up out of these
     landingZone:{ tx:45, ty:37, scripted:true },   // the station pad: only this script sends the dropship
     relayPads:[ DUST_RELAY.pad ],   /* Nov 2026: the Relay Tower only goes up on the station's pad (the one by the drop zone does not count here) */
     buildMax:{ sentry:2 },   /* the Engineer brings two Sentry Guns' worth of parts: two in all, a destroyed one is not replaced (Nov 2026) */

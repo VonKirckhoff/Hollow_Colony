@@ -107,7 +107,7 @@ const ART = {
     disc(x,16,16,14,P.k); disc(x,16,16,13,'#3a4150'); disc(x,16,16,9,'#2c323e');
     for(let a=0;a<8;a++){ const ang=a*Math.PI/4; x.fillStyle=a%2?P.y:P.k; x.fillRect(Math.round(16+Math.cos(ang)*11)-1,Math.round(16+Math.sin(ang)*11)-1,3,3); }
     x.fillStyle=P.k; x.fillRect(14,5,4,20); x.fillStyle=P.a; x.fillRect(15,5,2,20); oval(x,16,6,6,3,P.k); oval(x,16,6,5,2,P.a); x.fillStyle=P.v; x.fillRect(15,4,2,2); return c; },
-  /* an old mine shaft: rubble, a broken timber frame and a pit that goes down forever (the Swarm comes up out of it) */
+  /* an old mine shaft: rubble, a broken timber frame and a pit that goes down forever (the Mycelium comes up out of it) */
   shaft(){ const [c,x]=pxCtx(32,32);
     oval(x,16,18,15,11,'#1d1a16'); oval(x,16,18,14,10,'#2a2620');
     for(const [a,b,w,h,col] of [[3,14,3,2,'#4b4640'],[5,24,4,2,'#5d574f'],[24,25,3,2,'#4b4640'],[27,15,3,3,'#5d574f'],[10,27,3,2,'#3d3934'],[20,28,4,2,'#5d574f'],[2,19,2,2,'#5d574f']]){ x.fillStyle=col; x.fillRect(a,b,w,h); }

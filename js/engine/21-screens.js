@@ -23,7 +23,7 @@ function goMenu(name){
   const first=$('#s-'+name+' button'); if(first) first.focus({preventScroll:true});
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b) goMenu(b.dataset.go); });
-/* two campaigns: the Lunar Corps (MISSIONS) and the Swarm (SWARM_MISSIONS); the campaign screen shows one at a time */
+/* two campaigns: the Lunar Corps (MISSIONS) and the Mycelium (SWARM_MISSIONS); the campaign screen shows one at a time */
 function campList(){ return ui.campSide==='swarm'?SWARM_MISSIONS:ui.campSide==='rogue'?ROGUE_MISSIONS:MISSIONS; }
 /* the campaign a mission belongs to: 'corps', 'swarm' or 'rogue' (Rogue Strain, 31-rogue.js) */
 const sideOf=m=>m.side==='swarm'?'swarm':m.rogue?'rogue':'corps';
@@ -131,7 +131,7 @@ function trophyTabs(){ const T=trophies(), hero=heroOf(), gs=grandStatus(), rs=r
   const gw=T['grand:corps'];
   out.corps={ html:head+roles+flaw+`<div class="tgrid one">${tBig('grandp corps',!!gw,'Hollow Light','Every trophy of your soldier and every Flawless trophy of the Lunar Corps',gw?tDate(gw):`${gs.corps.have} / ${gs.corps.need} trophies`,gs.corps.have/gs.corps.need)}</div>`,
     have:HERO_TYPES.reduce((s,t)=>s+has(TROPHY_COLS,c=>t+':'+c.key),0)+has(FLAWLESS_COLS,c=>'flawless:'+c.key)+(gw?1:0), need:HERO_TYPES.length*TROPHY_COLS.length+FLAWLESS_COLS.length+1 };
-  /* the Swarm and the Rogue crew by difficulty */
+  /* the Mycelium and the Rogue crew by difficulty */
   const diffs=(list,count,N,camp,cls)=>`<div class="tgrid three">${list.map(t=>{ const w=T[t.id], n=count(t.diff);
       return tBig(cls,!!w,t.name,`Win every ${camp} mission on ${DIFFICULTY[t.diff].label}`,w?tDate(w):`${n} / ${N} missions`,N?n/N:0); }).join('')}</div>`;
   out.swarm={ html:diffs(SWARM_TROPHIES,swarmDiffCount,SWARM_MISSIONS.length,'Mycelium','swarm'), have:has(SWARM_TROPHIES,t=>t.id), need:SWARM_TROPHIES.length };

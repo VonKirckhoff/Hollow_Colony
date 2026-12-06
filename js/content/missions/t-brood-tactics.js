@@ -1,5 +1,5 @@
 'use strict';
-/* Training (the Swarm): Brood Tactics, in Kappa Basin. Goes on from The First Hunger: Hive Sense, the drill squad and its ring,
+/* Training (the Mycelium): Brood Tactics, in Kappa Basin. Goes on from The First Hunger: Hive Sense, the drill squad and its ring,
    two teams, luring one out (the lone tower and the Engineer, a biter and the chase), bringing him home, the Husk limit and the dropship,
    and tearing down the outpost. No soldiers wander into the open here: what you want, you lure out.
    Every step has a demo(g,D) for Watch mode (27b-demo.js).

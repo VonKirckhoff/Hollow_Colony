@@ -5,7 +5,7 @@ function makeUnit(type,faction,x,y){
   const u=({ id:NEXT_ID++, kind:'unit', type, def:d, faction, x, y, hp:d.hp*hpMul, maxHp:d.hp*hpMul, r:d.radius||9,
     order:null, path:null, pi:0, target:null, cd:Math.random()*0.4, acq:Math.random()*0.3, face:Math.random()<.5?1:-1, anim:Math.random()*10, flash:0, moving:false, role:null, home:null });
   if(faction==='swarm') u.dmgMul=(G&&G.diff&&G.diff.dmg)||1;   /* difficulty: Swarm damage */
-  if(faction==='corps' && G && G.corpsDiff){ u.hp=u.maxHp=d.hp*G.corpsDiff.hp; u.dmgMul=G.corpsDiff.dmg; u.hpMul=G.corpsDiff.hp; u.diffDmg=G.corpsDiff.dmg; }   /* playing the Swarm: difficulty makes the Lunar Corps tougher (kept through applyRank) */
+  if(faction==='corps' && G && G.corpsDiff){ u.hp=u.maxHp=d.hp*G.corpsDiff.hp; u.dmgMul=G.corpsDiff.dmg; u.hpMul=G.corpsDiff.hp; u.diffDmg=G.corpsDiff.dmg; }   /* playing the Mycelium: difficulty makes the Lunar Corps tougher (kept through applyRank) */
   if(faction==='corps' && isSoldierType(type)) u.vet={ id:'v'+Date.now().toString(36)+NEXT_ID, name:freshName(), type, rank:0, xp:0, kills:0, missions:0, healed:0, repaired:0 };
   if(G && isSoldierType(type) && !G.mission.training && ((faction==='corps'&&G.corpsDiff)||faction==='loyal')) (G.rankQ=G.rankQ||[]).push(u);   /* the computer's soldiers get their ranks as a group (aiRankTick) */
   const tg=toughOf(type); if(tg){ u.hp*=tg.hp||1; u.maxHp*=tg.hp||1; if(tg.armor!=null) u.armor=tg.armor; }
@@ -71,7 +71,7 @@ function gainXP(u,amount){
   const r=rankFor(u.vet.xp,u.vet.hero); if(r>u.vet.rank){ u.vet.rank=r; applyRank(u); u.hp=Math.min(u.maxHp,u.hp+u.maxHp*0.25);
     SFX.play('complete'); G.fx.push({k:'text',x:u.x,y:u.y-30,t:1.6,max:1.6,txt:'PROMOTED',col:'#ffb347'}); u.glintT=ANIM.glint;
     if(!u.npc) say('Field promotion',`${RANKS[r-1].abbr} ${u.vet.name} is now ${RANKS[r].name}.${RANKS[r].perk&&!RANKS[r-1].perk&&PERKS[u.type]?` New ability: ${PERKS[u.type].name}.`:''}${RANKS[r].aura?` The squad rallies around ${pron(u.vet,'him')}.`:''}`,'sys'); (G.promoted=G.promoted||{})[u.vet.id]={ name:u.vet.name, rank:r }; /* highest rank per soldier */ G.selDirty=true; } }
-function isCampaign(){ return G.mission.id!=='skirmish' && G.mission.side!=='swarm' && !G.mission.training && !G.mission.rogue; }   /* the Rogue crew keeps its own roster (31-rogue.js) */   /* the Swarm campaign keeps no roster */
+function isCampaign(){ return G.mission.id!=='skirmish' && G.mission.side!=='swarm' && !G.mission.training && !G.mission.rogue; }   /* the Rogue crew keeps its own roster (31-rogue.js) */   /* the Mycelium campaign keeps no roster */
 /* At mission start: veterans from the roster replace starting soldiers of the same type (most experienced first).
    The rest wait in reserve and arrive first whenever you train or order that type. */
 function deployRoster(){
@@ -154,7 +154,6 @@ const SELF_TYPE='trooper', HERO_TYPES=[SELF_TYPE];
 /* your own soldier: one name and sex for good (ui.roster.self), one hero record on the roster */
 function selfOf(){ return ui.roster&&ui.roster.self||null; }
 /* he has finished the Corps campaign once he has won every Corps mission (any order, any difficulty) */
-function careerDone(v){ return !!v&&typeof MISSIONS!=='undefined'&&MISSIONS.length>0&&MISSIONS.every(m=>(v.won||[]).includes(m.id)); }
 /* ---------- the Trophy wall: your own soldier wins every campaign mission and walks out alive, as one type, on one difficulty.
    A win on Hard also counts for Normal and Easy.
    Progress lives on your soldier (v.tp: missions won per column, an unbroken chain from mission 1). A mission where your soldier falls does not count: play it again. Awards: hc-trophies { 'gunner:hard':[{name,at}, …] }. ---------- */
@@ -172,14 +171,14 @@ function checkFlawless(){ const T=trophies(), won=[];
   for(const c of FLAWLESS_COLS){ const k='flawless:'+c.key; if(!T[k]&&flawlessCount(c.key)>0){ T[k]={ at:Date.now(), mission:G.mission.title }; won.push(c.key); } }
   if(won.length) store.set('hc-trophies',T); return won; }
 /* the grand trophy Hollow Light = the 3 trophies of your own soldier and the 3 Flawless trophies ('grand:corps' in hc-trophies).
-   grandStatus().swarm counts the Swarm missions won per difficulty, for the Swarm trophies below (The Long Hunger was dropped, Nov 2026). */
+   grandStatus().swarm counts the Mycelium missions won per difficulty, for the Mycelium trophies below (The Long Hunger was dropped, Nov 2026). */
 function grandStatus(){ const T=trophies(), need=HERO_TYPES.length*TROPHY_COLS.length+FLAWLESS_COLS.length, have=HERO_TYPES.reduce((s,t)=>s+TROPHY_COLS.filter(c=>(T[t+':'+c.key]||[]).length).length,0)+FLAWLESS_COLS.filter(c=>T['flawless:'+c.key]).length;
   const sw=k=>SWARM_MISSIONS.filter(m=>{ const r=ui.progress.results[m.id]; return r&&DIFF_RANK[r.diff]>=DIFF_RANK[k]; }).length;
   return { corps:{ have, need }, swarm:{ easy:sw('easy'), normal:sw('normal'), hard:sw('hard'), need:SWARM_MISSIONS.length } }; }
 function checkGrand(){ const T=trophies(), g=grandStatus(), won=[];
   if(!T['grand:corps']&&g.corps.have>=g.corps.need){ T['grand:corps']={ at:Date.now() }; won.push('corps'); }
   if(won.length) store.set('hc-trophies',T); return won; }
-/* the Swarm by difficulty: every Swarm mission won on Easy / Normal / Hard (a win on Hard also counts for the lower ones). 'swarm:easy' … in hc-trophies. */
+/* the Mycelium by difficulty: every Swarm mission won on Easy / Normal / Hard (a win on Hard also counts for the lower ones). 'swarm:easy' … in hc-trophies. */
 const SWARM_TROPHIES=[ { id:'swarm:easy', name:'Hatchling', diff:'easy' }, { id:'swarm:normal', name:'Stalker', diff:'normal' }, { id:'swarm:hard', name:'Devourer', diff:'hard' } ];
 function swarmDiffCount(k){ return grandStatus().swarm[k]; }
 function checkSwarmTrophies(){ const T=trophies(), won=[]; for(const t of SWARM_TROPHIES){ if(!T[t.id]&&SWARM_MISSIONS.length&&swarmDiffCount(t.diff)>=SWARM_MISSIONS.length){ T[t.id]={ at:Date.now() }; won.push(t.id); } }
@@ -208,7 +207,6 @@ function ensureSelfRecord(){ const me=selfOf(); if(!me) return 'Enlist your sold
   if(!heroOf()) ui.roster.active.unshift({ id:'hero-'+SELF_TYPE+'-'+Date.now().toString(36), name:me.name, type:SELF_TYPE, sex:me.sex, rank:0, xp:0, kills:0, missions:0, hero:true });
   ui.roster.career=SELF_TYPE; saveRoster(); return null; }
 /* the old call (tests, dev): enlist if there is no soldier yet */
-function setHero(name,type,sex){ return selfOf()?ensureSelfRecord():enlistSelf(name,sex); }
 /* ---- zombie mode: raise a fallen soldier from the Cenotaph ---- */
 function setZombie(on){ ui.zombie=!!on; store.set('hc-zombie',ui.zombie); }
 function canRaise(rec){ return ui.zombie && !rec.risen && !!UNITS[rec.type]; }

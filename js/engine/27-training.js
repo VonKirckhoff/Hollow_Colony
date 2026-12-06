@@ -25,9 +25,6 @@ function avatarReady(u,dt){
   return false; }
 function avatarFed(src,e){ if(!src||!src.avatar) return; src.hp=Math.min(src.maxHp,src.hp+src.maxHp*0.25);
   G.fx.push({k:'text',x:src.x,y:src.y-26,t:1,max:1,txt:'FED',col:'#a6ff4a'}); G.selDirty=true; }
-/* The Graft: the Seedling the old nest lays for your Husk (alive, not yet rooting) and its F button */
-function graftSeedling(){ return G.ents.find(e=>!e.dead&&e.graftSeed)||null; }
-function graftSeedSpare(){ return Math.max(0,AVATAR.seedSpare+(G.diffKey==='easy'?1:G.diffKey==='hard'?-1:0)); }
 /* your own creature's buttons (Take root, Find me). They sit in the Orders row and, in a mission with a creature of your own
    (mission.avatar), stay there the whole mission, greyed out when they do nothing, so no button ever shifts (Nov 2026). */
 function avatarButtons(){ const u=G.avatar, out=[], sd=graftSeedling(), fixed=!!(G.mission&&G.mission.avatar);

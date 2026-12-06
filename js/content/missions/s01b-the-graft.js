@@ -35,6 +35,9 @@ function graftGarrison(){ return G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.fa
 /* the soldiers the garrison is short of, by kind (what died is what comes back) */
 function graftShort(){ const have={}; for(const u of graftGarrison()) have[u.type]=(have[u.type]||0)+1;
   return Object.entries(GRAFT_CORPS.garrison).map(([t,n])=>[t,Math.max(0,n-(have[t]||0))]).filter(([,n])=>n>0); }
+/* The Graft: the Seedling the old nest lays for your Husk (alive, not yet rooting) and its F button (moved here from 27-training.js, Dec 2026; the F button itself is in avatarButtons there) */
+function graftSeedling(){ return G.ents.find(e=>!e.dead&&e.graftSeed)||null; }
+function graftSeedSpare(){ return Math.max(0,AVATAR.seedSpare+(G.diffKey==='easy'?1:G.diffKey==='hard'?-1:0)); }
 /* the old nest lays a Seedling at its foot for your Husk */
 function graftLaySeed(g){ const h=(g.vars.hive&&!g.vars.hive.dead)?g.vars.hive:hives().find(x=>!x.offshoot); if(!h) return null;
   const f=freeTilesNear(Math.floor(h.x/TILE)+2,Math.floor(h.y/TILE)+1,1)[0]; if(!f) return null;

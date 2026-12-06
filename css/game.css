@@ -501,7 +501,7 @@ canvas.ianim{image-rendering:pixelated;display:block;}
 @media (max-width:640px){ .trow{grid-template-columns:repeat(3,minmax(0,1fr));} .trole{grid-column:1/-1;} .trow.thead span:first-child{display:none;} .plaque{min-height:76px;} }
 .troph-hero .tvoid{color:#ff9a8f;}
 
-/* ---------- the Swarm campaign ---------- */
+/* ---------- the Mycelium campaign ---------- */
 .camp-side{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-bottom:14px;}
 .camp-side button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 16px;cursor:pointer;text-align:left;background:rgba(12,14,20,.7);border:2px solid var(--line);color:var(--dim);font-family:var(--f-display);transition:border-color .15s,background .15s;}
 .camp-side button b{font-size:18px;letter-spacing:.06em;color:var(--ink);font-weight:700;}
@@ -673,7 +673,7 @@ body.as-swarm #r-salvage{color:#a6ff4a;}
 @media (min-width:860px) and (max-width:1099px){ .sheet.troph-sheet{max-width:none;grid-template-columns:minmax(0,0.7fr) minmax(0,1.6fr);gap:18px;align-items:center;}
   .troph-l .troph-hero{flex-direction:column;align-items:flex-start;} .troph-l .troph-hero .tcount{margin-left:0;} #s-trophies .lede{font-size:12px;} .trow{grid-template-columns:78px repeat(3,minmax(0,1fr));} }
 
-/* Trophy wall in tabs (Nov 2026): Lunar Corps, The Swarm, Rogue Strain, Relics */
+/* Trophy wall in tabs (Nov 2026): Lunar Corps, The Mycelium, Rogue Strain, Relics */
 .troph-r{display:grid;gap:0;min-width:0;}
 .troph-tabs{border-bottom-color:rgba(255,210,63,.18);}
 .troph-tabs button small{font-family:var(--f-body,inherit);font-size:10px;letter-spacing:0;color:#8a8270;margin-left:4px;}

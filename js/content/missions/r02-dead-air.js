@@ -2,7 +2,7 @@
 /* Rogue 2: Dead Air
    Kappa Station is a Corps supply post again. The crew needs what is in its caches. If a loyal soldier or gun sees them,
    the relay towers start calling Tycho: destroy both relays before the call goes out, or the job is lost.
-   Towers that are already down (by the crew or by the Swarm) cannot call: let the Swarm thin out the garrison first.
+   Towers that are already down (by the crew or by the Mycelium) cannot call: let the Mycelium thin out the garrison first.
    Then out through the old mine shaft in the east wall. */
 const DA_CACHES=[ {x:40,y:33}, {x:47,y:38}, {x:50,y:33} ];
 ROGUE_MISSIONS.push(
@@ -36,7 +36,7 @@ ROGUE_MISSIONS.push(
           g.loyal('trooper','3',3,{ patrol:['3',{x:58,y:30},'1',{x:30,y:30}] });
           g.vars.caches=DA_CACHES.map((c,i)=>{ g.cache(c,{ loot:60, stab:i===1?2:0 }); return G.ents[G.ents.length-1]; });
           g.marker('st','1','Kappa Station');
-          /* the station platform and the north ridge tower stay lit for the whole job: the crew can watch from afar what the Swarm has already knocked down */
+          /* the station platform and the north ridge tower stay lit for the whole job: the crew can watch from afar what the Mycelium has already knocked down */
           g.reveal({x:46,y:38},9,1e6); g.reveal({x:47,y:5},4,1e6); } },
       { when:g=>g.time>1, do:g=>g.crewSay('Capt. Kerckhoffs','Kappa Station. Three caches, two towers, a dozen of ours. They are not ours any more. Quietly, people.') },
       { when:g=>g.time>9, do:g=>g.crewSay('Cnudde','Those relay towers are the problem. If they see us, Kappa calls Tycho, and then the whole Corps knows where we are. Knock both towers down and the line goes dead.') },
@@ -46,7 +46,7 @@ ROGUE_MISSIONS.push(
       { repeat:true, when:g=>!!g.vars.caches&&!g.vars.cachesDone, do:g=>{ const n=g.vars.caches.filter(c=>c.dead).length; g.setText('caches',`Take the three caches on Kappa Station (${n}/3)`);
           if(n>=3){ g.vars.cachesDone=true; g.complete('caches'); g.unmark('st'); g.addObjective('escape','Everyone into the old mine shaft in the east wall (right-click it)'); g.exitMark('exit'); g.openExit();
             g.crewSay('Capt. Kerckhoffs','That is all of it. East wall, the old shaft. Move.'); } } },
-      /* both towers down before anyone saw the crew (the crew or the Swarm did it): nobody left to call */
+      /* both towers down before anyone saw the crew (the crew or the Mycelium did it): nobody left to call */
       { when:g=>!!g.vars.relays&&!g.vars.alarm&&g.vars.relays.every(r=>r.dead), do:g=>{ g.vars.towersDone=true;
           g.crewSay('Cnudde','Both relay towers are down. Kappa can shout all it likes now, nobody will hear it.'); } },
       /* seen while a tower still stands: the towers start calling */

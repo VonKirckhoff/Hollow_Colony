@@ -1,4 +1,4 @@
-# Relics in 3D (Nov 2026; RELIC3D in 33-view3d.js): every hidden item has its own model (Flight Recorder, mug, Survey Scuttler Core,
+# Relics in 3D (Nov 2026; RELIC3D in 33b-view3d-structures.js): every hidden item has its own model (Flight Recorder, mug, Survey Scuttler Core,
 # Colony Charter, plush rabbit, cassette, fossil, flag), the four ancient eggs each their own stone and light; items lie still,
 # a glint only while the spot is in sight, the flag and the rabbit's tag move in the wind; an egg beats faster while it hatches,
 # and shows a gold (secured) and a green (hatched) ring. `relic3d.py shots` saves /tmp/relic3d*.png. Must end with ALL OK.

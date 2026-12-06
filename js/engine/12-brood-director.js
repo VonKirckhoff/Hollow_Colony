@@ -1,5 +1,5 @@
 'use strict';
-/* ---------- 2k. the Swarm director ---------- */
+/* ---------- 2k. the Mycelium director ---------- */
 function swarmTypes(){ return Object.keys(UNITS).filter(k=>UNITS[k].faction==='swarm' && UNITS[k].weight && G.time>=((G.swarm.cfg.unlock||{})[k] ?? UNITS[k].unlock ?? 0)); }
 /* only: an optional list of types (e.g. ['drone','drone','spitter']: repeats make a type more likely). A listed type ignores its unlock time. */
 function pickSwarmType(maxCost,only){
@@ -22,10 +22,10 @@ function heirTakeover(){ for(const s of shafts()){ if(s.heir||s.heirOf==null) co
       G.pings.push({x:o.x,y:o.y,t:0,col:'#a6ff4a'}); if(isVisible(o)||G.seen[Math.floor(o.y/TILE)*G.map.w+Math.floor(o.x/TILE)]) SFX.play('hatch',o.x,o.y); }
     if(G.side==='corps'&&s.under){ say('Sgt. Kessler',G.saidUnder?'Another tunnel open under a burnt hive. Only that charge will shut it.':'The hive is ash, but there is a tunnel under it. They will keep coming up out of that hole until the charge brings the roof down on it.','alert'); G.saidUnder=true; continue; }
     if(G.side==='corps') say(G.mission.rogue?'Capt. Kerckhoffs':'Sgt. Kessler',G.saidHeir?'Another one. That shaft has taken over from the hive we burnt.':'The hive is ash, but listen: they are coming up the old mine shaft behind it now. Same numbers as before.','alert'); G.saidHeir=true; } }
-/* nests: everything with creep the Swarm brings its dead home to and where Husks heal: hives, and shafts with creep of their own (shaft entry creep:<tiles>) */
+/* nests: everything with creep the Mycelium brings its dead home to and where Husks heal: hives, and shafts with creep of their own (shaft entry creep:<tiles>) */
 function isNest(e){ return !e.dead&&(e.type==='hive'||(e.type==='shaft'&&e.cfg&&e.cfg.creep>0)); }
 function nests(){ return G.ents.filter(isNest); }
-/* Waves: they grow for the first few waves and then stop growing, they shrink as you burn hives, and the Swarm never
+/* Waves: they grow for the first few waves and then stop growing, they shrink as you burn hives, and the Mycelium never
    fields more than a set number of creatures at once (a wave that would go over waits).
    Per mission in swarm.waves: max (biggest wave budget), growWaves (how many waves keep growing); in swarm: maxAlive. */
 const WAVES = { growWaves:8, maxAlive:40, hiveScale:0.6, waitFull:15, shaftScale:0.9 };   /* shaftScale: waves out of mine shafts (no hive left) are this size */
@@ -48,7 +48,7 @@ function updateSwarm(dt){
     h.spawnT-=dt; if(h.spawnT>0) continue; h.spawnT=hiveOpt(h,'guardEvery',14)*rand(0.8,1.2);
     const guards=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.homeHive===h.id&&e.role==='guard').length;
     if(guards>=Math.ceil(hiveOpt(h,'guardMax',4)*(h.share||1))) continue;   /* heir shafts behind one hive share its guards */
-    const own=G.side==='swarm';   /* playing the Swarm, a hive grows its own few guards for free: your biomass is yours */
+    const own=G.side==='swarm';   /* playing the Mycelium, a hive grows its own few guards for free: your biomass is yours */
     const type=pickSwarmType(own?40:S.biomass,hiveOpt(h,'guards',own?['drone','crawler']:null)); if(!type) continue;
     if(!own) S.biomass-=UNITS[type].biomass;
     const u=spawnNearBuilding(type,'swarm',h); if(!u) continue;
@@ -59,7 +59,7 @@ function updateSwarm(dt){
     S.nextWave=G.time+cfg.waves.every*G.diff.interval;
   }
 }
-/* When no hive is left, the Swarm burrows up out of the regolith instead: at an unseen spot on normal
+/* When no hive is left, the Mycelium burrows up out of the regolith instead: at an unseen spot on normal
    ground, 12-22 tiles from the target and well away from your troops. */
 function burrowSpot(aim){
   const m=G.map, W=m.w, corps=G.ents.filter(e=>!e.dead&&e.faction==='corps'&&e.kind==='unit');
@@ -232,7 +232,7 @@ function hiveWatch(h,dt){
     if(!G.saidAggro){ G.saidAggro=true; say('Dr. Maas','The hive has noticed you. Keep your distance, or burn it down.','alert'); } }
 }
 
-/* ---------- the hunt: a Husk leads the Swarm to your soldiers (during play and after a defeat) ----------
+/* ---------- the hunt: a Husk leads the Mycelium to your soldiers (during play and after a defeat) ----------
    Every `every` seconds (afterEvery once the mission is lost), as long as soldiers live:
    - a full-grown Husk is told where the nearest soldiers are and leads the attack (THE HUNT); a fresh party from the nest
      nearest to him joins his war party (up to partyMax), so the last blow stays his;

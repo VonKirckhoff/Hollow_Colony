@@ -35,7 +35,6 @@ function demoHatch(type){ if(broodUsed()>=broodCap()||broodPending()>=3) return;
   demoPress(`[data-key="${SWARM_PLAY.keys[type]}"]`); if(swarmBreed(type)) batchRelease(nestHive()); }   /* an egg in the batch, and Space: it hatches in a moment */
 function demoSend(x,y,list){ selectEntities(list||[],false); demoTap({x,y}); sendWave(x,y); }
 function demoMove(list,x,y){ if(!list||!list.length) return; selectEntities(list,false); demoTap({x,y}); swarmRight(x,y); }
-function demoHarvest(){ selectEntities([],false); swarmHarvest(); }
 /* fetch one particular body: the nearest free creature carries it, the next one guards it (like H, but only this body) */
 function demoFetch(b){ if(!b||b.dead||b.home||b.carrier) return false; const us=demoBrood().sort((p,q)=>dist(p,b)-dist(q,b)); if(!us.length) return false;
   b.ordered=true; const c=us[0]; freeFromJobs(c); c.claim=b; c.claimMode='haul'; c.target=null; c.order=null;

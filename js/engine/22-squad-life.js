@@ -3,7 +3,7 @@
 const SQUAD = {
   downed:{ time:15, hp:0.35, patch:4, reviveHp:0.3, hitTime:10, minLeft:6 },   // seconds to bleed out / health while down (× max, only the Matron can still finish him) / seconds of Medic work / health after revive (× max)
                                                                      // hitTime: seconds of bleeding a hit of his full max health costs him · minLeft: hits never bring his clock below this (only bleeding does)
-  body:{ time:35, fetch:8, infect:3.5, seek:8, guard:1.6, burn:1.2, escorts:2, haulSpeed:0.7, biomass:20, heal:0.1, huskHatch:1.6 },   // seconds a body lies / seconds a Grafter needs to infect it / tiles a Swarm unit comes from (×1.8 when you play the Swarm) / tiles a soldier guards it / seconds a Pyro needs to burn it / Swarm guards per body / carrier speed / biomass and share of hive health when a body is brought home / Husk cocoon takes this × longer   // a body never rots away: time only fades it in; fetch = seconds a body lies unclaimed before the nearest nest sends a Crawler for it, wherever it lies
+  body:{ time:35, fetch:8, infect:3.5, seek:8, guard:1.6, burn:1.2, escorts:2, haulSpeed:0.7, biomass:20, heal:0.1, huskHatch:1.6 },   // seconds a body lies / seconds a Grafter needs to infect it / tiles a Swarm unit comes from (×1.8 when you play the Mycelium) / tiles a soldier guards it / seconds a Pyro needs to burn it / Swarm guards per body / carrier speed / biomass and share of hive health when a body is brought home / Husk cocoon takes this × longer   // a body never rots away: time only fades it in; fetch = seconds a body lies unclaimed before the nearest nest sends a Crawler for it, wherever it lies
   medic:{ leash:4, downedLeash:8 },                                  // tiles a Medic without orders goes from his place (in the formation, or where you left him) to heal someone; further for a downed soldier
   tracker:{ range:20, size:64 },                                     // range in tiles, radius on screen in px
   acid:{ splash:1.2, splashDmg:6, pool:3, poolDps:5, poolR:14 },     // tiles / hp / seconds / hp per second / px
@@ -22,14 +22,14 @@ function trackerRef(){
 }
 function trackerContacts(ref){
   const R=SQUAD.tracker.range*TILE, out=[];
-  for(const e of G.ents){ if(e.dead||e.kind!=='unit'||e.faction===G.side||e.faction==='wild'||e.faction==='none') continue;   /* playing the Swarm, it senses the warm bodies of the Lunar Corps */
+  for(const e of G.ents){ if(e.dead||e.kind!=='unit'||e.faction===G.side||e.faction==='wild'||e.faction==='none') continue;   /* playing the Mycelium, it senses the warm bodies of the Lunar Corps */
     if(e.def.cloak&&!(e.revealT>0)) continue;                     // a cloaked unit does not show
     const d=Math.hypot(e.x-ref.x,e.y-ref.y); if(d<R) out.push({e,d,a:Math.atan2(e.y-ref.y,e.x-ref.x)}); }
   return out;
 }
 function drawTracker(now){
   if(!ui.tracker||!G||G.over) return;
-  if(G.side==='swarm') return drawHiveSense(now);   /* playing the Swarm: Hive Sense instead (26-brood-command.js) */
+  if(G.side==='swarm') return drawHiveSense(now);   /* playing the Mycelium: Hive Sense instead (26-brood-command.js) */
   const S=SQUAD.tracker.size, cx=ui.vw-S-22, cy=ui.vh-ui.hudH-S-22, ref=trackerRef(), cs=trackerContacts(ref), sweep=(now/1000*2.2)%(Math.PI*2);
   ctx.save();
   ctx.fillStyle='rgba(6,14,10,.82)'; ctx.beginPath(); ctx.arc(cx,cy,S,0,Math.PI*2); ctx.fill();
@@ -52,7 +52,7 @@ function drawTracker(now){
 }
 /* ---- dark pings (Nov 2026): an enemy in the dark but close to what you see gives a tracker ping on the map ----
    Not on his exact spot: the ping lands up to jitter tiles off. One that moves pings every `moving` s, one that stands still every `still` s.
-   Playing the Swarm the ping is Hive Sense's: a purple ring round a red heart. Drawn over the fog in 2D (17-rendering.js) and 3D (33-view3d.js).
+   Playing the Mycelium the ping is Hive Sense's: a purple ring round a red heart. Drawn over the fog in 2D (17-rendering.js) and 3D (33-view3d.js).
    PROX_PING: edge = tiles beyond your sight it reaches · moving/still = seconds between pings · moved = px per second that counts as moving
    jitter = tiles off his real spot · life = seconds a ping lasts · grow = px its ring grows. Not saved: the pings start over after a load. */
 const PROX_PING = { on:true, edge:4, moving:1.1, still:3.5, moved:6, jitter:0.7, life:1.4, grow:30 };
@@ -85,8 +85,6 @@ function drawProxPings(){ const L=proxPingList(); if(!L.length) return; const P=
     ctx.fillStyle=`rgba(${core},${1-k})`; ctx.beginPath(); ctx.arc(p.x,p.y,sw?3:2.5,0,Math.PI*2); ctx.fill(); }
   ctx.restore(); }
 
-function toggleTracker(){ uiUsed('tracker'); ui.tracker=!ui.tracker; store.set('hc-tracker',ui.tracker); trackerLabel(); toast(G&&G.side==='swarm'?(ui.tracker?'Hive Sense on.':'Hive Sense off.'):(ui.tracker?'Motion tracker on.':'Motion tracker off.'),true); }
-const trackerLabel=()=>{ const b=$('#btn-tracker'); if(b) b.textContent=(G&&G.side==='swarm'?'Sense ':'Tracker ')+(ui.tracker?'on':'off'); };
 
 /* ---- acid blood: a Swarm creature that dies spatters acid on soldiers next to it and leaves a burning pool ---- */
 function splashAcid(e){
@@ -459,13 +457,13 @@ function drawDownedMark(u,x,y,now){ const d=u.downed, blink=Math.floor(now/350)%
   if(u.vet&&u.vet.hero){ ctx.fillStyle='#ffd23f'; ctx.fillRect(x-1,y-20,3,5); ctx.fillRect(x-2,y-19,5,3); }
   drawECG(u,x,y-30,now); }   /* the heart line: flat, beating once a Medic has him */
 
-/* ---------- the fallen: a body stays on the ground for a while. The Swarm does not finish off the wounded: a body is worth more to it whole.
+/* ---------- the fallen: a body stays on the ground for a while. The Mycelium does not finish off the wounded: a body is worth more to it whole.
    Swarm units guard a body and drag it home to the creep around the nearest hive (if the way is shut, the carrier digs through the rock).
    There the hive spits spores on it, pale threads crawl out of the hypha over it and pull it half under: it becomes a Cocoon,
    a mound that beats like a heart, and a Husk tears out of it (Dec 2026; no eggs and no Grafter any more, see 25-hive-life.js).
    Nothing hatches outside the creep. A body brought home also gives biomass and heals the hive a little.
    A soldier standing next to it guards it; a Pyro burns it (also when his flame hits near it). Kill the carrier and he drops it. ---------- */
-/* fauna: a grazer the Swarm killed leaves a carcass that goes the same way (dragged home, spat on, pulled under), but becomes a Bloater (Sporebag) */
+/* fauna: a grazer the Mycelium killed leaves a carcass that goes the same way (dragged home, spat on, pulled under), but becomes a Bloater (Sporebag) */
 function makeBody(e,fauna){ const B=SQUAD.body;
   G.ents.push({ id:NEXT_ID++, kind:'body', type:'body', faction:'none', def:{ name:fauna?'Grazer carcass':'Fallen soldier' }, x:e.x, y:e.y, r:8, t:B.time, claim:0, burn:0, carrier:null,
     sprite:e.sprite||e.def.sprite, face:e.face||1, supply:e.def.supply||1, name:e.vet?e.vet.name:null, fauna:fauna||undefined,
@@ -511,7 +509,7 @@ function bodyPull(b,h,dt){ const s=spotFor(b,h); if(!s){ b.pulling=false; return
   b.pulling=true; dragTrail(b); }
 /* the body reaches the creep around a hive: it is put down there, and the hive spits on it */
 function bodyHome(b,h,u){ const B=SQUAD.body; dropBody(b); b.home=h; b.t=B.time;
-  if(u){ u.claim=null; u.claimMode=null; u.order=null; u.path=null; broodStay(u); }   /* playing the Swarm: the carrier stays at this hive, waiting for the next body */
+  if(u){ u.claim=null; u.claimMode=null; u.order=null; u.path=null; broodStay(u); }   /* playing the Mycelium: the carrier stays at this hive, waiting for the next body */
   G.swarm.biomass+=B.biomass; G.stats.fed=(G.stats.fed||0)+1; h.hp=Math.min(h.maxHp,h.hp+h.maxHp*B.heal);
   G.fx.push({k:'boom',x:b.x,y:b.y,t:0.4,max:0.4,r:20,col:'#c38bff'});
   if(isVisible(b)){ SFX.play('squelch',b.x,b.y); G.fx.push({k:'text',x:b.x,y:b.y-24,t:1.4,max:1.4,txt:'HOME',col:'#c38bff'}); }
@@ -522,7 +520,7 @@ function updateBodies(dt){ const B=SQUAD.body;
   for(const b of G.ents){ if(b.dead||b.kind!=='body') continue;
     if(b.carrier&&(b.carrier.dead||b.carrier.haul!==b)) dropBody(b);
     if(b.carrier){ b.x=b.carrier.x; b.y=b.carrier.y+3; b.face=b.carrier.face; b.hidden=!!b.carrier.hidden; if(!b.hidden) dragTrail(b); }
-    /* a body no longer rots away: it stays until the Swarm takes it home or a Pyro burns it */
+    /* a body no longer rots away: it stays until the Mycelium takes it home or a Pyro burns it */
     if(b.home&&b.home.dead) b.home=null;   /* its hive is gone: it is just a body again */
     b.guarded=G.ents.some(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.faction==='corps'&&!e.def.escort&&Math.hypot(e.x-b.x,e.y-b.y)<B.guard*TILE);
     const pyro=b.hidden?null:G.ents.find(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.faction==='corps'&&e.def.attack==='flame'&&!e.target&&Math.hypot(e.x-b.x,e.y-b.y)<(e.def.range+(e.rangeBonus||0)+0.5)*TILE);

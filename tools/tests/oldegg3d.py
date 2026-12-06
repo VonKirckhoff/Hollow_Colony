@@ -1,4 +1,4 @@
-# Old Eggs in 3D (Nov 2026; v3OldEgg in 33-view3d.js): the Old Eggs of the Mycelium campaign (mission.oldEggs: The Waking,
+# Old Eggs in 3D (Nov 2026; v3OldEgg in 33b-view3d-structures.js): the Old Eggs of the Mycelium campaign (mission.oldEggs: The Waking,
 # Signal in the Dark) show the ancient egg's model in their own stone, never the crate; they lie still, beat faster
 # and glow brighter while the Brood wakes them, with the green ring (e.wake / SWARM_PLAY.oldEgg.wake). `oldegg3d.py shots` saves
 # /tmp/oldegg3d.png. Must end with ALL OK.

@@ -2,7 +2,7 @@
 /* ---------- 32. The Osprey crew as the enemy (Lunar Corps campaign) ----------
    In one Corps mission (Night Shift) Squad Dust runs into the Osprey crew: the deserters of the
    Rogue Strain campaign, now played by the computer (faction 'osprey'). They wear the crew's black and brown with the red armband.
-   - The Swarm leaves them alone and they leave the Swarm alone (truce): the strain in their blood.
+   - The Mycelium leaves them alone and they leave the Mycelium alone (truce): the strain in their blood.
    - The creep heals them.
    - They never die: below OSPREY.breakAt of their health one of them breaks off (smoke, nobody can hit him any more), runs for the
      nearest way out (g.ospreyExits) and is gone. That way the crew is never killed in a Corps mission and still alive in the next one.

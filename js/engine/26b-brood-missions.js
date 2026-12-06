@@ -1,5 +1,5 @@
 'use strict';
-/* ---------- 2w-b. tools for the Swarm campaign missions (04–07) ----------
+/* ---------- 2w-b. tools for the Mycelium campaign missions (04–07) ----------
    Light (mission.lightBlind, Lights Out): a running generator lights its streets, and light hurts the Brood. A Swarm creature in the
      light of a running generator is blinded: it moves at SWARM_LIGHT.slow and bites at SWARM_LIGHT.dmg. In the dark (mission.dark)
      the Brood sees the lit streets from afar (light is easy to see).
@@ -19,7 +19,7 @@ function corpsMendGenerators(g,guard){ const gens=G.ents.filter(e=>!e.dead&&e.de
     const esc=g.corps().filter(u=>!u.def.builder&&!u.def.heal&&!u.downed&&!u.guarding&&dist(u,eng)<14*TILE).sort((a,b)=>dist(a,eng)-dist(b,eng)).slice(0,guard||2);
     for(const s of esc){ s.guarding=gen; s.target=null; s.order={type:'amove',x:gen.x+rand(-40,40),y:gen.y+rand(-40,40)}; setPath(s,s.order.x,s.order.y); s.home={x:s.order.x,y:s.order.y}; }
     say('Intercept · Lunar Corps',`${gen.label||'Generator'} is down. Engineer, get it running again.`,'sys'); } }
-/* Lunar Corps: soldiers near the base go back for a beacon the Swarm took */
+/* Lunar Corps: soldiers near the base go back for a beacon the Mycelium took */
 function corpsRetake(g,beacon,n){ const team=g.corps().filter(u=>!u.def.builder&&!u.downed&&!u.retaking).sort((a,b)=>dist(a,beacon)-dist(b,beacon)).slice(0,g.n(n));
   for(const u of team){ u.retaking=beacon; u.target=null; u.order={type:'amove',x:beacon.x+rand(-30,30),y:beacon.y+rand(-30,30)}; setPath(u,u.order.x,u.order.y); u.home={x:u.order.x,y:u.order.y}; }
   return team; }

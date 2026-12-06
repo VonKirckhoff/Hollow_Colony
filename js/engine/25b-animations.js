@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- 2r2. extra animations and the Pyro's ground fire ----------
    Mostly pictures, two of them change the game:
-   - FIRE: a Pyro's flame leaves the ground burning where it lands. A burning patch hurts the Swarm that walks through it
+   - FIRE: a Pyro's flame leaves the ground burning where it lands. A burning patch hurts the Mycelium that walks through it
            and sets it alight (a burning Swarm unit keeps taking damage for a few seconds). Your own troops are not hurt.
    - ANIM: the rest is only to look at: footprints and moon dust, shell casings, a Swarm unit melting into acid,
            a Brute's stomping, scaffolding while a structure goes up, damage on structures, a turning Sentry Gun,
@@ -9,7 +9,7 @@
            pulses running through the creep, meteorites, and the dropship passing over before it lands.
    Every number is in the dev panel (tab Effects). */
 const FIRE = { burn:3, dps:6, radius:0.75, ignite:3, igniteDps:6, max:40, merge:0.6, grow:1.15 };
-/* burn: seconds a patch burns · dps: damage per second to the Swarm standing in it · radius: tiles · ignite: seconds a Swarm unit keeps
+/* burn: seconds a patch burns · dps: damage per second to the Mycelium standing in it · radius: tiles · ignite: seconds a Swarm unit keeps
    burning after it leaves the fire · igniteDps: damage per second while it burns · max: patches at once · merge: a new flame within this many tiles
    of a patch feeds that patch (it burns longer and grows up to `grow` times its radius) */
 const ANIM = { prints:80, printLife:7, casings:40, casingLife:5, melt:1.8, glint:1.4, meteorEvery:35, bruteShake:0.05, acid:2.2, flyover:true,
@@ -164,7 +164,7 @@ function drawFlyover(now){ if(!ANIM.flyover) return; for(const b of G.ents){ if(
     if(!b.flight.passHeard&&t<9.6){ b.flight.passHeard=true; SFX.play('engine',x,y); } } }
 
 /* ---- combat signals ---- */
-/* green ichor on every hit to the Swarm, sprayed away from the shooter */
+/* green ichor on every hit to the Mycelium, sprayed away from the shooter */
 function hitSplat(t,src){ if(!animOnScreen(t.x,t.y)||!isVisible(t)) return; const a=src&&src.x!=null?Math.atan2(t.y-src.y,t.x-src.x):rand(0,Math.PI*2);
   for(let i=0;i<4;i++){ const b=a+rand(-0.7,0.7), v=rand(40,90); G.fx.push({k:'spark',x:t.x,y:t.y-6,vx:Math.cos(b)*v,vy:Math.sin(b)*v-40,t:0.35,max:0.35,col:i%2?'#a6ff4a':'#4fae22'}); } }
 /* a Spitter swelling up before it spits */
@@ -253,7 +253,7 @@ function debrisTick(f,dt){ if(f.rest) return; f.x+=f.vx*dt; f.y+=f.vy*dt; f.vy+=
 function drawDebris(f){ ctx.globalAlpha=Math.min(1,f.t/0.8); ctx.fillStyle=f.col; ctx.fillRect(Math.round(f.x),Math.round(f.y),2,2); ctx.globalAlpha=1; }
 
 /* ---- third round ---- */
-/* idle: a soldier who has nothing to do looks round now and then and checks his weapon; the Swarm sniffs the air */
+/* idle: a soldier who has nothing to do looks round now and then and checks his weapon; the Mycelium sniffs the air */
 function idleTick(u,dt){ if(!ANIM.idle) return; const idle=!u.moving&&!(u.target&&!u.target.dead)&&!u.downed&&!u.carry;
   if(!idle){ u.idleT=0; if(u.lookT>0){ u.lookT=0; } return; }
   u.idleT=(u.idleT||0)+dt; if(u.lookT>0){ u.lookT-=dt; if(u.lookT<=0) u.face=u.lookFace||u.face; return; }
@@ -291,7 +291,7 @@ function strayRound(mx,my,t){ if(!(ANIM.strays>0)||Math.random()>ANIM.strays||!a
   G.fx.push({k:'tracer',x1:mx,y1:my,x2:x,y2:y,t:0.05,max:0.05});
   for(let i=0;i<(rock?5:3);i++) G.fx.push({k:'spark',x,y,vx:-Math.cos(a)*rand(20,60)+rand(-25,25),vy:rand(-60,-10),t:0.3,max:0.3,col:rock?pick(['#8a8a90','#ffe2a8','#5a5d66']):pick(['#8a7a6a','#b3a58f'])});
   G.fx.push({k:'dust',x,y,vx:-Math.cos(a)*8,vy:-6,t:0.9,max:0.9,r0:1,r1:6,col:rock?'#8a8a90':'#8a7f70'}); }
-/* claws on metal: scratches stay on a structure the Swarm tears at (until it is repaired), and sparks fly */
+/* claws on metal: scratches stay on a structure the Mycelium tears at (until it is repaired), and sparks fly */
 function clawed(b,u){ if(b.kind!=='building'||b.faction!=='corps'||!b.built||b.def.ground) return; const S=b.size*TILE/2;
   b.scratch=b.scratch||[]; if(b.scratch.length<7) b.scratch.push({x:rand(-S*0.6,S*0.4),y:rand(-S*0.6,S*0.4),l:rand(5,9),s:Math.random()<0.5?1:-1});
   if(animOnScreen(b.x,b.y)) for(let i=0;i<3;i++) G.fx.push({k:'spark',x:b.x+(u.x>b.x?S*0.6:-S*0.6),y:b.y+rand(-S*0.4,S*0.3),vx:rand(-50,50),vy:rand(-70,-20),t:0.25,max:0.25,col:pick(['#ffe2a8','#ffffff'])}); }
@@ -325,7 +325,7 @@ function drawGenerator(b,now){ if(!b.built) return;
     for(let s=0;s<6;s++){ x+=4; y+=(animRnd(s+Math.floor(now/140)+b.id)-0.5)*7; ctx.lineTo(x,y); } ctx.stroke(); }
   if(b.flickT>0){ b.flickT-=1/60; if(Math.random()<0.5){ const R=b.def.light*TILE*0.6, g=ctx.createRadialGradient(b.x,b.y,6,b.x,b.y,R); g.addColorStop(0,`rgba(255,214,120,${0.25*Math.random()})`); g.addColorStop(1,'rgba(255,180,80,0)');
       ctx.globalCompositeOperation='lighter'; ctx.fillStyle=g; ctx.fillRect(b.x-R,b.y-R,R*2,R*2); ctx.globalCompositeOperation='source-over'; } } }
-/* the drag trail of a fallen soldier the Swarm hauls away: two grooves in the dust, a little blood, it stays a long while */
+/* the drag trail of a fallen soldier the Mycelium hauls away: two grooves in the dust, a little blood, it stays a long while */
 function dragTrail(b){ if(!b.lastDrag) b.lastDrag={x:b.x,y:b.y}; if(Math.hypot(b.x-b.lastDrag.x,b.y-b.lastDrag.y)<5) return;
   const D=G.drags||(G.drags=[]); D.push({x1:b.lastDrag.x,y1:b.lastDrag.y,x2:b.x,y2:b.y,t:ANIM.dragLife,blood:Math.random()<0.25}); b.lastDrag={x:b.x,y:b.y}; if(D.length>160) D.shift(); }
 function drawDrags(){ for(const d of G.drags||[]){ if(!animOnScreen(d.x1,d.y1)) continue; const a=Math.min(1,d.t/4)*0.5; ctx.strokeStyle=`rgba(14,15,18,${a})`; ctx.lineWidth=1; ctx.beginPath();

@@ -1,5 +1,5 @@
 'use strict';
-/* Training (the Swarm): The First Hunger, in Kappa Basin. Every order of the Brood, step by step.
+/* Training (the Mycelium): The First Hunger, in Kappa Basin. Every order of the Brood, step by step.
    Hives → hatching → the gathering point → steering a selection → a grazer and the Bloater → soldiers, the fallen, the hive's spit and the mound
    → the Husk → the top bar → burrowing → tearing down an outpost. Press N to skip a step. Brood Tactics (t-brood-tactics.js) goes on from here.
    Every step has a demo(g,D) for Watch mode (27b-demo.js): what the demo does to show the step. */

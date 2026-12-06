@@ -115,7 +115,7 @@ function swarmThink(u,dt){
   if(u.role==='avatar') return;   /* the creature you steer yourself */
   if(u.role==='escort'){ huskEscortThink(u); return; }   /* walking with its Husk (25-hive-life.js) */
   if(u.role==='wave' && tacticThink(u,dt)) return;
-  if(u.role==='brood'){ broodThink(u); return; }   /* playing the Swarm: waiting at the gathering point for your call */
+  if(u.role==='brood'){ broodThink(u); return; }   /* playing the Mycelium: waiting at the gathering point for your call */
   u.think=(u.think||0)-dt; if(u.think>0) return; u.think=0.8+Math.random()*0.4;
   if(u.role==='guard'||u.role==='boss'){ if(!u.order && !u.target && u.guardAt) u.order={type:'guard',x:u.guardAt.x,y:u.guardAt.y,wait:0}; return; }
   /* your own attackers (A, or a right-click on an enemy): their fight done, they finish it with what is in sight, then wait right there as brood */
@@ -131,7 +131,7 @@ function nearestOf(from,filter){ let best=null, bd=Infinity; for(const e of G.en
    75/50/25% health (and gets faster each time) and regenerates when nobody has hurt her for a while. */
 function layEgg(x,y,type){ const tx=Math.floor(x/TILE), ty=Math.floor(y/TILE); if(!walkableT(tx,ty)) return;
   const c=makeBuilding('cocoon','swarm',tx,ty,true); c.x=x; c.y=y; c.r=9; c.hatchT=4; c.hatchType=type; }
-/* what the Matron just did, for her 3D model to act it out (33-view3d.js) */
+/* what the Matron just did, for her 3D model to act it out (33a-view3d-units.js) */
 function bossAnim(u,k){ u.bossAnim={ k, at:G.time }; }
 function bossThink(u,dt){
   const d=u.def, S=u.bossState||(u.bossState={eggT:6,spitT:4,phase:0,calm:99});
@@ -339,7 +339,7 @@ function builderThink(u,dt){
   const done=b&&(b.kind==='unit'||b.built);
   if(!alive(b) || (done && b.hp>=b.maxHp)){ u.order=null; u.home={x:u.x,y:u.y}; if(o.type==='repair') rejoinFormation(u); return; }   /* repair done: back into his place */
   const reach=(b.size||1)*TILE/2+u.r+18;
-  if(b.kind==='building'){ const p=repairSpot(u,b,o,reach,dt);   /* the side of his squad, away from the Swarm */
+  if(b.kind==='building'){ const p=repairSpot(u,b,o,reach,dt);   /* the side of his squad, away from the Mycelium */
     if(p&&Math.hypot(u.x-p.x,u.y-p.y)>10&&!(o.spotWalk>6&&dist(u,b)<=reach)){ o.spotWalk=(o.spotWalk||0)+dt; goTo(u,p.x,p.y,dt); return; } }
   if(dist(u,b)>reach){ goTo(u,b.x,b.y,dt); return; }
   u.path=null; if(Math.abs(b.x-u.x)>2) u.face=b.x>u.x?1:-1;
@@ -355,8 +355,8 @@ function builderThink(u,dt){
 }
 
 /* Where an Engineer stands to build or repair a structure: on a free spot around it, as far as possible on the side of
-   his squad and away from the Swarm, without a long walk round. Every spot within reach of the structure gets a score:
-   the walk to it (REPAIR_SIDE.walk per tile), the side the Swarm is on (REPAIR_SIDE.enemy: the Swarm within
+   his squad and away from the Mycelium, without a long walk round. Every spot within reach of the structure gets a score:
+   the walk to it (REPAIR_SIDE.walk per tile), the side the Mycelium is on (REPAIR_SIDE.enemy: the Mycelium within
    REPAIR_SIDE.look tiles) and the side his squad is on (REPAIR_SIDE.squad). Chosen again every second.
    The enemy is whoever is hostile to his side (Nov 2026: so a loyal Engineer in Rogue Strain keeps away from the crew too), his squad is his own side.
    An Engineer with u.repairHome (a point: Needle and Thread's garrison, the middle of its camp) also leans to the side of the structure

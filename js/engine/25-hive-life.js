@@ -11,7 +11,7 @@ const CREEP = { start:2, max:8, grow:150, rise:0.5, fade:0.07, heal:4, at:0.3, e
 /* how the mycel looks (Nov 2026): a network of veins from every nest with green pulses running out through them, tracks where something
    walked over it, and thin threads that creep to the feet of a creature healing on it */
 const MYCEL = { veins:true, branches:7, pulseSpeed:0.45, tracks:true, trackLife:6, healThreads:true };
-const HUSK  = { hiveHp:0.55, guardMax:2, hide:11, reach:34, skipShambler:true };   /* hide: tiles a withdrawing Shambler keeps from your troops · skipShambler: a Husk of the Swarm crawls out of its cocoon full grown (the creature you steer in The Graft is a Shambler first) */
+const HUSK  = { hiveHp:0.55, guardMax:2, hide:11, skipShambler:true };   /* hide: The Graft, your Shambler counts as hidden with no soldier this many tiles close · skipShambler: a Husk of the Mycelium crawls out of its cocoon full grown (the creature you steer in The Graft is a Shambler first) */
 
 /* ---- creep ---- */
 function creepNoise(x,y){ const n=Math.sin(x*127.1+y*311.7)*43758.5453; return n-Math.floor(n); }
@@ -35,7 +35,7 @@ function updateCreep(dt){
       if(c>t+0.01){ px[o]=74; px[o+1]=64; px[o+2]=70; } else { px[o]=96; px[o+1]=40+Math.round(26*c); px[o+2]=112; }   /* dying creep turns grey */
       px[o+3]=Math.round(150*Math.min(1,c*1.4)); }
     c2.putImageData(img,0,0); G.creepAny=any; G.creepReady=true; }
-  /* the Swarm heals on it */
+  /* the Mycelium heals on it */
   for(const u of G.ents){ if(u.dead||u.kind!=='unit'||u.faction!=='swarm'||u.def.boss||u.hp>=u.maxHp) continue;
     const c=G.creep[Math.floor(u.y/TILE)*W+Math.floor(u.x/TILE)]; if(!(c>CREEP.at)) continue;
     u.hp=Math.min(u.maxHp,u.hp+CREEP.heal*c*dt);
@@ -91,7 +91,7 @@ const HUSK_STAGES = [
   { name:'Husk',     sprite:'husk',  hp:1,    speed:1,   dmg:1 }
 ];
 const MOLT = { time:1.6, vuln:1.5 };
-/* the stage a molt leads to: the Swarm's own Husks skip the Shambler (HUSK.skipShambler); the creature you steer does not */
+/* the stage a molt leads to: the Mycelium's own Husks skip the Shambler (HUSK.skipShambler); the creature you steer does not */
 function nextStage(u){ return Math.min(HUSK_STAGES.length-1,u.stage+1); }
 /* the stage a fresh Husk crawls out of its cocoon in: full grown, or a Shambler (The Graft's creature, or with HUSK.skipShambler off) */
 function firstStage(avatar){ return (HUSK.skipShambler&&!avatar)?HUSK_STAGES.length-1:0; }
@@ -156,31 +156,6 @@ function drawHuskCracks(c){ const p=1-c.hatchT/c.hatchMax; if(p<0.55) return; co
   ctx.globalAlpha=1; }
 /* the most hives there may be at once on a map: the mission's own hives plus one (at least 3); a mission can set swarm.maxHives */
 function hiveMax(){ const c=G.swarm.cfg.maxHives; return c!=null?c:Math.max(3,(G.mission.start.hives||[]).length+1); }
-/* a quiet 3×3 spot, far from the Lunar Corps (clear tiles) and other hives (spacing tiles), at most reach tiles away, as close to the Husk as possible */
-function quietSpot(u,clear,spacing,reach){
-  const m=G.map, W=m.w, hs=hives(), corps=G.ents.filter(e=>!e.dead&&e.faction==='corps'&&(e.kind==='unit'||e.kind==='building')&&!(e.def&&e.def.scenery));
-  const marks=G.ents.filter(e=>!e.dead&&e.kind==='building'&&e.def.noBlock);   /* landing zones, beacons, charge sites: not on top of those */
-  let best=null, bd=Infinity;
-  for(let i=0;i<600;i++){ const x=2+Math.floor(Math.random()*(W-4)), y=2+Math.floor(Math.random()*(m.h-4)); let ok=true;
-    for(let dy=-1;dy<=1&&ok;dy++) for(let dx=-1;dx<=1;dx++) if(!walkableT(x+dx,y+dy)){ ok=false; break; } if(!ok) continue;
-    const px=(x+.5)*TILE, py=(y+.5)*TILE, d=Math.hypot(px-u.x,py-u.y); if(d>reach*TILE||d>=bd) continue;
-    if(corps.some(e=>Math.hypot(e.x-px,e.y-py)<clear*TILE)) continue;
-    if(spacing&&hs.some(h=>Math.hypot(h.x-px,h.y-py)<spacing*TILE)) continue;
-    if(marks.some(e=>Math.hypot(e.x-px,e.y-py)<3*TILE)) continue;
-    if(spacing&&G.ents.some(e=>!e.dead&&e.rootT!=null&&e!==u&&Math.hypot(e.x-px,e.y-py)<spacing*TILE)) continue;
-    best={x,y}; bd=d; }
-  return best; }
-/* the Shambler, close to its final form, stops fighting and slips away from the battle to finish turning in peace.
-   It keeps HUSK.hide tiles between itself and your troops; if they come after it, it moves on. Returns true while it is withdrawing. */
-function withdraw(u,dt){
-  const near=nearestOf(u,e=>e.faction==='corps'&&e.kind==='unit'&&!e.downed), dn=near?dist(u,near)/TILE:99;
-  u.hideT=(u.hideT||0)-dt;
-  if(!u.hide||(dn<HUSK.hide*0.6&&u.hideT<=0)){ u.hideT=2; const s=quietSpot(u,HUSK.hide,0,HUSK.reach); if(!s) return false;
-    u.hide={x:(s.x+.5)*TILE,y:(s.y+.5)*TILE}; u.target=null; u.order={type:'move',x:u.hide.x,y:u.hide.y}; setPath(u,u.hide.x,u.hide.y); if(!u.path){ u.hide=null; u.order=null; return false; }
-    if(isVisible(u)&&!G.saidWithdraw){ G.saidWithdraw=true; say('Sgt. Kessler','That one is pulling back. It wants to finish changing where we cannot see it. Do not let it get away!','alert'); } }
-  if(Math.hypot(u.x-u.hide.x,u.y-u.hide.y)<TILE*0.8){ u.order={type:'hold'}; u.target=null; u.cd=Math.max(u.cd,0.3); }   /* hidden: it waits and does not fight */
-  else if(!u.order||u.order.type!=='move'){ u.order={type:'move',x:u.hide.x,y:u.hide.y}; setPath(u,u.hide.x,u.hide.y); }
-  return true; }
 function rooting(){ return G.ents.filter(e=>!e.dead&&e.rootT!=null).length; }
 /* The Husk is a warrior. While it is still turning (a Shambler) it stays on the creep of its hive and only fights what comes there;
    full grown, it leaves the creep and hunts (role 'hunt', see swarmThink). Only the creature you steer yourself in The Graft takes root (F).
@@ -263,7 +238,7 @@ function rootHive(u){
     if(tx>=h.tx&&tx<h.tx+3&&ty>=h.ty&&ty<h.ty+3){ const f=nearestWalkable(tx,ty); if(f){ e.x=(f.x+.5)*TILE; e.y=(f.y+.5)*TILE; e.path=null; } } }
   G.fx.push({k:'boom',x:h.x,y:h.y,t:0.6,max:0.6,r:40,col:'#c38bff'}); addDecal(h.x,h.y,30,'rgba(70,30,90,.5)');
   G.pings.push({x:h.x,y:h.y,t:0,col:'#a6ff4a'}); SFX.play('horn');
-  if(G.side!=='swarm') say('Alert','A new hive has grown where the Husk took root.','alert'); G.objDirty=true;   /* playing the Swarm, the Brood says it itself */
+  if(G.side!=='swarm') say('Alert','A new hive has grown where the Husk took root.','alert'); G.objDirty=true;   /* playing the Mycelium, the Brood says it itself */
   return h; }
 function drawRooting(u,now){
   const p=1-u.rootT/u.rootMax, R=10+p*22;

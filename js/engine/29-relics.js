@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- 2y. relics: hidden things to find (js/content/relics.js) ----------
-   They lie on the map as 'crate'-kind entities with relic set (so combat, selection and the Swarm ignore them).
+   They lie on the map as 'crate'-kind entities with relic set (so combat, selection and the Mycelium ignore them).
    An item is picked up by the first soldier who walks over it; an ancient egg must be held (see EGG_RELIC).
    Found relics are kept in hc-relics: { id: { at, mission } }. A found item does not appear again; an ancient egg does,
    in every new game of its mission (taking it again changes nothing on the trophy wall). */
@@ -36,7 +36,7 @@ function eggRelicTick(c,dt){ const R=EGG_RELIC, near=(f,r)=>G.ents.some(u=>u.kin
     if(!c.hatchSaid&&c.hatch>0.15&&G.side==='corps'){ c.hatchSaid=true; say('Alert','The Mycelium\'s Brood is at the old egg. It is waking!','alert'); G.pings.push({x:c.x,y:c.y,t:0,col:'#ff5a4f'}); }
     if(c.hatch>=1&&hives().length+rooting()<hiveMax()) eggWakes(c); }
   else { c.secure=Math.max(0,c.secure-dt/(R.secure*3)); }
-  /* the Swarm comes for it: a few Drones from the nearest hive, again later if they die */
+  /* the Mycelium comes for it: a few Drones from the nearest hive, again later if they die */
   if(hives().length&&G.time>=c.wakeAt&&!G.ents.some(u=>!u.dead&&u.eggRun===c.id)){ c.wakeAt=G.time+R.again*(G.diff.interval||1);
     const h=nearestOf(c,e=>e.type==='hive'&&!e.dead); if(!h) return;
     for(let i=0;i<R.party;i++){ const u=spawnNearBuilding('drone','swarm',h); if(!u) break; u.role='eggrun'; u.eggRun=c.id; u.order={type:'move',x:c.x+rand(-12,12),y:c.y+rand(-12,12)}; setPath(u,u.order.x,u.order.y); }

@@ -570,7 +570,6 @@ const DEV_HELP = {
   'CREEP|at':'A tile counts as hypha (heals, lets eggs grow) once it is filled this far (0–1).',
   'CREEP|every':'Seconds between two hypha updates (lower = smoother, a bit heavier).',
   /* husk */
-  'HUSK|reach':'How far (tiles) a Shambler walks to find a quiet spot to finish turning.',
   'HUSK|hiveHp':'Health of a young nest grown from a Seedling, × a normal hive.',
   'HUSK|guardMax':'Guards a young nest grown from a Seedling keeps.',
   'HUSK|hide':'The Graft: your Shambler counts as hidden with no soldier this many tiles close.',
@@ -677,7 +676,7 @@ const DEV_HELP = {
   'SQUAD|tracker.range':'Motion tracker range in tiles.',
   'SQUAD|tracker.size':'Motion tracker radius on screen (px).',
   'OBJ_HUD|linger':'Seconds a done or failed objective stays in the objectives panel (struck through) before it disappears; only open objectives remain.',
-  'PROX_PING|on':'Tracker pings on the map for enemies in the dark close to what you see (Hive Sense colours when you play the Swarm).',
+  'PROX_PING|on':'Tracker pings on the map for enemies in the dark close to what you see (Hive Sense colours when you play the Mycelium).',
   'PROX_PING|edge':'How many tiles beyond your sight an enemy still gives a ping.',
   'PROX_PING|moving':'Seconds between two pings of an enemy that moves.',
   'PROX_PING|still':'Seconds between two pings of an enemy that stands still.',

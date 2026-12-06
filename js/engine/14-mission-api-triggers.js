@@ -99,7 +99,7 @@ function makeApi(){
     clearTimer(){ G.timer=null; },
     setTimer(seconds,label){ G.timer={end:G.time+seconds,label}; },
     timerLeft:()=>G.timer?Math.max(0,G.timer.end-G.time):Infinity,
-    /* for the Swarm campaign: the Lunar Corps is the computer's side */
+    /* for the Mycelium campaign: the Lunar Corps is the computer's side */
     corps:()=>G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'&&!e.def.escort),
     orderCorps(list,at,mode='amove'){ const p=ptWorld(at); if(!p) return; const us=(list==='all'?G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'):list).filter(e=>!e.dead&&!e.downed); if(us.length) corpsMove(us,p.x,p.y,mode); },
     place(type,at,dx=0,dy=0){ const p=pt(at); if(!p) return null; const s=BUILDINGS[type].size; for(const o of SPIRAL){ const x=p.x+dx+o.x, y=p.y+dy+o.y; let ok=true;
@@ -122,7 +122,7 @@ function runTriggers(){
   else if(!G.over && !G.ents.some(e=>!e.dead&&e.faction==='corps'&&(e.kind==='unit'||e.kind==='building')&&!e.def.ground) && !(G.rogue&&G.rogue.out&&G.rogue.out.length)) endGame(false,'Your forces have been wiped out.');   /* (Rogue: the crew that went down the shaft is safe) */
 }
 /* After a defeat the battle carries on behind the report: the simulation keeps running (no more triggers), the fog lifts
-   and you can pan around to watch what the Swarm does next (23-main-loop.js, 13-fog-of-war.js, 20-input.js, showEnd). */
+   and you can pan around to watch what the Mycelium does next (23-main-loop.js, 13-fog-of-war.js, 20-input.js, showEnd). */
 function afterDefeat(){ return !!(G&&G.over&&!G.over.win); }
 /* Nov 2026: a pickup that ends the mission (won or lost) first lets the dropship lift off and fly away; the end comes after */
 const shipLeaving=()=>G.ents.some(b=>!b.dead&&b.ship&&b.ship.pickup&&b.ship.phase==='takeoff');
