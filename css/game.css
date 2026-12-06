@@ -680,7 +680,7 @@ body.as-swarm #r-salvage{color:#a6ff4a;}
 .troph-tabs button[aria-selected="true"]{background:#1a1712;border-color:rgba(255,210,63,.18);color:#ffd23f;}
 .troph-tabs button.swarm[aria-selected="true"]{color:var(--swarm);} .troph-tabs button.rogue[aria-selected="true"]{color:var(--rogue);}
 .troph-r .trophies{border-top:0;min-height:clamp(380px,62vh,560px);align-content:start;}
-.plaque.big{display:grid;justify-items:center;align-content:center;gap:3px;height:auto;min-height:92px;padding:10px 12px;text-align:center;}
+.plaque.big{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;justify-items:center;align-content:center;gap:3px;height:auto;min-height:92px;padding:10px 12px;text-align:center;}
 .plaque.big svg{width:26px;height:26px;}
 .plaque.big b{font-size:12px;white-space:normal;color:#d8cfb8;} .plaque.big.won b{color:#fff3c9;}
 .plaque.big i{white-space:normal;font-size:11px;} .plaque.big i.what{color:#9a8f7c;} .plaque.big.won i.what{color:#c9b98a;}
