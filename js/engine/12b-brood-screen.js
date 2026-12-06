@@ -6,14 +6,19 @@
      (u.firedAt), once every shield is gone, once a shield has nothing more to do, or each one on its own when an enemy comes within
      SCREEN.loose tiles of it. A hit from far off does not let them loose: the shield is meant to take them through the fire.
    - without a shield the group marches as one pack at the pace of the slowest (PACK), the Spitters at the back.
+   - the Spitters do not wait for the strike (Dec 2026): once a shield comes within SCREEN.spitGo tiles of its reach to its foe, the
+     Spitters behind it are let loose and go for that same foe from range (u.focusOf = the shield), so the shield and the acid land
+     together. As long as their shield fights, a Spitter keeps spitting at whatever the shield is fighting (SCREEN.focus), if it can
+     reach it from within its sight; when the shield's foe falls, the shield's next one.
    - a Spitter keeps out of the close fight (spitKeep): an enemy fighter within SCREEN.spitFlee tiles and it backs off to about
      SCREEN.spitFlee+SCREEN.spitBack tiles, away from him and towards its own side, then spits again from there.
    SCREEN: on = 1 shields and hiders · behind = tiles behind the shield the knot walks · spit = tiles behind the shield the Spitters walk
    · gap = tiles between the hiders in the knot · loose = tiles an enemy may come to a hider before it fights on its own
    · idle = seconds a shield may stand without order or target before the knot is let loose · spitFlee / spitBack: see above
+   · spitGo = tiles from its reach to its foe at which a shield lets its Spitters loose · focus = 1: Spitters spit at what their shield fights
    · spitLag = tiles a Spitter stays behind the middle of its pack · everywhere = 1: also the Brood the computer leads (0: only yours)
    · shield: the types that walk in front (1 = a shield). */
-const SCREEN = { on:1, behind:1.4, spit:3, gap:0.9, loose:1.6, idle:3, spitFlee:2.5, spitBack:1.5, spitLag:1.5, everywhere:1,
+const SCREEN = { on:1, behind:1.4, spit:3, gap:0.9, loose:1.6, idle:3, spitFlee:2.5, spitBack:1.5, spitLag:1.5, everywhere:1, spitGo:1, focus:1,
   shield:{ brute:1, husk:1, bloater:1 } };
 const screenOn=u=>SCREEN.on&&(SCREEN.everywhere||(G.side==='swarm'&&u.mine));
 const isShield=u=>!!SCREEN.shield[u.type];
@@ -23,7 +28,7 @@ function broodFoe(u,e){ return !e.dead&&e.kind==='unit'&&!e.downed&&!e.hidden&&!
   &&!(u.truce&&e.faction===u.truce)&&!(e.truce&&e.truce===u.faction)&&!(e.crew&&veiled(e)); }
 function nearFoe(u,tiles){ const R=tiles*TILE; let best=null, bd=R; for(const e of G.ents){ if(e.kind!=='unit'||Math.abs(e.x-u.x)>R||Math.abs(e.y-u.y)>R||!broodFoe(u,e)) continue; const d=Math.hypot(e.x-u.x,e.y-u.y)-e.r; if(d<bd){ bd=d; best=e; } } return best; }
 /* a group sent out together: a shield in front if it has one, otherwise one pack */
-function broodGroup(us,goal){ us=us.filter(u=>!u.dead); const S=screenForm(us,goal), pk=S?S.shields:us;
+function broodGroup(us,goal){ us=us.filter(u=>!u.dead); for(const u of us) u.focusOf=null; const S=screenForm(us,goal), pk=S?S.shields:us;
   if(pk.length>1){ const P={ members:pk, t:-1 }; for(const u of pk) u.pack=P; }
   return S; }
 function screenForm(us,goal){ if(!us.length||!screenOn(us[0])) return null;
@@ -32,7 +37,18 @@ function screenForm(us,goal){ if(!us.length||!screenOn(us[0])) return null;
   members.forEach((u,i)=>{ u.screen=S; u.screenI=i; u.pack=null;
     if(u.waveDelay>0&&u.waveGoal){ u.waveDelay=0; u.order={type:'amove',x:u.waveGoal.x,y:u.waveGoal.y}; u.waveGoal=null; } });   /* a hider walks with its shield, it does not wait for the others */
   return S; }
-function screenRelease(S){ S.loose=true; for(const u of S.members) if(u.screen===S) screenFree(u); }
+function screenRelease(S){ S.loose=true; for(const u of S.members) if(u.screen===S){ if(u.def.attack==='acid') u.focusOf=nearShield(u,S); screenFree(u); } }
+function nearShield(u,S){ let s=null, bd=Infinity; for(const v of S.shields){ if(v.dead||v.downed||v.hidden) continue; const d=Math.hypot(v.x-u.x,v.y-u.y); if(d<bd){ bd=d; s=v; } } return s; }
+/* the foe a shield is fighting, or about to: its target, or what its order points at */
+function shieldFoe(s){ const t=(s.target&&!s.target.dead?s.target:null)||(s.order&&s.order.target&&!s.order.target.dead?s.order.target:null); return t; }
+/* a shield is (nearly) in the close fight: its foe lies within SCREEN.spitGo tiles of its reach */
+function shieldClose(s){ const t=shieldFoe(s); if(!t) return null; const reach=(s.def.range+(s.rangeBonus||0))*TILE+s.r*0.5; return gapTo(s,t)<=reach+SCREEN.spitGo*TILE?t:null; }
+/* a Spitter's foe: what its shield is fighting, if it can see to it */
+function spitFocus(u){ const s=u.focusOf; if(!s) return;
+  if(s.dead||s.hidden||!SCREEN.focus){ u.focusOf=null; return; }
+  const t=shieldFoe(s); if(!t||t===u.target||!validTarget(u,t,false)) return;
+  if(Math.hypot(t.x-u.x,t.y-u.y)>(u.def.sight+1)*TILE){ if(Math.hypot(s.x-u.x,s.y-u.y)>(u.def.sight+3)*TILE) u.focusOf=null; return; }   /* too far off to help: its own fight (and lost for good once the shield is far away) */
+  u.target=t; }
 function screenFree(u){ u.screen=null; u.path=null; u.goal=null;
   if(u.viaGoal&&u.order&&u.order.type==='move'){ u.order={type:'amove',x:u.viaGoal.x,y:u.viaGoal.y}; u.viaGoal=null; }   /* a flanker's way round no longer counts */
   if(u.order&&u.order.x!=null) setPath(u,u.order.x,u.order.y); }
@@ -48,6 +64,7 @@ function screenThink(u,dt){ const S=u.screen;
   if(nearFoe(u,SCREEN.loose)){ screenFree(u); return false; }   /* the fight came to it: it fights */
   let s=null, bd=Infinity; for(const v of S.shields){ if(v.dead||v.downed||v.hidden) continue; const d=Math.hypot(v.x-u.x,v.y-u.y); if(d<bd){ bd=d; s=v; } }
   if(!s){ screenRelease(S); return false; }
+  if(u.def.attack==='acid'){ const f=shieldClose(s); if(f){ screenFree(u); u.focusOf=s; if(validTarget(u,f,false)) u.target=f; return false; } }   /* the shield is at its foe: the Spitters go for it at the same time */
   const rp=(s.target&&!s.target.dead?s.target:null)||(s.order&&s.order.target&&!s.order.target.dead?s.order.target:null)||(s.order&&s.order.x!=null?s.order:null)||S.goal||u.order;
   let dx=rp?rp.x-s.x:0, dy=rp?rp.y-s.y:0, L=Math.hypot(dx,dy);
   if(L<4){ if(s.screenDir){ dx=s.screenDir.x; dy=s.screenDir.y; L=1; } else { dx=s.x-u.x; dy=s.y-u.y; L=Math.hypot(dx,dy)||1; } }
@@ -66,7 +83,8 @@ function screenThink(u,dt){ const S=u.screen;
   return true; }
 /* a Spitter keeps out of the close fight. true = it is backing off this frame */
 function spitKeep(u,dt){ if(u.def.attack!=='acid'||u.def.boss||u.faction!=='swarm'||!screenOn(u)||u.claim||u.haul||u.avatar) return false;
-  if(u.order&&u.order.type==='move'&&!u.viaGoal&&(u.mine||u.role!=='wave')) return false;   /* your own move order: it goes where you send it */
+  if(u.order&&u.order.type==='move'&&!u.viaGoal&&(u.mine||u.role!=='wave')){ u.focusOf=null; return false; }   /* your own move order: it goes where you send it */
+  spitFocus(u);   /* the same foe as its shield */
   if(u.backP){ const p=u.backP, d=Math.hypot(p.x-u.x,p.y-u.y); u.backT-=dt;
     if(d<4||u.backT<=0){ u.backP=null; u.path=null; u.goal=null; u.keepT=0; }   /* there: look again at once (still followed: on it goes) */
     else { const sp=Math.min(d,speedOf(u)*dt); moveBy(u,(p.x-u.x)/d*sp,(p.y-u.y)/d*sp); u.moving=true; if(Math.abs(p.x-u.x)>2) u.face=p.x>u.x?1:-1;

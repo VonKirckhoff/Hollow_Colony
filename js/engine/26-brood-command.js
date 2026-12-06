@@ -110,7 +110,7 @@ function updateTunnels(dt){ for(const u of G.ents){ if(u.dead||!u.tunnel) contin
     u.tunnel=null; u.hidden=false; u.invuln=false; u.order=null; u.path=null; for(let j=0;j<6;j++) G.fx.push({k:'ember',x:u.x+rand(-10,10),y:u.y+rand(-4,6),vx:rand(-50,50),vy:rand(-80,-20),t:0.7,max:0.7,col:'#8a7a6a'}); addDecal(u.x,u.y,12,'rgba(30,26,22,.6)'); } }
 /* the swarm units you selected yourself (box-drag or click): you can steer them as a squad */
 function selSwarm(){ return G.sel.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&!e.def.boss); }
-function freeFromJobs(u){ if(u.haul) dropBody(u.haul); if(u.def.seed&&u.rootT!=null){ u.rootT=null; u.site=null; } u.claim=null; u.claimMode=null; u.waveDelay=0; u.viaGoal=null; u.screen=null; u.pack=null; u.backP=null; }
+function freeFromJobs(u){ if(u.haul) dropBody(u.haul); if(u.def.seed&&u.rootT!=null){ u.rootT=null; u.site=null; } u.claim=null; u.claimMode=null; u.waveDelay=0; u.viaGoal=null; u.screen=null; u.pack=null; u.backP=null; u.focusOf=null; }
 /* right-click: with swarm units selected they go there (or attack what you clicked) and wait there; otherwise it sets the gathering point */
 function swarmRight(x,y){ let us=selSwarm(); if(!us.length&&avatarAlive()&&G.avatar.kind==='unit') us=[G.avatar];   /* your own creature listens even when nothing is selected */
   if(!us.length){ setRally(x,y); return; }

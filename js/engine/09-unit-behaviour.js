@@ -63,7 +63,7 @@ function updateUnit(u,dt){
       const hold=o&&o.type==='hold';
       const cur=u.target, curD=cur ? dist(u,cur)-cur.r : Infinity, inRange=curD<=(d.range+(u.rangeBonus||0))*TILE+8;
       const rg=d.range+(u.rangeBonus||0), r = hold ? rg+0.3 : explicit ? rg+1.5 : (u.role==='brood'||u.role==='avatar') ? Math.max(4,rg) : Math.max(d.sight,rg);   /* brood waiting at the gathering point only meets what comes close */
-      if(!cur || cur.kind!=='unit' || cur.def.boss || !inRange){
+      if(!cur || cur.kind!=='unit' || cur.def.boss || (!inRange && !(u.focusOf && cur===shieldFoe(u.focusOf)))){   /* a Spitter keeps to its shield's foe (12b-brood-screen.js) */
         const tu=findTarget(u,r,true);
         if(tu){ if(!cur && u.faction==='corps') SFX.play('contact',u.x,u.y); u.target=tu; }
         else if(explicit) u.target=o.target;

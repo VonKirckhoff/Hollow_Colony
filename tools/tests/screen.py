@@ -4,7 +4,8 @@
 # 2. a right-click attack on a soldier does the same
 # 3. without a shield the group marches as one pack: the Crawlers do not run ahead, the Spitter walks at the back
 # 4. a Spitter that a Pyro walks up to backs off and spits again from range; it never stands long within the close fight
-# 5. a wave of the computer (Corps side) with a Brute: its weaker ones hide behind it too
+# 5. the Spitters start with the Brute's first blow, on the Brute's foe, and follow it to its next one (Dec 2026)
+# 6. a wave of the computer (Corps side) with a Brute: its weaker ones hide behind it too
 from playwright.sync_api import sync_playwright
 errs=[]
 SETUP='''
@@ -91,6 +92,28 @@ SPIT='''
   let minD=99; for(let i=0;i<30*8;i++){ tick(); minD=Math.min(minD,Math.hypot(py.x-sp.x,py.y-sp.y)/T); }
   ok(minD<SCREEN.spitFlee,'your own move order is obeyed, also close to the enemy ('+minD.toFixed(1)+' tiles)');
 '''
+FOCUS='''
+  ok(!!A,'an open stretch');
+  const tgt=[soldier('trooper',L-2,0),soldier('trooper',L,+2),soldier('gunner',L,-2),soldier('medic',L+1,0)];
+  for(const s of tgt){ s.quiet=false; }
+  const brute=brood('brute',0,0); brute.invuln=false; brute.hp=brute.maxHp=4000;
+  const spit=[brood('spitter',+2,-2),brood('spitter',+2,+2),brood('spitter',+1,0)];
+  for(let i=0;i<5;i++) tick();
+  G.sel=[brute,...spit]; SEND;
+  let bf=-1, first=spit.map(()=>-1), on=spit.map(()=>null), shots=0, same=0, foe=null;
+  for(let i=0;i<30*40;i++){ tick();
+    if(bf<0&&brute.firedAt!=null){ bf=i; foe=brute.target; }
+    spit.forEach((s,k)=>{ if(s.firedAt!=null&&Math.abs(s.firedAt-G.time)<1e-6){ if(first[k]<0){ first[k]=i; on[k]=s.target; } if(bf>0){ shots++; if(s.target===brute.target) same++; } } });
+    if(bf>0&&i>bf+30*8) break; }
+  ok(bf>0,'the Brute struck ('+(bf/30).toFixed(1)+' s)');
+  ok(first.every(f=>f>0&&Math.abs(f-bf)<=30*1.2),'every Spitter spat with the first blow ('+first.map(f=>((f-bf)/30).toFixed(1)).join(', ')+' s from it)');
+  ok(on.every(t=>t===foe),'their first spit went at the Brute\\'s foe');
+  ok(shots>6&&same>=shots*0.8,'while the Brute fights they spit at what it fights ('+same+'/'+shots+')');
+  /* the Brute's foe falls: they follow it to its next one */
+  if(foe&&!foe.dead){ foe.dead=true; }
+  let follow=0, n=0; for(let i=0;i<30*6;i++){ tick(); if(i>30*2&&brute.target&&!brute.target.dead){ n++; if(spit.every(s=>s.target===brute.target)) follow++; } }
+  ok(n>0&&follow>=n*0.7,'after its foe fell they spit at the Brute\\'s next one ('+follow+'/'+n+')');
+'''
 AIWAVE='''
   ok(!!A,'an open stretch');
   const tg=soldier('trooper',L,0); tg.quiet=true;
@@ -111,6 +134,8 @@ with sync_playwright() as p:
     r=[]
     r+=['-- A on the squad']+run(pg,'swarm-siege',SHIELD.replace('SEND',"sendWave(tgt[0].x,tgt[0].y,false);"))
     r+=['-- right-click on a soldier']+run(pg,'swarm-siege',SHIELD.replace('SEND',"swarmRight(tgt[0].x,tgt[0].y);"))
+    r+=['-- Spitters with the first blow (A)']+run(pg,'swarm-siege',FOCUS.replace('SEND',"sendWave(tgt[0].x,tgt[0].y,false);"))
+    r+=['-- Spitters with the first blow (right-click)']+run(pg,'swarm-siege',FOCUS.replace('SEND',"swarmRight(tgt[0].x,tgt[0].y);"))
     r+=['-- no shield']+run(pg,'swarm-siege',PACKB)
     r+=['-- Spitter and Pyro']+run(pg,'swarm-siege',SPIT)
     pg.evaluate("()=>{ ui.roster=ui.roster||{}; }")
