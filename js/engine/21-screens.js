@@ -83,12 +83,12 @@ $('#btn-reset-vets').addEventListener('click',()=>{ const b=$('#btn-reset-vets')
   if(!vetArm){ b.classList.add('armed'); b.textContent='Click again to erase all veterans'; vetArm=setTimeout(()=>{ vetArm=null; b.classList.remove('armed'); b.textContent='Reset veterans'; },4000); return; }
   clearTimeout(vetArm); vetArm=null; const own=ui.roster; ui.roster=emptyRoster(); if(own.self){ ui.roster.self=own.self; ui.roster.career=own.career; ui.roster.active=own.active.filter(v=>v.hero); }   /* your own soldier and his careers stay */
   saveRoster(); b.classList.remove('armed'); b.textContent='Reset veterans'; buildVeterans(); toast('All veterans and the Cenotaph erased. Your own soldier stays.',true); });
-/* The Cenotaph: every fallen veteran's name in stone. In zombie mode (Halloween) the fallen can be raised again. */
+/* The Cenotaph: every fallen veteran's name in stone. In zombie mode the fallen can be raised again. */
 function buildCenotaph(){
   const R=ui.roster, z=ui.zombie;
   $('#s-cenotaph').classList.toggle('zombie',z);
   $('#zombie-row').innerHTML=`<button class="btn ${z?'on':''}" type="button" id="btn-zombie" aria-pressed="${z}">${z?'☠ Zombie mode on':'Zombie mode off'}</button>
-    <p>${z?`Halloween: raise a fallen soldier and he rejoins the roster with his rank and kills. The risen have ${Math.round((RISEN.hp-1)*100)}% more health and heal themselves out of combat, but they shamble, a Medic cannot help them, and if they fall a second time they rest for good.`:'Halloween is coming. Switch on zombie mode to raise your fallen soldiers from the stone.'}</p>`;
+    <p>${z?`Raise a fallen soldier and he rejoins the roster with his rank and kills. The risen have ${Math.round((RISEN.hp-1)*100)}% more health and heal themselves out of combat, but they shamble, a Medic cannot help them, and if they fall a second time they rest for good.`:'The dead do not rest easy here. Switch on zombie mode to raise your fallen soldiers from the stone.'}</p>`;
   $('#cenotaph').innerHTML=`<div class="cap">THEY DID NOT COME HOME</div>`+(R.fallen.length?`<div class="names">${R.fallen.map((v,i)=>`<div class="name"><b>${v.hero?'<span class="star">★</span> ':''}${(RANKS[v.rank]||RANKS[0]).abbr} ${v.name}</b>
       <i>${UNITS[v.type]?UNITS[v.type].name:''} · fell in ${v.mission}${v.missions?` · ${v.missions} mission${v.missions>1?'s':''}`:''}${v.kills!=null?` · ${v.kills} kill${v.kills===1?'':'s'}`:''}${v.at?`<br>${new Date(v.at).toLocaleDateString()}`:''}</i>
       ${v.risen?'<span class="gone">FELL TWICE · AT REST</span>':z&&UNITS[v.type]?`<button class="btn-raise" type="button" data-raise="${i}">☠ Raise</button>`:''}</div>`).join('')}</div>`
@@ -99,7 +99,7 @@ function buildCenotaph(){
 $('#s-cenotaph').addEventListener('click',e=>{
   if(e.target.closest('#ceno-voice')){ if(BRIEF_VOICE.on){ BRIEF_VOICE.stop(); return; } if(SFX.muted){ toast('Sound is off.',true); return; }
     const L=memorialLines(); BRIEF_VOICE.play(L[0],L.slice(1),'cenotaph'); return; }
-  if(e.target.closest('#btn-zombie')){ setZombie(!ui.zombie); buildCenotaph(); toast(ui.zombie?'Zombie mode on. The dead are restless.':'Zombie mode off.',true); return; }
+  if(e.target.closest('#btn-zombie')){ setZombie(!ui.zombie); SFX.play(ui.zombie?'zombieOn':'zombieOff'); buildCenotaph(); toast(ui.zombie?'Zombie mode on. The dead are restless.':'Zombie mode off.',true); return; }
   const b=e.target.closest('[data-raise]'); if(!b) return; const rec=ui.roster.fallen[+b.dataset.raise]; const err=raiseFallen(+b.dataset.raise); if(err){ toast(err); return; }
   SFX.play('squelch'); buildCenotaph(); toast(`${rec.name} rises from the stone and rejoins the roster.`,true);
 });
