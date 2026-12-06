@@ -1,4 +1,4 @@
-# Swarm campaign missions 4–8: each starts clean, its own mechanic works, and its win and lose fire.
+# Swarm campaign missions 4–7: each starts clean, its own mechanic works, and its win and lose fire.
 from playwright.sync_api import sync_playwright
 errs=[]
 HEAD='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); },
@@ -29,9 +29,6 @@ CASES={
  'swarm-mother-pace':'''step(1); const m=G.vars.mother; calm(); m.invuln=false; for(const h of hives()) h.dead=true; step(1); G.timer.end=G.time+999;
    let t=0; while(!m.dead&&t<200){ step(1); t++; } ok(m.dead&&t>=118&&t<=200,'once the wall is down the Corps kills her in 2 to 3 minutes ('+t+' s)'); step(0.5);
    ok(G.over&&!G.over.win,'and the mission is lost');''',
- 'swarm-seed':'''step(1); ok(hives().length===3,'three nests'); ok(G.ents.filter(e=>!e.dead&&e.oldEgg).length===3,'three old eggs'); ok(G.swarm.cfg.seedMax===5,'up to five Seedling nests');
-   calm(); for(const h of hives()) h.invuln=false; step(92); ok((G.scorch||[]).length>=1,'a strike from orbit is coming'); const s=G.scorch[0]; const h=hives().find(h=>Math.hypot(h.x-s.x,h.y-s.y)<TILE); const hp=h?h.hp:0;
-   step(16); ok(h&&h.hp<hp*0.5,'it burns the nest it fell on'); G.timer.end=G.time+0.5; step(1); ok(G.over&&!G.over.win,'lose with too few nests when the fire stops');'''
 }
 LOSE={
  'swarm-lights':"step(1); for(const h of hives()) h.dead=true; step(1); ok(G.over&&!G.over.win,'lose when every nest burns');",
@@ -39,7 +36,6 @@ LOSE={
  'swarm-signal':"step(1); G.timer.end=G.time+0.5; step(1); ok(G.over&&!G.over.win,'lose when the fleet arrives');",
  'swarm-mother':"step(1); damage(G.vars.mother,1e8,null); step(1); ok(G.over&&!G.over.win,'lose when the Matron dies');",
  'swarm-mother-pace':"step(1); ok(!G.vars.open,'the wall stands at the start'); G.timer.end=G.time+0.5; step(1); ok(G.over&&G.over.win,'win when the clock runs out with her alive');",
- 'swarm-seed':"step(1); for(const h of hives()) h.dead=true; step(1); ok(G.over&&!G.over.win,'lose when every nest burns');",
 }
 res=[]
 with sync_playwright() as p:

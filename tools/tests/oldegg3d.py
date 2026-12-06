@@ -1,5 +1,5 @@
 # Old Eggs in 3D (Nov 2026; v3OldEgg in 33-view3d.js): the Old Eggs of the Mycelium campaign (mission.oldEggs: The Waking,
-# Signal in the Dark, Seed the Moon) show the ancient egg's model in their own stone, never the crate; they lie still, beat faster
+# Signal in the Dark) show the ancient egg's model in their own stone, never the crate; they lie still, beat faster
 # and glow brighter while the Brood wakes them, with the green ring (e.wake / SWARM_PLAY.oldEgg.wake). `oldegg3d.py shots` saves
 # /tmp/oldegg3d.png. Must end with ALL OK.
 import sys
@@ -13,7 +13,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':1366,'height':800})
     pg.on('pageerror',lambda e: errs.append(str(e))); pg.on('console',lambda m: m.type=='error' and 'ERR_' not in m.text and errs.append(m.text))
     pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
-    for mid,n in [('swarm-signal',2),('swarm-waking',1),('swarm-seed',3)]:
+    for mid,n in [('swarm-signal',2),('swarm-waking',1)]:
         if not J(pg,f"()=>!!SWARM_MISSIONS.find(m=>m.id==='{mid}')"):
             mid=J(pg,f"()=>(SWARM_MISSIONS.find(m=>(m.oldEggs||[]).length==={n})||{{}}).id")
         J(pg,"id=>{ localStorage.removeItem('hc-view3d'); ui.roster.self=ui.roster.self||{name:'Test',sex:'m'}; startMission(SWARM_MISSIONS.find(m=>m.id===id)); }".replace('id=>','()=>').replace('m.id===id',f"m.id==='{mid}'"))

@@ -2302,7 +2302,7 @@ function v3GroundLayer(now){
     if(ui.placing&&BUILDINGS[ui.placing.type].needsSite) for(const s of relaySites()){ ctx.strokeStyle='rgba(255,179,71,.75)'; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.strokeRect(s.x*TILE+2,s.y*TILE+2,TILE*2-4,TILE*2-4); ctx.setLineDash([]); }
     for(const e of G.sel){ if(e.kind==='building'&&e.rally){ ctx.strokeStyle='rgba(95,227,176,.6)'; ctx.lineWidth=2; ctx.setLineDash([3,5]); ctx.beginPath(); ctx.moveTo(e.x,e.y); ctx.lineTo(e.rally.x,e.rally.y); ctx.stroke(); ctx.setLineDash([]); } }
     fxOnly(V3_TOP_FX);
-    if(G.side==='swarm'){ drawSwarmOrders(now); drawScorch(now); }
+    if(G.side==='swarm'){ drawSwarmOrders(now); }
     drawPlacement(); for(const z of G.rings||[]) drawRing(z,now);
   }catch(err){ if(!V3.layerErr){ V3.layerErr=true; console.warn('3D ground layer:',err); } }
   copy(V3.topCtx,V3.u.top.value);
