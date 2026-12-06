@@ -562,7 +562,7 @@ const MUSIC=(()=>{
   async function renderOffline(sec,id){ const keep={ac,noiseBuf,irBuf,S}, trk=TRACK[id]||TRACK.hollow;
     prep(new OfflineAudioContext(2,Math.ceil(44100*sec),44100)); setTempo(trk); S=buildSession(trk); S.track=trk; S.queue=[]; S.bar=0; S.cycle=0; S.next=0.05; S.out.gain.value=level();
     scheduleUntil(sec); const buf=await ac.startRendering(); ({ac,noiseBuf,irBuf,S}=keep); return buf; }
-  return { renderOffline, duck, setScene, setGameOn, gameLabel, get gameOn(){ return gameOn; }, setOn, setVol, initUI, playPreview, stopPreview, setMenuTrack, tracks:TRACKS.map(t=>t.id),
+  return { get vol(){ return vol; }, renderOffline, duck, setScene, setGameOn, gameLabel, get gameOn(){ return gameOn; }, setOn, setVol, initUI, playPreview, stopPreview, setMenuTrack, tracks:TRACKS.map(t=>t.id),
     get on(){ return on; }, get playing(){ return !!S; }, get track(){ return S&&S.track.id; }, get mood(){ return S&&S.track.id; } };
 })();
 MUSIC.initUI(); MUSIC.setScene('menu');

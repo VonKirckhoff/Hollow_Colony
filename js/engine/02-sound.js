@@ -10,28 +10,37 @@ const SFX=(()=>{
   function tone(f,f2,dur,type,vol,delay=0,o2){ const t=ac.currentTime+delay, o=ac.createOscillator(), g=ac.createGain();
     o.type=type; o.frequency.setValueAtTime(f,t); if(f2!==f) o.frequency.exponentialRampToValueAtTime(f2,t+dur);
     if(o2&&o2.vib){ const l=ac.createOscillator(), lg=ac.createGain(); l.frequency.setValueAtTime(o2.vib[0],t); if(o2.vib[2]) l.frequency.exponentialRampToValueAtTime(o2.vib[2],t+dur); lg.gain.value=o2.vib[1]; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t+dur+0.05); }
-    env(g,t,vol,dur,o2&&o2.att||0.004); o.connect(g).connect(master); o.start(t); o.stop(t+dur+0.02); }
+    env(g,t,vol,dur,o2&&o2.att||0.004); o.connect(g).connect(bus||master); o.start(t); o.stop(t+dur+0.02); }
   function noise(dur,freq,ftype,q,vol,delay=0,freq2,att){ const t=ac.currentTime+delay, s=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain();
     s.buffer=noiseBuf; s.loop=dur>0.5; f.type=ftype; f.frequency.setValueAtTime(freq,t); if(freq2) f.frequency.exponentialRampToValueAtTime(freq2,t+dur); f.Q.value=q;
-    env(g,t,vol,dur,att); s.connect(f).connect(g).connect(master); s.start(t,Math.random()*0.5); s.stop(t+dur+0.02); }
+    env(g,t,vol,dur,att); s.connect(f).connect(g).connect(bus||master); s.start(t,Math.random()*0.5); s.stop(t+dur+0.02); }
   /* zombie mode on the Cenotaph (Dec 2026, Von's pick): a cracked funeral bell (inharmonic partials, the low ones ring longest),
      a dead throat (two detuned saws through a vowel-like filter that opens and closes) and a heartbeat (lub-dub) */
   function bell(f,vol,delay=0,dur=3.2){ [[0.5,1,1],[1,0.8,0.8],[1.19,0.45,0.55],[1.56,0.35,0.45],[2,0.3,0.4],[2.51,0.2,0.3],[3.03,0.12,0.2]]
     .forEach(([m,a,d])=>tone(f*m*(1+(Math.random()-0.5)*0.004),f*m,dur*d,'sine',vol*a,delay,{att:0.003})); }
   function groan(f,f2,dur,vol,delay=0,open=900){ const t=ac.currentTime+delay, flt=ac.createBiquadFilter(), g=ac.createGain();
     flt.type='bandpass'; flt.Q.value=5; flt.frequency.setValueAtTime(260,t); flt.frequency.linearRampToValueAtTime(open,t+dur*0.35); flt.frequency.linearRampToValueAtTime(220,t+dur);
-    env(g,t,vol,dur,dur*0.25); flt.connect(g).connect(master);
+    env(g,t,vol,dur,dur*0.25); flt.connect(g).connect(bus||master);
     for(const det of [0,7]){ const o=ac.createOscillator(), l=ac.createOscillator(), lg=ac.createGain();
       o.type='sawtooth'; o.detune.value=det; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(f2,t+dur);
       l.frequency.value=5.5+det/7; lg.gain.value=f*0.04; l.connect(lg).connect(o.frequency);
       o.connect(flt); o.start(t); l.start(t); o.stop(t+dur+0.05); l.stop(t+dur+0.05); } }
   function heartbeat(vol,delay){ for(const [d,k] of [[0,1],[0.22,0.72]]){ tone(62,38,0.18,'sine',vol*k,delay+d); noise(0.08,180,'lowpass',1,vol*k*0.4,delay+d); } }
-  const ZOMBIE={ toll:2.4, beatsAt:7.6, beat:0.95 };   /* seconds between the three tolls, when the heart starts, between heartbeats */
+  /* toll/beatsAt/beat: seconds between the three tolls, when the heart starts, between heartbeats.
+     The zombie sounds go through their own bus: louder than the other effects (they play over the Requiem and the intercom voice)
+     and they follow the music volume: gain = loud × (base + perVol × music volume), so 1 × loud at the default music volume 0.3;
+     a compressor keeps the loud end from clipping. */
+  const ZOMBIE={ toll:2.4, beatsAt:7.6, beat:0.95, loud:2.4, base:0.4, perVol:2 };
+  let bus=null;   /* while set, tone/noise/groan play into it instead of master */
+  function zombieBus(){ const mv=typeof MUSIC!=='undefined'&&MUSIC.vol!==undefined?MUSIC.vol:0.3, g=ac.createGain(), c=ac.createDynamicsCompressor();
+    g.gain.value=ZOMBIE.loud*(ZOMBIE.base+ZOMBIE.perVol*mv); c.threshold.value=-10; c.knee.value=6; c.ratio.value=8; c.attack.value=0.003; c.release.value=0.25;
+    g.connect(c).connect(master); return g; }
+  function onBus(fn){ bus=zombieBus(); try{ fn(); } finally{ bus=null; } }
   // name: [minimum gap in seconds, sound]
   const DEF={
     /* zombie mode switched on: the bell tolls three times, a pause after each, then three heartbeats; switched off: one toll and a groan sinking back */
-    zombieOn: [9,   ()=>{ for(let i=0;i<3;i++) bell(150,0.3,i*ZOMBIE.toll); for(let i=0;i<3;i++) heartbeat(0.7,ZOMBIE.beatsAt+i*ZOMBIE.beat); }],
-    zombieOff:[3,   ()=>{ bell(150,0.32); groan(68,52,2.2,0.16,0.7,600); }],
+    zombieOn: [9,   ()=>onBus(()=>{ for(let i=0;i<3;i++) bell(150,0.3,i*ZOMBIE.toll); for(let i=0;i<3;i++) heartbeat(0.7,ZOMBIE.beatsAt+i*ZOMBIE.beat); })],
+    zombieOff:[3,   ()=>onBus(()=>{ bell(150,0.32); groan(68,52,2.2,0.16,0.7,600); })],
     rifle:   [0.06,v=>{ noise(0.07,2400,'bandpass',0.8,0.5*v); tone(160,60,0.06,'triangle',0.25*v); }],
     gunner:  [0.07,v=>{ noise(0.045,1500,'bandpass',1,0.4*v); tone(110,50,0.04,'square',0.1*v); }],
     sentry:  [0.1, v=>{ noise(0.06,3200,'bandpass',1.2,0.35*v); tone(300,120,0.05,'square',0.07*v); }],
