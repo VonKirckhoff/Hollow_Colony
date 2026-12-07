@@ -1,10 +1,11 @@
 # Rogue Strain as a sequel to the Corps campaign (Nov 2026): Containment Order 10, your own soldier's lines and taint,
+# (the end screen is shown for real: 33e wraps showEnd for the closing shot, so its source no longer holds the text)
 # Dead Man's Frequency, The Seed Wakes with the Heir, Kessler or Van Der Planck, the High Ground hint, Intel, no Okafor left.
 from playwright.sync_api import sync_playwright
 errs=[]
 HEAD='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ const G=__hc.G; for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); },
   calm=()=>{ for(const e of __hc.G.ents) if(e.faction==='swarm'||e.faction==='loyal') e.invuln=true; for(const e of __hc.G.ents) if(e.crew) e.invuln=true; },
-  said=(who,re)=>__hc.G.msgs.some(m=>(!who||m.who===who||m.who==='Intercept · '+who)&&re.test(m.text)), job=id=>{ __hc.startMission(ROGUE_MISSIONS.find(m=>m.id===id)); return __hc.G; }; try{ '''
+  said=(who,re)=>__hc.G.msgs.some(m=>(!who||m.who===who||m.who==='Intercept · '+who)&&re.test(m.text)), job=id=>{ __hc.startMission(ROGUE_MISSIONS.find(m=>m.id===id)); return __hc.G; }, job0=()=>{ __hc.startMission(MISSIONS[MISSIONS.length-1]); return __hc.G; }; try{ '''
 TAIL=''' }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }'''
 CASES=[
 ('the frame','''ui.roster=emptyRoster(); enlistSelf('Vonk','f','trooper'); resetRogue(); const v=rogueStore().crew.find(x=>x.id==='osp-self');
@@ -33,7 +34,9 @@ CASES=[
   ok(!/Vonk/.test(names()),'job 1 won but the Corps campaign not done: not in Intel'); ui.progress.results=keep; recordWin('rogue-osprey-down','normal',100,false);
   ok(/Vonk/.test(names()),'Corps done and job 1 won: in Intel'); goMenu('main');'''),
 ('High Ground hint and end screen','''ok(/report to medical for screening/.test(MISSIONS.find(m=>m.id==='high-ground').triggers.map(t=>String(t.do)).join(' ')),'High Ground: the screening hint');
-  ok(/Containment Order 10 has your name on it/.test(String(showEnd)),'end screen when Rogue opens');''')
+  const G=job0(); G.over={win:true,text:'Done.'}; G.rogueOpened=true; if(typeof SKY!=='undefined') SKY.shot=null; showEnd();
+  ok(/Containment Order 10 has your name on it/.test(document.getElementById('e-text').textContent),'end screen when Rogue opens');
+  G.rogueOpened=false; G.endShown=false; if(typeof SKY!=='undefined') SKY.shot=null; showEnd(); ok(!/Containment Order 10/.test(document.getElementById('e-text').textContent),'no Rogue line otherwise'); goMenu('main');''')
 ]
 res=[]
 with sync_playwright() as p:
