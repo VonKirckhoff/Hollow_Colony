@@ -444,6 +444,8 @@ const DEV_HELP = {
   'SCENERY3D|lamps':'3D landmarks outside the map: how bright their lamps shine (blinking masts, beacon roads, dome windows; 0 = off).',
   'SCENERY3D|budget':'3D land outside: it is built a little at a time when a mission starts, at most this many milliseconds per frame, so the start does not stall.',
   'SCENERY3D|smoke':'3D landmarks outside the map: how thick the smoke plumes are (0 = none).',
+  'MSG_TIME|base':'Messages (Varga, Kerckhoffs …): how many seconds each one stays at least, before the time for its length.',
+  'MSG_TIME|perSec':'Messages: one extra second for every this many letters (lower = long messages stay longer).',
   'SKY3D|on':'3D opening and closing shot on or off (Menu → Settings sets it): the camera starts low with the horizon, the Earth and the Milky Way, then tilts down; at the end it tilts back up.',
   'SKY3D|pitch':'3D opening and closing shot: how many degrees above the ground the camera stands.',
   'SKY3D|lift':'3D opening and closing shot: how many degrees the camera looks up besides, so more sky is in the picture.',
