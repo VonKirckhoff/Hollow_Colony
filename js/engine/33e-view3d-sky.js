@@ -116,7 +116,7 @@ function skySkyline(f){ const P=V3.cam.position, S=V3.scen, dx=Math.sin(f), dz=M
 /* ---------- the shots ---------- */
 const skyEase=k=>k<=0?0:k>=1?1:k*k*(3-2*k);
 function skyCan(){ return !!(SKY3D.on&&G&&!G.demo&&skyViewKey()&&v3Want()&&v3Init()); }
-function skyOpen(){ if(!skyCan()) return; SKY.shot={ k:'open', t0:null, view:SKY_VIEWS[skyViewKey()] }; G.skyHold=true;
+function skyOpen(){ if(!skyCan()||(SCENERY_MISSIONS[G.mission.id]||{}).noOpen) return; SKY.shot={ k:'open', t0:null, view:SKY_VIEWS[skyViewKey()] }; G.skyHold=true;
   /* look at your squad (the selected units, else all your units; the gathering point for the Swarm), not just at the map's start point */
   const own=G.sel.filter(e=>!e.dead&&e.kind==='unit'), us=own.length?own:G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction===G.side);
   const r=G.side==='swarm'&&G.swarm&&G.swarm.rally;   /* playing the Swarm: the gathering point */

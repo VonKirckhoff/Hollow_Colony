@@ -70,6 +70,8 @@ with sync_playwright() as p:
     # no shot: in a cave, in 2D, switched off, in Watch mode
     start('brood-mother'); pg.wait_for_timeout(500)
     check('no shot in a cave', J("()=>!SKY.shot&&!G.skyHold"))
+    start('rogue-cold-harvest'); pg.wait_for_timeout(500)
+    check('no opening shot in Cold Harvest (the crew starts in a corridor)', J("()=>!SKY.shot&&!G.skyHold"))
     start('hold-kappa',False); pg.wait_for_timeout(500)
     check('no shot in 2D', J("()=>!SKY.shot&&!G.skyHold&&G.time>0"))
     J("()=>{ lightSet.shots=false; applyLight(); }"); start('hold-kappa'); pg.wait_for_timeout(500)
