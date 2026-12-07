@@ -118,6 +118,10 @@ function swarmRight(x,y){ let us=selSwarm(); if(!us.length&&avatarAlive()&&G.ava
   /* the creature you steer simply goes where you click, or attacks what you click */
   for(const u of us.filter(u=>u.avatar)){ if(u.rootT!=null||u.latched) continue; if(t){ u.target=t; u.order={type:'attack',target:t}; u.path=null; } else { u.target=null; u.order={type:'move',x,y}; setPath(u,x,y); } }
   if(us.some(u=>u.avatar)){ G.following=true; G.pings.push({x,y,t:0,col:'#c38bff'}); SFX.play('squelch'); } us=us.filter(u=>!u.avatar); if(!us.length) return;
+  /* a body under the click (Dec 2026, the drag cursor): the nearest free creature drags it home, the rest go there and wait */
+  const bd=!t&&curBody(x,y), free=bd?us.filter(u=>!u.haul&&!u.def.seed):[];
+  if(bd&&free.length){ const c=free.reduce((a,u)=>dist(u,bd)<dist(a,bd)?u:a); freeFromJobs(c); bd.ordered=true; c.claim=bd; c.claimMode='haul'; c.target=null; c.order=null;
+    G.pings.push({x:bd.x,y:bd.y,t:0,col:'#c38bff'}); SFX.play('squelch'); us=us.filter(u=>u!==c); G.selDirty=true; if(!us.length){ startFollow(); return; } }
   if(t){ for(const u of us){ freeFromJobs(u); u.role='wave'; u.post=null; u.sent=true; u.target=t; u.order={type:'attack',target:t}; u.path=null; } broodGroup(us,t); SFX.play('attack'); G.pings.push({x:t.x,y:t.y,t:0,col:'#ff5a4f'}); G.selDirty=true; startFollow(); return; }
   const tm=teamOf(us); if(tm) G.swarm.teamRally[tm]={x,y};   /* a whole team moved: its gathering point moves along */
   for(const u of us){ freeFromJobs(u); u.role='brood'; u.mine=true; u.sent=true; u.target=null; u.post={x,y}; }   /* sent: it fetches no bodies by itself (bodyFree) until you call it away with G, a team's point or A */

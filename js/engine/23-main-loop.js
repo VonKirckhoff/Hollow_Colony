@@ -6,6 +6,7 @@ function frame(now){
   if(G && !G.paused && !G.devPause && !G.skyHold && (ui.mode==='game'&&!G.over || afterDefeat()&&(ui.mode==='game'||ui.mode==='end'))){   /* after a defeat the battle plays on behind the report */   /* devPause: paused from the dev panel */   /* skyHold: the 3D opening shot (33e-view3d-sky.js) */ acc+=dt*G.speed; let n=0; while(acc>=STEP && n++<6){ update(STEP); acc-=STEP; } if(n>=6) acc=0; }
   updateCamera(dt);
   try{ render(now); }catch(err){ console.error(err); }
+  try{ cursorTick(now); }catch(err){ console.error(err); }   /* faction cursors and their effects (20c-cursors.js) */
   if(G && (ui.mode==='game'||ui.mode==='pause'||ui.mode==='end')) hudTick();
   requestAnimationFrame(frame);
 }
