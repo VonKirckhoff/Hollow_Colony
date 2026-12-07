@@ -10,7 +10,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':1366,'height':800})
     pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>localStorage.setItem('hc-light',JSON.stringify({sun:1.45,ambient:0.85,lamp:1.25,bright:1.1}))"); pg.reload(); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
-    check('old saved light goes to new defaults once, brightness kept', J(pg,"()=>[lightSet.sun,lightSet.lamp,lightSet.bright,lightSet.ver,VIEW3D.sun]")==[1.15,1,1.1,2,1.15], J(pg,"()=>[lightSet.sun,lightSet.lamp,lightSet.bright,lightSet.ver,VIEW3D.sun]"))
+    check('old saved light goes to new defaults once, brightness kept', J(pg,"()=>[lightSet.sun,lightSet.lamp,lightSet.bright,lightSet.ver,VIEW3D.sun]")==[1.15,1,1.1,3,1.15], J(pg,"()=>[lightSet.sun,lightSet.lamp,lightSet.bright,lightSet.ver,VIEW3D.sun]"))
     J(pg,"()=>{ startMission(MISSIONS.find(m=>m.id==='"+mission+"')); }")
     pg.wait_for_timeout(300); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     J(pg,"()=>{ if(ui.mode==='pause') pause(false); __hc.G.mission.dark=__hc.G.mission.dark||{sight:0.5}; }"); pg.wait_for_timeout(200); pg.keyboard.press('F3'); pg.wait_for_timeout(1200)

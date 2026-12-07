@@ -36,9 +36,9 @@ function ia3G(){ if(IA3.G) return IA3.G; const W=64;
   return IA3.G={ ents:[], fx:[], rings:[], mission:{ dark:false }, side:'corps', map:{ w:W, h:W, id:'intel3d' }, block:new Uint8Array(W*W), vis:new Uint8Array(W*W).fill(1), seen:new Uint8Array(W*W).fill(1),
     creep:null, time:0, cam:{ x:0, y:0 }, shake:0, stats:{} }; }
 function ia3Swap(t){ const g=ia3G(); g.time=t; g.fx.length=0; const u=V3.u, s={ G, hv:V3.hv, fd:V3.fogData, smoke:V3.smoke, sparks:V3.sparks, bits:V3.bits,
-    fog:u.fog.value, sz:u.size.value.clone(), lift:u.lift.value.clone(), time:u.time.value, out:u.out.value.z };
-  G=g; V3.hv=null; V3.fogData=null; V3.smoke=[]; V3.sparks=[]; V3.bits=[]; u.fog.value=IA3.fogTex; u.size.value.set(1,1); u.lift.value.set(0,0); u.time.value=t; u.out.value.z=0; return s; }   /* out: no blending into the land outside the map (33d) */
-function ia3Unswap(s){ const u=V3.u; G=s.G; V3.hv=s.hv; V3.fogData=s.fd; V3.smoke=s.smoke; V3.sparks=s.sparks; V3.bits=s.bits; u.fog.value=s.fog; u.size.value.copy(s.sz); u.lift.value.copy(s.lift); u.time.value=s.time; u.out.value.z=s.out; }
+    fog:u.fog.value, sz:u.size.value.clone(), lift:u.lift.value.clone(), time:u.time.value, out:u.out.value.z, ml:u.mlift.value };
+  G=g; V3.hv=null; V3.fogData=null; V3.smoke=[]; V3.sparks=[]; V3.bits=[]; u.fog.value=IA3.fogTex; u.size.value.set(1,1); u.lift.value.set(0,0); u.time.value=t; u.out.value.z=0; u.mlift.value=0; return s; }   /* out: no blending into the land outside the map (33d) */
+function ia3Unswap(s){ const u=V3.u; G=s.G; V3.hv=s.hv; V3.fogData=s.fd; V3.smoke=s.smoke; V3.sparks=s.sparks; V3.bits=s.bits; u.fog.value=s.fog; u.size.value.copy(s.sz); u.lift.value.copy(s.lift); u.time.value=s.time; u.out.value.z=s.out; u.mlift.value=s.ml; }
 function ia3Ent(o){ return Object.assign({ id:7, x:IA3_X*TILE, y:IA3_Z*TILE, face:1, hp:100, maxHp:100, dead:false, moving:false, target:null, lunge:0, flash:0, stunT:0, downed:false,
   built:true, powered:true, visible:true, set:true, angle:0, recoil:0 }, o); }
 const ia3W=x2d=>x2d-24;   /* box x to the offset from the middle, in box pixels (times M.k for tiles) */

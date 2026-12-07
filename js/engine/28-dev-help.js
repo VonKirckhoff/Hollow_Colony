@@ -165,6 +165,7 @@ const DEV_HELP = {
   'VIEW3D|sun':'3D view: strength of the sunlight.',
   'VIEW3D|ambient':'3D view: strength of the soft light from all sides.',
   'VIEW3D|darkSun':'3D view, dark missions: strength of the sunlight.',
+  'VIEW3D|darkModels':'3D, dark missions: units and buildings your units see get this much of their own colour added, so the Mycelium\'s Brood and soldiers stand out from the dark ground (0 = off).',
   'VIEW3D|darkAmbient':'3D view, dark missions: strength of the soft light.',
   'VIEW3D|lamp':'3D view, dark missions: strength of the helmet lamps.',
   'VIEW3D|lampStack':'3D view, dark missions: what each extra helmet lamp on the same spot adds, in lamps (0.3 = 30% of one lamp). Lamps do not simply add up.',

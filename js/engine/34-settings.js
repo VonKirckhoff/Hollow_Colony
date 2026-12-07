@@ -9,7 +9,7 @@ const LIGHT_SET = [
   { k:'sun',     label:'3D sunlight',        tip:'The low sun that throws the long shadows.',                                         min:0,   max:3,   step:0.05, def:1.15 },
   { k:'ambient', label:'3D soft light',      tip:'Light from all sides: lifts the shadows.',                                          min:0,   max:2,   step:0.05, def:0.68 },
   { k:'seen',    label:'3D in sight',        tip:'Extra light on what your units see right now.',                                     min:0,   max:1,   step:0.02, def:0.2 },
-  { k:'dark',    label:'3D dark missions',   tip:'Soft light in dark missions (Blackout, Night Shift …).',                            min:0,   max:1,   step:0.02, def:0.22 },
+  { k:'dark',    label:'3D dark missions',   tip:'Soft light in dark missions (Blackout, Night Shift, Cold Harvest, Lights Out).',     min:0,   max:1,   step:0.02, def:0.5 },
   { k:'lamp',    label:'3D helmet lamps',    tip:'How bright the helmet lamps shine in dark missions. Lamps on one spot do not add up: three together is the most.', min:0, max:3, step:0.05, def:1 },
   { k:'beam',    label:'3D lamp beams',      tip:'How well you see the beam of light from the helmet lamps.',                         min:0,   max:1.5, step:0.05, def:0.5 },
   { k:'gen',     label:'3D generators',      tip:'The light of a running generator.',                                                 min:0,   max:5,   step:0.1,  def:2.1 },
@@ -19,10 +19,12 @@ const LIGHT_SET = [
 ];
 const lightSet = Object.assign(Object.fromEntries(LIGHT_SET.map(o=>[o.k,o.def])), store.get('hc-light',{}));
 /* Nov 2026 (version 2): the 3D light was too bright. Saved light from before that goes back once to the new, softer defaults. */
-const LIGHT_VER = 2;
-if((lightSet.ver||1)<LIGHT_VER){ for(const k of ['sun','ambient','seen','dark','lamp','gen']) lightSet[k]=LIGHT_SET.find(o=>o.k===k).def; lightSet.ver=LIGHT_VER; store.set('hc-light',lightSet); }
+const LIGHT_VER = 3;
+if((lightSet.ver||1)<2){ for(const k of ['sun','ambient','seen','dark','lamp','gen']) lightSet[k]=LIGHT_SET.find(o=>o.k===k).def; }
+/* Dec 2026 (version 3): the dark missions were too dark to tell the Brood apart. Saved light from before goes once to the new, lighter 'dark' default. */
+if((lightSet.ver||1)<3){ lightSet.dark=LIGHT_SET.find(o=>o.k==='dark').def; lightSet.ver=LIGHT_VER; store.set('hc-light',lightSet); }
 function applyLight(){ const L=lightSet, V=VIEW3D;
-  V.sun=L.sun; V.ambient=L.ambient; V.seenLift=L.seen; V.seenAdd=L.seen*0.18; V.darkSeenAdd=L.seen*0.4;
+  V.sun=L.sun; V.ambient=L.ambient; V.seenLift=L.seen; V.seenAdd=L.seen*0.18; V.darkSeenAdd=L.seen*0.8;   /* Dec 2026: what you see in the dark lighter (was 0.4) */
   V.darkAmbient=L.dark; V.darkSun=L.dark*0.55; V.lamp=L.lamp; V.beam=L.beam; V.genLight=L.gen; V.shadows=!!L.shadows; SCENERY3D.on=L.scenery!==false; SKY3D.on=L.shots!==false;
   ui.fogDark=L.fog;
   const f=Math.abs(L.bright-1)<0.001?'':`brightness(${L.bright})`; cv.style.filter=f; if(V3.r) V3.r.domElement.style.filter=f; }

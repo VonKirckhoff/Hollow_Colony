@@ -552,6 +552,7 @@ Zowel in het hoofdmenu als in het pauzemenu staat **Settings**. Alles wordt in d
   - *Brightness*: alles op het slagveld, 2D en 3D.
   - *Explored areas*: hoe donker de plekken zijn die je vroeger zag maar nu niet meer (2D en 3D). Naar links is lichter.
   - *3D sunlight*, *3D soft light* (licht van alle kanten), *3D in sight* (extra licht op wat je eenheden nu zien), *3D dark missions*, *3D helmet lamps*, *3D lamp beams* (hoe goed je de lichtbundel zelf ziet), *3D generators*, en *3D shadows* aan/uit.
+  - Dec 2026: de donkere missies (Blackout, Night Shift, Cold Harvest, Lights Out) zijn lichter: *3D dark missions* staat standaard op 0,5 (was 0,22; wie het al bewaard had, krijgt één keer de nieuwe standaard, `LIGHT_VER` 3), wat je eenheden zien is in het donker wat lichter (`darkSeenAdd`), en eenheden en gebouwen die je ziet krijgen in het donker een deel van hun eigen kleur erbij (`VIEW3D.darkModels`, 0,4), zodat de Brood afsteekt tegen de donkere grond (ook op de hypha).
   - *3D opening and closing shot* (aan/uit, dec 2026, standaard aan): bij de start van een missie in 3D eerst de lage camera met horizon, aarde en melkweg, bij het einde kantelt ze terug omhoog. Een klik of toets slaat het over.
   - *3D landscape round the map* (aan/uit, dec 2026): het maanlandschap buiten de kaart, zijn herkenningspunten, de stofnevel en de stofslierten. Uit is lichter voor een trage computer.
 - **Geluid** (vroeger in de bovenbalk): *Music in missions*, *Sound effects*, *Soldiers' voices* (ook toets **O**) en *Voice volume*.

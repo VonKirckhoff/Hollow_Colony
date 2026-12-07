@@ -13,6 +13,7 @@ const VIEW3D = {
   turnSpeed:0.35, tiltSpeed:0.25,                                                /* middle mouse drag: degrees per pixel */
   rock:2.0, highRock:2.9, crystal:1.9, rim:0.4, cliff:1.15, plateau:0.9, crater:-0.5, rockNoise:0.6,   /* terrain heights (tiles), taken when a mission starts */
   sun:1.15, ambient:0.68, darkSun:0.12, darkAmbient:0.22,                        /* light; dark: missions with mission.dark (Nov 2026: a bit less bright) */
+  darkModels:0.4,                                                                /* dark missions (Dec 2026): units and buildings you see get this much of their own colour on top, so the Brood stands out from the dark ground */
   seenLift:0.2, seenAdd:0.036, darkSeenAdd:0.08,                                 /* what your units see right now: brighter (×1+lift, +add) */
   lamp:1.0, lamps:6, genLight:2.1,                                               /* helmet lamps in the dark (nearest the camera), running generators */
   lampStack:0.3, lampStackMax:3, lampOverlap:2.6,                                /* lamps on one spot do not add up: each extra lamp adds lampStack, at most lampStackMax lamps' worth (3 = full); lampOverlap: tiles within which two lamp spots count as one */
@@ -45,7 +46,7 @@ function v3Init(){
   const sc=sun.shadow.camera; sc.left=-30; sc.right=30; sc.top=30; sc.bottom=-30; sc.near=1; sc.far=90; sun.shadow.bias=-0.0008; sun.shadow.normalBias=0.03;
   V3.scene.add(sun); V3.scene.add(sun.target);
   V3.lights=[]; for(let i=0;i<10;i++){ const l=new THREE.PointLight(0xffd690,0,9,1.5); l.position.set(0,-50,0); V3.scene.add(l); V3.lights.push(l); }
-  V3.u={ fog:{value:null}, size:{value:new THREE.Vector2(1,1)}, lift:{value:new THREE.Vector2(0,0)}, dec:{value:null}, top:{value:null}, decR:{value:new THREE.Vector4(0,0,1,1)}, time:{value:0}, myc:{value:new THREE.Vector4(1,1,1,0.55)}, out:{value:new THREE.Vector4(0,8,0,6)}, rego:{value:null}, landCol:{value:new THREE.Color(1,1,1)}, rel:{value:1} };   /* out, rego, landCol: the rock border turning into the land outside (33d-view3d-scenery.js) */
+  V3.u={ fog:{value:null}, size:{value:new THREE.Vector2(1,1)}, lift:{value:new THREE.Vector2(0,0)}, dec:{value:null}, top:{value:null}, decR:{value:new THREE.Vector4(0,0,1,1)}, time:{value:0}, myc:{value:new THREE.Vector4(1,1,1,0.55)}, out:{value:new THREE.Vector4(0,8,0,6)}, rego:{value:null}, landCol:{value:new THREE.Color(1,1,1)}, rel:{value:1}, mlift:{value:0} };   /* out, rego, landCol: the rock border turning into the land outside (33d-view3d-scenery.js) */
   V3.ray=new THREE.Raycaster(); V3.ray.layers.enableAll();
   v3MakeShared();
   V3.ok=true; return true;
@@ -58,11 +59,11 @@ const GEO={}, MAT={};
 function v3Fogify(m,decal){
   m.customProgramCacheKey=()=>decal?'v3dec':'v3';   /* the two variants differ only inside the closure: without this three.js may hand the ground the program without decals (or a hull the one with) */
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,{ v3Fog:V3.u.fog, v3Size:V3.u.size, v3Lift:V3.u.lift, v3Dec:V3.u.dec, v3Top:V3.u.top, v3DecR:V3.u.decR });
-    sh.uniforms.v3Time=V3.u.time; sh.uniforms.v3Myc=V3.u.myc; sh.uniforms.v3Out=V3.u.out; sh.uniforms.v3Rego=V3.u.rego; sh.uniforms.v3LandCol=V3.u.landCol; sh.uniforms.v3Rel=V3.u.rel;
+    sh.uniforms.v3Time=V3.u.time; sh.uniforms.v3Myc=V3.u.myc; sh.uniforms.v3Out=V3.u.out; sh.uniforms.v3Rego=V3.u.rego; sh.uniforms.v3LandCol=V3.u.landCol; sh.uniforms.v3Rel=V3.u.rel; sh.uniforms.v3MLift=V3.u.mlift;
     sh.vertexShader=(decal?'#define V3_DECAL\n':'')+sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 v3W; uniform sampler2D v3Fog; uniform vec2 v3Size;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef V3_DECAL\n { vec4 wp0=modelMatrix*vec4(transformed,1.0); transformed.y+=texture2D(v3Fog,wp0.xz/v3Size).r*0.16; }\n#endif')
       .replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\n v3W=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;\n#else\n v3W=(modelMatrix*vec4(transformed,1.0)).xyz;\n#endif');
-    sh.fragmentShader=(decal?'#define V3_DECAL\n':'')+sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 v3W; uniform sampler2D v3Fog; uniform vec2 v3Size; uniform vec2 v3Lift; uniform sampler2D v3Dec; uniform sampler2D v3Top; uniform vec4 v3DecR; uniform float v3Time; uniform vec4 v3Out; uniform sampler2D v3Rego; uniform vec3 v3LandCol; uniform float v3Rel;'+(decal?V3_MYC_GLSL:''))
+    sh.fragmentShader=(decal?'#define V3_DECAL\n':'')+sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 v3W; uniform sampler2D v3Fog; uniform vec2 v3Size; uniform vec2 v3Lift; uniform sampler2D v3Dec; uniform sampler2D v3Top; uniform vec4 v3DecR; uniform float v3Time; uniform vec4 v3Out; uniform sampler2D v3Rego; uniform vec3 v3LandCol; uniform float v3Rel; uniform float v3MLift;'+(decal?V3_MYC_GLSL:''))
       .replace('#include <map_fragment>','#include <map_fragment>\n#ifdef V3_DECAL\n { vec2 o2=max(vec2(0.0),max(-v3W.xz,v3W.xz-v3Size)); float ko=smoothstep(0.3,v3Out.w,length(o2))*v3Out.z; if(ko>0.0) diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(v3Rego,v3W.xz/7.0).rgb*v3LandCol,ko); }\n#endif')
       .replace('#include <dithering_fragment>',`#include <dithering_fragment>
  vec4 v3f=texture2D(v3Fog,v3W.xz/v3Size);
@@ -72,6 +73,9 @@ function v3Fogify(m,decal){
  if(v3d.x>0.0&&v3d.y>0.0&&v3d.x<1.0&&v3d.y<1.0){ vec4 dc=texture2D(v3Dec,vec2(v3d.x,1.0-v3d.y)); gl_FragColor.rgb=mix(gl_FragColor.rgb,dc.rgb,dc.a); }
  #endif
  gl_FragColor.rgb=gl_FragColor.rgb*(1.0+v3Lift.x*v3f.g)+v3Lift.y*v3f.g;
+ #ifndef V3_DECAL
+ gl_FragColor.rgb+=diffuseColor.rgb*v3MLift*v3f.g;   /* dark missions: models in sight a little lighter than the ground */
+ #endif
  #ifdef V3_DECAL
  gl_FragColor.rgb=v3Mycel(gl_FragColor.rgb,v3W.xz,v3f.r);   /* the hypha: crust, veinlets, glowing spots (MYCEL3D) */
  if(v3d.x>0.0&&v3d.y>0.0&&v3d.x<1.0&&v3d.y<1.0){ vec4 tc=texture2D(v3Top,vec2(v3d.x,1.0-v3d.y)); gl_FragColor.rgb=mix(gl_FragColor.rgb,tc.rgb,tc.a); }   /* rings, ranges, markers: on top of the hypha */
@@ -275,7 +279,7 @@ function v3Camera(dt){ const V=VIEW3D, tx=(G.cam.x+ui.vw/2)/TILE, tz=(G.cam.y+(u
   if(V3.cam.fov!==V.fov){ V3.cam.fov=V.fov; V3.cam.updateProjectionMatrix(); }
   V3.cam.position.set(tx+hd*Math.sin(a)+(sh?rand(-sh,sh):0),ty+V.dist*Math.sin(p),tz+hd*Math.cos(a)); V3.cam.lookAt(tx,ty,tz);
   V3.sun.castShadow=!!VIEW3D.shadows; const dark=!!G.mission.dark; V3.sun.intensity=dark?V.darkSun:V.sun; V3.hemi.intensity=dark?V.darkAmbient:V.ambient;
-  V3.u.lift.value.set(V.seenLift,dark?V.darkSeenAdd:V.seenAdd);
+  V3.u.lift.value.set(V.seenLift,dark?V.darkSeenAdd:V.seenAdd); V3.u.mlift.value=dark?V.darkModels:0;
   V3.sun.position.set(tx-16,ty+24,tz-9); V3.sun.target.position.set(tx,ty,tz); V3.sun.target.updateMatrixWorld(); V3.look={x:tx,z:tz}; }
 function pool(arr,make){ return i=>{ if(!arr[i]){ arr[i]=make(); V3.fxg.add(arr[i]); } const o=arr[i]; o.visible=true; return o; }; }
 function hidePool(arr,n){ for(let i=n;i<arr.length;i++) arr[i].visible=false; }
