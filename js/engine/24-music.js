@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- 2v. music: the Hollow Colony soundtrack ----------
-   Generated live with Web Audio: no audio files. Plays on the menu screens; during a mission only if you switch it on
-   (top-bar button "Music", hc-game-music), and then softer (GAME_MUSIC_LEVEL × the music volume).
+   Generated live with Web Audio: no audio files. Plays on the menu screens and, by default, softly during a mission
+   (Menu → Settings, "Music in missions", hc-game-music; on unless switched off), there softer (GAME_MUSIC_LEVEL × the music volume).
    Every track is a list of sections (a few bars each) with its own tempo, key, reverb and colour; see TRACKS below.
      Hollow Light            doom, black metal, industrial and cyberpunk in four movements (the original)
      Hollow Light: Drowned   the same, slower, a whole tone lower and deeper in the hall
@@ -28,7 +28,7 @@ const MUSIC=(()=>{
     menuTrack=store.get('hc-music-track','hollow'), 
     shuffle=store.get('hc-music-shuffle',false), 
     autoplay=store.get('hc-music-auto',false),
-    gameOn=store.get('hc-game-music',false);
+    gameOn=store.get('hc-game-music',true);
   const GAME_MUSIC_LEVEL=0.45;   /* in a mission the music stays in the background */
   if(shuffle&&autoplay) autoplay=false;
   if(menuTrack==='shuffle'){ menuTrack='hollow'; store.set('hc-music-track',menuTrack); }   /* older saves kept shuffle as a track; shuffle is now its own switch, off by default */
