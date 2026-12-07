@@ -14,6 +14,7 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e: errs.append(str(e))); pg.on('console',lambda m: m.type=='error' and 'ERR_' not in m.text and errs.append(m.text))
     pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     J=lambda s,a=None: pg.evaluate(s,a)
+    J("()=>{ lightSet.shots=false; applyLight(); }")   # the opening shot is tested in sky3d.py
     # the tables: every mission has a mood (or the default), every map its landmarks, every landmark a known kind
     r=J("()=>{ const kinds=['dome','ruin','mast','dish','beacons','headframe','gantry','plume','crystals','veins'], bad=[];"
         " for(const m of "+ALL+"){ const s=SCENERY_MISSIONS[m.id]; if(s&&!SCENERY_MOODS[s.mood]) bad.push('mood '+m.id); if(!SCENERY_MAPS[m.map]) bad.push('map '+m.map); for(const q of (s&&s.add)||[]) if(!kinds.includes(q.k)) bad.push(m.id+' '+q.k); }"
@@ -26,7 +27,7 @@ with sync_playwright() as p:
     for mid,mapk in PICK:
         J("([id])=>{ localStorage.setItem('hc-view3d','true'); V3.on=true; __hc.startMission("+ALL+".find(m=>m.id===id)); }",[mid])
         pg.wait_for_timeout(300); pg.keyboard.press('Escape'); pg.wait_for_timeout(150); J("()=>{ if(ui.mode==='pause') pause(false); }"); pg.wait_for_timeout(1800)
-        s=J("""()=>{ const S=V3.scen, G=__hc.G; if(!S) return null; const p=S.land.geometry.attributes.position, R=S.rect; let hole=0, holeBad=0, edgeMax=0;
+        s=J("""()=>{ v3SceneryFinish(); const S=V3.scen, G=__hc.G; if(!S) return null; const p=S.land.geometry.attributes.position, R=S.rect; let hole=0, holeBad=0, edgeMax=0;
           for(let k=0;k<p.count;k++){ const x=p.getX(k), z=p.getZ(k), y=p.getY(k); const inside=x>R.x0+0.01&&x<R.x1-0.01&&z>R.z0+0.01&&z<R.z1-0.01;
             if(inside){ hole++; if(y>-5) holeBad++; } else if(v3ScOut(R,x,z)<0.01) edgeMax=Math.max(edgeMax,Math.abs(y-v3H(clamp(x,R.x0,R.x1),clamp(z,R.z0,R.z1)))); }
           const def=SCENERY_MAPS[G.mission.map], add=(SCENERY_MISSIONS[G.mission.id]||{}).add||[], want=def.pieces.length+add.length;

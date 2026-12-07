@@ -94,7 +94,7 @@ function v3Devil(f){ const put=V3.put, A=AMBIENT3D, P=devilPos(f), tt=P.tt, cx=P
 function render3D(now){
   if(V3.forG!==G||V3.mapId!==G.map.id) v3Reset();
   const dt=clamp((now-(V3.last||now))/1000,0,0.1); V3.last=now;
-  v3Size(); v3Camera(dt); v3SceneryTick(now,dt); paintFog(); v3Fog(); V3.frame++; V3.u.time.value=now/1000;
+  v3Size(); v3Camera(dt); v3SceneryTick(now,dt); v3SkyTick(now); paintFog(); v3Fog(); V3.frame++; V3.u.time.value=now/1000;
   const T=now/1000, sel=new Set(G.sel), lights=[];
   for(const e of G.ents){ if(!v3Shown(e)) continue;
     let g=V3.objs.get(e); if(!g){ g=v3Model(e); V3.objs.set(e,g); V3.g.add(g); if(e.faction===G.side&&e.kind==='unit') g.traverse(o=>{ if(!o.userData.noXray) o.layers.set(1); }); }
@@ -172,7 +172,7 @@ function render3D(now){
   /* draw: 1. everything; 2. the depth of the ground and buildings alone; 3. your own soldiers in outline where that stands in front of them (xray) */
   const R=V3.r, C=V3.cam; R.autoClear=true; C.layers.set(0); C.layers.enable(1); R.render(V3.scene,C);
   MAT.xray.opacity=VIEW3D.xray;
-  if(VIEW3D.xray>0){ R.autoClear=false; R.shadowMap.autoUpdate=false; V3.fxg.visible=false;
+  if(VIEW3D.xray>0&&!SKY.shot){ R.autoClear=false;   /* not during the opening/closing shot: the low camera sees much behind rock */ R.shadowMap.autoUpdate=false; V3.fxg.visible=false;
     R.clearDepth(); V3.scene.overrideMaterial=MAT.depth; C.layers.set(0); R.render(V3.scene,C);
     V3.scene.overrideMaterial=MAT.xray; C.layers.set(1); R.render(V3.scene,C);
     V3.scene.overrideMaterial=null; V3.fxg.visible=true; R.shadowMap.autoUpdate=true; R.autoClear=true; }

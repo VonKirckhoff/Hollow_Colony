@@ -1,0 +1,154 @@
+'use strict';
+/* ---------- 3D view: the opening and closing shot, and the sky over the moon (Dec 2026) ----------
+   Part of the 3D view (33-view3d.js holds setup and the frame, 33d-view3d-scenery.js the land round the map).
+   When a mission starts in 3D, the camera first stands low (SKY3D.pitch degrees) and looks up a little, so the horizon, the Earth
+   and a faint band of the Milky Way show; after a few seconds it tilts down to where it normally stands and the battle begins.
+   The battle waits meanwhile (G.skyHold, 23-main-loop.js). When the mission ends, it tilts back up before the end screen comes.
+   A click or a key skips the shot. Not in caves (no sky underground), not in Watch mode.
+   The sky depends on the light of the mission (SCENERY_MOODS in 33d):
+     A  normal missions (day, lowsun, copper): half the Earth low over the horizon, a faint Milky Way;
+     B  dark missions (earthlight): a thin crescent high up, city lights on the night side, a stronger Milky Way;
+     C  eclipse missions: the Earth in front of the sun, a black disc in a glowing red ring (every sunset on Earth at once).
+   Everything is drawn in code (no image files): the star field once, the Earths when first needed, a little at a time while you are
+   in the menus (SKY3D.budget ms per slice), so a mission start does not stall.
+   Menu → Settings → "3D opening and closing shot" switches it off (hc-light 'shots'). */
+const SKY3D = {
+  on:true,                                                     /* set by Menu → Settings */
+  pitch:10, lift:17,                                           /* the camera during the shots: degrees above the ground, and how far it looks up besides */
+  openHold:3, openTilt:2, closeTilt:2, closeHold:2.5,          /* seconds: opening (hold, then tilt down), closing (tilt up, then hold) */
+  stars:1, milky:1,                                            /* brightness of the stars and of the Milky Way band */
+  far:900, budget:6                                            /* how far the camera sees during a shot (tiles); ms per slice for drawing the sky in the menus */
+};
+const SKY_VIEWS = {   /* az: degrees right of where the camera looks, el: degrees above the skyline there, size: radius in degrees, milky: band strength */
+  A:{ earth:'half',     az:18,  el:3,  size:5.2, milky:0.75 },   /* el: degrees above the skyline in that direction */
+  B:{ earth:'crescent', az:-15, el:13, size:3.6, milky:1.4 },
+  C:{ earth:'eclipse',  az:10,  el:7,  size:4.4, milky:1.05 }
+};
+function skyViewKey(){ const M=sceneryMood(); return M===SCENERY_MOODS.cave?null:M===SCENERY_MOODS.earthlight?'B':M===SCENERY_MOODS.eclipse?'C':'A'; }
+const SKY = { tex:null, earth:{}, jobs:[], shot:null };
+
+/* ---------- drawing the sky in code ---------- */
+function skyH3(i,j,k,s){ return hash2((i+k*7919)|0,(j-k*104729)|0,s); }
+function skyN3(x,y,z,s){ const i=Math.floor(x), j=Math.floor(y), k=Math.floor(z), fx=x-i, fy=y-j, fz=z-k, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy), w=fz*fz*(3-2*fz);
+  const L=(a,b,t)=>a+(b-a)*t, c=(a,b,cc)=>skyH3(i+a,j+b,k+cc,s);
+  return L(L(L(c(0,0,0),c(1,0,0),u),L(c(0,1,0),c(1,1,0),u),v),L(L(c(0,0,1),c(1,0,1),u),L(c(0,1,1),c(1,1,1),u),v),w); }
+function skyF3(x,y,z,s,o){ let t=0,a=1,n=0; for(let q=0;q<o;q++){ t+=a*skyN3(x,y,z,s+q); n+=a; a*=0.5; x*=2.03; y*=2.03; z*=2.03; } return t/n; }
+/* the star field with the Milky Way: an equirectangular canvas, the band along a tilted great circle */
+function* skyStarsJob(){ const W=2048, H=1024, c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d',CPU2D);
+  x.fillStyle='#020306'; x.fillRect(0,0,W,H);
+  const GW=512, GH=256, g=document.createElement('canvas'); g.width=GW; g.height=GH; const gx=g.getContext('2d',CPU2D), im=gx.createImageData(GW,GH);
+  const n=[0.35,0.5,0.79], nl=Math.hypot(...n), band=(dx,dy,dz)=>(dx*n[0]+dy*n[1]+dz*n[2])/nl;
+  for(let j=0;j<GH;j++){ for(let i=0;i<GW;i++){ const lon=i/GW*Math.PI*2, lat=Math.PI/2-j/GH*Math.PI, dx=-Math.cos(lat)*Math.cos(lon),   /* as three.js lays a picture on a sphere */ dy=Math.sin(lat), dz=Math.cos(lat)*Math.sin(lon);
+      const d=band(dx,dy,dz), b=Math.exp(-((d/0.16)**2)); let v=0;
+      if(b>0.01){ const f=skyF3(dx*5,dy*5,dz*5,61,5), lane=Math.max(0,Math.min(1,(skyF3(dx*7,dy*7,dz*7,71,4)-0.47)*3))*Math.exp(-((d/0.07)**2)); v=b*(0.3+0.9*f**1.5)*(1-0.7*lane); }
+      const k=(j*GW+i)*4; im.data[k]=Math.min(255,v*85); im.data[k+1]=Math.min(255,v*78); im.data[k+2]=Math.min(255,v*68); im.data[k+3]=255; }
+    if(j%8===7) yield; }
+  gx.putImageData(im,0,0); x.globalCompositeOperation='lighter'; x.imageSmoothingEnabled=true; x.drawImage(g,0,0,W,H); yield;
+  /* stars: evenly over the sphere, more in the band; drawn as points (sharp at any size), in three sizes by brightness */
+  let sd=1; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; }; const sets=[[],[],[]];
+  for(let q=0;q<16000;q++){ const z=rnd()*2-1, th=rnd()*Math.PI*2, cl=Math.sqrt(1-z*z), dx=cl*Math.cos(th), dz=cl*Math.sin(th);
+    if(q>=7000&&rnd()>Math.exp(-((band(dx,z,dz)/0.16)**2))*0.9) continue;
+    const m=Math.pow(rnd(),3), t=rnd(), set=m>0.5?2:m>0.15?1:0, br=0.4+0.6*Math.min(1,m*1.8);
+    const col=t<0.6?[1,1,1]:t<0.85?[0.8,0.87,1]:[1,0.88,0.74]; sets[set].push(dx,z,dz,col[0]*br,col[1]*br,col[2]*br);
+    if(q%2000===1999) yield; }
+  const t=new THREE.CanvasTexture(c); t.colorSpace&&(t.colorSpace=THREE.SRGBColorSpace); SKY.tex=t; SKY.stars=sets; }
+/* one Earth, as a round picture with see-through corners: 'half' lit from the side, 'crescent' a thin sickle, 'eclipse' in front of the sun */
+function* skyEarthJob(kind){ const N=384, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d',CPU2D), im=x.createImageData(N,N), R=N*0.42;
+  const Ls={ half:[-0.9,0.25,0.55], crescent:[0.78,-0.05,-0.62], eclipse:[0,0,-1] }[kind], ll=Math.hypot(...Ls), L=Ls.map(v=>v/ll);
+  const tilt=0.4, ct=Math.cos(tilt), st=Math.sin(tilt), rot=kind==='crescent'?2.2:0.4;
+  for(let j=0;j<N;j++){ for(let i=0;i<N;i++){ const ex=(i-N/2)/R, ey=(j-N/2)/R, rr=ex*ex+ey*ey, k=(j*N+i)*4; let r=0,g=0,b=0,a=0;
+      if(rr<1){ const nz=Math.sqrt(1-rr), lam=ex*L[0]-ey*L[1]+nz*L[2];
+        /* a point on the turning globe: continents, ice, clouds from 3D noise (no seam) */
+        let px=ex*ct-(-ey)*st, py=ex*st+(-ey)*ct, pz=nz; const cr=Math.cos(rot), sr=Math.sin(rot), qx=px*cr+pz*sr, qz=-px*sr+pz*cr;
+        const land=skyF3(qx*1.6+9,py*1.6,qz*1.6,81,5), cl=skyF3(qx*2.2,py*7,qz*2.2,91,5), lat=Math.abs(py);
+        let cc;
+        if(lat>0.9-0.1*(land-0.5)) cc=[0.85,0.88,0.92]; else if(land>0.55){ const d=Math.min(1,(land-0.58)*6); cc=[(0.12+0.24*d)*1.3,(0.19+0.12*d)*1.3,(0.08+0.05*d)*1.3]; } else cc=[0.015,0.05+0.08*land,0.17+0.12*land];
+        const cw=Math.max(0,Math.min(0.85,(cl-0.52)*2.6)); cc=cc.map((v,q)=>v*(1-cw)+cw*[0.95,0.96,1][q]);
+        if(kind==='eclipse'){ cc=[0.012,0.01,0.014]; const rim=Math.pow(1-nz,6); cc=[cc[0]+rim*0.9,cc[1]+rim*0.22,cc[2]+rim*0.06]; }   /* the night side faces us; only the atmosphere's edge glows */
+        else { const day=Math.pow(Math.max(0,Math.min(1,lam*1.15+0.05)),0.8)*1.25*(0.55+0.45*nz); cc=cc.map(v=>v*day);
+          if(kind==='crescent'&&land>0.56&&lam<-0.05&&cw<0.3&&skyN3(qx*40,py*40,qz*40,95)>0.74) cc=[cc[0]+0.42,cc[1]+0.3,cc[2]+0.1];   /* city lights on the night side */
+          const rim=Math.pow(1-nz,3)*Math.max(0,Math.min(1,lam+0.25)); cc=[cc[0]+rim*0.22,cc[1]+rim*0.45,cc[2]+rim*0.9]; }
+        r=cc[0]; g=cc[1]; b=cc[2]; a=Math.min(1,(1-Math.sqrt(rr))*R); }
+      else { const r1=Math.sqrt(rr), ang=Math.atan2(ey,ex);
+        if(kind==='eclipse'){ const ring=Math.exp(-(((r1-1)/0.035)**2))*(0.85+0.3*Math.sin(ang*3+1)*0.5), cor=Math.exp(-(r1-1)/0.18)*0.45;   /* the red ring and a faint white corona of the sun behind */
+          r=ring*1.0+cor*0.8; g=ring*0.32+cor*0.78; b=ring*0.12+cor*0.75; a=Math.min(1,ring+cor*0.8); }
+        else { const h=Math.exp(-(((r1-1)/0.035)**2))*Math.max(0,Math.min(1,(ex*L[0]-ey*L[1])/r1+0.35)); r=0.12; g=0.3; b=0.75; a=h*0.9; } }
+      im.data[k]=Math.min(255,Math.pow(Math.max(0,r),1/1.15)*255); im.data[k+1]=Math.min(255,Math.pow(Math.max(0,g),1/1.15)*255); im.data[k+2]=Math.min(255,Math.pow(Math.max(0,b),1/1.15)*255); im.data[k+3]=Math.min(255,a*255); }
+    if(j%6===5) yield; }
+  x.putImageData(im,0,0); const t=new THREE.CanvasTexture(c); t.colorSpace&&(t.colorSpace=THREE.SRGBColorSpace); SKY.earth[kind]=t; }
+/* draw a little at a time while nothing else is going on (menus, briefing), so a mission start does not stall */
+function skyQueue(){ if(typeof THREE==='undefined') return; SKY.jobs=[skyStarsJob(),skyEarthJob('half'),skyEarthJob('crescent'),skyEarthJob('eclipse')]; setTimeout(skyIdle,1500); }
+function skyIdle(){ const busy=G&&ui.mode==='game'&&!G.skyHold; if(!busy){ const t0=performance.now(); while(SKY.jobs.length&&performance.now()-t0<SKY3D.budget){ if(SKY.jobs[0].next().done) SKY.jobs.shift(); } }
+  if(SKY.jobs.length) setTimeout(skyIdle,busy?500:16); }
+function skyReady(){ while(SKY.jobs.length){ if(SKY.jobs[0].next().done) SKY.jobs.shift(); } }   /* needed right now: finish the rest */
+skyQueue();
+
+/* ---------- the sky in the 3D scene: a big sphere and the Earth, around the camera, only during a shot ---------- */
+function skyMake(){ if(SKY.group&&SKY.group.parent===V3.scene) return SKY.group; skyReady();
+  const g=SKY.group=new THREE.Group(); g.name='sky'; g.visible=false;
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(SKY3D.far*0.8,48,24),new THREE.MeshBasicMaterial({ map:SKY.tex, side:THREE.BackSide, depthWrite:false, depthTest:false }));
+  dome.renderOrder=-10; dome.frustumCulled=false; dome.raycast=()=>{}; g.add(dome); SKY.dome=dome;
+  SKY.points=SKY.stars.map((a,i)=>{ const g2=new THREE.BufferGeometry(), P=new Float32Array(a.length/2), C=new Float32Array(a.length/2), Rr=SKY3D.far*0.75;
+      for(let k=0;k<a.length/6;k++){ P[k*3]=a[k*6]*Rr; P[k*3+1]=a[k*6+1]*Rr; P[k*3+2]=a[k*6+2]*Rr; C[k*3]=a[k*6+3]; C[k*3+1]=a[k*6+4]; C[k*3+2]=a[k*6+5]; }
+      g2.setAttribute('position',new THREE.BufferAttribute(P,3)); g2.setAttribute('color',new THREE.BufferAttribute(C,3));
+      const o=new THREE.Points(g2,new THREE.PointsMaterial({ size:[1.6,2.3,3.3][i], sizeAttenuation:false, vertexColors:true, map:i?V3.glowTex:null, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false }));
+      o.renderOrder=-9; o.frustumCulled=false; o.raycast=()=>{}; g.add(o); return o; });   /* the land in front hides them (depth test), the Earth is drawn over them */
+  const e=new THREE.Sprite(new THREE.SpriteMaterial({ map:SKY.earth.half, transparent:true, depthWrite:false })); e.renderOrder=-8; e.frustumCulled=false; e.raycast=()=>{}; g.add(e); SKY.sprite=e;
+  V3.scene.add(g); return g; }
+/* where the Earth stands for this shot: in the direction the camera looks, turned by the view's az, raised by its el */
+function skyPlace(view){ const a=V3.yawR||0, f=Math.atan2(-Math.sin(a),-Math.cos(a))-view.az*Math.PI/180, el=(skySkyline(f)+view.el)*Math.PI/180;
+  SKY.dir=new THREE.Vector3(Math.cos(el)*Math.sin(f),Math.sin(el),Math.cos(el)*Math.cos(f));
+  const D=SKY3D.far*0.7, s=2*D*Math.tan(view.size*Math.PI/180)/0.84; SKY.sprite.scale.set(s,s,1); SKY.D=D;
+  SKY.sprite.material.map=SKY.earth[view.earth]; SKY.sprite.material.needsUpdate=true;
+  /* turn the sky so the Milky Way crosses the horizon a little left of where the camera looks */
+  const n=new THREE.Vector3(0.35,0.5,0.79).normalize(), ca=Math.atan2(-n.x,n.z), cross=new THREE.Vector3(Math.cos(ca),0,Math.sin(ca)), Y=new THREE.Vector3(0,1,0), fl=f+view.az*Math.PI/180+0.45, want=new THREE.Vector3(Math.sin(fl),0,Math.cos(fl));
+  let best=0, bd=-2; for(let q=0;q<360;q+=2){ const d=cross.clone().applyAxisAngle(Y,q*Math.PI/180).dot(want); if(d>bd){ bd=d; best=q; } }
+  SKY.dome.rotation.y=best*Math.PI/180; for(const o of SKY.points) o.rotation.y=best*Math.PI/180;
+  SKY.dome.material.color.setScalar(Math.min(2,view.milky*SKY3D.milky)); for(const o of SKY.points) o.material.opacity=Math.min(1,SKY3D.stars); }
+
+/* how high the skyline stands (degrees) seen from the camera in direction f: rims, hills and the land outside; the Earth is placed above it */
+function skySkyline(f){ const P=V3.cam.position, S=V3.scen, dx=Math.sin(f), dz=Math.cos(f); let best=0;
+  for(let d=4;d<700;d*=1.08){ const x=P.x+dx*d, z=P.z+dz*d, R=S&&S.rect, inside=!R||(x>=R.x0&&x<=R.x1&&z>=R.z0&&z<=R.z1);
+    const h=inside?v3H(x,z):v3ScHeight(S,x,z); best=Math.max(best,Math.atan2(h-P.y,d)*180/Math.PI); }
+  return best; }
+/* ---------- the shots ---------- */
+const skyEase=k=>k<=0?0:k>=1?1:k*k*(3-2*k);
+function skyCan(){ return !!(SKY3D.on&&G&&!G.demo&&skyViewKey()&&v3Want()&&v3Init()); }
+function skyOpen(){ if(!skyCan()) return; SKY.shot={ k:'open', t0:null, view:SKY_VIEWS[skyViewKey()] }; G.skyHold=true; }
+function skyClose(){ if(!skyCan()||SKY.shot) return; SKY.shot={ k:'close', t0:null, view:SKY_VIEWS[skyViewKey()] }; }
+function skyDone(){ const s=SKY.shot; if(!s) return; SKY.shot=null; if(G) G.skyHold=false; if(SKY.group) SKY.group.visible=false;
+  if(V3.cam){ V3.cam.far=300; V3.cam.updateProjectionMatrix(); }
+  if(typeof v3SceneryFinish==='function') v3SceneryFinish();
+  if(s.k==='close'&&s.endDue&&G&&G.over) skyShowEnd(); }
+function skyShowEnd(){ if(!G||G.endShown) return; G.endShown=true; return showEnd0(); }
+/* the low camera must see the squad: if rock stands between, come closer, then a little higher (as low as it can) */
+function skyLow(L,a){ const V=VIEW3D, ty=Math.max(0,v3H(L.x,L.z));
+  const clear=(p,d)=>{ const r=p*Math.PI/180, hd=d*Math.cos(r), cx=L.x+hd*Math.sin(a), cz=L.z+hd*Math.cos(a), cy=Math.max(ty+d*Math.sin(r),v3H(cx,cz)+1.2);
+    for(let k=0.08;k<0.95;k+=0.04){ const x=cx+(L.x-cx)*k, z=cz+(L.z-cz)*k, y=cy+(ty+0.7-cy)*k; if(v3H(x,z)>y) return false; } return true; };
+  for(const p of [SKY3D.pitch,13,16,20,25,30]) for(const d of [V.dist,V.dist*0.7,V.dist*0.5]) if(clear(p,d)) return { p, d };
+  return { p:SKY3D.pitch, d:V.dist*0.5 }; }
+/* every frame in 3D, right after the normal camera: hold it low, then tilt (or the other way round) */
+function v3SkyTick(now){ if(G&&G.over&&!G.skyClosed&&!SKY.shot){ G.skyClosed=true; skyClose(); }   /* the mission just ended: tilt up now, the end screen follows */
+  const s=SKY.shot; if(!s) return;
+  if(G!==s.G&&s.G){ SKY.shot=null; return; } s.G=G;
+  if(s.t0==null){ s.t0=now; s.T=0; s.last=now; skyMake(); V3.cam.far=SKY3D.far; V3.cam.updateProjectionMatrix(); }
+  s.T+=Math.min(0.25,Math.max(0,(now-s.last)/1000)); s.last=now;   /* frame time, capped: a slow first frame (shaders being built) does not eat the shot */
+  const T=s.T, S=SKY3D; let w;   /* w: 1 = the shot's low camera, 0 = the normal camera */
+  if(s.k==='open'){ if(T>=S.openHold+S.openTilt) return skyDone(); w=1-skyEase((T-S.openHold)/Math.max(0.01,S.openTilt)); }
+  else { if(T>=S.closeTilt+S.closeHold&&s.endDue) return skyDone(); w=skyEase(T/Math.max(0.01,S.closeTilt)); }
+  const V=VIEW3D, L=V3.look, a=V3.yawR||0; if(!s.low) s.low=skyLow(L,a);
+  const p=(s.low.p+(V.pitch-s.low.p)*(1-w))*Math.PI/180, dist=s.low.d+(V.dist-s.low.d)*(1-w), hd=dist*Math.cos(p), ty=Math.max(0,v3H(L.x,L.z));
+  const cx=L.x+hd*Math.sin(a), cz=L.z+hd*Math.cos(a); V3.cam.position.set(cx,Math.max(ty+dist*Math.sin(p),v3H(cx,cz)+1.2),cz); V3.cam.lookAt(L.x,ty,L.z);
+  V3.cam.rotateX(S.lift*w*Math.PI/180);   /* look up a little: more sky in the picture */
+  if(!s.placed){ s.placed=true; skyPlace(s.view); }   /* from where the low camera stands (the Earth just above the skyline) */
+  SKY.group.visible=w>0.001; SKY.dome.position.copy(V3.cam.position); for(const o of SKY.points) o.position.copy(V3.cam.position); SKY.sprite.position.copy(V3.cam.position).addScaledVector(SKY.dir,SKY.D); }
+/* a click or a key skips the shot */
+function skySkip(e){ if(!SKY.shot) return; if(e.type==='keydown'&&['Shift','Control','Alt','Meta'].includes(e.key)) return;
+  e.preventDefault(); e.stopPropagation(); if(e.stopImmediatePropagation) e.stopImmediatePropagation(); SKY.shot.endDue=true; skyDone(); }
+window.addEventListener('keydown',skySkip,true); window.addEventListener('pointerdown',skySkip,true);
+/* hooks: a mission that starts in 3D opens with the shot; the end screen waits for the closing shot */
+const startMission0=startMission;
+startMission=function(m,opts){ SKY.shot=null; const r=startMission0(m,opts); if(!(opts&&opts.demo)) skyOpen(); return r; };
+const showEnd0=showEnd;
+showEnd=function(){ if(SKY.shot&&SKY.shot.k==='close'){ SKY.shot.endDue=true; return; }   /* still tilting up or holding: skyDone shows it */
+  return skyShowEnd(); };

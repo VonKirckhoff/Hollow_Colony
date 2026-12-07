@@ -20,7 +20,8 @@ const SCENERY3D = {
   dim:1, darkFloor:0.22, darkHaze:0.5,                                          /* brightness × (on top of the "seen before" darkness); in dark missions the land never darker than darkFloor and the far haze as bright as darkHaze, so the silhouettes still read */
   haze:0.8, hazeDist:95, hazeLow:4,                                             /* dust haze outside: at most, tiles until it is mostly there, below what height (tiles) it lies thicker */
   wisps:0.8, wispSpeed:0.5, wispSize:1, wispLift:0.3,                           /* dust wisps over the map: how thick (0 = none), drift speed, size, height above the ground (tiles) */
-  lamps:1, smoke:1                                                              /* landmark lamps and smoke plumes: how bright (0 = off) */
+  lamps:1, smoke:1,                                                             /* landmark lamps and smoke plumes: how bright (0 = off) */
+  budget:5                                                                      /* building the land: at most this many ms per frame */
 };
 /* moods: sun = colour of the sunlight, dir = where it comes from (x, up, z; the old fixed light was -16,24,-9), sky/ground = the soft light from above/below,
    haze = colour of the dust haze outside the map, wisp = colour of the dust over the map, tint = colour of the land outside */
@@ -127,7 +128,7 @@ function v3ScHeight(S,x,z){ const C=SCENERY3D, R=S.rect, d=v3ScOut(R,x,z);
   const near=clamp(d/9,0,1), nw=near*near*(3-2*near);
   h=edge*(1-nw)+(0.35+(v3ScFbm(x/C.rollSize,z/C.rollSize,31)-0.5)*2*C.roll)*nw;
   const f=clamp((d-C.hillsFrom)/Math.max(1,C.hillsTo-C.hillsFrom),0,1); if(f>0) h+=f*f*C.hills*S.hills*Math.pow(v3ScFbm(x/C.hillSize,z/C.hillSize,33,5),1.7)*1.6;
-  for(const c of S.craters){ const q=Math.hypot(x-c[0],z-c[1])/c[2]; if(q>=1.6) continue;
+  for(const c of S.craters){ const r6=c[2]*1.6; if(Math.abs(x-c[0])>r6||Math.abs(z-c[1])>r6) continue; const q=Math.hypot(x-c[0],z-c[1])/c[2]; if(q>=1.6) continue;
     h+= q<1 ? -c[2]*0.16*(1-q*q)+c[2]*0.07*Math.pow(q,6) : c[2]*0.07*Math.pow(Math.cos((q-1)/0.6*Math.PI/2),2); }
   return h-0.06; }
 /* the grid: fine at the rock border, wider further out; inside the border the vertices sink out of sight */
@@ -135,7 +136,13 @@ function v3ScAxis(a0,a1,C){ const out=[]; let d=0; const steps=[]; while(d<C.rea
   for(let i=steps.length-1;i>0;i--) out.push(a0-steps[i]);
   const n=Math.max(2,Math.ceil((a1-a0)/6)); for(let i=0;i<=n;i++) out.push(a0+(a1-a0)*i/n);
   for(let i=1;i<steps.length;i++) out.push(a1+steps[i]); return out; }
-function v3SceneryBuild(){ const C=SCENERY3D, m=G.map, mapDef=SCENERY_MAPS[G.mission.map]||SCENERY_MAPS[m.id]||{}, mis=SCENERY_MISSIONS[G.mission.id]||{};
+/* Built a little at a time (SCENERY3D.budget ms per frame, Dec 2026), so starting a mission does not stall: during the opening shot (33e-view3d-sky.js)
+   there are seconds to spare. V3.scen.ready once it is all there; v3SceneryFinish() builds the rest at once. */
+function v3SceneryBuild(){ const S=v3ScStart(); S.job=v3ScJob(S); }
+function v3SceneryFinish(){ const S=V3.scen; if(!S||!S.job) return; while(!S.job.next().done); S.job=null; }
+function v3ScStep(){ const S=V3.scen; if(!S||!S.job) return; const t0=performance.now(), B=Math.max(1,SCENERY3D.budget);
+  while(performance.now()-t0<B){ if(S.job.next().done){ S.job=null; break; } } }
+function v3ScStart(){ const C=SCENERY3D, m=G.map, mapDef=SCENERY_MAPS[G.mission.map]||SCENERY_MAPS[m.id]||{}, mis=SCENERY_MISSIONS[G.mission.id]||{};
   const S=V3.scen={ group:new THREE.Group(), lamps:[], plumes:[], veins:[], rect:v3ScRect(), cave:mapDef.style==='cave', hills:mapDef.hills||1, craters:[], pieces:[] };
   S.group.name='scenery'; V3.g.add(S.group);
   const R=S.rect, cx=(R.x0+R.x1)/2, cz=(R.z0+R.z1)/2, seed=(m.w*31+m.h*17)|0;
@@ -146,6 +153,9 @@ function v3SceneryBuild(){ const C=SCENERY3D, m=G.map, mapDef=SCENERY_MAPS[G.mis
   for(const p of pieces){ const at=clamp(p.at??0.5,0,1), out=p.out??15;
     const pos=p.side==='n'?[R.x0+(R.x1-R.x0)*at,R.z0-out]:p.side==='s'?[R.x0+(R.x1-R.x0)*at,R.z1+out]:p.side==='w'?[R.x0-out,R.z0+(R.z1-R.z0)*at]:[R.x1+out,R.z0+(R.z1-R.z0)*at];
     S.pieces.push({ p, x:pos[0], z:pos[1], face:p.side==='n'?0:p.side==='s'?Math.PI:p.side==='w'?Math.PI/2:-Math.PI/2 }); }
+  S.mapDef=mapDef; S.wisp=v3ScWisps(); V3.fxg.add(S.wisp);   /* dust wisps over the map: cheap, at once */
+  return S; }
+function* v3ScJob(S){ const C=SCENERY3D, mapDef=S.mapDef, R=S.rect;
   /* the land mesh */
   const xs=v3ScAxis(R.x0,R.x1,C), zs=v3ScAxis(R.z0,R.z1,C), NX=xs.length, NZ=zs.length, pos=new Float32Array(NX*NZ*3), uv=new Float32Array(NX*NZ*2), col=new Float32Array(NX*NZ*3);
   const tint=new THREE.Color(mapDef.tint||'#ffffff'), veinAt=S.pieces.filter(q=>q.p.k==='veins');
@@ -156,16 +166,14 @@ function v3SceneryBuild(){ const C=SCENERY3D, m=G.map, mapDef=SCENERY_MAPS[G.mis
     let a=0.82+0.3*v3ScFbm(x/40,z/40,51);   /* darker and lighter patches, like old lava and dust */
     let c=[tint.r*a,tint.g*a,tint.b*a*1.02];
     for(const q of veinAt){ const dd=Math.hypot(x-q.x,z-q.z), r=(q.p.s||1)*16; if(dd<r){ const w=(1-dd/r)*0.8; c=[c[0]*(1-w)+0.3*w,c[1]*(1-w)+0.18*w,c[2]*(1-w)+0.34*w]; } }   /* a purple crust round the veins */
-    col[k*3]=c[0]; col[k*3+1]=c[1]; col[k*3+2]=c[2]; }
+    col[k*3]=c[0]; col[k*3+1]=c[1]; col[k*3+2]=c[2]; if(k%300===299) yield; }
   const idx=new Uint32Array((NX-1)*(NZ-1)*6); let p=0;
   for(let j=0;j<NZ-1;j++) for(let i=0;i<NX-1;i++){ const a=j*NX+i, b=a+1, c=a+NX, d=c+1; idx[p++]=a; idx[p++]=c; idx[p++]=b; idx[p++]=b; idx[p++]=c; idx[p++]=d; }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setAttribute('color',new THREE.BufferAttribute(col,3)); g.setIndex(new THREE.BufferAttribute(idx,1)); g.computeVertexNormals();
   const land=new THREE.Mesh(g,scMat('#9a9ca6',{ map:v3ScRegolith(), vertexColors:true })); land.receiveShadow=true; land.raycast=()=>{}; land.name='scenery-land'; S.land=land; S.group.add(land);
   for(const q of S.pieces){ q.y=q.y??v3ScHeight(S,q.x,q.z); const o=v3ScPiece(S,q); if(!o) continue; o.position.set(q.x,q.y,q.z); o.rotation.y=q.face+(q.p.rot||0)*Math.PI/180; if(q.p.k!=='veins') o.scale.multiplyScalar(q.p.s||1);
-    o.traverse(c=>{ c.raycast=()=>{}; if(c.isMesh&&!c.userData.lamp) c.castShadow=true; }); o.userData.kind=q.p.k; S.group.add(o); }
-  /* dust wisps over the map */
-  S.wisp=v3ScWisps(); V3.fxg.add(S.wisp);
-}
+    o.traverse(c=>{ c.raycast=()=>{}; if(c.isMesh&&!c.userData.lamp) c.castShadow=true; }); o.userData.kind=q.p.k; S.group.add(o); yield; }
+  S.ready=true; }
 
 /* ---------- landmarks ---------- */
 function v3ScLamp(S,parent,x,y,z,col,o={}){ const b=part(GEO.ball,scLampMat(col),0.18*(o.s||1),0.18*(o.s||1),0.18*(o.s||1),x,y,z); b.userData.lamp=true; b.castShadow=false; parent.add(b);
@@ -259,7 +267,7 @@ function v3SceneryTick(now,dt){ const S=V3.scen, C=SCENERY3D, M=sceneryMood(), U
   /* the mood's light: colour and direction of the sun, the soft light. How bright stays as before (VIEW3D, Settings) */
   const L=V3.look||{x:0,z:0}, d=M.dir, n=Math.hypot(d[0],d[1],d[2])||1, k=30.2/n, ty=V3.sun.target.position.y;
   V3.sun.position.set(L.x+d[0]*k,ty+d[1]*k,L.z+d[2]*k); V3.sun.color.set(M.sun); V3.hemi.color.set(M.sky); V3.hemi.groundColor.set(M.ground);
-  if(!S) return;
+  if(!S) return; v3ScStep();
   const on=!!C.on; S.group.visible=on; if(S.wisp) S.wisp.visible=on&&C.wisps*(M.wisps??1)>0;
   if(!on) return;
   /* as dark as a place you saw before (v3Fog's seen darkness, with the Explored areas setting) */

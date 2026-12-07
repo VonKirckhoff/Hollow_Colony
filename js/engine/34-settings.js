@@ -14,6 +14,7 @@ const LIGHT_SET = [
   { k:'beam',    label:'3D lamp beams',      tip:'How well you see the beam of light from the helmet lamps.',                         min:0,   max:1.5, step:0.05, def:0.5 },
   { k:'gen',     label:'3D generators',      tip:'The light of a running generator.',                                                 min:0,   max:5,   step:0.1,  def:2.1 },
   { k:'shadows', label:'3D shadows',         tip:'Shadows of rock, buildings and units. Off is lighter on a slow computer.',          check:true,               def:true },
+  { k:'shots',   label:'3D opening and closing shot', tip:'When a mission starts, the camera first stands low and shows the horizon, the Earth and the Milky Way, then tilts down; when it ends, it tilts back up. A click or a key skips it.', check:true, def:true },
   { k:'scenery', label:'3D landscape round the map', tip:'The moon beyond the edge of the map, its landmarks, the dust haze and the dust drifting over the ground. Off is lighter on a slow computer.', check:true, def:true }
 ];
 const lightSet = Object.assign(Object.fromEntries(LIGHT_SET.map(o=>[o.k,o.def])), store.get('hc-light',{}));
@@ -22,7 +23,7 @@ const LIGHT_VER = 2;
 if((lightSet.ver||1)<LIGHT_VER){ for(const k of ['sun','ambient','seen','dark','lamp','gen']) lightSet[k]=LIGHT_SET.find(o=>o.k===k).def; lightSet.ver=LIGHT_VER; store.set('hc-light',lightSet); }
 function applyLight(){ const L=lightSet, V=VIEW3D;
   V.sun=L.sun; V.ambient=L.ambient; V.seenLift=L.seen; V.seenAdd=L.seen*0.18; V.darkSeenAdd=L.seen*0.4;
-  V.darkAmbient=L.dark; V.darkSun=L.dark*0.55; V.lamp=L.lamp; V.beam=L.beam; V.genLight=L.gen; V.shadows=!!L.shadows; SCENERY3D.on=L.scenery!==false;
+  V.darkAmbient=L.dark; V.darkSun=L.dark*0.55; V.lamp=L.lamp; V.beam=L.beam; V.genLight=L.gen; V.shadows=!!L.shadows; SCENERY3D.on=L.scenery!==false; SKY3D.on=L.shots!==false;
   ui.fogDark=L.fog;
   const f=Math.abs(L.bright-1)<0.001?'':`brightness(${L.bright})`; cv.style.filter=f; if(V3.r) V3.r.domElement.style.filter=f; }
 function buildLightSettings(){ const box=$('#set-light'); if(!box) return; box.innerHTML='';
