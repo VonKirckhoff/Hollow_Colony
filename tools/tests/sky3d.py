@@ -70,6 +70,16 @@ with sync_playwright() as p:
     # no shot: in a cave, in 2D, switched off, in Watch mode
     start('brood-mother'); pg.wait_for_timeout(500)
     check('no shot in a cave', J("()=>!SKY.shot&&!G.skyHold"))
+    # a smooth line over rock (Dec 2026): in the canyons of Dust Landing the camera never jumps and stays above the rock
+    for mid in ['dust-landing','swarm-waking','hollow-colony']:
+        start(mid); pg.wait_for_timeout(1500)
+        r=J("""()=>{ const s=SKY.shot; if(!s||!s.rise) return null; const L=V3.look, ty=Math.max(0,v3H(L.x,L.z)), N=400, dur=s.rise.dur, ys=[]; let under=99;
+          for(let i=0;i<=N;i++){ const T=i/N*dur, q=skyPose(s,T), hd=q.dist*Math.cos(q.p), cx=L.x+hd*Math.sin(q.a), cz=L.z+hd*Math.cos(q.a), y=ty+q.dist*Math.sin(q.p)+skyRiseAt(s,T); ys.push(y); under=Math.min(under,y-v3H(cx,cz)); }
+          let jerk=0; for(let i=1;i<N;i++) jerk=Math.max(jerk,Math.abs(ys[i+1]-2*ys[i]+ys[i-1])/((dur/N)**2));
+          return [+jerk.toFixed(2),+under.toFixed(2)]; }""")
+        print('   ', mid, 'jerk, lowest above rock', r)
+        check(mid+': the opening camera moves in a smooth line, above the rock', r and r[0]<25 and r[1]>0.6, r)
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     start('rogue-cold-harvest'); pg.wait_for_timeout(500)
     check('no opening shot in Cold Harvest (the crew starts in a corridor)', J("()=>!SKY.shot&&!G.skyHold"))
     start('hold-kappa',False); pg.wait_for_timeout(500)

@@ -17,6 +17,7 @@ const SKY3D = {
   pitch:10, lift:17,                                           /* the camera during the shots: degrees above the ground, and how far it looks up besides */
   openHold:3, openTilt:4, closeTilt:2, closeHold:2.5,          /* seconds: opening (hold, then tilt down), closing (tilt up, then hold) */
   openTurn:90, closeTurn:45,                                   /* degrees the camera circles round the squad: over the whole opening (it ends where your camera normally stands), and over the closing */
+  clear:1.4, riseRate:1.5,                                     /* during the shots the camera keeps this many tiles above rock, and rises or sinks for it at most this many tiles a second (a smooth line) */
   zoomTo:17,                                                   /* the opening ends zoomed in on your squad: camera distance (tiles; the normal one is 17) */
   stars:1, milky:1,                                            /* brightness of the stars and of the Milky Way band */
   far:900, budget:6                                            /* how far the camera sees during a shot (tiles); ms per slice for drawing the sky in the menus */
@@ -139,20 +140,39 @@ function v3SkyTick(now){ if(G&&G.over&&!G.skyClosed&&!SKY.shot){ G.skyClosed=tru
   if(G!==s.G&&s.G){ SKY.shot=null; return; } s.G=G;
   if(s.t0==null){ s.t0=now; s.T=0; s.last=now; skyMake(); V3.cam.far=SKY3D.far; V3.cam.updateProjectionMatrix(); }
   s.T+=Math.min(0.25,Math.max(0,(now-s.last)/1000)); s.last=now;   /* frame time, capped: a slow first frame (shaders being built) does not eat the shot */
-  const T=s.T, S=SKY3D; let w;   /* w: 1 = the shot's low camera, 0 = the normal camera */
-  if(s.k==='open'){ if(T>=S.openHold+S.openTilt) return skyDone(); w=1-skyEase((T-S.openHold)/Math.max(0.01,S.openTilt)); }
-  else { if(T>=S.closeTilt+S.closeHold&&s.endDue) return skyDone(); w=skyEase(T/Math.max(0.01,S.closeTilt)); }
+  const T=s.T, S=SKY3D, V=VIEW3D, L=V3.look;
+  if(s.k==='open'){ if(T>=S.openHold+S.openTilt) return skyDone(); } else if(T>=S.closeTilt+S.closeHold&&s.endDue) return skyDone();
   /* circling round the squad: the opening starts turned and ends where your camera stands; the closing turns on from there */
   if(s.dir==null){ const id=(G.mission&&G.mission.id)||''; let h=0; for(const ch of id) h=(h*31+ch.charCodeAt(0))|0;
     s.dir=s.k==='open'?(h&1?1:-1):(s.view.az>=0?-1:1);   /* opening: turns one way or the other, by mission; closing: towards the Earth */ }
-  const turn=(s.k==='open'?S.openTurn*(1-skyEase(T/Math.max(0.01,S.openHold+S.openTilt))):S.closeTurn*skyEase(Math.min(1,T/Math.max(0.01,S.closeTilt+S.closeHold))))*s.dir*Math.PI/180;
-  const V=VIEW3D, L=V3.look, a=(V3.yawR||0)+turn;
   if(!s.low){ const t0=s.k==='open'?S.openTurn:0, t1=s.k==='open'?0:S.closeTurn, as=[0,0.25,0.5,0.75,1].map(k=>(V3.yawR||0)+(t0+(t1-t0)*k)*s.dir*Math.PI/180); s.low=skyLow(L,as,s.k==='open'?S.zoomTo:V.dist); }
-  const end=s.k==='open'?S.zoomTo:V.dist, p=(s.low.p+(V.pitch-s.low.p)*(1-w))*Math.PI/180, dist=s.low.d+(end-s.low.d)*(1-w), hd=dist*Math.cos(p), ty=Math.max(0,v3H(L.x,L.z));
-  const cx=L.x+hd*Math.sin(a), cz=L.z+hd*Math.cos(a); V3.cam.position.set(cx,Math.max(ty+dist*Math.sin(p),v3H(cx,cz)+1.2),cz); V3.cam.lookAt(L.x,ty,L.z);
-  V3.cam.rotateX(S.lift*w*Math.PI/180);   /* look up a little: more sky in the picture */
-  if(!s.placed){ s.placed=true; skyPlace(s.view,a); }   /* placed for where the camera looks when the shot starts */   /* from where the low camera stands (the Earth just above the skyline) */
-  SKY.group.visible=w>0.001; SKY.dome.position.copy(V3.cam.position); for(const o of SKY.points) o.position.copy(V3.cam.position); SKY.sprite.position.copy(V3.cam.position).addScaledVector(SKY.dir,SKY.D); }
+  if(!s.rise) s.rise=skyRise(s,L);   /* the camera's height over rock along the whole path, worked out once, smooth */
+  const q=skyPose(s,T), ty=Math.max(0,v3H(L.x,L.z)), hd=q.dist*Math.cos(q.p), cx=L.x+hd*Math.sin(q.a), cz=L.z+hd*Math.cos(q.a);
+  V3.cam.position.set(cx,ty+q.dist*Math.sin(q.p)+skyRiseAt(s,T),cz); V3.cam.lookAt(L.x,ty,L.z);
+  V3.cam.rotateX(S.lift*q.w*Math.PI/180);   /* look up a little: more sky in the picture */
+  if(!s.placed){ s.placed=true; skyPlace(s.view,q.a); }   /* placed for where the camera looks when the shot starts, from where the low camera stands (the Earth just above the skyline) */
+  SKY.group.visible=q.w>0.001; SKY.dome.position.copy(V3.cam.position); for(const o of SKY.points) o.position.copy(V3.cam.position); SKY.sprite.position.copy(V3.cam.position).addScaledVector(SKY.dir,SKY.D); }
+/* where the shot's camera is at time T: w (1 = the shot's low camera, 0 = the normal camera), its turn a, its tilt p and distance */
+function skyPose(s,T){ const S=SKY3D, V=VIEW3D; let w;
+  if(s.k==='open') w=1-skyEase((T-S.openHold)/Math.max(0.01,S.openTilt)); else w=skyEase(T/Math.max(0.01,S.closeTilt));
+  const turn=(s.k==='open'?S.openTurn*(1-skyEase(T/Math.max(0.01,S.openHold+S.openTilt))):S.closeTurn*skyEase(Math.min(1,T/Math.max(0.01,S.closeTilt+S.closeHold))))*s.dir*Math.PI/180;
+  const end=s.k==='open'?S.zoomTo:V.dist;
+  return { w, a:(V3.yawR||0)+turn, p:(s.low.p+(V.pitch-s.low.p)*(1-w))*Math.PI/180, dist:s.low.d+(end-s.low.d)*(1-w) }; }
+/* Dec 2026: the camera used to jump up and down where it passed over rock (it was pushed up to the ground under it, frame by frame).
+   Now the whole path is sampled once: how much it must rise above its own line to stay clear of the rock under it and round it,
+   then that need is spread out (the camera never rises or sinks faster than SKY3D.riseRate tiles a second) and smoothed. */
+function skyRise(s,L){ const S=SKY3D, N=160, dur=s.k==='open'?S.openHold+S.openTilt:S.closeTilt+S.closeHold, ty=Math.max(0,v3H(L.x,L.z)), need=new Float32Array(N+1);
+  for(let i=0;i<=N;i++){ const q=skyPose(s,i/N*dur), hd=q.dist*Math.cos(q.p), cx=L.x+hd*Math.sin(q.a), cz=L.z+hd*Math.cos(q.a), y=ty+q.dist*Math.sin(q.p);
+    let g=v3H(cx,cz); for(let k=0;k<6;k++){ const an=k/6*Math.PI*2; g=Math.max(g,v3H(cx+Math.cos(an)*0.9,cz+Math.sin(an)*0.9)); }   /* the rock round it too */
+    need[i]=Math.max(0,g+S.clear-y); }
+  const dt=dur/N, env=new Float32Array(N+1);
+  for(let i=0;i<=N;i++){ let m=0; for(let j=0;j<=N;j++){ const v=need[j]-S.riseRate*Math.abs(i-j)*dt; if(v>m) m=v; } env[i]=m; }   /* rise early, sink late, never steeper than riseRate */
+  let out=env; const R=14;   /* then rounded off: two passes of a moving average */
+  for(let pass=0;pass<2;pass++){ const o=new Float32Array(N+1); for(let i=0;i<=N;i++){ let t=0,n=0; for(let j=i-R;j<=i+R;j++){ t+=out[Math.max(0,Math.min(N,j))]; n++; } o[i]=t/n; } out=o; }
+  return { out, dur, N }; }
+function skyRiseAt(s,T){ const r=s.rise; if(!r) return 0; const x=Math.max(0,Math.min(r.N,T/r.dur*r.N)), i=Math.min(r.N-1,Math.floor(x)), f=x-i, o=r.out, at=k=>o[Math.max(0,Math.min(r.N,k))];
+  const p0=at(i-1), p1=at(i), p2=at(i+1), p3=at(i+2);   /* a smooth curve through the samples (Catmull-Rom), no corners */
+  return Math.max(0,0.5*(2*p1+(-p0+p2)*f+(2*p0-5*p1+4*p2-p3)*f*f+(-p0+3*p1-3*p2+p3)*f*f*f)); }
 /* a click or a key skips the shot */
 function skySkip(e){ if(!SKY.shot) return; if(e.type==='keydown'&&['Shift','Control','Alt','Meta'].includes(e.key)) return;
   e.preventDefault(); e.stopPropagation(); if(e.stopImmediatePropagation) e.stopImmediatePropagation(); SKY.shot.endDue=true; skyDone(); }
