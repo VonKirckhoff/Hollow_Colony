@@ -16,13 +16,14 @@ const SKY3D = {
   on:true,                                                     /* set by Menu → Settings */
   pitch:10, lift:17,                                           /* the camera during the shots: degrees above the ground, and how far it looks up besides */
   openHold:3, openTilt:4, closeTilt:2, closeHold:2.5,          /* seconds: opening (hold, then tilt down), closing (tilt up, then hold) */
+  openTurn:90, closeTurn:45,                                   /* degrees the camera circles round the squad: over the whole opening (it ends where your camera normally stands), and over the closing */
   zoomTo:17,                                                   /* the opening ends zoomed in on your squad: camera distance (tiles; the normal one is 17) */
   stars:1, milky:1,                                            /* brightness of the stars and of the Milky Way band */
   far:900, budget:6                                            /* how far the camera sees during a shot (tiles); ms per slice for drawing the sky in the menus */
 };
 const SKY_VIEWS = {   /* az: degrees right of where the camera looks, el: degrees above the skyline there, size: radius in degrees, milky: band strength */
   A:{ earth:'half',     az:18,  el:3,  size:5.2, milky:0.75 },   /* el: degrees above the skyline in that direction */
-  B:{ earth:'crescent', az:-15, el:13, size:3.6, milky:1.4 },
+  B:{ earth:'crescent', az:-12, el:9,  size:3.6, milky:1.4 },
   C:{ earth:'eclipse',  az:10,  el:7,  size:4.4, milky:1.05 }
 };
 function skyViewKey(){ const M=sceneryMood(); return M===SCENERY_MOODS.cave?null:M===SCENERY_MOODS.earthlight?'B':M===SCENERY_MOODS.eclipse?'C':'A'; }
@@ -97,7 +98,7 @@ function skyMake(){ if(SKY.group&&SKY.group.parent===V3.scene) return SKY.group;
   const e=new THREE.Sprite(new THREE.SpriteMaterial({ map:SKY.earth.half, transparent:true, depthWrite:false })); e.renderOrder=-8; e.frustumCulled=false; e.raycast=()=>{}; g.add(e); SKY.sprite=e;
   V3.scene.add(g); return g; }
 /* where the Earth stands for this shot: in the direction the camera looks, turned by the view's az, raised by its el */
-function skyPlace(view){ const a=V3.yawR||0, f=Math.atan2(-Math.sin(a),-Math.cos(a))-view.az*Math.PI/180, el=(skySkyline(f)+view.el)*Math.PI/180;
+function skyPlace(view,a){ const f=Math.atan2(-Math.sin(a),-Math.cos(a))-view.az*Math.PI/180, el=(skySkyline(f)+view.el)*Math.PI/180;
   SKY.dir=new THREE.Vector3(Math.cos(el)*Math.sin(f),Math.sin(el),Math.cos(el)*Math.cos(f));
   const D=SKY3D.far*0.7, s=2*D*Math.tan(view.size*Math.PI/180)/0.84; SKY.sprite.scale.set(s,s,1); SKY.D=D;
   SKY.sprite.material.map=SKY.earth[view.earth]; SKY.sprite.material.needsUpdate=true;
@@ -127,8 +128,8 @@ function skyDone(){ const s=SKY.shot; if(!s) return; SKY.shot=null; if(s.k==='op
   if(s.k==='close'&&s.endDue&&G&&G.over) skyShowEnd(); }
 function skyShowEnd(){ if(!G||G.endShown) return; G.endShown=true; return showEnd0(); }
 /* the low camera must see the squad: if rock stands between, come closer, then a little higher (as low as it can) */
-function skyLow(L,a,D){ const V=VIEW3D, ty=Math.max(0,v3H(L.x,L.z));
-  const clear=(p,d)=>{ const r=p*Math.PI/180, hd=d*Math.cos(r), cx=L.x+hd*Math.sin(a), cz=L.z+hd*Math.cos(a), cy=Math.max(ty+d*Math.sin(r),v3H(cx,cz)+1.2);
+function skyLow(L,as,D){ const V=VIEW3D, ty=Math.max(0,v3H(L.x,L.z));   /* as: the camera's turns during the shot; it must see the squad from all of them */
+  const clear=(p,d)=>as.every(a=>clear1(p,d,a)), clear1=(p,d,a)=>{ const r=p*Math.PI/180, hd=d*Math.cos(r), cx=L.x+hd*Math.sin(a), cz=L.z+hd*Math.cos(a), cy=Math.max(ty+d*Math.sin(r),v3H(cx,cz)+1.2);
     for(let k=0.08;k<0.95;k+=0.04){ const x=cx+(L.x-cx)*k, z=cz+(L.z-cz)*k, y=cy+(ty+0.7-cy)*k; if(v3H(x,z)>y) return false; } return true; };
   for(const p of [SKY3D.pitch,13,16,20,25,30]) for(const d of [D,D*0.7,D*0.5]) if(clear(p,d)) return { p, d };
   return { p:SKY3D.pitch, d:D*0.5 }; }
@@ -141,11 +142,16 @@ function v3SkyTick(now){ if(G&&G.over&&!G.skyClosed&&!SKY.shot){ G.skyClosed=tru
   const T=s.T, S=SKY3D; let w;   /* w: 1 = the shot's low camera, 0 = the normal camera */
   if(s.k==='open'){ if(T>=S.openHold+S.openTilt) return skyDone(); w=1-skyEase((T-S.openHold)/Math.max(0.01,S.openTilt)); }
   else { if(T>=S.closeTilt+S.closeHold&&s.endDue) return skyDone(); w=skyEase(T/Math.max(0.01,S.closeTilt)); }
-  const V=VIEW3D, L=V3.look, a=V3.yawR||0; if(!s.low) s.low=skyLow(L,a,s.k==='open'?S.zoomTo:V.dist);
+  /* circling round the squad: the opening starts turned and ends where your camera stands; the closing turns on from there */
+  if(s.dir==null){ const id=(G.mission&&G.mission.id)||''; let h=0; for(const ch of id) h=(h*31+ch.charCodeAt(0))|0;
+    s.dir=s.k==='open'?(h&1?1:-1):(s.view.az>=0?-1:1);   /* opening: turns one way or the other, by mission; closing: towards the Earth */ }
+  const turn=(s.k==='open'?S.openTurn*(1-skyEase(T/Math.max(0.01,S.openHold+S.openTilt))):S.closeTurn*skyEase(Math.min(1,T/Math.max(0.01,S.closeTilt+S.closeHold))))*s.dir*Math.PI/180;
+  const V=VIEW3D, L=V3.look, a=(V3.yawR||0)+turn;
+  if(!s.low){ const t0=s.k==='open'?S.openTurn:0, t1=s.k==='open'?0:S.closeTurn, as=[0,0.25,0.5,0.75,1].map(k=>(V3.yawR||0)+(t0+(t1-t0)*k)*s.dir*Math.PI/180); s.low=skyLow(L,as,s.k==='open'?S.zoomTo:V.dist); }
   const end=s.k==='open'?S.zoomTo:V.dist, p=(s.low.p+(V.pitch-s.low.p)*(1-w))*Math.PI/180, dist=s.low.d+(end-s.low.d)*(1-w), hd=dist*Math.cos(p), ty=Math.max(0,v3H(L.x,L.z));
   const cx=L.x+hd*Math.sin(a), cz=L.z+hd*Math.cos(a); V3.cam.position.set(cx,Math.max(ty+dist*Math.sin(p),v3H(cx,cz)+1.2),cz); V3.cam.lookAt(L.x,ty,L.z);
   V3.cam.rotateX(S.lift*w*Math.PI/180);   /* look up a little: more sky in the picture */
-  if(!s.placed){ s.placed=true; skyPlace(s.view); }   /* from where the low camera stands (the Earth just above the skyline) */
+  if(!s.placed){ s.placed=true; skyPlace(s.view,a); }   /* placed for where the camera looks when the shot starts */   /* from where the low camera stands (the Earth just above the skyline) */
   SKY.group.visible=w>0.001; SKY.dome.position.copy(V3.cam.position); for(const o of SKY.points) o.position.copy(V3.cam.position); SKY.sprite.position.copy(V3.cam.position).addScaledVector(SKY.dir,SKY.D); }
 /* a click or a key skips the shot */
 function skySkip(e){ if(!SKY.shot) return; if(e.type==='keydown'&&['Shift','Control','Alt','Meta'].includes(e.key)) return;
