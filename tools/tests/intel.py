@@ -1,5 +1,5 @@
 # Intel: the new entries (Structures, Swarm, Other, Rogue Strain), the moving pictures (21b-intel-anim.js) and that every tab
-# fits on one screen without scrolling (also on 1024x768). Must end with ALL OK.
+# fits on one screen without scrolling (also on 1024x768), and the tabs and the Back row never move when you pick another entry (Dec 2026). Must end with ALL OK.
 from playwright.sync_api import sync_playwright
 errs=[]; res=[]
 with sync_playwright() as p:
@@ -18,7 +18,10 @@ with sync_playwright() as p:
           { const keep=devUnlock; devUnlock=false; intelTab='rogue'; buildIntel(); const g=document.querySelector('#intel-grid').textContent;
             ok(document.querySelectorAll('#intel-list [data-isel]').length===0&&/Classified/.test(g)&&!/Order 10|Heir|Kerckhoffs/.test(g),'Rogue Strain locked: only a lock, nothing of the story'); devUnlock=true; }
           for(const T of INTEL_TABS){ intelTab=T.id; const n=()=>document.querySelectorAll('#intel-list [data-isel]').length; intelSel[T.id]=0; buildIntel(); const N=n();
-            for(let i=0;i<N;i++){ intelSel[T.id]=i; buildIntel(); }
+            const pos=()=>Math.round(document.querySelector('#intel-back').getBoundingClientRect().top)+'/'+Math.round(document.querySelector('#intel-tabs').getBoundingClientRect().top)+'/'+document.querySelector('#s-intel').scrollTop, P=new Set(), moved=[];
+            for(let i=0;i<N;i++){ intelSel[T.id]=i; buildIntel(); const q=pos(); if(P.size&&!P.has(q)) moved.push(i); P.add(q); }
+            ok(P.size<=1,T.name+': the tabs and the Back row stay put for every entry'+(moved.length?' (moved at '+moved.join(',')+')':''));
+            ok(document.querySelector('#intel-back').getBoundingClientRect().bottom<=innerHeight+1,T.name+': the Back row on screen');
             const L=document.querySelector('#intel-list').getBoundingClientRect(), C=document.querySelector('#intel-grid').getBoundingClientRect();
             ok(L.bottom<=innerHeight&&C.bottom<=innerHeight+1,T.name+': '+N+' entries fit on one screen ('+Math.round(Math.max(L.bottom,C.bottom))+' of '+innerHeight+')');
             const pics=[...document.querySelectorAll('#intel-list .pic')], moving=pics.filter(p=>p.querySelector('canvas.ianim'));
