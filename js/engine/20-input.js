@@ -162,12 +162,16 @@ function updateCamera(dt){
 const SHOWCASE = { delay:0.8, glide:3, hold:3, reveal:3 };
 function addShowcase(x,y,id,label,col){ G.markers=G.markers.filter(m=>m.id!==id); G.markers.push({id,x,y,label,col}); (G.showQ=G.showQ||[]).push({x,y,col}); }
 function endShowcase(){ if(G&&G.show){ G.show=null; G.showQ=[]; } }
+/* where the camera goes back to after the tour: your selected soldiers; playing the Swarm, the gathering point (Dec 2026: it used to stay at the last point, as no soldier is selected there); else the start point */
+function showcaseHome(){ const us=myUnits(); if(us.length) return { x:us.reduce((s,u)=>s+u.x,0)/us.length, y:us.reduce((s,u)=>s+u.y,0)/us.length };
+  if(G.side==='swarm'&&G.swarm&&G.swarm.rally) return G.swarm.rally;
+  const m=G.mission, c=m&&m.start&&ptWorld(m.start.camera||'P'); return c||null; }
 function showcaseStep(dt){ const S=SHOWCASE;
   if(!G.show){ const p=G.showQ.shift(); G.show={phase:'go',t:0,p}; G.reveals.push({x:p.x,y:p.y,r:S.reveal,until:G.time+S.hold+2/S.glide+1,show:true}); computeFog(); }
   const sh=G.show; sh.t+=dt;
   if(sh.phase==='hold'){ if(sh.t>=S.hold){ if(G.showQ.length){ G.show=null; return; } sh.phase='back'; sh.t=0; } return; }
   let tx, ty; if(sh.phase==='go'){ tx=sh.p.x; ty=sh.p.y; }
-  else { const us=myUnits(); if(!us.length){ G.show=null; return; } tx=us.reduce((s,u)=>s+u.x,0)/us.length; ty=us.reduce((s,u)=>s+u.y,0)/us.length; }
+  else { const h=showcaseHome(); if(!h){ G.show=null; return; } tx=h.x; ty=h.y; }
   const x0=G.cam.x, y0=G.cam.y, k=Math.min(1,dt*S.glide); G.cam.x+=(tx-viewW()/2-G.cam.x)*k; G.cam.y+=(ty-viewPlayH()/2-G.cam.y)*k; clampCam();
   if(Math.hypot(G.cam.x-x0,G.cam.y-y0)<0.6||sh.t>4){
     if(sh.phase==='go'){ sh.phase='hold'; sh.t=0; G.pings.push({x:sh.p.x,y:sh.p.y,t:0,col:sh.p.col||'#ffb347'}); }

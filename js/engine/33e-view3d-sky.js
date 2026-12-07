@@ -116,9 +116,10 @@ function skySkyline(f){ const P=V3.cam.position, S=V3.scen, dx=Math.sin(f), dz=M
 const skyEase=k=>k<=0?0:k>=1?1:k*k*(3-2*k);
 function skyCan(){ return !!(SKY3D.on&&G&&!G.demo&&skyViewKey()&&v3Want()&&v3Init()); }
 function skyOpen(){ if(!skyCan()) return; SKY.shot={ k:'open', t0:null, view:SKY_VIEWS[skyViewKey()] }; G.skyHold=true;
-  /* look at your squad (the selected units, else all your units), not just at the map's start point */
+  /* look at your squad (the selected units, else all your units; the gathering point for the Swarm), not just at the map's start point */
   const own=G.sel.filter(e=>!e.dead&&e.kind==='unit'), us=own.length?own:G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction===G.side);
-  if(us.length){ stopFollow(); centerOn(us.reduce((a,e)=>a+e.x,0)/us.length,us.reduce((a,e)=>a+e.y,0)/us.length); } }
+  const r=G.side==='swarm'&&G.swarm&&G.swarm.rally;   /* playing the Swarm: the gathering point */
+  if(r){ stopFollow(); centerOn(r.x,r.y); } else if(us.length){ stopFollow(); centerOn(us.reduce((a,e)=>a+e.x,0)/us.length,us.reduce((a,e)=>a+e.y,0)/us.length); } }
 function skyClose(){ if(!skyCan()||SKY.shot) return; SKY.shot={ k:'close', t0:null, view:SKY_VIEWS[skyViewKey()] }; }
 function skyDone(){ const s=SKY.shot; if(!s) return; SKY.shot=null; if(s.k==='open') VIEW3D.dist=clamp(SKY3D.zoomTo,VIEW3D.minDist,VIEW3D.maxDist);   /* stays zoomed in on the squad (the wheel or + − change it as always) */ if(G) G.skyHold=false; if(SKY.group) SKY.group.visible=false;
   if(V3.cam){ V3.cam.far=300; V3.cam.updateProjectionMatrix(); }

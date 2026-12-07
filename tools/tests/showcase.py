@@ -47,6 +47,12 @@ with sync_playwright() as p:
     J(pg,"()=>{ startMission(MISSIONS.find(m=>m.id==='blackout')); }"); pg.wait_for_timeout(200)
     r=J(pg,"()=>{ const e=encodeGame(); return [!!e.G.show, !!e.G.showQ, (e.G.markers.__a||[]).length]; }")
     check('show not saved, markers saved', not r[0] and not r[1] and r[2]>0, r)
+    # playing the Swarm (Signal in the Dark, Dec 2026): after the tour of the old eggs the camera goes to the gathering point, not staying at the last egg
+    J(pg,"()=>{ V3.on=true; startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-signal')); }")
+    pg.wait_for_function("()=>!SKY.shot&&G.time>2&&!G.show&&!(G.showQ&&G.showQ.length)",timeout=240000); pg.wait_for_timeout(400)
+    r=J(pg,"()=>{ const c=viewCenter(), g=G.swarm.rally; return Math.round(Math.hypot(c.x-g.x,c.y-g.y)/TILE); }")
+    check('Swarm: back to the gathering point after the tour', r<=2, r)
+    J(pg,"()=>{ V3.on=false; }")
     b.close()
 print(errs)
 print('ALL OK' if ok and not errs else 'FAILED')
