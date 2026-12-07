@@ -15,7 +15,11 @@ const SCENERY3D = {
   on:true,                                                                      /* set by Menu → Settings (hc-light 'scenery') */
   reach:330, step:1.2, grow:14,                                                 /* how far the land goes (tiles past the rock border); grid spacing at the border and how fast it widens */
   roll:1.3, rollSize:16, hills:24, hillsFrom:55, hillsTo:240, hillSize:55,      /* gentle rolling ground near the map; hills that rise far out (tiles) */
-  craters:320, craterMax:16,                                                    /* craters in the land outside, the biggest radius (tiles) */
+  craters:320, craterMax:16,                                                    /* small craters in the land outside, the biggest radius (tiles) */
+  bigCraters:12, bigMin:10, bigMax:38,                                           /* big craters (Dec 2026): how many, smallest and biggest radius (tiles); raised rims, a flat floor, a peak in the biggest, bright rays */
+  ridges:14, ridgeFrom:6, ridgeRise:26, ridgeSize:24,                          /* mountain ridges: how high (tiles), from how far past the border, over how many tiles they rise, how wide; only in some regions, plains in between */
+  relief:1.6,                                                                   /* contrast between sunny and shady slopes outside (1 = plain light), so hills and craters stand out */
+  edgeBlend:6,                                                                  /* the rock border round the map turns into the land outside over this many tiles (colour and darkness) */
   cave:18, caveRise:14,                                                         /* cave maps: how high the cavern rock rises (tiles) and within how many tiles of the border */
   dim:1, darkFloor:0.22, darkHaze:0.5,                                          /* brightness × (on top of the "seen before" darkness); in dark missions the land never darker than darkFloor and the far haze as bright as darkHaze, so the silhouettes still read */
   haze:0.8, hazeDist:95, hazeLow:4,                                             /* dust haze outside: at most, tiles until it is mostly there, below what height (tiles) it lies thicker */
@@ -86,16 +90,17 @@ function sceneryMood(m){ m=m||G.mission; const s=SCENERY_MISSIONS[m.id]; return 
 
 /* ---------- shared bits ---------- */
 const V3SC = { u:null };
-function v3ScU(){ return V3SC.u||(V3SC.u={ scRect:{ value:new THREE.Vector4(0,0,1,1) }, scDim:{ value:0.45 }, scHaze:{ value:new THREE.Vector4(0.4,0.4,0.45,0.8) }, scHz:{ value:new THREE.Vector3(95,4,0.45) }, scTime:{ value:0 } }); }
+function v3ScU(){ return V3SC.u||(V3SC.u={ scRect:{ value:new THREE.Vector4(0,0,1,1) }, scDim:{ value:0.45 }, scHaze:{ value:new THREE.Vector4(0.4,0.4,0.45,0.8) }, scHz:{ value:new THREE.Vector3(95,4,0.45) }, scTime:{ value:0 }, scRelief:{ value:1.6 } }); }
 /* how far a point lies outside the rock border, in the shaders */
-const V3SC_GLSL=`uniform vec4 scRect; uniform float scDim; uniform vec4 scHaze; uniform vec3 scHz; varying vec3 scW;
+const V3SC_GLSL=`uniform vec4 scRect; uniform float scDim; uniform vec4 scHaze; uniform vec3 scHz; uniform float scRelief; varying vec3 scW;
 float scOut(vec2 p){ vec2 q=max(vec2(0.0),max(scRect.xy-p,p-scRect.zw)); return length(q); }
-vec3 scFade(vec3 c){ float h=scHaze.a*(1.0-exp(-scOut(scW.xz)/scHz.x)); h=min(1.0,h*(1.0+0.7*(1.0-smoothstep(0.0,scHz.y,scW.y)))); return mix(c*scDim,scHaze.rgb*scHz.z,h); }`;
+vec3 scFade(vec3 c){ c=max(vec3(0.0),(c-0.3)*scRelief+0.3);   /* more contrast between sunny and shady slopes: hills and craters read */
+  float h=scHaze.a*(1.0-exp(-scOut(scW.xz)/scHz.x)); h=min(1.0,h*(1.0+0.7*(1.0-smoothstep(0.0,scHz.y,scW.y)))); return mix(c*scDim,scHaze.rgb*scHz.z,h); }`;
 /* a lit material for the land and the landmarks: dimmed, and fading into the haze with distance */
 function scMat(col,o={}){ const k='sc'+col+JSON.stringify(o); if(MAT[k]) return MAT[k];
   const m=new THREE.MeshLambertMaterial({ color:col, ...o }), U=v3ScU();
   m.customProgramCacheKey=()=>'v3scenery';
-  m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,{ scRect:U.scRect, scDim:U.scDim, scHaze:U.scHaze, scHz:U.scHz });
+  m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,{ scRect:U.scRect, scDim:U.scDim, scHaze:U.scHaze, scHz:U.scHz, scRelief:U.scRelief });
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 scW;')
       .replace('#include <project_vertex>','#include <project_vertex>\n scW=(modelMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+V3SC_GLSL)
@@ -111,8 +116,8 @@ function v3ScRegolith(){ if(V3SC.tex) return V3SC.tex;
   const pn=(u,v,s)=>{ const i=Math.floor(u), j=Math.floor(v), fx=u-i, fz=v-j, ux=fx*fx*(3-2*fx), uz=fz*fz*(3-2*fz), w=k=>((k%P)+P)%P;   /* wraps every P cells: the texture repeats without a seam */
     const a=hash2(w(i),w(j),s), b=hash2(w(i+1),w(j),s), cc=hash2(w(i),w(j+1),s), d=hash2(w(i+1),w(j+1),s); return a+(b-a)*ux+(cc-a)*uz+(a-b-cc+d)*ux*uz; };
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const u=i/N*P, v=j/N*P;
-    let g=0.55*pn(u,v,3)+0.3*pn(u*2%P,v*2%P,4)+0.15*pn(u*4%P,v*4%P,5); g=0.62+(g-0.5)*0.55+(hash2(i,j,9)-0.5)*0.12;
-    if(hash2(i,j,21)>0.996) g+=0.18; if(hash2(i,j,22)>0.997) g-=0.2;
+    let g=0.55*pn(u,v,3)+0.3*pn(u*2%P,v*2%P,4)+0.15*pn(u*4%P,v*4%P,5); g=0.62+(g-0.5)*0.3+(hash2(i,j,9)-0.5)*0.06;   /* soft grain: the relief must read, not the grain */
+    if(hash2(i,j,21)>0.997) g+=0.12; if(hash2(i,j,22)>0.998) g-=0.12;
     const k=(j*N+i)*4; im.data[k]=im.data[k+1]=g*255; im.data[k+2]=g*262; im.data[k+3]=255; }
   x.putImageData(im,0,0); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; return V3SC.tex=t; }
 
@@ -128,8 +133,13 @@ function v3ScHeight(S,x,z){ const C=SCENERY3D, R=S.rect, d=v3ScOut(R,x,z);
   const near=clamp(d/9,0,1), nw=near*near*(3-2*near);
   h=edge*(1-nw)+(0.35+(v3ScFbm(x/C.rollSize,z/C.rollSize,31)-0.5)*2*C.roll)*nw;
   const f=clamp((d-C.hillsFrom)/Math.max(1,C.hillsTo-C.hillsFrom),0,1); if(f>0) h+=f*f*C.hills*S.hills*Math.pow(v3ScFbm(x/C.hillSize,z/C.hillSize,33,5),1.7)*1.6;
+  const ef=clamp(d/6,0,1), eF=ef*ef*(3-2*ef);   /* craters fade out towards the rock border, so the land always meets it */
+  if(C.ridges>0){ const mf=clamp((d-C.ridgeFrom)/Math.max(1,C.ridgeRise),0,1);   /* ridged mountains, only where the region noise says so: mountain ranges with plains between */
+    if(mf>0){ let rg=clamp((v3ScFbm(x/95,z/95,35,3)-0.4)*3.2,0,1); rg=rg*rg*(3-2*rg); if(rg>0){ const rn=1-Math.abs(2*v3ScFbm(x/C.ridgeSize,z/C.ridgeSize,37,5)-1); h+=mf*mf*(3-2*mf)*rg*C.ridges*S.hills*Math.pow(rn,2.4)*(0.6+0.8*v3ScFbm(x/40,z/40,39,2)); } } }
+  for(const c of S.big){ const r2=c[2]*2.2; if(Math.abs(x-c[0])>r2||Math.abs(z-c[1])>r2) continue; const q=Math.hypot(x-c[0],z-c[1])/c[2]; if(q>=2.2) continue;   /* big craters */
+    const D=c[2]*0.15*eF, Rim=c[2]*0.09*eF; h+= q<1 ? -D*(1-Math.pow(q,4))+Rim*Math.pow(q,8)+(c[2]>28?eF*c[2]*0.07*Math.exp(-((q/0.16)**2)):0) : Rim*Math.exp(-(((q-1)/0.38)**2)); }
   for(const c of S.craters){ const r6=c[2]*1.6; if(Math.abs(x-c[0])>r6||Math.abs(z-c[1])>r6) continue; const q=Math.hypot(x-c[0],z-c[1])/c[2]; if(q>=1.6) continue;
-    h+= q<1 ? -c[2]*0.16*(1-q*q)+c[2]*0.07*Math.pow(q,6) : c[2]*0.07*Math.pow(Math.cos((q-1)/0.6*Math.PI/2),2); }
+    h+= eF*(q<1 ? -c[2]*0.16*(1-q*q)+c[2]*0.07*Math.pow(q,6) : c[2]*0.07*Math.pow(Math.cos((q-1)/0.6*Math.PI/2),2)); }
   return h-0.06; }
 /* the grid: fine at the rock border, wider further out; inside the border the vertices sink out of sight */
 function v3ScAxis(a0,a1,C){ const out=[]; let d=0; const steps=[]; while(d<C.reach){ steps.push(d); d+=C.step+d/C.grow; } steps.push(C.reach);
@@ -148,11 +158,15 @@ function v3ScStart(){ const C=SCENERY3D, m=G.map, mapDef=SCENERY_MAPS[G.mission.
   const R=S.rect, cx=(R.x0+R.x1)/2, cz=(R.z0+R.z1)/2, seed=(m.w*31+m.h*17)|0;
   for(let k=0;k<C.craters;k++){ const a=hash2(k,1,seed)*Math.PI*2, r=Math.hypot(R.x1-R.x0,R.z1-R.z0)/2+2+Math.pow(hash2(k,2,seed),1.8)*C.reach*0.9, x=cx+Math.cos(a)*r, z=cz+Math.sin(a)*r, rad=1.5+Math.pow(hash2(k,3,seed),2.2)*C.craterMax;
     if(v3ScOut(R,x,z)>rad*1.7+3) S.craters.push([x,z,rad]); }
+  /* big craters: well away from the rock border, from the landmarks and from each other */
+  S.big=[]; for(let k=0;k<C.bigCraters*6&&S.big.length<C.bigCraters;k++){ const a=hash2(k,11,seed)*Math.PI*2, rad=C.bigMin+Math.pow(hash2(k,12,seed),1.5)*(C.bigMax-C.bigMin), r=Math.hypot(R.x1-R.x0,R.z1-R.z0)/2*(0.75+0.25*hash2(k,14,seed))+rad*1.2+Math.pow(hash2(k,13,seed),1.6)*120, x=cx+Math.cos(a)*r, z=cz+Math.sin(a)*r;
+    if(v3ScOut(R,x,z)<rad*1.25+3) continue;   /* some close to the map, where you see them */ if(S.big.some(b=>Math.hypot(b[0]-x,b[1]-z)<(b[2]+rad)*1.3)) continue; S.big.push([x,z,rad]); }
   /* landmarks first: the ground under them is levelled */
   const pieces=[...(mapDef.pieces||[]),...(mis.add||[])];
   for(const p of pieces){ const at=clamp(p.at??0.5,0,1), out=p.out??15;
     const pos=p.side==='n'?[R.x0+(R.x1-R.x0)*at,R.z0-out]:p.side==='s'?[R.x0+(R.x1-R.x0)*at,R.z1+out]:p.side==='w'?[R.x0-out,R.z0+(R.z1-R.z0)*at]:[R.x1+out,R.z0+(R.z1-R.z0)*at];
     S.pieces.push({ p, x:pos[0], z:pos[1], face:p.side==='n'?0:p.side==='s'?Math.PI:p.side==='w'?Math.PI/2:-Math.PI/2 }); }
+  S.big=S.big.filter(b=>!S.pieces.some(q=>Math.hypot(q.x-b[0],q.z-b[1])<b[2]*1.4+6));   /* no landmark in a big crater */
   S.mapDef=mapDef; S.wisp=v3ScWisps(); V3.fxg.add(S.wisp);   /* dust wisps over the map: cheap, at once */
   return S; }
 function* v3ScJob(S){ const C=SCENERY3D, mapDef=S.mapDef, R=S.rect;
@@ -163,7 +177,10 @@ function* v3ScJob(S){ const C=SCENERY3D, mapDef=S.mapDef, R=S.rect;
     let h=inside?-6:v3ScHeight(S,x,z);
     if(!inside) for(const q of S.pieces){ if(!SCENERY_FLAT.has(q.p.k)) continue; const r=(q.p.s||1)*5, dd=Math.hypot(x-q.x,z-q.z); if(dd<r*1.6){ const w=(1-clamp((dd-r)/(r*0.6),0,1))*clamp(v3ScOut(R,x,z)/3,0,1); q.y=q.y??v3ScHeight(S,q.x,q.z); h=h*(1-w)+q.y*w; } }   /* level ground under a building, never at the rock border itself */
     pos[k*3]=x; pos[k*3+1]=h; pos[k*3+2]=z; uv[k*2]=x/7; uv[k*2+1]=z/7;
-    let a=0.82+0.3*v3ScFbm(x/40,z/40,51);   /* darker and lighter patches, like old lava and dust */
+    let a=0.8+0.24*v3ScFbm(x/40,z/40,51);   /* darker and lighter patches, like old lava and dust */
+    a*=0.82+0.3*clamp((v3ScFbm(x/120,z/120,53,3)-0.35)*2.2,0,1);   /* wide dark plains (maria) and lighter highlands */
+    for(const c of S.big){ const dd=Math.hypot(x-c[0],z-c[1]), q=dd/c[2]; if(q>4) continue;   /* a big crater: a darker floor, bright rays thrown out around it */
+      if(q<0.95) a*=0.88; else { const an=Math.atan2(z-c[1],x-c[0]), ray=Math.pow(Math.max(0,v3ScNoise(an*5+c[0],c[2],57)*1.6-0.6),2); a*=1+0.35*ray*(1-(q-1)/3)+0.12*Math.exp(-(((q-1.1)/0.4)**2)); } }
     let c=[tint.r*a,tint.g*a,tint.b*a*1.02];
     for(const q of veinAt){ const dd=Math.hypot(x-q.x,z-q.z), r=(q.p.s||1)*16; if(dd<r){ const w=(1-dd/r)*0.8; c=[c[0]*(1-w)+0.3*w,c[1]*(1-w)+0.18*w,c[2]*(1-w)+0.34*w]; } }   /* a purple crust round the veins */
     col[k*3]=c[0]; col[k*3+1]=c[1]; col[k*3+2]=c[2]; if(k%300===299) yield; }
@@ -229,7 +246,7 @@ function v3ScPiece(S,q){ const p=q.p, g=new THREE.Group(), steel=scMat('#8c9099'
   return g; }
 /* hypha veins on the land outside, crawling towards the map with green pulses running in */
 function v3ScVeinMat(){ if(MAT.scVein) return MAT.scVein; const U=v3ScU();
-  const m=new THREE.ShaderMaterial({ uniforms:{ scRect:U.scRect, scDim:U.scDim, scHaze:U.scHaze, scHz:U.scHz, scTime:U.scTime },
+  const m=new THREE.ShaderMaterial({ uniforms:{ scRect:U.scRect, scDim:U.scDim, scHaze:U.scHaze, scHz:U.scHz, scTime:U.scTime, scRelief:U.scRelief },
     vertexShader:`attribute float aS; varying float vS; varying vec3 scW; void main(){ vS=aS; vec4 w=modelMatrix*vec4(position,1.0); scW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader:V3SC_GLSL+`\nuniform float scTime; varying float vS;
       void main(){ vec3 c=scFade(vec3(0.42,0.2,0.46)); float x=fract(vS/7.0+scTime*0.35); x=min(x,1.0-x)*7.0; c+=vec3(0.45,1.0,0.3)*exp(-x*x*3.0)*(0.5+0.5*scDim); gl_FragColor=vec4(c,1.0); }` });
@@ -269,16 +286,19 @@ function v3SceneryTick(now,dt){ const S=V3.scen, C=SCENERY3D, M=sceneryMood(), U
   V3.sun.position.set(L.x+d[0]*k,ty+d[1]*k,L.z+d[2]*k); V3.sun.color.set(M.sun); V3.hemi.color.set(M.sky); V3.hemi.groundColor.set(M.ground);
   if(!S) return; v3ScStep();
   const on=!!C.on; S.group.visible=on; if(S.wisp) S.wisp.visible=on&&C.wisps*(M.wisps??1)>0;
-  if(!on) return;
+  if(!on){ V3.u.out.value.z=0; return; }
   /* as dark as a place you saw before (v3Fog's seen darkness, with the Explored areas setting) */
   const seenA=Math.min(250,Math.round((dark?232:140)*(ui.fogDark??1)))/255; let dim=(1-seenA)*C.dim; if(dark) dim=Math.max(dim,C.darkFloor*C.dim);
-  const R=S.rect; U.scRect.value.set(R.x0,R.z0,R.x1,R.z1); U.scDim.value=dim; U.scTime.value=T;
+  const R=S.rect; U.scRect.value.set(R.x0,R.z0,R.x1,R.z1); U.scRelief.value=Math.max(0.2,C.relief); U.scDim.value=dim; U.scTime.value=T;
   const hz=new THREE.Color(M.haze); U.scHaze.value.set(hz.r,hz.g,hz.b,clamp(C.haze,0,1)); U.scHz.value.set(Math.max(5,C.hazeDist),Math.max(0.5,C.hazeLow),dark?Math.max(dim,C.darkHaze):dim);   /* in the dark the far haze glows a little (earthshine), so ridges and landmarks stand out against it */
   if(S.wisp){ const w=S.wisp.material.uniforms; w.uW.value.set(C.wisps*(M.wisps??1),C.wispSpeed,C.wispSize,C.wispLift); w.uC.value.set(M.wisp); w.uB.value=dark?0.3:1; }
   /* lamps: blink (or burn steady), a bit dimmed by the haze far away */
   for(const l of S.lamps){ const ph=((T/l.per+l.ph/6.283)%1+1)%1, lit=l.steady||ph<l.on, a=C.lamps*(l.steady?0.75+0.1*Math.sin(T*3+l.ph):lit?1:0);
     l.b.visible=a>0.02; l.h.visible=a>0.02; l.h.material.opacity=Math.min(1,a*0.9); l.h.scale.setScalar(l.size*(dark?1.5:1)); }
-  if(S.land){ S.land.material.color.set('#9a9ca6').multiply((V3SC.c1||(V3SC.c1=new THREE.Color())).set(M.tint)); }
+  if(S.land){ S.land.material.color.set('#9a9ca6').multiply((V3SC.c1||(V3SC.c1=new THREE.Color())).set(M.tint));
+    /* the rock border round the map blends into this land: same regolith, same colour, same darkness (the terrain shader, V3.u.out) */
+    V3.u.rego.value=v3ScRegolith(); V3.u.landCol.value.copy(S.land.material.color).multiply((V3SC.c2||(V3SC.c2=new THREE.Color())).set(S.mapDef.tint||'#ffffff')).multiplyScalar(0.9);
+    V3.u.out.value.set(1-dim,V3B,1,Math.max(0.5,C.edgeBlend)); V3.u.rel.value=Math.max(0.2,C.relief); }
 }
 /* smoke plumes: puffs that rise, drift and spread (fire: a glow at the foot); drawn with render3D's sprite pool */
 function v3ScenerySmoke(now,put){ const S=V3.scen, C=SCENERY3D; if(!S||!C.on||!(C.smoke>0)||!S.plumes.length) return; const T=now/1000, dim=v3ScU().scDim.value;

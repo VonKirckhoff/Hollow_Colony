@@ -27,7 +27,7 @@ with sync_playwright() as p:
     for mid,mapk in PICK:
         J("([id])=>{ localStorage.setItem('hc-view3d','true'); V3.on=true; __hc.startMission("+ALL+".find(m=>m.id===id)); }",[mid])
         pg.wait_for_timeout(300); pg.keyboard.press('Escape'); pg.wait_for_timeout(150); J("()=>{ if(ui.mode==='pause') pause(false); }"); pg.wait_for_timeout(1800)
-        s=J("""()=>{ v3SceneryFinish(); const S=V3.scen, G=__hc.G; if(!S) return null; const p=S.land.geometry.attributes.position, R=S.rect; let hole=0, holeBad=0, edgeMax=0;
+        s=J("""()=>{ v3SceneryFinish(); render(performance.now()); const S=V3.scen, G=__hc.G; if(!S) return null; const p=S.land.geometry.attributes.position, R=S.rect; let hole=0, holeBad=0, edgeMax=0;
           for(let k=0;k<p.count;k++){ const x=p.getX(k), z=p.getZ(k), y=p.getY(k); const inside=x>R.x0+0.01&&x<R.x1-0.01&&z>R.z0+0.01&&z<R.z1-0.01;
             if(inside){ hole++; if(y>-5) holeBad++; } else if(v3ScOut(R,x,z)<0.01) edgeMax=Math.max(edgeMax,Math.abs(y-v3H(clamp(x,R.x0,R.x1),clamp(z,R.z0,R.z1)))); }
           const def=SCENERY_MAPS[G.mission.map], add=(SCENERY_MISSIONS[G.mission.id]||{}).add||[], want=def.pieces.length+add.length;
@@ -36,7 +36,7 @@ with sync_playwright() as p:
           return { map:G.mission.map, want, kids, lamps:S.lamps.length, hole, holeBad, edge:+edgeMax.toFixed(3), onLand, verts:p.count,
             sun:'#'+V3.sun.color.getHexString(), moodSun:M.sun, sky:'#'+V3.hemi.color.getHexString(), moodSky:M.sky, dark:!!G.mission.dark, dim:v3ScU().scDim.value,
             cave:S.cave, wisp:!!S.wisp&&S.wisp.visible, inG:V3.g.children.filter(o=>o.name==='scenery').length,
-            pick:S.land.raycast.toString().length<20 }; }""")
+            pick:S.land.raycast.toString().length<20, big:S.big.length, out:[+V3.u.out.value.x.toFixed(3),V3.u.out.value.z], hmax:Math.max(...Array.from(p.array).filter((v,i)=>i%3===1)) }; }""")
         if not s: check(mid+': built', False); continue
         check(mid+': built for its map', s['map']==mapk, s['map'])
         check(mid+': every landmark placed', s['kids']==s['want'], [s['kids'],s['want'],s['lamps']])
@@ -46,6 +46,8 @@ with sync_playwright() as p:
         want_dim=max(0.22,1-232/255) if s['dark'] else 1-140/255
         check(mid+': dimmed like a place seen before', abs(s['dim']-want_dim)<0.01, [s['dim'],want_dim])
         check(mid+': once, not clickable, dust on', s['inG']==1 and s['pick'] and s['wisp'], [s['inG'],s['pick'],s['wisp']])
+        check(mid+': the rock border turns into the land (its darkness)', s['out'][1]==1 and abs(s['out'][0]-(1-s['dim']))<0.01, [s['out'],s['dim']])
+        if mapk!='depths': check(mid+': big craters and hills outside', s['big']>=4 and s['hmax']>8, [s['big'],round(s['hmax'],1)])
         if mapk=='depths': check(mid+': a cave', s['cave'])
         # look out over the edge (north) and keep a picture
         J("()=>{ const m=__hc.G.map; VIEW3D.pitch=40; VIEW3D.dist=34; V3.yaw=0; V3.yawR=0; __hc.G.devReveal=true; computeFog(); centerOn(m.w/2*TILE,6*TILE); }")
@@ -57,6 +59,7 @@ with sync_playwright() as p:
       lightSet.scenery=true; applyLight(); render(performance.now()); return [off,[S.group.visible,S.wisp.visible]]; }""")
     check('switched off: no land, landmarks or dust', r[0][0] is False and r[0][1] is False, r)
     check('switched on again', r[1]==[True,True], r)
+    check('switched off: the rock border stays as it was', J("()=>{ lightSet.scenery=false; applyLight(); render(performance.now()); const z=V3.u.out.value.z; lightSet.scenery=true; applyLight(); render(performance.now()); return [z,V3.u.out.value.z]; }")==[0,1])
     check('the switch is saved', J("()=>{ lightSet.scenery=false; store.set('hc-light',lightSet); const v=store.get('hc-light',{}).scenery; lightSet.scenery=true; store.set('hc-light',lightSet); applyLight(); return v; }") is False)
     # a new mission builds it anew (one group, the old one is gone with V3.g)
     J("()=>{ __hc.startMission(MISSIONS.find(m=>m.id==='hold-kappa')); }"); pg.wait_for_timeout(1500)

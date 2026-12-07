@@ -32,6 +32,8 @@ with sync_playwright() as p:
     check('opening: the half Earth above the skyline', r['earth'] and r['aboveSkyline'], r)
     pg.screenshot(path='/tmp/sky3d/open_hold-kappa.png')
     pg.wait_for_function("()=>!SKY.shot",timeout=180000); pg.wait_for_timeout(600)
+    try: pg.wait_for_function("()=>G.time>0",timeout=30000)   # a slow machine: wait for the first step of the battle
+    except Exception: pass
     r=J("()=>{ const v=new THREE.Vector3(); V3.cam.getWorldDirection(v); return { hold:G.skyHold, time:G.time>0, far:V3.cam.far, sky:SKY.group.visible, ready:!!(V3.scen&&V3.scen.ready), down:+v.y.toFixed(2), want:+(-Math.sin(VIEW3D.pitch*Math.PI/180)).toFixed(2) }; }")
     z=J("()=>{ const us=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'), cx=us.reduce((a,e)=>a+e.x,0)/us.length/TILE, cz=us.reduce((a,e)=>a+e.y,0)/us.length/TILE; return [VIEW3D.dist,+Math.hypot(V3.look.x-cx,V3.look.z-cz).toFixed(1)]; }")
     check('after the opening: zoomed in on the squad', z[0]==J('()=>SKY3D.zoomTo') and z[1]<2.5, z)
