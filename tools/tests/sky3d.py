@@ -54,6 +54,7 @@ with sync_playwright() as p:
     # a key skips the opening; a click skips the closing
     start('night-shift'); pg.wait_for_timeout(800)
     check('night: the crescent Earth', J("()=>SKY.shot&&SKY.sprite.material.map===SKY.earth.crescent"))
+    check('no eclipse fire round a normal Earth', J("()=>{ const E=SKY.eclSprites; return !!E&&!E.corona.visible&&!E.burst.visible; }"))
     pg.screenshot(path='/tmp/sky3d/open_night-shift.png')
     pg.keyboard.press('a'); pg.wait_for_timeout(300)
     check('a key skips the opening', J("()=>!SKY.shot&&!G.skyHold&&ui.mode==='game'&&!ui.amove"), J("()=>[!!SKY.shot,G.skyHold,ui.mode,ui.amove]"))
@@ -65,6 +66,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2000); check('and it is not shown twice', J("()=>G.endShown===true&&ui.mode==='end'"))
     start('blackout'); pg.wait_for_timeout(800)
     check('eclipse mission: the Earth in front of the sun', J("()=>SKY.shot&&SKY.sprite.material.map===SKY.earth.eclipse"))
+    pg.wait_for_timeout(600)
+    check('eclipse: corona, two layers of fire and the bead glare shown', J("()=>{ const E=SKY.eclSprites; return !!E&&E.corona.visible&&E.flames.length===2&&E.flames.every(o=>o.visible)&&E.burst.visible; }"))
     pg.screenshot(path='/tmp/sky3d/open_blackout.png'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     check('Escape skips it and does not open the menu', J("()=>!SKY.shot&&ui.mode==='game'"))
     # no shot: in a cave, in 2D, switched off, in Watch mode

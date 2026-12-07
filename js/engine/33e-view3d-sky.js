@@ -28,7 +28,7 @@ const SKY_VIEWS = {   /* az: degrees right of where the camera looks, el: degree
   C:{ earth:'eclipse',  az:10,  el:7,  size:4.4, milky:1.05 }
 };
 function skyViewKey(){ const M=sceneryMood(); return M===SCENERY_MOODS.cave?null:M===SCENERY_MOODS.earthlight?'B':M===SCENERY_MOODS.eclipse?'C':'A'; }
-const SKY = { tex:null, earth:{}, jobs:[], shot:null };
+const SKY = { tex:null, earth:{}, ecl:{}, jobs:[], shot:null };
 
 /* ---------- drawing the sky in code ---------- */
 function skyH3(i,j,k,s){ return hash2((i+k*7919)|0,(j-k*104729)|0,s); }
@@ -79,8 +79,47 @@ function* skyEarthJob(kind){ const N=384, c=document.createElement('canvas'); c.
       im.data[k]=Math.min(255,Math.pow(Math.max(0,r),1/1.15)*255); im.data[k+1]=Math.min(255,Math.pow(Math.max(0,g),1/1.15)*255); im.data[k+2]=Math.min(255,Math.pow(Math.max(0,b),1/1.15)*255); im.data[k+3]=Math.min(255,a*255); }
     if(j%6===5) yield; }
   x.putImageData(im,0,0); const t=new THREE.CanvasTexture(c); t.colorSpace&&(t.colorSpace=THREE.SRGBColorSpace); SKY.earth[kind]=t; }
+/* the eclipse (Dec 2026): what shows round the dark Earth when the sun stands right behind it.
+   'corona': the sun's pale outer crown, long soft streamers; 'flames': prominences, red-pink tongues and loops of fire at the edge, with the
+   bright spot where the sun's own edge almost peeks out ("diamond ring") and its rays. All drawn with the Earth's edge at a known radius. */
+const SKY_ECL = { corona:0.2, flames:0.33 };   /* the Earth's edge in each picture, as a share of its width */
+function* skyCoronaJob(){ const N=512, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d',CPU2D), im=x.createImageData(N,N), E=SKY_ECL.corona*N;
+  const ang=a=>{ let v=0; for(let k=1;k<=5;k++) v+=Math.pow(Math.max(0,Math.sin(a*k*2.3+k*1.7+Math.sin(a*k*1.1)*0.8)),6)/k; return v; };   /* streamers round the rim */
+  for(let j=0;j<N;j++){ for(let i=0;i<N;i++){ const dx=i-N/2, dy=j-N/2, r=Math.hypot(dx,dy)/E, k=(j*N+i)*4; if(r<0.98){ im.data[k+3]=0; continue; }
+      const a=Math.atan2(dy,dx), st=0.3+1.0*ang(a)+0.3*skyN3(Math.cos(a)*3,Math.sin(a)*3,r*0.6,301), w=0.12+0.38*st, edge=Math.max(0,Math.min(1,(2.4-r)/0.8));   /* fades out well inside the picture: no square edge */
+      const v=(Math.exp(-(r-1)/w)*Math.min(1,(r-0.98)*25)*0.55+Math.exp(-(r-1)/0.05)*0.45)*edge*edge;
+      im.data[k]=255; im.data[k+1]=Math.min(255,236+19*v); im.data[k+2]=210+30*Math.min(1,v); im.data[k+3]=Math.min(255,v*255); }
+    if(j%16===15) yield; }
+  x.putImageData(im,0,0); const t=new THREE.CanvasTexture(c); t.colorSpace&&(t.colorSpace=THREE.SRGBColorSpace); SKY.ecl.corona=t; }
+function* skyFlamesJob(seed){ const N=512, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d',CPU2D), im=x.createImageData(N,N), E=SKY_ECL.flames*N;
+  const P=[]; for(let k=0;k<11;k++) P.push({ a:hash2(k,1,seed)*Math.PI*2, w:0.035+hash2(k,2,seed)*0.09, h:0.06+Math.pow(hash2(k,3,seed),1.4)*0.3, loop:hash2(k,4,seed)>0.72 });   /* small: the Earth is much bigger than the sun's fire */
+  const D=-0.75;   /* where the sun's edge almost peeks out: lower right */
+  for(let j=0;j<N;j++){ for(let i=0;i<N;i++){ const dx=i-N/2, dy=j-N/2, r=Math.hypot(dx,dy)/E, k=(j*N+i)*4; if(r<0.985){ im.data[k+3]=0; continue; }
+      const a=Math.atan2(-dy,dx); let f=0;
+      for(const p of P){ const da=Math.atan2(Math.sin(a-p.a),Math.cos(a-p.a)), u=da/p.w, body=r-1; if(Math.abs(u)>1.3||body>p.h*1.4) continue;
+        const n=skyN3(Math.cos(a)*22,Math.sin(a)*22,r*14+seed,311+seed), n2=skyN3(Math.cos(a)*7+3,Math.sin(a)*7,r*5,321+seed);   /* ragged, flickering edges */
+        if(p.loop){ /* an arch of fire: a thin half ring standing on the rim, its two feet in the sun */
+          const ex=u*p.w*E, ey=body*E, R2=p.w*E*0.9, arc=Math.abs(Math.hypot(ex,ey*p.w/Math.max(0.02,p.h)*0.9)-R2)/R2;
+          if(ey>=0) f=Math.max(f,Math.exp(-((arc/(0.09+0.06*n))**2))*(0.55+0.6*n2)); }
+        else { /* a tongue of fire: wide at the foot, ragged and thin at the top, leaning a little */
+          const lean=u-body/Math.max(0.02,p.h)*0.35*(p.a%1>0.5?1:-1), width=Math.max(0,1-body/(p.h*(0.75+0.5*n2)));
+          if(Math.abs(lean)<width) f=Math.max(f,Math.pow(width,0.6)*(1-Math.abs(lean)/Math.max(0.01,width))**0.5*(0.5+0.7*n)); } }
+      const chrom=Math.exp(-(r-1)/0.022)*0.85;   /* the thin red rim of the sun's lower air (chromosphere) */
+      const dd=Math.atan2(Math.sin(a-D),Math.cos(a-D)), bead=Math.exp(-((dd/0.07)**2))*Math.exp(-(r-1)/0.05)*1.6;   /* the bright bead */
+      const v=Math.min(1.6,f*1.5+chrom+bead);
+      const wb=Math.min(1,bead);   /* the bead is white-gold, the fire pink-red */
+      im.data[k]=255; im.data[k+1]=Math.min(255,(40+70*Math.min(1,f)**2)*(1-wb)+235*wb); im.data[k+2]=Math.min(255,(70+30*Math.min(1,f))*(1-wb)+190*wb);   /* hydrogen red, hotter cores lighter */ im.data[k+3]=Math.min(255,v*230); }
+    if(j%16===15) yield; }
+  x.putImageData(im,0,0); const t=new THREE.CanvasTexture(c); t.colorSpace&&(t.colorSpace=THREE.SRGBColorSpace); (SKY.ecl.flames=SKY.ecl.flames||[]).push(t); }
+/* the glare of the bead: a soft glow with a few long thin rays, drawn once */
+function* skyBurstJob(){ const N=256, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d',CPU2D), im=x.createImageData(N,N);
+  for(let j=0;j<N;j++){ for(let i=0;i<N;i++){ const dx=(i-N/2)/(N/2), dy=(j-N/2)/(N/2), r=Math.hypot(dx,dy), a=Math.atan2(dy,dx), k=(j*N+i)*4;
+      let v=Math.exp(-r/0.06)*1.2+Math.exp(-r/0.22)*0.25; for(let q=0;q<6;q++){ const da=Math.atan2(Math.sin(a-q*Math.PI/3-0.3),Math.cos(a-q*Math.PI/3-0.3)); v+=Math.exp(-((da*r/0.012)**2))*Math.max(0,1-r)*(q%2?0.35:0.6); }
+      v=Math.min(1,v); im.data[k]=255; im.data[k+1]=242; im.data[k+2]=215; im.data[k+3]=v*255; }
+    if(j%16===15) yield; }
+  x.putImageData(im,0,0); const t=new THREE.CanvasTexture(c); t.colorSpace&&(t.colorSpace=THREE.SRGBColorSpace); SKY.ecl.burst=t; }
 /* draw a little at a time while nothing else is going on (menus, briefing), so a mission start does not stall */
-function skyQueue(){ if(typeof THREE==='undefined') return; SKY.jobs=[skyStarsJob(),skyEarthJob('half'),skyEarthJob('crescent'),skyEarthJob('eclipse')]; setTimeout(skyIdle,1500); }
+function skyQueue(){ if(typeof THREE==='undefined') return; SKY.jobs=[skyStarsJob(),skyEarthJob('half'),skyEarthJob('crescent'),skyEarthJob('eclipse'),skyCoronaJob(),skyFlamesJob(1),skyFlamesJob(2),skyBurstJob()]; setTimeout(skyIdle,1500); }
 function skyIdle(){ const busy=G&&ui.mode==='game'&&!G.skyHold; if(!busy){ const t0=performance.now(); while(SKY.jobs.length&&performance.now()-t0<SKY3D.budget){ if(SKY.jobs[0].next().done) SKY.jobs.shift(); } }
   if(SKY.jobs.length) setTimeout(skyIdle,busy?500:16); }
 function skyReady(){ while(SKY.jobs.length){ if(SKY.jobs[0].next().done) SKY.jobs.shift(); } }   /* needed right now: finish the rest */
@@ -97,12 +136,15 @@ function skyMake(){ if(SKY.group&&SKY.group.parent===V3.scene) return SKY.group;
       const o=new THREE.Points(g2,new THREE.PointsMaterial({ size:[1.6,2.3,3.3][i], sizeAttenuation:false, vertexColors:true, map:i?V3.glowTex:null, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false }));
       o.renderOrder=-9; o.frustumCulled=false; o.raycast=()=>{}; g.add(o); return o; });   /* the land in front hides them (depth test), the Earth is drawn over them */
   const e=new THREE.Sprite(new THREE.SpriteMaterial({ map:SKY.earth.half, transparent:true, depthWrite:false })); e.renderOrder=-8; e.frustumCulled=false; e.raycast=()=>{}; g.add(e); SKY.sprite=e;
+  /* the eclipse: corona behind the Earth, two layers of fire that take turns (they flicker), the bead's glare on top; all additive */
+  const add=(map,order)=>{ const o=new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending })); o.renderOrder=order; o.frustumCulled=false; o.raycast=()=>{}; o.visible=false; g.add(o); return o; };
+  SKY.eclSprites={ corona:add(SKY.ecl.corona,-8.5), flames:SKY.ecl.flames.map(t=>add(t,-7)), burst:add(SKY.ecl.burst,-6) };
   V3.scene.add(g); return g; }
 /* where the Earth stands for this shot: in the direction the camera looks, turned by the view's az, raised by its el */
 function skyPlace(view,a){ const f=Math.atan2(-Math.sin(a),-Math.cos(a))-view.az*Math.PI/180, el=(skySkyline(f)+view.el)*Math.PI/180;
   SKY.dir=new THREE.Vector3(Math.cos(el)*Math.sin(f),Math.sin(el),Math.cos(el)*Math.cos(f));
   const D=SKY3D.far*0.7, s=2*D*Math.tan(view.size*Math.PI/180)/0.84; SKY.sprite.scale.set(s,s,1); SKY.D=D;
-  SKY.sprite.material.map=SKY.earth[view.earth]; SKY.sprite.material.needsUpdate=true;
+  SKY.sprite.material.map=SKY.earth[view.earth]; SKY.sprite.material.needsUpdate=true; SKY.eclS=s; SKY.ecl.on=view.earth==='eclipse';
   /* turn the sky so the Milky Way crosses the horizon a little left of where the camera looks */
   const n=new THREE.Vector3(0.35,0.5,0.79).normalize(), ca=Math.atan2(-n.x,n.z), cross=new THREE.Vector3(Math.cos(ca),0,Math.sin(ca)), Y=new THREE.Vector3(0,1,0), fl=f+view.az*Math.PI/180+0.45, want=new THREE.Vector3(Math.sin(fl),0,Math.cos(fl));
   let best=0, bd=-2; for(let q=0;q<360;q+=2){ const d=cross.clone().applyAxisAngle(Y,q*Math.PI/180).dot(want); if(d>bd){ bd=d; best=q; } }
@@ -151,7 +193,8 @@ function v3SkyTick(now){ if(G&&G.over&&!G.skyClosed&&!SKY.shot){ G.skyClosed=tru
   V3.cam.position.set(cx,ty+q.dist*Math.sin(q.p)+skyRiseAt(s,T),cz); V3.cam.lookAt(L.x,ty,L.z);
   V3.cam.rotateX(S.lift*q.w*Math.PI/180);   /* look up a little: more sky in the picture */
   if(!s.placed){ s.placed=true; skyPlace(s.view,q.a); }   /* placed for where the camera looks when the shot starts, from where the low camera stands (the Earth just above the skyline) */
-  SKY.group.visible=q.w>0.001; SKY.dome.position.copy(V3.cam.position); for(const o of SKY.points) o.position.copy(V3.cam.position); SKY.sprite.position.copy(V3.cam.position).addScaledVector(SKY.dir,SKY.D); }
+  SKY.group.visible=q.w>0.001; SKY.dome.position.copy(V3.cam.position); for(const o of SKY.points) o.position.copy(V3.cam.position); SKY.sprite.position.copy(V3.cam.position).addScaledVector(SKY.dir,SKY.D);
+  skyEclipse(now/1000); }
 /* where the shot's camera is at time T: w (1 = the shot's low camera, 0 = the normal camera), its turn a, its tilt p and distance */
 function skyPose(s,T){ const S=SKY3D, V=VIEW3D; let w;
   if(s.k==='open') w=1-skyEase((T-S.openHold)/Math.max(0.01,S.openTilt)); else w=skyEase(T/Math.max(0.01,S.closeTilt));
@@ -173,6 +216,15 @@ function skyRise(s,L){ const S=SKY3D, N=160, dur=s.k==='open'?S.openHold+S.openT
 function skyRiseAt(s,T){ const r=s.rise; if(!r) return 0; const x=Math.max(0,Math.min(r.N,T/r.dur*r.N)), i=Math.min(r.N-1,Math.floor(x)), f=x-i, o=r.out, at=k=>o[Math.max(0,Math.min(r.N,k))];
   const p0=at(i-1), p1=at(i), p2=at(i+1), p3=at(i+2);   /* a smooth curve through the samples (Catmull-Rom), no corners */
   return Math.max(0,0.5*(2*p1+(-p0+p2)*f+(2*p0-5*p1+4*p2-p3)*f*f+(-p0+3*p1-3*p2+p3)*f*f*f)); }
+/* the eclipse moving: the corona turns very slowly and breathes, the fire flickers (two layers take turns, each swelling a little), the bead's glare pulses */
+function skyEclipse(t){ const E=SKY.eclSprites; if(!E) return; const on=!!SKY.ecl.on, s=SKY.eclS||1, P=SKY.sprite.position, k=0.42*s;   /* k: the Earth's radius */
+  for(const o of [E.corona,E.burst,...E.flames]){ o.visible=on; o.position.copy(P); } if(!on) return;
+  const c=k/SKY_ECL.corona*(1+0.02*Math.sin(t*0.7)); E.corona.scale.set(c,c,1); E.corona.material.rotation=t*0.015; E.corona.material.opacity=0.75+0.1*Math.sin(t*0.9);
+  E.flames.forEach((o,i)=>{ const ph=t*(1.3+i*0.4)+i*2.1, sw=1+0.015*Math.sin(ph*1.7); const f=k/SKY_ECL.flames*sw; o.scale.set(f,f,1);
+    o.material.opacity=0.45+0.35*(0.5+0.5*Math.sin(ph))*(0.85+0.15*Math.sin(t*11+i*3)); o.material.rotation=Math.sin(t*0.05+i)*0.01; });
+  const D=-0.75, bx=Math.cos(D)*k*1.005, by=Math.sin(D)*k*1.005, cam=V3.cam, right=new THREE.Vector3(1,0,0).applyQuaternion(cam.quaternion), up=new THREE.Vector3(0,1,0).applyQuaternion(cam.quaternion);
+  E.burst.position.copy(P).addScaledVector(right,bx).addScaledVector(up,by); const b=k*(1.5+0.25*Math.sin(t*2.3)+0.1*Math.sin(t*13)); E.burst.scale.set(b,b,1); E.burst.material.opacity=0.85; E.burst.material.rotation=t*0.03;
+  V3.sun.intensity*=1+0.18*Math.max(0,Math.sin(t*1.3))*Math.max(0,Math.sin(t*0.37+1));   /* the fire's light on the land: now and then the red light swells a little */ }
 /* a click or a key skips the shot */
 function skySkip(e){ if(!SKY.shot) return; if(e.type==='keydown'&&['Shift','Control','Alt','Meta'].includes(e.key)) return;
   e.preventDefault(); e.stopPropagation(); if(e.stopImmediatePropagation) e.stopImmediatePropagation(); SKY.shot.endDue=true; skyDone(); }
