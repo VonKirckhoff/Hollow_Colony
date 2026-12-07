@@ -113,9 +113,30 @@ with sync_playwright() as p:
     pg.mouse.move(683,420); pg.wait_for_timeout(200)
     check('3D: cursor on the canvas', J(pg,"()=>v3Active()") and 'svg' in J(pg,"()=>cv.style.cursor"))
     pg.keyboard.press('F3'); pg.wait_for_timeout(300)
+    # ---- the faction pointer outside the battlefield (Dec 2026): command bar, top bar, pause, Settings ----
+    dec=lambda sel: J(pg,"()=>{ cursorTick(performance.now()); const e=document.querySelector('%s'); return e?decodeURIComponent(getComputedStyle(e).cursor):''; }"%sel)
+    J(pg,"()=>{ ui.mouse.x=600; ui.mouse.y=400; }")
+    c=dec('#hud'); check('corps pointer over the command bar', 'M4 12 L12 13' in c, c[:80])
+    c=dec('.cmd'); check('corps pointer (lit) over a command button', 'M4 12 L12 13' in c and 'filter' in c, c[:80])
+    c=dec('#topbar'); check('corps pointer over the top bar', 'M4 12 L12 13' in c)
+    J(pg,"()=>pause(true)"); c=dec('#p-resume'); check('pause menu keeps the faction', 'M4 12 L12 13' in c, c[:80])
+    J(pg,"()=>openSettings()"); c=dec('#s-settings'); check('Settings in a mission keeps the faction', 'M4 12 L12 13' in c, c[:80])
+    J(pg,"()=>{ show('pause'); pause(false); }")
+    start(pg,'swarm-waking'); c=dec('#hud'); check('mycelium pointer over the command bar', 'C8 8' in c, c[:80])
+    J(pg,"()=>pause(true)"); J(pg,"()=>openSettings()"); c=dec('#s-settings'); check('Settings while playing the Mycelium', 'C8 8' in c)
+    J(pg,"()=>{ show('pause'); pause(false); }")
     # back to the menu: the canvas cursor goes
     J(pg,"()=>{ goMenu('menu'); }"); pg.wait_for_timeout(150)
     check('menu: no game cursor', J(pg,"()=>cv.style.cursor")=='')
+    c=dec('#s-menu'); check('main menu: eclipse pointer', '#161a21' in c and 'M4 12 L12 13' not in c and 'C8 8' not in c)
+    J(pg,"()=>openSettings()"); c=dec('#s-settings'); check('Settings from the main menu: eclipse pointer', '#161a21' in c); J(pg,"()=>goMenu('menu')")
+    # the campaign screen: the side you picked
+    for side,mark in (('swarm','C8 8'),('rogue','M3.8 10'),('corps','M4 12 L12 13')):
+        J(pg,"()=>{ goMenu('campaign'); document.querySelector('[data-side=\"%s\"]').click(); }"%side)
+        c=dec('#s-campaign'); check('campaign screen: %s pointer'%side, mark in c, c[:80])
+    J(pg,"()=>{ ui.campSide='swarm'; buildCampaign(); document.querySelector('#mission-list [data-mission=\"0\"]').click(); }"); pg.wait_for_timeout(150)
+    c=dec('#s-brief'); check('briefing: the mission\'s faction', not J(pg,"()=>document.getElementById('s-brief').hidden") and 'C8 8' in c, c[:80])
+    J(pg,"()=>goMenu('menu')")
     errs=[e for e in errs if 'favicon' not in e and 'Failed to load resource' not in e]
     check('no errors', not errs, errs[:5])
     b.close()

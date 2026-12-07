@@ -19,7 +19,10 @@
    a ping where you click (amber brackets that snap shut, a puff of spores, a red glitch ring), the Mycelium's claw pulsing,
    the Rogue pointer flickering as the crew's taint climbs, a small badge for hold fire (Q), and in dark missions a faint light round the pointer
    (the pointers themselves get a soft halo there). Every cursor is an SVG with a PNG copy (made at load) as fallback.
-   Menu → Settings 'Faction cursors' switches all of it off (back to the browser's own pointers). */
+   Menu → Settings 'Faction cursors' switches all of it off (back to the browser's own pointers).
+   Outside the battlefield (Dec 2026) the pointer keeps the faction too: over the top bar and command bar during a mission, in the pause menu,
+   Settings, Field Manual and end screen of a mission, and on the campaign screen and briefing from the moment a side is picked (ui.campSide).
+   Only screens without a faction (main menu, skirmish setup, Intel and trophies outside a mission) keep the eclipse pointer (curMenuFaction). */
 const CURSOR = { on:true, ping:0.45, pingSize:16, pulse:1.6, glitchFrom:50, glitchMax:6, glitchTime:0.09, edge:10, darkLight:0.09, darkHalo:0.32, badge:true, rangeSlack:0.5 };
 
 const CUR_FAC = {
@@ -62,6 +65,9 @@ function curShape(f,kind){ const F=CUR_FAC[f]||CUR_FAC.corps, c=F.c, d=F.d, a=F.
 /* the menu pointer: the arrow as the logo's eclipse (dark moon, amber rim); over a button it lights up amber */
 function curMenuShape(hand){ return [hand?`<path d="${CUR_ARROW}" fill="#e8a33d" stroke="#07090c" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="15" r="2.6" fill="#161a21"/>`
   :`<path d="${CUR_ARROW}" fill="#161a21" stroke="#e8a33d" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 9 C9 11 11 13 12 15.5" fill="none" stroke="#e6e8eb" stroke-width="1" opacity=".55"/>`,3,2]; }
+/* a faction pointer over a button: the same pointer with a soft light edge round it */
+function curHandShape(f){ const [b,hx,hy]=curShape(f,'point'), c=(CUR_FAC[f]||CUR_FAC.corps).c;
+  return [`<defs><filter id="lit" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="1.1" flood-color="#fff" flood-opacity=".95"/><feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="${c}" flood-opacity=".8"/></filter></defs><g filter="url(#lit)">${b}</g>`,hx,hy]; }
 function curSvg(body,o){ o=o||{}; let pre='', post='';
   if(o.dark){ pre=`<defs><radialGradient id="h"><stop offset="0" stop-color="#fff" stop-opacity="${CURSOR.darkHalo}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="${o.hx}" cy="${o.hy}" r="15" fill="url(#h)"/>`; }
   if(o.glitch){ pre+=`<g transform="translate(2.5,-1)" opacity=".5">${body}</g>`; post=`<rect x="0" y="${12+Math.round(Math.random()*8)}" width="32" height="2" fill="#e2556b" opacity=".75"/>`; }
@@ -77,11 +83,18 @@ function cursorCss(f,kind,dark,glitch){ const key=`${f}|${kind}|${dark?1:0}|${gl
   if(glitch) CUR_CACHE.delete(key);   /* a new tear line every flicker */
   const [b,hx,hy]=curShape(f,kind); const fb=kind==='attack'||kind==='far'?'crosshair':kind==='no'?'not-allowed':kind==='move'?'crosshair':'auto';
   return curCss(key,curSvg(b,{dark,glitch,hx,hy}),hx,hy,fb); }
-function menuCursorCss(hand){ const [b,hx,hy]=curMenuShape(hand); return curCss('menu|'+(hand?1:0),curSvg(b),hx,hy,hand?'pointer':'default'); }
+function menuCursorCss(hand,f){ if(f){ const [b,hx,hy]=hand?curHandShape(f):curShape(f,'point'); return curCss(`ui|${f}|${hand?1:0}`,curSvg(b),hx,hy,hand?'pointer':'default'); }
+  const [b,hx,hy]=curMenuShape(hand); return curCss('menu|'+(hand?1:0),curSvg(b),hx,hy,hand?'pointer':'default'); }
 
 /* ---------- what lies under the pointer ---------- */
 const CUR = { kind:'point', fac:'corps', css:'', edge:null, overGame:false, glitchT:0, pings:[], dirty:true, t:0, nextLook:0, cv:null, x:null, menu:'' };
 function curFaction(){ return G?markOf(G.mission):'corps'; }
+/* the faction of the pointer outside the battlefield: null = the eclipse menu pointer */
+const curScreen=n=>{ const el=document.getElementById('s-'+n); return !!el&&!el.hidden; };
+function curMenuFaction(){
+  if(curScreen('campaign')||curScreen('brief')) return ui.campSide||'corps';   /* a side is picked on the campaign screen */
+  if(G&&G.mission&&(ui.mode==='game'||ui.mode==='pause'||ui.mode==='end')) return markOf(G.mission);   /* in a mission: top bar, command bar, pause, Settings, Field Manual, end screen */
+  return null; }
 function curBody(wx,wy){ let best=null, bd=16; for(const e of G.ents){ if(e.dead||e.kind!=='body'||e.carrier||e.home||e.hidden) continue; if(!G.seen[Math.floor(e.y/TILE)*G.map.w+Math.floor(e.x/TILE)]) continue; const d=Math.hypot(e.x-wx,e.y-wy); if(d<bd){ bd=d; best=e; } } return best; }
 function curReach(us,t){ const tr=t.kind==='building'?(t.size||1)*TILE/2:(t.r||9);
   return us.some(u=>u.def&&u.def.damage&&!u.def.heal&&Math.hypot(u.x-t.x,u.y-t.y)<=((u.def.range||1)+(u.rangeBonus||0)+CURSOR.rangeSlack)*TILE+tr+(u.r||9)); }
@@ -129,8 +142,8 @@ document.addEventListener('pointerleave',()=>{ CUR.overGame=false; });
 cv.addEventListener('pointerdown',e=>{ if(!CURSOR.on||!G||ui.mode!=='game'||G.over||e.pointerType==='touch') return;
   CUR.pings.push({x:e.clientX,y:e.clientY,t:0,f:CUR.fac,kind:e.button===2||CUR.kind==='attack'||CUR.kind==='far'?'order':'select',hot:CUR.kind==='attack'}); });
 function cursorApply(css){ if(CUR.cv===css) return; CUR.cv=css; cv.style.cursor=css; }
-function setMenuCursors(on){ const r=document.documentElement.style; const k=on?'on':'off'; if(CUR.menu===k) return; CUR.menu=k;
-  if(on){ r.setProperty('--hc-cur',menuCursorCss(false)); r.setProperty('--hc-hand',menuCursorCss(true)); } else { r.removeProperty('--hc-cur'); r.removeProperty('--hc-hand'); } }
+function setMenuCursors(on){ const r=document.documentElement.style; const f=on?curMenuFaction():null, k=on?'on|'+(f||''):'off'; if(CUR.menu===k) return; CUR.menu=k;
+  if(on){ r.setProperty('--hc-cur',menuCursorCss(false,f)); r.setProperty('--hc-hand',menuCursorCss(true,f)); } else { r.removeProperty('--hc-cur'); r.removeProperty('--hc-hand'); } }
 function cursorTick(now){ const dt=Math.min(0.1,(now-(CUR.t||now))/1000); CUR.t=now;
   if(!CURSOR.on){ cursorApply(''); setMenuCursors(false); document.body.classList.remove('hc-edge'); cfxCtx.clearRect(0,0,cfx.width,cfx.height); CUR.pings.length=0; return; }
   if(CUR.dirty){ CUR.menu=''; CUR.cv=null; CUR.dirty=false; }

@@ -10,9 +10,9 @@
 [hidden]{display:none!important;}
 html,body{height:100%;}
 body{margin:0;background:var(--space);color:var(--ink);font-family:var(--f-body);font-size:14px;font-synthesis:none;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none;}
-#game{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;cursor:default;}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;cursor:var(--hc-cur,default);}
 #game.amove{cursor:crosshair;}   /* without faction cursors (Settings); with them 20c-cursors.js sets the cursor inline */
-body{cursor:var(--hc-cur,default);}   /* the menu pointer (eclipse), set by 20c-cursors.js */
+body{cursor:var(--hc-cur,default);}   /* the pointer outside the battlefield, set by 20c-cursors.js: the faction's own (in a mission, campaign screen, briefing) or the menu eclipse */
 body.hc-edge,body.hc-edge *{cursor:var(--hc-edge)!important;}   /* edge scrolling: the arrow over the top bar and panels too */
 button{font:inherit;color:inherit;}
 .chamfer{clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);}
