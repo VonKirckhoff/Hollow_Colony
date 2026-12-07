@@ -17,6 +17,9 @@ const DUST_BREACH={ at:{x:44,y:26}, arm:10, fuse:10, blast:4.5, own:40, wave:40 
 const DUST_RELAY={ pad:{x:36,y:34}, mid:{x:37,y:35} };
 const DUST_BLIND=120;   /* the pickup without a tower and without an Engineer to build one: the Icarus comes in blind, this many seconds (Nov 2026) */
 const DUST_KIT={ tag:'breach', name:'Breaching kit' };
+/* Dec 2026: two extra salvage crates by the eastern hive, laid out once the squad goes for it (not at the start: crates out of reach would keep the
+   spare parts locker shut). Together with the one already there they pay for a new Relay Tower if the Brood tore the first one down. */
+const DUST_CRATES={ at:[{x:75,y:6},{x:76,y:11}], value:60 };
 /* Dec 2026: before the doors, the Engineer sets a Sentry Gun beside the Relay Tower to guard it (one of his two, buildMax).
    r = how close to the tower (tiles) it must stand; once one stood there the job is done for good: he may pack it up and take it to the hives */
 const DUST_GUARD={ r:6 };
@@ -187,7 +190,8 @@ MISSIONS.push(
           g.complete('nest'); g.unmark('nest'); g.unmark('tunnel');
           if(dustDrop(g,[['trooper',2],['medic',1]],20,'3')) g.say('Cmdr. Varga','The nest burns. But we have a second signature, bigger, in the eastern cavern. Icarus is bringing a Medic and two rifles. They will move up the tunnel to join you.');
           else { g.vars.drop2Due=true; g.say('Cmdr. Varga','The nest burns. But we have a second signature, bigger, in the eastern cavern. I have a Medic and two rifles for you, but without a relay Icarus cannot find the pad. Get that tower back up.'); }
-          g.addObjective('nest2','Destroy the hive in the eastern cavern'); g.marker('nest2','a','Hive'); g.vars.second=true; g.vars.westAt=g.time+25; } },
+          g.addObjective('nest2','Destroy the hive in the eastern cavern'); g.marker('nest2','a','Hive'); g.vars.second=true; g.vars.westAt=g.time+25;
+          for(const c of DUST_CRATES.at) G.ents.push({ id:NEXT_ID++, kind:'crate', x:(c.x+.5)*TILE, y:(c.y+.5)*TILE, value:DUST_CRATES.value, r:8, faction:'none' }); } },
       { repeat:true, when:g=>g.vars.drop2Due && !g.vars.extract && dustRelay(), do:g=>{ g.vars.drop2Due=false; dustDrop(g,[['trooper',2],['medic',1]],20,'3');
           g.say('Cmdr. Varga','Relay is back. Icarus is on her way with the Medic and two rifles. They will move up the tunnel to join you.'); } },
       { when:g=>g.vars.westAt && g.time>g.vars.westAt, do:g=>{ g.reveal(DUST_SHAFT_W,3,6);

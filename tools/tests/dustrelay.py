@@ -2,7 +2,7 @@
 # until he has built a Relay Tower on the station's relay pad (the only pad that counts here, 120 salvage from the crates); then the first drop
 # (3 Troopers + Pyro) brings the breaching kit; only an Engineer picks it up, and only then does the Breach point appear; he falls with it: it drops
 # where he fell. Engineer lost before the tower, or with the tower down and the doors shut: lost. Every drop needs the tower; the station's spare
-# parts make up the salvage when nothing is left to collect. Save/load with the kit carried. Dec 2026: nothing else is built until the tower has stood (mission.buildFirst); then a Sentry Gun beside the tower (DUST_GUARD, mission.placeRule/placeZone) before the Breach point appears; he may pack it up later. Must end with ALL OK.
+# parts make up the salvage when nothing is left to collect. Save/load with the kit carried. Dec 2026: nothing else is built until the tower has stood (mission.buildFirst); then a Sentry Gun beside the tower (DUST_GUARD, mission.placeRule/placeZone) before the Breach point appears; he may pack it up later. Two extra crates by the east hive once the squad goes for it (DUST_CRATES). Must end with ALL OK.
 from playwright.sync_api import sync_playwright
 errs=[]
 HEAD='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ const G=__hc.G; for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); },
@@ -86,6 +86,11 @@ CASES=[
   G.salvage=100; tp(e,40,35); ok(sentryAt(39,37)==='ordered','sentry ordered'); ok(guardUp(),'guard up'); step(3); ok(site()&&G.objectives.some(o=>o.id==='breach'),'now the Breach point appears');'''),
 ('nothing left for the Sentry Gun: spare parts (Dec 2026)','''const G=start(); for(const c of G.ents) if(c.kind==='crate'&&c.value&&!c.relic) c.dead=true; build(true); G.salvage=0; step(2);
   ok(G.salvage>=BUILDINGS.sentry.cost,'the locker pays for it ('+G.salvage+')'); ok(G.msgs.some(m=>/spare parts/.test(m.text||m.t||'')),'Kessler says so');'''),
+('two extra crates by the east hive once it is the target (Dec 2026)','''const G=start(); const ex=()=>G.ents.filter(c=>!c.dead&&c.kind==='crate'&&c.value&&Math.hypot(c.x/TILE-70.5,c.y/TILE-9.5)<8);
+  const n0=ex().length; ok(n0===1,'at the start only the one crate by the east hive ('+n0+')');
+  build(); G.vars.open=true; for(const h of G.ents) if(!h.dead&&h.type==='hive'&&Math.hypot(h.x/TILE-16,h.y/TILE-8)<4) kill(h,null); for(let i=0;i<5&&!G.vars.second;i++) step(1);
+  const c=ex(); ok(G.vars.second&&c.length===3,'now three crates round the east hive ('+c.length+')'); ok(c.filter(x=>x.value===60).length>=2,'two of 60');
+  const before=G.salvage, e=eng(); for(const k of c){ tp(e,k.x/TILE-0.5,k.y/TILE-0.5); step(0.5); } ok(!ex().length&&G.salvage-before>=120,'picked up: enough for a new tower (+'+(G.salvage-before)+')');'''),
 ('save and load with the kit carried','''const G=start(); build(); const k=landed(); const e=eng(); tp(e,k.x/TILE-0.5,k.y/TILE-0.5); step(4); ok(e.kit&&site(),'carried, site up');
   ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame(),'loaded'); const G2=__hc.G; step(0.5); const e2=eng(); ok(e2&&e2.kit&&e2.kit.tag==='breach'&&site(),'still carried, the site is still there');
   e2.invuln=false; e2.dead=true; step(1); ok(kit()&&!site(),'and still drops'); goMenu('menu');'''),
