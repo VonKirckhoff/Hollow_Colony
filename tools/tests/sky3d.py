@@ -27,7 +27,7 @@ with sync_playwright() as p:
     r=J("""()=>{ const v=new THREE.Vector3(); V3.cam.getWorldDirection(v); const P=V3.cam.position, f=Math.atan2(SKY.dir.x,SKY.dir.z), el=Math.asin(SKY.dir.y)*180/Math.PI;
       return { shot:SKY.shot&&SKY.shot.k, hold:G.skyHold, time:G.time, up:+v.y.toFixed(3), low:+(P.y-v3H(V3.look.x,V3.look.z)).toFixed(2), sky:SKY.group.visible, far:V3.cam.far,
         earth:SKY.sprite.material.map===SKY.earth.half, aboveSkyline:el>skySkyline(f), mode:ui.mode }; }""")
-    check('opening: the battle waits', r['shot']=='open' and r['hold'] and r['time']==0, r)
+    check('opening: the battle waits (after its first moments)', r['shot']=='open' and r['hold'] and 0<r['time']<=0.5, r)
     check('opening: low camera looking up a little, sky on', r['up']>0 and r['low']<6 and r['sky'] and r['far']==J('()=>SKY3D.far'), r)
     check('opening: the half Earth above the skyline', r['earth'] and r['aboveSkyline'], r)
     turned=J("()=>{ const P=V3.cam.position, L=V3.look; let d=Math.atan2(P.x-L.x,P.z-L.z)-(V3.yawR||0); d=Math.atan2(Math.sin(d),Math.cos(d)); return Math.round(Math.abs(d)*180/Math.PI); }")
@@ -71,6 +71,9 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/sky3d/open_blackout.png'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     check('Escape skips it and does not open the menu', J("()=>!SKY.shot&&ui.mode==='game'"))
     # no shot: in a cave, in 2D, switched off, in Watch mode
+    start('rogue-osprey-down'); pg.wait_for_timeout(600)
+    check("Dead Man's Frequency: the Osprey wreck stands there during the opening", J("()=>!!SKY.shot&&G.skyHold&&G.ents.some(e=>!e.dead&&e.type==='wreck')"), J("()=>[!!SKY.shot,G.time,G.ents.filter(e=>e.type==='wreck').length]"))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     start('brood-mother'); pg.wait_for_timeout(500)
     check('no shot in a cave', J("()=>!SKY.shot&&!G.skyHold"))
     # a smooth line over rock (Dec 2026): in the canyons of Dust Landing the camera never jumps and stays above the rock

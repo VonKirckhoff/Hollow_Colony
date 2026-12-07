@@ -18,6 +18,7 @@ const SKY3D = {
   openHold:3, openTilt:4, closeTilt:2, closeHold:2.5,          /* seconds: opening (hold, then tilt down), closing (tilt up, then hold) */
   openTurn:90, closeTurn:45,                                   /* degrees the camera circles round the squad: over the whole opening (it ends where your camera normally stands), and over the closing */
   clear:1.4, riseRate:1.5,                                     /* during the shots the camera keeps this many tiles above rock, and rises or sinks for it at most this many tiles a second (a smooth line) */
+  warm:0.4,                                                    /* seconds of battle run before the opening shot, so what a mission sets up at its start is already there */
   zoomTo:17,                                                   /* the opening ends zoomed in on your squad: camera distance (tiles; the normal one is 17) */
   stars:1, milky:1,                                            /* brightness of the stars and of the Milky Way band */
   far:900, budget:6                                            /* how far the camera sees during a shot (tiles); ms per slice for drawing the sky in the menus */
@@ -159,7 +160,11 @@ function skySkyline(f){ const P=V3.cam.position, S=V3.scen, dx=Math.sin(f), dz=M
 /* ---------- the shots ---------- */
 const skyEase=k=>k<=0?0:k>=1?1:k*k*(3-2*k);
 function skyCan(){ return !!(SKY3D.on&&G&&!G.demo&&skyViewKey()&&v3Want()&&v3Init()); }
-function skyOpen(){ if(!skyCan()||(SCENERY_MISSIONS[G.mission.id]||{}).noOpen) return; SKY.shot={ k:'open', t0:null, view:SKY_VIEWS[skyViewKey()] }; G.skyHold=true;
+function skyOpen(){ if(!skyCan()||(SCENERY_MISSIONS[G.mission.id]||{}).noOpen) return;
+  /* Dec 2026: many missions build their stage in the first fraction of a second (the Osprey wreck in Dead Man's Frequency, doors, pods, the Brood);
+     let the battle run that long first, so it all stands there during the shot instead of popping up after it */
+  for(let n=0;G.time<SKY3D.warm&&n<40;n++) update(STEP);
+  SKY.shot={ k:'open', t0:null, view:SKY_VIEWS[skyViewKey()] }; G.skyHold=true;
   /* look at your squad (the selected units, else all your units; the gathering point for the Swarm), not just at the map's start point */
   const own=G.sel.filter(e=>!e.dead&&e.kind==='unit'), us=own.length?own:G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction===G.side);
   const r=G.side==='swarm'&&G.swarm&&G.swarm.rally;   /* playing the Swarm: the gathering point */
