@@ -28,6 +28,9 @@ ROGUE_MISSIONS.push(
     triggers:[
       { when:g=>g.time>0.2, do:g=>{
           makeBuilding('wreck','none',41,9,true); const d=makeBuilding('door','none',53,4,true); d.tag='maasdoor';
+          /* Dec 2026: the crew's meeting place has no fog: the wreck and the ground round it stay in sight for the whole job.
+             Set up in this first trigger, so it is clear during the 3D opening shot too (SKY3D.warm runs the battle past it first) */
+          g.reveal({x:42,y:10},5,1e9); computeFog();
           for(const u of g.crew()) u.hp=u.maxHp*rand(0.5,0.85);   /* weeks in the tunnels: nobody is at full strength */
           g.marker('fz','1','Sample freezer'); g.vars.fz=0; g.vars.fzT=g.time; } },
       { when:g=>g.time>1.5, do:g=>g.crewSay('Capt. Kerckhoffs',`So. Dust's own. Sound off, people. ...Six. Seven. Good. Welcome to the dead, ${selfName()}.`) },

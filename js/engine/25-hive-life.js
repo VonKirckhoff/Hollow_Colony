@@ -67,7 +67,7 @@ function drawMycel(now,vx0,vy0,vx1,vy1){ if(!G.creep||!G.creepAny) return; const
         ctx.fillStyle=`rgba(42,15,54,${0.85*c})`; ctx.fillRect(Math.round(x)-1,Math.round(y)-1,v.w+1,v.w+1); ctx.fillStyle=`rgba(138,90,166,${0.8*c})`; ctx.fillRect(Math.round(x),Math.round(y),1,1);
         const d=ph-i; if(d>=0&&d<3){ ctx.fillStyle=`rgba(166,255,74,${(0.9-d*0.3)*c})`; ctx.fillRect(Math.round(x)-1,Math.round(y)-1,3,3); } } } } }
 function drawCreep(now,vx0,vy0,vx1,vy1){
-  if(!G.creep||!G.creepAny) return; const m=G.map, W=m.w;
+  if(!G.creep||!G.creepAny||!G.creepCv) return; const m=G.map, W=m.w;   /* (just after loading a saved game the canvas is not made again yet) */
   ctx.imageSmoothingEnabled=true; ctx.drawImage(G.creepCv,0,0,W*TILE,m.h*TILE); ctx.imageSmoothingEnabled=false;
   drawMycel(now,vx0,vy0,vx1,vy1);
   /* veins and pustules on the thicker parts */
