@@ -23,7 +23,7 @@ with sync_playwright() as p:
     r=J("()=>{ const out={}; for(const id of ['hold-kappa','dust-landing','rogue-among-them','night-shift','blackout','swarm-lights','brood-mother','swarm-mother']){ const m="+ALL+".find(x=>x.id===id); const g=G; G={mission:m}; out[id]=skyViewKey(); G=g; } return out; }")
     check('sky by light: A normal, B dark, C eclipse, none in caves', r=={'hold-kappa':'A','dust-landing':'A','rogue-among-them':'A','night-shift':'B','blackout':'C','swarm-lights':'C','brood-mother':None,'swarm-mother':None}, r)
     # opening shot
-    start('hold-kappa'); pg.wait_for_timeout(1200)
+    J("()=>{ VIEW3D.dist=40; }"); start('hold-kappa'); pg.wait_for_timeout(1200)   # zoomed far out before: the opening ends zoomed in
     r=J("""()=>{ const v=new THREE.Vector3(); V3.cam.getWorldDirection(v); const P=V3.cam.position, f=Math.atan2(SKY.dir.x,SKY.dir.z), el=Math.asin(SKY.dir.y)*180/Math.PI;
       return { shot:SKY.shot&&SKY.shot.k, hold:G.skyHold, time:G.time, up:+v.y.toFixed(3), low:+(P.y-v3H(V3.look.x,V3.look.z)).toFixed(2), sky:SKY.group.visible, far:V3.cam.far,
         earth:SKY.sprite.material.map===SKY.earth.half, aboveSkyline:el>skySkyline(f), mode:ui.mode }; }""")
@@ -33,6 +33,8 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/sky3d/open_hold-kappa.png')
     pg.wait_for_function("()=>!SKY.shot",timeout=180000); pg.wait_for_timeout(600)
     r=J("()=>{ const v=new THREE.Vector3(); V3.cam.getWorldDirection(v); return { hold:G.skyHold, time:G.time>0, far:V3.cam.far, sky:SKY.group.visible, ready:!!(V3.scen&&V3.scen.ready), down:+v.y.toFixed(2), want:+(-Math.sin(VIEW3D.pitch*Math.PI/180)).toFixed(2) }; }")
+    z=J("()=>{ const us=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'), cx=us.reduce((a,e)=>a+e.x,0)/us.length/TILE, cz=us.reduce((a,e)=>a+e.y,0)/us.length/TILE; return [VIEW3D.dist,+Math.hypot(V3.look.x-cx,V3.look.z-cz).toFixed(1)]; }")
+    check('after the opening: zoomed in on the squad', z[0]==J('()=>SKY3D.zoomTo') and z[1]<2.5, z)
     check('after the opening: the battle runs, normal camera, sky gone, land built', (not r['hold']) and r['time'] and r['far']==300 and not r['sky'] and r['ready'] and abs(r['down']-r['want'])<0.03, r)
     # closing shot: the end screen waits for it
     J("()=>{ G.api.win('Test over.'); }"); pg.wait_for_timeout(2600)

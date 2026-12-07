@@ -441,6 +441,7 @@ const DEV_HELP = {
   'SKY3D|openTilt':'3D opening shot: seconds the tilt down takes.',
   'SKY3D|closeTilt':'3D closing shot: seconds the tilt up takes when a mission ends.',
   'SKY3D|closeHold':'3D closing shot: seconds it holds up there before the end screen comes.',
+  'SKY3D|zoomTo':'3D opening shot: it ends zoomed in on your squad, at this camera distance (tiles; normal is 17). The wheel or + and − change it afterwards as always.',
   'SKY3D|stars':'3D sky in the shots: brightness of the stars (0 to 1).',
   'SKY3D|milky':"3D sky in the shots: how strongly the Milky Way band brightens the sky (on top of the view's own strength in SKY_VIEWS).",
   'SKY3D|far':'3D sky in the shots: how far the camera sees meanwhile (tiles); the sky lies just inside it.',
