@@ -14,10 +14,12 @@ ROGUE_MISSIONS.push(
       'The crew is starving for the strain: Devreese\'s stores ran dry and the Seed they took from the Matron sleeps in its case. The Corps sealed Maas\'s lab, but her freezer is still in it. Get Cnudde to it. Kill the Mycelium\'s Brood with lead, not fire: whatever Mortier burns is useless, what a bullet leaves behind Devreese can bottle. Then down the Mycelium tunnel in the south wall, before Tycho\'s clean-up team lands.'
     ],
     limits:{ sentry:2 },   /* the crew's own Sentry Guns: at most 2 in the field at once (a destroyed or packed-up one frees a place) */
-    start:{ salvage:0, camera:{x:39,y:16}, crewAt:{x:39,y:16},
+    /* Dec 2026: the crew meets on the map's point 3 and its crate: the three Scuttlers that stood there now guard the north shaft (point 7),
+       else a crew Trooper threw a grenade into his own squad in the first second (frozen in the air during the 3D opening shot); the crate lies a few tiles west */
+    start:{ salvage:0, camera:{x:39,y:16}, crewAt:{x:39,y:16}, moveCrates:[ {from:{x:39,y:16},to:{x:34,y:16}} ],
       units:[], buildings:[], hives:['a','b','c'],
       shafts:[ {x:40,y:2,wall:'n',creep:3,eggs:1}, {x:61,y:21,wall:'e',creep:3,eggs:1}, {x:38,y:41,wall:'s',exit:true,label:'South tunnel'} ],
-      swarmUnits:[ ['drone','3',3], ['crawler','5',3], ['drone','4',2], ['crawler','6',2] ] },
+      swarmUnits:[ ['drone','7',3], ['crawler','5',3], ['drone','4',2], ['crawler','6',2] ] },
     tough:{ husk:{ hp:1.3, armor:0.2 } },
     swarm:{ shaftHeirs:true, biomass:40, rate:0.3, guardMax:4, guardEvery:14, aggro:8, aggroBrood:50, aggroCooldown:16, waves:null,
       hunt:{ every:35, afterEvery:20, budget:45, afterBudget:70, grow:0.2, growMax:10 } },

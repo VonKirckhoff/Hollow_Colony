@@ -50,7 +50,8 @@ function newGame(mission, diffKey){
   for(const [type,at,n,opt] of st.units||[]) spawnAt(type,'corps',at,n).forEach(u=>{ u.home={x:u.x,y:u.y}; if(opt&&opt.carry) u.carry={type:opt.carry,hp:toughHp(opt.carry)}; });
   for(const [type,at,n] of st.swarmUnits||[]) spawnAt(type,'swarm',at,n).forEach(u=>{ u.role='guard'; u.guardAt={x:u.x,y:u.y}; u.order={type:'guard',x:u.x,y:u.y,wait:rand(0,4)}; });
   for(const w of map.wild) spawnAt('grazer','wild',w,2).forEach(u=>u.home={x:u.x,y:u.y});
-  for(const c of map.crates) G.ents.push({ id:NEXT_ID++, kind:'crate', x:(c.x+.5)*TILE, y:(c.y+.5)*TILE, value:40+Math.floor(Math.random()*3)*10, r:8, faction:'none' });
+  /* st.moveCrates: [{from:{x,y},to:{x,y}}] lays a map crate on another tile in this mission only (Dead Man's Frequency: not under the crew's feet) */
+  for(const c0 of map.crates){ const mv=(st.moveCrates||[]).find(m=>m.from.x===c0.x&&m.from.y===c0.y), c=mv?mv.to:c0; G.ents.push({ id:NEXT_ID++, kind:'crate', x:(c.x+.5)*TILE, y:(c.y+.5)*TILE, value:40+Math.floor(Math.random()*3)*10, r:8, faction:'none' }); }
   if(typeof spawnRelics==='function') spawnRelics(mission);
   if(typeof spawnOldEggs==='function') spawnOldEggs(mission);   /* old eggs that wake into a nest (26-brood-command.js) */   /* hidden relics and ancient eggs (29-relics.js) */
   for(const o of mission.objectives) G.objectives.push({ ...o, state:'active' });
