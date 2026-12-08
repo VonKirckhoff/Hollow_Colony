@@ -2,7 +2,7 @@
 /* Maw Depths — 92×58 tiles. Legend: see _maps.js */
 MAPS.depths = {
   name:'Maw Depths',
-  desc:'Caves beneath Tycho Maw: three egg chambers and a sealed lair.',
+  desc:'The sunken floor of Tycho Maw, open to the sky where its roof fell in: three egg chambers and a sealed lair still under the rock.',
   layout: [
     "############################################################################################",
     "#^#^##^##.#.###^^###o......,..###.#.####.#.#..#.#..#.#####,......#,,#^^#^^^^^^^^^^##^^^^#^^#",

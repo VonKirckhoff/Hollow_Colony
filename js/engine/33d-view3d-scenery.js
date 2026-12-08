@@ -2,7 +2,8 @@
 /* ---------- 3D view: the moon round the map (Dec 2026) ----------
    Part of the 3D view (33-view3d.js holds setup, terrain and the frame). Only looks: nothing here is walked on, clicked or seen by units.
    - The land beyond the map: regolith that starts at the rock border round the map, rolls gently with craters and rises to hills far out
-     (a cave map gets cavern rock walls instead). It is always shown dimmed, as dark as a place you saw before but nobody sees now
+     (a cave map gets cavern rock walls instead; a pit map, Maw Depths since Dec 2026, a crater wall that rises round it and falls
+     away again to the open land, so the sky shows over its rim). It is always shown dimmed, as dark as a place you saw before but nobody sees now
      (the "Explored areas" light setting counts), and it fades into a low dust haze towards the distance.
    - Landmarks out there that tell the story of the map: colony domes, ruins, relay masts and uplink dishes, beacon roads, mine
      headframes, a launch gantry, smoke plumes, crystal clusters, hypha veins crawling in from outside. Per map in SCENERY_MAPS,
@@ -21,6 +22,7 @@ const SCENERY3D = {
   relief:1.6,                                                                   /* contrast between sunny and shady slopes outside (1 = plain light), so hills and craters stand out */
   edgeBlend:6,                                                                  /* the rock border round the map turns into the land outside over this many tiles (colour and darkness) */
   cave:18, caveRise:14,                                                         /* cave maps: how high the cavern rock rises (tiles) and within how many tiles of the border */
+  pitRim:7, pitRise:9, pitCrest:5, pitFall:16,                                  /* pit maps (Maw Depths, Dec 2026): how high the crater wall stands (tiles), over how many tiles past the border it rises, how wide its crest is, over how many tiles it falls to the land outside */
   dim:1, darkFloor:0.22, darkHaze:0.5,                                          /* brightness × (on top of the "seen before" darkness); in dark missions the land never darker than darkFloor and the far haze as bright as darkHaze, so the silhouettes still read */
   haze:0.8, hazeDist:95, hazeLow:4,                                             /* dust haze outside: at most, tiles until it is mostly there, below what height (tiles) it lies thicker */
   wisps:0.8, wispSpeed:0.5, wispSize:1, wispLift:0.3,                           /* dust wisps over the map: how thick (0 = none), drift speed, size, height above the ground (tiles) */
@@ -35,9 +37,10 @@ const SCENERY_MOODS = {
   copper:     { sun:'#ffc8a0', dir:[-20,16,9],  sky:'#b9a7b9', ground:'#30262a', haze:'#735248', wisp:'#d6aa8a', tint:'#f2e0d4' },
   earthlight: { sun:'#a8c0ff', dir:[14,22,12],  sky:'#8ea4d8', ground:'#1e2230', haze:'#33405e', wisp:'#a2b0d0', tint:'#e2e8f6' },
   eclipse:    { sun:'#ff9c70', dir:[-12,18,11], sky:'#a8788a', ground:'#24181c', haze:'#4a2c30', wisp:'#b88676', tint:'#f2dcd4' },
-  cave:       { sun:'#c8c0d8', dir:[-5,30,-4],  sky:'#9a90b0', ground:'#1c1822', haze:'#231b2c', wisp:'#aa9cbc', tint:'#d6cfe0', wisps:0.4 }
+  cave:       { sun:'#c8c0d8', dir:[-5,30,-4],  sky:'#9a90b0', ground:'#1c1822', haze:'#231b2c', wisp:'#aa9cbc', tint:'#d6cfe0', wisps:0.4 },
+  pit:        { sun:'#b8c4f0', dir:[8,30,10],   sky:'#9a98c0', ground:'#1c1a24', haze:'#2c2a40', wisp:'#aaa2c4', tint:'#d8d4e6', wisps:0.4 }   /* the sunken floor of Tycho Maw (Dec 2026): earthlight from high up, a crescent Earth in the shots */
 };
-/* per map: style 'open' or 'cave', tint of the regolith, and landmarks.
+/* per map: style 'open', 'cave' or 'pit', tint of the regolith, and landmarks.
    A landmark: { k:kind, side:'n'|'s'|'e'|'w', at:0..1 along that side (west→east, north→south), out:tiles past the rock border, rot:degrees, s:size, …kind options }.
    Kinds: dome, ruin, mast, dish, beacons (a road of blinking lights towards the map), headframe, gantry, plume, crystals, veins. */
 const SCENERY_MAPS = {
@@ -65,7 +68,7 @@ const SCENERY_MAPS = {
     { k:'beacons', side:'w', at:0.5, out:3, n:5 },
     { k:'gantry', side:'e', at:0.28, out:7 },                                 /* the launch pad */
     { k:'beacons', side:'e', at:0.5, out:3, n:5 } ] },
-  depths: { style:'cave', tint:'#d4cede', pieces:[
+  depths: { style:'pit', tint:'#d4cede', pieces:[
     { k:'crystals', side:'n', at:0.3, out:4 }, { k:'crystals', side:'e', at:0.6, out:5, s:1.3 }, { k:'crystals', side:'s', at:0.45, out:3 }, { k:'crystals', side:'w', at:0.7, out:4, s:0.8 },
     { k:'veins', side:'n', at:0.7, out:6 }, { k:'veins', side:'w', at:0.3, out:6 } ] },
   high: { tint:'#ffffff', hills:1.4, pieces:[                                  /* the uplink dishes */
@@ -78,13 +81,13 @@ const SCENERY_MISSIONS = {
   'training-corps':{ mood:'day' }, 'training-swarm':{ mood:'day' }, 'training-swarm-tactics':{ mood:'day' },
   'dust-landing':{ mood:'lowsun' }, 'hold-kappa':{ mood:'day' }, 'burn-the-brood':{ mood:'day', add:[{ k:'plume', side:'n', at:0.55, out:8, fire:true }] },
   'hollow-colony':{ mood:'lowsun' }, 'night-shift':{ mood:'earthlight' }, 'blackout':{ mood:'eclipse' }, 'dead-signal':{ mood:'day' },
-  'brood-mother':{ mood:'cave' }, 'high-ground':{ mood:'day' },
+  'brood-mother':{ mood:'pit' }, 'high-ground':{ mood:'day' },
   'rogue-osprey-down':{ mood:'lowsun', add:[{ k:'plume', side:'e', at:0.3, out:7, fire:true }] }, 'rogue-needle-and-thread':{ mood:'day' },
   'rogue-dead-air':{ mood:'day' }, 'rogue-cold-harvest':{ mood:'eclipse', noOpen:true }, 'rogue-the-fever':{ mood:'lowsun' }, 'rogue-hunted':{ mood:'lowsun' },
-  'rogue-among-them':{ mood:'copper' }, 'rogue-mothers-blood':{ mood:'cave', add:SCENERY_VEINS },
+  'rogue-among-them':{ mood:'copper' }, 'rogue-mothers-blood':{ mood:'pit', add:SCENERY_VEINS },
   'swarm-waking':{ mood:'lowsun', add:SCENERY_VEINS }, 'swarm-graft':{ mood:'day', add:SCENERY_VEINS }, 'swarm-siege':{ mood:'day', add:SCENERY_VEINS },
   'swarm-lights':{ mood:'eclipse', add:SCENERY_VEINS }, 'swarm-choir':{ mood:'copper', add:SCENERY_VEINS }, 'swarm-signal':{ mood:'lowsun', add:SCENERY_VEINS },
-  'swarm-mother':{ mood:'cave', add:SCENERY_VEINS }
+  'swarm-mother':{ mood:'pit', add:SCENERY_VEINS }
 };
 function sceneryMood(m){ m=m||G.mission; const s=SCENERY_MISSIONS[m.id]; return SCENERY_MOODS[s&&s.mood]||SCENERY_MOODS[m.dark?'earthlight':'day']; }
 
@@ -130,6 +133,12 @@ function v3ScHeight(S,x,z){ const C=SCENERY3D, R=S.rect, d=v3ScOut(R,x,z);
   let h;
   if(S.cave){ const k=clamp(d/Math.max(1,C.caveRise),0,1), w=k*k*(3-2*k);
     h=edge*(1-w)+C.cave*w*(0.75+0.5*v3ScFbm(x/9,z/9,41))+(v3ScFbm(x/3,z/3,42)-0.5)*1.6*w; return h-0.06; }
+  if(S.pit){ const rise=clamp(d/Math.max(1,C.pitRise),0,1), rw=rise*rise*(3-2*rise), rim=C.pitRim*(0.8+0.4*v3ScFbm(x/14,z/14,43)), rough=(v3ScFbm(x/3,z/3,42)-0.5)*1.4;
+    const wall=edge*(1-rw)+(rim+rough)*rw, past=d-C.pitRise-C.pitCrest; if(past<=0) return wall-0.06;
+    const f=clamp(past/Math.max(1,C.pitFall),0,1), fw=f*f*(3-2*f); return wall*(1-fw)+v3ScOpen(S,x,z,d)*fw; }   /* up the crater wall, then down to the open land */
+  return v3ScOpen(S,x,z,d); }
+/* the open land outside at x,z, d tiles past the rock border */
+function v3ScOpen(S,x,z,d){ const C=SCENERY3D, R=S.rect, ex=clamp(x,R.x0,R.x1), ez=clamp(z,R.z0,R.z1), edge=v3H(ex,ez); let h;
   const near=clamp(d/9,0,1), nw=near*near*(3-2*near);
   h=edge*(1-nw)+(0.35+(v3ScFbm(x/C.rollSize,z/C.rollSize,31)-0.5)*2*C.roll)*nw;
   const f=clamp((d-C.hillsFrom)/Math.max(1,C.hillsTo-C.hillsFrom),0,1); if(f>0) h+=f*f*C.hills*S.hills*Math.pow(v3ScFbm(x/C.hillSize,z/C.hillSize,33,5),1.7)*1.6;
@@ -153,7 +162,7 @@ function v3SceneryFinish(){ const S=V3.scen; if(!S||!S.job) return; while(!S.job
 function v3ScStep(){ const S=V3.scen; if(!S||!S.job) return; const t0=performance.now(), B=Math.max(1,SCENERY3D.budget);
   while(performance.now()-t0<B){ if(S.job.next().done){ S.job=null; break; } } }
 function v3ScStart(){ const C=SCENERY3D, m=G.map, mapDef=SCENERY_MAPS[G.mission.map]||SCENERY_MAPS[m.id]||{}, mis=SCENERY_MISSIONS[G.mission.id]||{};
-  const S=V3.scen={ group:new THREE.Group(), lamps:[], plumes:[], veins:[], rect:v3ScRect(), cave:mapDef.style==='cave', hills:mapDef.hills||1, craters:[], pieces:[] };
+  const S=V3.scen={ group:new THREE.Group(), lamps:[], plumes:[], veins:[], rect:v3ScRect(), cave:mapDef.style==='cave', pit:mapDef.style==='pit', hills:mapDef.hills||1, craters:[], pieces:[] };
   S.group.name='scenery'; V3.g.add(S.group);
   const R=S.rect, cx=(R.x0+R.x1)/2, cz=(R.z0+R.z1)/2, seed=(m.w*31+m.h*17)|0;
   for(let k=0;k<C.craters;k++){ const a=hash2(k,1,seed)*Math.PI*2, r=Math.hypot(R.x1-R.x0,R.z1-R.z0)/2+2+Math.pow(hash2(k,2,seed),1.8)*C.reach*0.9, x=cx+Math.cos(a)*r, z=cz+Math.sin(a)*r, rad=1.5+Math.pow(hash2(k,3,seed),2.2)*C.craterMax;

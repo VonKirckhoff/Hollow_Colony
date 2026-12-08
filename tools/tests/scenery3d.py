@@ -35,7 +35,7 @@ with sync_playwright() as p:
           const onLand=S.pieces.every(q=>Math.abs(q.y-v3ScHeight(S,q.x,q.z))<0.01);
           return { map:G.mission.map, want, kids, lamps:S.lamps.length, hole, holeBad, edge:+edgeMax.toFixed(3), onLand, verts:p.count,
             sun:'#'+V3.sun.color.getHexString(), moodSun:M.sun, sky:'#'+V3.hemi.color.getHexString(), moodSky:M.sky, dark:!!G.mission.dark, dim:v3ScU().scDim.value,
-            cave:S.cave, wisp:!!S.wisp&&S.wisp.visible, inG:V3.g.children.filter(o=>o.name==='scenery').length,
+            cave:S.cave, pit:!!S.pit, wisp:!!S.wisp&&S.wisp.visible, inG:V3.g.children.filter(o=>o.name==='scenery').length,
             pick:S.land.raycast.toString().length<20, big:S.big.length, out:[+V3.u.out.value.x.toFixed(3),V3.u.out.value.z], hmax:Math.max(...Array.from(p.array).filter((v,i)=>i%3===1)) }; }""")
         if not s: check(mid+': built', False); continue
         check(mid+': built for its map', s['map']==mapk, s['map'])
@@ -48,7 +48,7 @@ with sync_playwright() as p:
         check(mid+': once, not clickable, dust on', s['inG']==1 and s['pick'] and s['wisp'], [s['inG'],s['pick'],s['wisp']])
         check(mid+': the rock border turns into the land (its darkness)', s['out'][1]==1 and abs(s['out'][0]-(1-s['dim']))<0.01, [s['out'],s['dim']])
         if mapk!='depths': check(mid+': big craters and hills outside', s['big']>=4 and s['hmax']>8, [s['big'],round(s['hmax'],1)])
-        if mapk=='depths': check(mid+': a cave', s['cave'])
+        if mapk=='depths': check(mid+': a pit open to the sky (Dec 2026), no cave', s['pit'] and not s['cave'])
         # look out over the edge (north) and keep a picture
         J("()=>{ const m=__hc.G.map; VIEW3D.pitch=40; VIEW3D.dist=34; V3.yaw=0; V3.yawR=0; __hc.G.devReveal=true; computeFog(); centerOn(m.w/2*TILE,6*TILE); }")
         pg.wait_for_timeout(2200); pg.screenshot(path=f'/tmp/scenery3d/{mid}.png')
