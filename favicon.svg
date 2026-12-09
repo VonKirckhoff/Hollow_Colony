@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
-  <!-- Hollow Colony · © 2026 VonKirckhoff. All rights reserved. The eclipse mark, simplified for small sizes, with the wider crescent (E2) so it reads in a browser tab. -->
+  <!-- Hollow Colony · © 2026 Van Kerckhove Games. All rights reserved. The eclipse mark, simplified for small sizes, with the wider crescent (E2) so it reads in a browser tab. -->
   <defs>
     <filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>

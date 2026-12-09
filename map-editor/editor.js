@@ -1,4 +1,4 @@
-/* Hollow Colony map editor · © 2026 VonKirckhoff. All rights reserved. */
+/* Hollow Colony map editor · © 2026 Van Kerckhove Games. All rights reserved. */
 'use strict';
 /* =====================================================================
    HOLLOW COLONY MAP EDITOR

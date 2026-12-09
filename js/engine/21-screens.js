@@ -415,4 +415,4 @@ $('#e-report').addEventListener('click',()=>{ $('#s-end').classList.remove('watc
 function missionTag(){ const m=G.mission, sw=m.side==='swarm', L=listOf(m), i=m.training?-1:L.indexOf(m);
   const camp=m.training?(sw?'Mycelium training':'Corps training'):m.id==='skirmish'?'Skirmish':i>=0?`${sw?'The Mycelium':m.rogue?'Rogue Strain':'Lunar Corps'} campaign, mission ${i+1}`:'Mission';
   const diff=(sw?SWARM_DIFF:DIFFICULTY)[G.diffKey], d=diff&&diff.label?diff.label:G.diffKey;
-  $('#r-mark').innerHTML=factionMark(markOf(m)); setFavicon(markOf(m)); $('#r-mtitle').textContent=i>=0?`${i+1}. ${m.title}`:m.title; $('#r-diff').textContent=d; $('#r-mission').dataset.tip=`${m.title}|${camp}. Difficulty: ${d}.`; }
+  $('#r-mark').innerHTML=factionMark(markOf(m),'',true); setFavicon(markOf(m)); $('#r-mtitle').textContent=i>=0?`${i+1}. ${m.title}`:m.title; $('#r-diff').textContent=d; $('#r-mission').dataset.tip=`${m.title}|${camp}. Difficulty: ${d}.`; }
