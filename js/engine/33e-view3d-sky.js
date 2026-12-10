@@ -34,7 +34,7 @@ const SKY_VIEWS = {   /* az: degrees right of where the camera looks, el: degree
   C:{ earth:'eclipse',  az:10,  el:7,  size:4.4, milky:1.05 }
 };
 function skyViewKey(){ const M=sceneryMood(); return M===SCENERY_MOODS.cave?null:M===SCENERY_MOODS.earthlight||M===SCENERY_MOODS.pit?'B':M===SCENERY_MOODS.eclipse?'C':'A'; }
-const SKY = { tex:null, earth:{}, ecl:{}, jobs:[], shot:null };
+const SKY = { tex:null, earth:{}, pic:{}, ecl:{}, jobs:[], shot:null };   /* pic: the Earths as plain canvases, also used by the main menu (17b-menu-sky.js) */
 
 /* ---------- drawing the sky in code ---------- */
 function skyH3(i,j,k,s){ return hash2((i+k*7919)|0,(j-k*104729)|0,s); }
@@ -61,8 +61,10 @@ function* skyStarsJob(){ const W=2048, H=1024, c=document.createElement('canvas'
     const col=t<0.6?[1,1,1]:t<0.85?[0.8,0.87,1]:[1,0.88,0.74]; sets[set].push(dx,z,dz,col[0]*br,col[1]*br,col[2]*br);
     if(q%2000===1999) yield; }
   const t=new THREE.CanvasTexture(c); t.colorSpace&&(t.colorSpace=THREE.SRGBColorSpace); SKY.tex=t; SKY.stars=sets; }
-/* one Earth, as a round picture with see-through corners: 'half' lit from the side, 'crescent' a thin sickle, 'eclipse' in front of the sun */
-function* skyEarthJob(kind){ const N=384, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d',CPU2D), im=x.createImageData(N,N), R=N*0.42;
+/* one Earth, as a round picture with see-through corners: 'half' lit from the side, 'crescent' a thin sickle, 'eclipse' in front of the sun.
+   skyEarthPic draws the canvas (SKY.pic[kind]; 'crescent-soft' is the main menu's own, 17b-menu-sky.js); skyEarthJob makes the 3D texture from it (the menu may have drawn the canvas already) */
+function* skyEarthJob(kind){ if(!SKY.pic[kind]) yield* skyEarthPic(kind); const t=new THREE.CanvasTexture(SKY.pic[kind]); t.colorSpace&&(t.colorSpace=THREE.SRGBColorSpace); SKY.earth[kind]=t; }
+function* skyEarthPic(key){ if(SKY.pic[key]) return; const soft=key==='crescent-soft', kind=soft?'crescent':key, N=384, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d',CPU2D), im=x.createImageData(N,N), R=N*0.42;
   const Ls={ half:[-0.9,0.25,0.55], crescent:[0.78,-0.05,-0.62], eclipse:[0,0,-1] }[kind], ll=Math.hypot(...Ls), L=Ls.map(v=>v/ll);
   const tilt=0.4, ct=Math.cos(tilt), st=Math.sin(tilt), rot=kind==='crescent'?2.2:0.4;
   for(let j=0;j<N;j++){ for(let i=0;i<N;i++){ const ex=(i-N/2)/R, ey=(j-N/2)/R, rr=ex*ex+ey*ey, k=(j*N+i)*4; let r=0,g=0,b=0,a=0;
@@ -75,7 +77,9 @@ function* skyEarthJob(kind){ const N=384, c=document.createElement('canvas'); c.
         const cw=Math.max(0,Math.min(0.85,(cl-0.52)*2.6)); cc=cc.map((v,q)=>v*(1-cw)+cw*[0.95,0.96,1][q]);
         if(kind==='eclipse'){ cc=[0.012,0.01,0.014]; const rim=Math.pow(1-nz,6); cc=[cc[0]+rim*0.9,cc[1]+rim*0.22,cc[2]+rim*0.06]; }   /* the night side faces us; only the atmosphere's edge glows */
         else { const day=Math.pow(Math.max(0,Math.min(1,lam*1.15+0.05)),0.8)*1.25*(0.55+0.45*nz); cc=cc.map(v=>v*day);
-          if(kind==='crescent'&&land>0.56&&lam<-0.05&&cw<0.3&&skyN3(qx*40,py*40,qz*40,95)>0.74) cc=[cc[0]+0.42,cc[1]+0.3,cc[2]+0.1];   /* city lights on the night side */
+          if(soft){ cc=cc.map((v,q)=>v+[0.012,0.016,0.03][q]*(1-cw*0.5));   /* 'crescent-soft' (the main menu): earthshine keeps the night side just readable, fewer and dimmer city lights */
+            if(land>0.6&&lam<-0.05&&cw<0.2&&skyN3(qx*40,py*40,qz*40,95)>0.8) cc=[cc[0]+0.26,cc[1]+0.18,cc[2]+0.06]; }
+          else if(kind==='crescent'&&land>0.56&&lam<-0.05&&cw<0.3&&skyN3(qx*40,py*40,qz*40,95)>0.74) cc=[cc[0]+0.42,cc[1]+0.3,cc[2]+0.1];   /* city lights on the night side */
           const rim=Math.pow(1-nz,3)*Math.max(0,Math.min(1,lam+0.25)); cc=[cc[0]+rim*0.22,cc[1]+rim*0.45,cc[2]+rim*0.9]; }
         r=cc[0]; g=cc[1]; b=cc[2]; a=Math.min(1,(1-Math.sqrt(rr))*R); }
       else { const r1=Math.sqrt(rr), ang=Math.atan2(ey,ex);
@@ -84,7 +88,7 @@ function* skyEarthJob(kind){ const N=384, c=document.createElement('canvas'); c.
         else { const h=Math.exp(-(((r1-1)/0.035)**2))*Math.max(0,Math.min(1,(ex*L[0]-ey*L[1])/r1+0.35)); r=0.12; g=0.3; b=0.75; a=h*0.9; } }
       im.data[k]=Math.min(255,Math.pow(Math.max(0,r),1/1.15)*255); im.data[k+1]=Math.min(255,Math.pow(Math.max(0,g),1/1.15)*255); im.data[k+2]=Math.min(255,Math.pow(Math.max(0,b),1/1.15)*255); im.data[k+3]=Math.min(255,a*255); }
     if(j%6===5) yield; }
-  x.putImageData(im,0,0); const t=new THREE.CanvasTexture(c); t.colorSpace&&(t.colorSpace=THREE.SRGBColorSpace); SKY.earth[kind]=t; }
+  x.putImageData(im,0,0); SKY.pic[key]=c; }
 /* the eclipse (Dec 2026): what shows round the dark Earth when the sun stands right behind it.
    'corona': the sun's pale outer crown, long soft streamers; 'flames': prominences, red-pink tongues and loops of fire at the edge, with the
    bright spot where the sun's own edge almost peeks out ("diamond ring") and its rays. All drawn with the Earth's edge at a known radius. */

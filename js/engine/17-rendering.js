@@ -241,12 +241,7 @@ function drawPlacement(){
   const z=G.mission.placeZone&&G.mission.placeZone(ui.placing.type); if(z){ ctx.strokeStyle='rgba(95,227,176,.6)'; ctx.lineWidth=2; ctx.setLineDash([6,5]); ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); }   /* where this build must go (mission.placeZone) */
   if(d.range){ ctx.strokeStyle='rgba(255,179,71,.35)'; ctx.setLineDash([4,6]); ctx.beginPath(); ctx.arc((s.tx+d.size/2)*TILE,(s.ty+d.size/2)*TILE,d.range*TILE,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); }
 }
-function renderMenuBg(now){
-  const m=loadMap('maw'); const t=now/1000;
-  const cx=(Math.sin(t*0.03)*0.5+0.5)*(m.w*TILE-ui.vw), cy=(Math.cos(t*0.021)*0.5+0.5)*(m.h*TILE-ui.vh);
-  ctx.drawImage(m.ground,0,0,m.ground.width,m.ground.height,-Math.round(cx),-Math.round(cy),m.w*TILE,m.h*TILE);
-  const sp=SPR.trooper; for(let i=0;i<5;i++){ const x=m.w*TILE*0.5-cx+i*26-60, y=m.h*TILE*0.82-cy+(i%2)*18; drawShadow(x+16,y+30,9,4); ctx.drawImage(sp.img,Math.round(x),Math.round(y),32,28); }
-}
+/* the menu's background: renderMenuBg in 17b-menu-sky.js (Dec 2026: a crescent Earth over the lunar horizon; was a sliding map) */
 function renderMinimap(){
   if(!G||!G.mmScale) return; const m=G.map, s=G.mmScale;
   mctx.imageSmoothingEnabled=false; mctx.drawImage(m.mini,0,0,mm.width,mm.height);
