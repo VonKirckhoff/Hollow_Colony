@@ -21,6 +21,7 @@ const MENU_SKY = {
   fade:0.7,                                       /* seconds of the fade through black when the view changes (menu ⇄ briefing) */
   meteor:{ min:60, max:120, bright:0.15 },        /* seconds between shooting stars (random in between) and the share that are bright fireballs */
   budget:6,                                       /* ms per frame for drawing the sky while it is not ready */
+  clear:{ gap:16, earth:1.15, eclipse:1.6, min:0.65, ease:3 },   /* keep the Earth out from behind the open screen's panels (msClearX): gap px from the panels' right edge, how far round the Earth to keep free (radii: earth, eclipse with its fire), the smallest it may shrink to fit (share of r), how fast it slides to a new spot */
   views:{   /* x, y: where the Earth stands (share of the screen), r: its radius (share of the shorter side), milky: the Milky Way's strength */
     menu:{ x:0.72, y:0.28, r:0.12, milky:1.4 },
     A:{ x:0.74, y:0.44, r:0.15, milky:0.75 },     /* half the Earth, low over the horizon */
@@ -39,7 +40,7 @@ const MENU_LAYERS = [   /* y: base of the ridge (share of the height), amp: how 
   { y:0.75, amp:0.12, f:0.0026, par:0.38, col:'#161920', rim:0.30, s:113 },
   { y:0.90, amp:0.12, f:0.0020, par:0.85, col:'#07080b', rim:0.18, s:127 }
 ];
-const MS = { t0:null, jobs:[], queued:{}, stars:{}, w:0, h:0, picAt:{}, view:null, viewAt:0, met:null, nextMet:null };
+const MS = { ex:null, clearAt:-1, clearR:0, t0:null, jobs:[], queued:{}, stars:{}, w:0, h:0, picAt:{}, view:null, viewAt:0, met:null, nextMet:null };
 const msReduce=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
 
 /* ---------- the land: ridges from 1D noise, endless to both sides, with a crater rim now and then ---------- */
@@ -114,6 +115,17 @@ function msDrawMeteor(m,t){ const el=t-m.t0, u=el/m.dur, dx=m.x1-m.x0, dy=m.y1-m
 /* the dev panel and tests: a shooting star right now (bright: true for a fireball) */
 function menuMeteorNow(bright){ const M=MENU_SKY.meteor, b=M.bright; M.bright=bright?1:bright===false?0:b; MS.nextMet=0; MS.forceMet=true; setTimeout(()=>{ M.bright=b; },100); }
 
+/* ---------- room for the Earth (Dec 2026) ----------
+   The campaign screen (mission list) and a Rogue briefing (splice lab) reach far to the right and hid the Earth or the eclipse.
+   On a screen wide enough the Earth moves into the free space right of the open screen's panel (and shrinks a little if that helps);
+   on a narrow screen there is no free space and it stays where its view puts it. Measured a few times a second, not every frame. */
+function msPanelRight(){ let r=0; document.querySelectorAll('.screen:not([hidden]) .sheet').forEach(sh=>{ if(sh.offsetParent===null) return; const q=sh.getBoundingClientRect(); if(q.width>0&&q.height>0) r=Math.max(r,q.right); }); return r; }
+function msClearX(t,W,x0,R,eclipse){ const C=MENU_SKY.clear;
+  if(t-MS.clearAt>0.25||t<MS.clearAt){ MS.clearAt=t; MS.clearR=msPanelRight(); }
+  const pr=MS.clearR, k=eclipse?C.eclipse:C.earth; if(!pr||x0-R*k>=pr+C.gap) return { x:x0, R };
+  for(let s=1;s>=C.min-1e-6;s-=0.05){ const r=R*s, x=pr+C.gap+r*k; if(x+r+C.gap<=W) return { x:Math.max(x,Math.min(x0,W-r-C.gap)), R:r }; }   /* fully on screen, right of the panel */
+  return { x:x0, R }; }   /* no room: where it was */
+
 /* ---------- the frame ---------- */
 /* the eclipse round the dark Earth, as skyEclipse in 33e does it in 3D: the corona turns slowly and breathes, two layers of fire take
    turns, the bead's glare pulses; fl (0..1) is the diamond ring's flare */
@@ -133,7 +145,10 @@ function renderMenuBg(now){
   msPrepare(W,H,key);
   const stars=MS.stars[VS.milky]||Object.values(MS.stars)[0];
   if(stars){ const sw=stars.width-W, off=sw>0?((cx*0.02)%sw+sw)%sw:0; ctx.drawImage(stars,off,0,W,H,0,0,W,H); }
-  const R=VS.r*Math.min(W,H), E={ ex:VS.x*W-cx*0.015, ey:VS.y*H, R }, fl=LK.eclipse?msFlare(t,still):0;
+  const cl=msClearX(t,W,VS.x*W-cx*0.015,VS.r*Math.min(W,H),!!LK.eclipse), R=cl.R;
+  if(MS.ex==null||MS.viewAt===t||still) MS.ex=cl.x; else MS.ex+=(cl.x-MS.ex)*Math.min(1,(t-(MS.lastT||t))*MENU_SKY.clear.ease);   /* slides to its new spot (a new view jumps: it fades in from black) */
+  MS.lastT=t; MS.R=R;
+  const E={ ex:MS.ex, ey:VS.y*H, R }, fl=LK.eclipse?msFlare(t,still):0; MS.E=E;
   const ready=typeof SKY!=='undefined'&&msNeeds(key).every(p=>SKY.pic[p]), pid=LK.pic;
   if(ready){ if(MS.picAt[key]==null) MS.picAt[key]=t; const a=Math.min(1,(t-MS.picAt[key])/1.5);   /* fades in the first time */
     ctx.save(); ctx.globalAlpha=a; ctx.imageSmoothingEnabled=true;
