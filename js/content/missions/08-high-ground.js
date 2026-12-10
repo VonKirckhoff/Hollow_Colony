@@ -5,7 +5,7 @@ MISSIONS.push(
     id:'high-ground', title:'High Ground', map:'high',
     summary:'Take three uplink beacons on the Selene Highlands and hold them while the data goes out.',
     briefing:[
-      'The Matron is dead, but her brood still covers the Selene Highlands. Dr. Maas needs to send her research to Earth, and only the old uplink beacons on the three plateaus can reach that far.',
+      'The Matron is dead, but her brood still covers the Selene Highlands. Dr. Maas needs to send her research to Earth, and only the old uplink beacons on the three plateaus can reach that far. Today the Earth slides in front of the sun, and for a few hours the highlands lie in its red shadow.',
       'The beacons stand on open ground, so the brood can reach them from every side. The brood has dug shafts by its four hives: burn a hive and the brood keeps coming up out of its shaft.',
       'Capture all three beacons, then keep all three in your hands until the upload is complete. The Mycelium\'s Brood will try to take them back. Train troops at the Command Post or order them in at the Landing Zone next to it; you can field at most twenty-four.'
     ],

@@ -20,8 +20,8 @@ with sync_playwright() as p:
     def start(mid,view3d=True,opts=None):
         J("([id,v,o])=>{ V3.on=v; __hc.startMission("+ALL+".find(m=>m.id===id),o||undefined); }",[mid,view3d,opts]); pg.wait_for_timeout(200)
     # which sky goes with which light
-    r=J("()=>{ const out={}; for(const id of ['hold-kappa','dust-landing','rogue-among-them','night-shift','blackout','swarm-lights','brood-mother','swarm-mother']){ const m="+ALL+".find(x=>x.id===id); const g=G; G={mission:m}; out[id]=skyViewKey(); G=g; } return out; }")
-    check('sky by light: A normal, B dark and the pit of Maw Depths, C eclipse', r=={'hold-kappa':'A','dust-landing':'A','rogue-among-them':'A','night-shift':'B','blackout':'C','swarm-lights':'C','brood-mother':'B','swarm-mother':'B'}, r)
+    r=J("()=>{ const out={}; for(const id of ['hold-kappa','dust-landing','rogue-among-them','night-shift','blackout','high-ground','swarm-lights','brood-mother','swarm-mother']){ const m="+ALL+".find(x=>x.id===id); const g=G; G={mission:m}; out[id]=skyViewKey(); G=g; } return out; }")
+    check('sky by light: A normal, B dark and the pit of Maw Depths, C eclipse', r=={'hold-kappa':'A','dust-landing':'A','rogue-among-them':'A','night-shift':'B','blackout':'B','high-ground':'C','swarm-lights':'C','brood-mother':'B','swarm-mother':'B'}, r)
     # opening shot
     J("()=>{ VIEW3D.dist=40; }"); start('hold-kappa'); pg.wait_for_timeout(1200)   # zoomed far out before: the opening ends zoomed in
     r=J("""()=>{ const v=new THREE.Vector3(); V3.cam.getWorldDirection(v); const P=V3.cam.position, f=Math.atan2(SKY.dir.x,SKY.dir.z), el=Math.asin(SKY.dir.y)*180/Math.PI;
@@ -64,11 +64,11 @@ with sync_playwright() as p:
     pg.mouse.click(683,300); pg.wait_for_timeout(400)
     check('a click skips the closing: end screen at once', J("()=>!SKY.shot&&ui.mode==='end'"), J("()=>[!!SKY.shot,ui.mode]"))
     pg.wait_for_timeout(2000); check('and it is not shown twice', J("()=>G.endShown===true&&ui.mode==='end'"))
-    start('blackout'); pg.wait_for_timeout(800)
+    start('high-ground'); pg.wait_for_timeout(800)
     check('eclipse mission: the Earth in front of the sun', J("()=>SKY.shot&&SKY.sprite.material.map===SKY.earth.eclipse"))
     pg.wait_for_timeout(600)
     check('eclipse: corona, two layers of fire and the bead glare shown', J("()=>{ const E=SKY.eclSprites; return !!E&&E.corona.visible&&E.flames.length===2&&E.flames.every(o=>o.visible)&&E.burst.visible; }"))
-    pg.screenshot(path='/tmp/sky3d/open_blackout.png'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.screenshot(path='/tmp/sky3d/open_highground.png'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     check('Escape skips it and does not open the menu', J("()=>!SKY.shot&&ui.mode==='game'"))
     # no shot: in a cave, in 2D, switched off, in Watch mode
     start('rogue-osprey-down'); pg.wait_for_timeout(600)

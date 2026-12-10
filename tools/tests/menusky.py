@@ -59,13 +59,13 @@ with sync_playwright() as p:
     J("()=>{ document.querySelectorAll('.screen').forEach(s=>s.style.visibility=''); }")
     def brief(side,mid):
         return J("([side,id])=>{ ui.campSide=side; const L=campList(), i=L.findIndex(m=>m.id===id); if(i<0) return 'no mission'; openBriefing(i); return briefMission(briefIdx).id; }",[side,mid])
-    for side,mid,want in (('corps','dust-landing','A'),('corps','night-shift','B'),('corps','brood-mother','B'),('corps','blackout','C'),('swarm','swarm-lights','C'),('corps','high-ground','A')):
+    for side,mid,want in (('corps','dust-landing','A'),('corps','night-shift','B'),('corps','brood-mother','B'),('corps','blackout','B'),('swarm','swarm-lights','C'),('corps','high-ground','C'),('corps','hold-kappa','A')):
         got=brief(side,mid); pg.wait_for_timeout(250)
         check(f'briefing {mid}: view {want}', got==mid and J("()=>MS.view")==want, (got,J("()=>MS.view")))
     brief('corps','dust-landing'); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/menusky/brief_A.png')
     brief('corps','night-shift'); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/menusky/brief_B.png')
     check('a new view fades in from black', J("()=>MS.viewAt>0"))
-    brief('corps','blackout'); pg.wait_for_timeout(1500)
+    brief('corps','high-ground'); pg.wait_for_timeout(1500)
     check('the eclipse pictures are ready', J("()=>['eclipse','corona','flames1','flames2','burst'].every(k=>SKY.pic[k])"))
     pg.screenshot(path='/tmp/menusky/brief_C.png')
     J("()=>{ MENU_SKY.flare=6; }"); pg.wait_for_function("()=>msFlare(performance.now()/1000,false)>0.85", timeout=15000); pg.wait_for_timeout(30)
