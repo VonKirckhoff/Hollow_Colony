@@ -1,5 +1,5 @@
 # Relics in 3D (Nov 2026; RELIC3D in 33b-view3d-structures.js): every hidden item has its own model (Flight Recorder, mug, Survey Scuttler Core,
-# Colony Charter, plush rabbit, cassette, fossil, flag), the four ancient eggs each their own stone and light; items lie still,
+# Colony Charter, plush rabbit, cassette, fossil, flag; Dec 2026: the Mesh Wheel and the two rovers, see rovers.py), the four ancient eggs each their own stone and light; items lie still,
 # a glint only while the spot is in sight, the flag and the rabbit's tag move in the wind; an egg beats faster while it hatches,
 # and shows a gold (secured) and a green (hatched) ring. `relic3d.py shots` saves /tmp/relic3d*.png. Must end with ALL OK.
 import sys
@@ -27,9 +27,9 @@ with sync_playwright() as p:
     J(pg,"()=>{ centerOn(_R[5].x,_R[5].y); VIEW3D.dist=Math.min(VIEW3D.dist,7); __hc.G.vis.fill(1); render(_T+=33); }")
     r=J(pg,"""()=>_R.map(c=>{ const g=V3.objs.get(c), U=g&&g.userData; if(!U) return null; let n=0; g.traverse(o=>{ if(o.isMesh) n++; }); return [c.relic, U.relic, n, !!U.relicEgg, !!U.glint, !!U.bob]; })""")
     print(r)
-    check('3D: every relic has its own model', all(x and x[1]==x[0] for x in r) and len(r)==12, [x and x[:3] for x in r])
+    check('3D: every relic has its own model', all(x and x[1]==x[0] for x in r) and len(r)==15, [x and x[:3] for x in r])
     check('3D: items have detail (8+ parts), eggs too', all(x[2]>=8 for x in r), [x[2] for x in r])
-    check('3D: the 8 items glint, the 4 eggs do not; nothing bobs', sum(1 for x in r if x[4])==8 and not any(x[3] and x[4] for x in r) and not any(x[5] for x in r))
+    check('3D: the 11 items (rovers and Mesh Wheel too) glint, the 4 eggs do not; nothing bobs', sum(1 for x in r if x[4])==11 and not any(x[3] and x[4] for x in r) and not any(x[5] for x in r))
     r=J(pg,"""()=>{ const e=_R.find(c=>c.relic==='mug'), g=V3.objs.get(e), U=g.userData, ys=[], gl=[]; for(let i=0;i<120;i++){ render(_T+=33); ys.push(g.position.y); gl.push(U.glint.visible); } 
       const i=Math.floor(e.y/TILE)*__hc.G.map.w+Math.floor(e.x/TILE); __hc.G.vis[i]=0; let hid=false; for(let k=0;k<120;k++){ render(_T+=33); __hc.G.vis[i]=0; hid=hid||U.glint.visible; } __hc.G.vis.fill(1);
       return [Math.max(...ys)-Math.min(...ys), gl.filter(Boolean).length, hid]; }""")

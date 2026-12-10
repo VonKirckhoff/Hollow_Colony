@@ -798,6 +798,7 @@ function v3RelicItem(r,U){ const g=new THREE.Group(), H=k=>v3RelicHash(r.id,k), 
     for(let i=0;i<5;i++){ const w=0.07, h=i===4?0.13:0.21-(i===2?0.03:0), p=grp(i?w:0,0,0); p.add(box(cl[i===1?2:i%2],w,h,0.004,w/2,-h/2,0));
       if(i===1||i===3) p.add(box(K,0.012,0.012,0.006,w/2,-0.06-i*0.01,0)); parent.add(p); U.cloth.push(p); parent=p; }
     g.rotation.y=H('r')*6.3; break; }
+  case 'wheel': v3WheelRelic(g,U); break;   /* the Mesh Wheel in its hypha (33f-view3d-rovers.js) */
   default: g.add(box(mat('#3a3f48'),0.2,0.14,0.2,0,0.07,0)); g.add(ball(glow('#9ff0ff'),0.05,0.05,0.05,0,0.17,0)); }
   return g; }
 /* an ancient egg: an upright stone oval, a lit side, cracks, glowing seams and an inner light; the mare egg stands in the
@@ -822,6 +823,7 @@ function v3RelicEgg(r,U){ const O=RELIC_EGG3D[r.id]||RELIC_EGG3D['egg-maw'], g=n
   U.rings=[]; for(const [col,r] of [['#ffd23f',RELIC3D.ringSecure],['#a6ff4a',RELIC3D.ringHatch]]){ const m=new THREE.Mesh(GEO.ring,glow(col,{ transparent:true, opacity:0.9, depthWrite:false })); m.scale.setScalar(r); m.position.y=0.04; m.visible=false; m.castShadow=false; g.add(m); U.rings.push(m); }
   U.coreOp=0.9; g.rotation.y=H('r')*6.3; return g; }
 function v3Relic(e){ const r=relicDef(e.relic)||{ id:'?', kind:e.egg?'egg':'item' }, g=new THREE.Group(), U=g.userData;
+  if(r.site) return v3Site(e);   /* a rover, at true size (33f-view3d-rovers.js) */
   const m=e.egg?v3RelicEgg(r,U):v3RelicItem(r,U); m.scale.setScalar(e.egg?RELIC3D.eggScale:RELIC3D.scale); g.add(m); U.inner=m;
   if(!e.egg){ const s=new THREE.Sprite(new THREE.SpriteMaterial({ map:v3StarTex(), transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, color:0xfff2c0 })); s.visible=false; s.position.y=0.35; g.add(s); U.glint=s; U.glintAt=v3RelicHash(r.id,'g')*RELIC3D.glintEvery; }
   U.relic=r.id; U.relicEgg=!!e.egg; U.top=e.egg?0.75:0.55; return g; }
@@ -833,6 +835,8 @@ function v3OldEgg(e){ const g=new THREE.Group(), U=g.userData, m=v3RelicEgg({ id
   m.scale.setScalar(RELIC3D.oldEggScale); g.add(m); U.inner=m; U.relic='old-egg'; U.relicEgg=true; U.top=0.75*RELIC3D.oldEggScale; return g; }
 /* per frame: the glint (only while the spot is in sight), the wind, the eye and the ember; an egg's beat, its seams and rings */
 function v3PoseRelic(e,U,T){ const R=RELIC3D;
+  if(U.site) return v3PoseSite(e,U,T);   /* the rovers (33f-view3d-rovers.js) */
+  if(U.wheel) v3PoseWheel(e,U,T);
   if(U.glint){ const i=Math.floor(e.y/TILE)*G.map.w+Math.floor(e.x/TILE), t=(T+U.glintAt)%R.glintEvery, on=!!G.vis[i]&&t<R.glintTime;
     U.glint.visible=on; if(on){ const k=Math.sin(t/R.glintTime*Math.PI); U.glint.scale.setScalar(R.glintSize*k); U.glint.material.rotation=t*2; U.glint.position.x=0.06*Math.sin(U.glintAt*7); } }
   if(U.cloth) U.cloth.forEach((p,i)=>{ p.rotation.y=R.wind*(0.25+0.08*i)*Math.sin(T*3.1-i*0.9); p.rotation.x=R.wind*0.06*Math.sin(T*2.3-i*0.7); });

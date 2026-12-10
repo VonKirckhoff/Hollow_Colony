@@ -39,6 +39,7 @@ function render(now){
   drawCreep(now,vx0,vy0,vx1,vy1); drawCreepLife(now,vx0,vy0,vx1,vy1);   /* the living carpet around the hives */
   // decals
   for(const d of G.decals){ if(!inView(d)) continue; ctx.fillStyle=d.col; for(let i=0;i<5;i++){ const a=d.seed+i*1.7, rr=d.r*(0.35+0.25*((i*37+d.seed)%1)); ctx.fillRect(Math.round(d.x+Math.cos(a)*d.r*0.5-rr/2),Math.round(d.y+Math.sin(a)*d.r*0.35-rr/3),Math.round(rr),Math.round(rr*0.66)); } }
+  drawRelicGround();   /* a rover's tracks and the prints round it (29-relics.js) */
   drawPools(now); drawDrags(); drawPrints(); drawFires(now); drawGlints(now,vx0,vy0,vx1,vy1);
   for(const e of G.ents){ if(e.dead||!e.def||!e.def.ground||!inView(e)||(e.under&&!e.heir)) continue; if(e.wall){ drawTunnel(e,now); continue; }   /* a Swarm tunnel in the map wall */ const a=ARTC[e.def.art]; ctx.globalAlpha=0.9; ctx.drawImage(a,e.tx*TILE,e.ty*TILE,e.size*TILE,e.size*TILE); ctx.globalAlpha=1;
     if(e.def.capture){ const r=e.size*TILE*0.62, col=e.state==='contested'?'#ff9a3c':e.owned?'#5fe3b0':e.state==='theirs'?'#ff5a4f':'#ffb347';
@@ -75,7 +76,7 @@ function render(now){
       ctx.globalAlpha=1; ctx.fillStyle='#4fae22'; ctx.fillRect(Math.round(x)-3,Math.round(y)-3,6,6); ctx.fillStyle='#a6ff4a'; ctx.fillRect(Math.round(x)-2,Math.round(y)-2,4,4); continue; }
     if(s.k==='egglob'||s.k==='broodlob'){ const x=s.sx+(s.tx-s.sx)*t, y=s.sy+(s.ty-s.sy)*t-Math.sin(t*Math.PI)*70; ctx.drawImage(ARTC.egg,Math.round(x)-6,Math.round(y)-7,12,14); continue; }
     const x=s.sx+(s.tx-s.sx)*t, y=s.sy+(s.ty-s.sy)*t-Math.sin(t*Math.PI)*40; ctx.fillStyle='#4fae22'; ctx.fillRect(Math.round(x)-3,Math.round(y)-3,6,6); ctx.fillStyle='#a6ff4a'; ctx.fillRect(Math.round(x)-2,Math.round(y)-2,3,3); }
-  ospreyDrawCharges(); drawFx(); drawLamps(); drawFlares(now); if(G.side==='swarm'){ drawSwarmOrders(now); }
+  ospreyDrawCharges(); drawFx(); drawLamps(); drawRelicLights(now); drawFlares(now); if(G.side==='swarm'){ drawSwarmOrders(now); }
   // light from running generators
   ctx.globalCompositeOperation='lighter';
   for(const e of G.ents){ if(e.dead||!e.def||!e.def.generator||!e.powered) continue; const R=e.def.light*TILE*0.9, fl=0.9+0.1*Math.sin(now/90+e.id);
@@ -84,6 +85,7 @@ function render(now){
   ctx.globalCompositeOperation='source-over';
   // fog
   paintFog(); ctx.imageSmoothingEnabled=true; ctx.drawImage(fogCanvas,0,0,m.w,m.h,0,0,m.w*TILE,m.h*TILE); ctx.imageSmoothingEnabled=false;
+  drawRelicGlimmer(now);   /* a rover's lamp seen from afar in the dark (29-relics.js) */
   drawProxPings();   /* tracker pings of enemies in the dark close to what you see (22-squad-life.js) */
   // bars
   for(const e of list){ if(e.kind==='crate'||e.kind==='body'||e.ospTunnel) continue; const crew=e.crew&&e.vet&&isRogue(), show=G.sel.includes(e)||e.hp<e.maxHp||(e.kind==='building'&&!e.built)||(crew&&e.vet.taint>=15); if(!show) continue;

@@ -246,7 +246,7 @@ const IA3_HOOKS = {
   heart:{ make(M){ M.e=ia3Ent({ kind:'crate', rogue:true, heart:true }); M.g=ia3Add(M,M.e); }, pose:ia3PoseStill },
   'vial:':{ make(M,key){ const col=key.slice(5); M.col=col; M.e=ia3Ent({ kind:'crate', rogue:true, dna:col==='#c38bff'?'hive':'feral' }); M.g=ia3Add(M,M.e); M.V=0.9; M.cy=0.3; },
     pose(M,t){ v3Pose(M.e,M.g,t); M.g.position.y=0.06+Math.sin(t*2)*0.035; for(let i=0;i<3;i++){ const q=(t*0.9+i/3)%1; ia3Ball(IA3_X-0.03+i*0.03,M.g.position.y+0.08+q*0.3,IA3_Z,0.012,'#e8ffd0',1-q); } } },
-  'art:':{ make(M,key){ const a=key.slice(4), r=typeof RELICS!=='undefined'&&RELICS.find(x=>relicArt(x)===a); if(!r) return; M.e=ia3Ent({ kind:'crate', relic:r.id, egg:r.kind==='egg' }); M.g=ia3Add(M,M.e); },
+  'art:':{ make(M,key){ const a=key.slice(4), r=typeof RELICS!=='undefined'&&RELICS.find(x=>relicArt(x)===a); if(!r) return; M.e=ia3Ent({ kind:'crate', relic:r.id, egg:r.kind==='egg' }); M.g=ia3Add(M,M.e); if(r.site){ M.V=r.site==='evac'?2.7:2.3; M.cy=r.site==='evac'?0.6:0.45; } if(r.id==='wheel'){ M.V=1.0; M.cy=0.12; } },   /* the rovers fill their wide card */
     pose(M,t){ v3Pose(M.e,M.g,t); const U=M.g.userData, g2=(t%3)/3; if(U.glint){ U.glint.visible=g2<0.2; if(g2<0.2) U.glint.scale.setScalar(RELIC3D.glintSize*Math.sin(g2/0.2*Math.PI)); } } },
   raiders:{ make(M){ M.crew=[]; [['pyro',0,0],['trooper',-0.55,-0.35],['trooper',-0.55,0.35]].forEach(([ty,dx,dz])=>{ const e=ia3Unit(ty,true); e.moving=true; M.crew.push({ e, g:ia3Add(M,e,dx+0.25,dz) }); }); M.g=M.root; M.V=2.2; M.cy=0.6; },
     pose(M,t){ const cy=iaCyc(t,4.5); M.crew.forEach((c,i)=>{ c.e.moving=true; c.g.userData.px=c.e.x-1; v3Pose(c.e,c.g,t); const gone=i===2&&cy.s>2.2&&cy.s<4.2; c.g.visible=!gone;

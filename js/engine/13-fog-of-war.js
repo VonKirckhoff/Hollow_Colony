@@ -28,6 +28,7 @@ function computeFog(){
     else mark(e.x,e.y,r); }
   if(dk&&(G.side==='swarm'||G.mission.rogue)) for(const e of G.ents) if(!e.dead&&e.def&&e.def.generator&&e.powered&&e.faction!==G.side) mark(e.x,e.y,e.def.light*0.9);   /* (Rogue: the Corps' lit streets too) */   /* playing the Mycelium in the dark: their lit streets are seen from afar */
   lampReveal();   /* in the dark: what the helmet lamps light up */
+  relicLightReveal();   /* and what the evacuation rover's lamp lights up, once the rover was seen (29-relics.js) */
   G.reveals=G.reveals.filter(r=>r.until>G.time); for(const r of G.reveals) mark(r.x,r.y,r.r);
   for(const f of G.flareList) if(flareLit(f)) mark(f.x,f.y,SQUAD.flare.light);
   if(G.devReveal){ G.vis.fill(1); G.seen.fill(1); }   /* dev panel: the whole map stays revealed */

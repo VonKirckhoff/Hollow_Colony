@@ -263,7 +263,7 @@ function intelScene(key){ if(iaPlan(key)) return (c,t)=>iaUnit(c,t,key); if(INTE
   return (c,t)=>iaBob(c,t,key); }
 /* put a canvas in every picture with a data-anim key (Intel calls this after it builds its list and card) */
 /* the big card's pictures: wider than high, so a unit can walk; the dropship, the Landing Zone and the wreck get more room (21c adds the 3D one) */
-const IA_CARD={ w:120, h:80, zoom:1.25, bigW:260, bigH:140, big:['wreck','lz','dropship','hq'], bigZoom:{ wreck:1.3, lz:1.1, dropship:0.85, hq:1 } };
+const IA_CARD={ w:120, h:80, zoom:1.25, bigW:260, bigH:140, big:['wreck','lz','dropship','hq','art:relic:lrv','art:relic:evac'], bigZoom:{ wreck:1.3, lz:1.1, dropship:0.85, hq:1, 'art:relic:lrv':1.35, 'art:relic:evac':1.35 } };
 function intelAnimMount(root){ (root||document).querySelectorAll('#s-intel .pic[data-anim]').forEach(p=>{ if(p.querySelector('canvas.ianim')) return;
   const key=p.dataset.anim, list=!!p.closest('.ili'), card=!!p.closest('.intel-detail'), dual=card&&typeof ia3Ok==='function'&&ia3Ok(key), big=dual&&IA_CARD.big.includes(key);
   const W=list?24:card?(dual?(big?IA_CARD.bigW:IA_CARD.w):80):46, H=list?24:card?(dual?(big?IA_CARD.bigH:IA_CARD.h):80):46, dpr=Math.min(2,window.devicePixelRatio||1);   /* the size of the picture it replaces (css: .ili .pic img, .icard .pic img) */
