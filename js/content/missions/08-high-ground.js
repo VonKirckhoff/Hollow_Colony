@@ -10,7 +10,7 @@ MISSIONS.push(
       'Capture all three beacons, then keep all three in your hands until the upload is complete. The Mycelium\'s Brood will try to take them back. Train troops at the Command Post or order them in at the Landing Zone next to it; you can field at most twenty-four.'
     ],
     limits:{ sentry:8 },
-    landingZone:{ tx:47, ty:54, max:24, delay:25 },
+    landingZone:{ tx:51, ty:54, max:24, delay:25 },
     start:{ salvage:400, camera:'P',
       units:[ ['engineer','P',2], ['trooper','P',6], ['gunner','P',2], ['pyro','P',1], ['medic','P',2] ],
       buildings:[ ['hq','P'], ['sentry',{x:40,y:53}], ['sentry',{x:49,y:58}] ], hives:['a','b','c','d'], hiveHp:2,
