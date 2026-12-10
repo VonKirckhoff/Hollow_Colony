@@ -32,7 +32,7 @@ const INTEL_NOTES = {
   door:     'Mission object (The Hollow Colony): Dr. Maas locked herself in behind it. It opens when your squad comes close.',
   wreck:    'The Osprey (LC-13), at Hollow Colony. The Corps lists her crew as lost with all hands. Look closer at what lies around it.',
   rubble:   'Left behind where a seismic charge brought the cave down (Dead Signal). It blocks the way for good.',
-  shaft:    'Some shafts belong to a hive and take over its guards and waves once you burn it. Others are old mine shafts the Osprey crew uses to get away, and to come back.',
+  shaft:    'Some shafts belong to a hive and take over its guards and waves once you burn it. The Osprey crew uses them too, to get away and to come back: the Brood lets them pass.',
   crawler:  'Fast and fragile, often in numbers. Cheap to lose, so the Mycelium\'s Brood throws them first.',
   seedling: 'A swollen pod on eight writhing tentacles that a hive grows to carry the Mycelium\'s Brood somewhere new. It cannot fight. Where it digs in, far from people and other nests, a young nest grows within seconds. Kill it before it roots.',
   bloater:  'Lunar fauna the Mycelium\'s Brood killed, dragged home to a hive and remade. Slow and tough, and when it dies it bursts in a cloud of acid that burns your soldiers (and the Mycelium\'s Brood). Kill it at range.',

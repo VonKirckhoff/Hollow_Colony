@@ -6,7 +6,7 @@ MISSIONS.push(
     summary:'Take three uplink beacons on the Selene Highlands and hold them while the data goes out.',
     briefing:[
       'The Matron is dead, but her brood still covers the Selene Highlands. Dr. Maas needs to send her research to Earth, and only the old uplink beacons on the three plateaus can reach that far.',
-      'The beacons stand on open ground, so the brood can reach them from every side. Old mine shafts run under the four hives: burn a hive and the brood keeps coming up out of its shaft.',
+      'The beacons stand on open ground, so the brood can reach them from every side. The brood has dug shafts by its four hives: burn a hive and the brood keeps coming up out of its shaft.',
       'Capture all three beacons, then keep all three in your hands until the upload is complete. The Mycelium\'s Brood will try to take them back. Train troops at the Command Post or order them in at the Landing Zone next to it; you can field at most twenty-four.'
     ],
     limits:{ sentry:8 },
@@ -14,7 +14,7 @@ MISSIONS.push(
     start:{ salvage:400, camera:'P',
       units:[ ['engineer','P',2], ['trooper','P',6], ['gunner','P',2], ['pyro','P',1], ['medic','P',2] ],
       buildings:[ ['hq','P'], ['sentry',{x:40,y:53}], ['sentry',{x:49,y:58}] ], hives:['a','b','c','d'], hiveHp:2,
-      /* a mine shaft by every hive: when a hive is burnt, its shaft takes over (swarm.shaftHeirs), so the waves never stop.
+      /* a shaft by every hive (two dug in the open, two old ones in the walls): when a hive is burnt, its shaft takes over (swarm.shaftHeirs), so the waves never stop.
          Every shaft has creep and an egg of its own: with all hives gone, the Mycelium still drags the dead there and turns them into Husks */
       shafts:[ {x:2,y:39,wall:'w',creep:3,eggs:1}, {x:86,y:38,wall:'e',creep:3,eggs:1}, {x:27,y:20,creep:3,eggs:1}, {x:63,y:21,creep:3,eggs:1} ],
       uplinks:[ ['1','West ridge'], ['2','East ridge'], ['3','Centre mesa'] ],
@@ -47,7 +47,7 @@ MISSIONS.push(
           for(const k of ['1','2','3']){ if(!g.uplinkOwned(k)) g.marker('u'+k,k,'Retake'); else g.unmark('u'+k); }
           if(pct>=100) g.vars.done=true; } },
       // Upload phase: a wave every 35 s at one beacon; every third wave hits two beacons at once.
-      // A burnt hive's mine shaft takes over its waves (shaftHeirs). No new wave while too many Swarm are already on
+      // A burnt hive's shaft takes over its waves (shaftHeirs). No new wave while too many Swarm are already on
       // the field (UPLOAD_CAP, scaled by difficulty), so it never piles up beyond what a squad can handle.
       { repeat:true, when:g=>g.vars.phase2 && !g.vars.done && g.time>g.vars.next, do:g=>{
           const cap=Math.round(14*g.diffBudget()); if(g.swarmCount()>cap){ g.vars.next=g.time+8; return; }

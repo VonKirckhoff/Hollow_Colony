@@ -98,8 +98,8 @@ const BUILDINGS = {
   uplink:    { name:'Uplink Beacon', faction:'corps', size:2, hp:1, sight:3, art:'uplink', noBlock:true, ground:true, capture:true, captureTime:20, loseTime:15,
                desc:'Stand next to it with none of the Mycelium\'s Brood close by to capture it. The Mycelium\'s Brood takes it back if it holds the beacon unopposed.' },
   /* Mission objects (placed by mission scripts, never built by the player) */
-  shaft:     { name:'Mine Shaft', faction:'swarm', size:2, hp:1, sight:0, art:'shaft', noBlock:true, ground:true,
-               desc:'An old mine shaft that goes down into the deep tunnels. Once the hives are gone, the Mycelium\'s Brood keeps coming up out of it. It cannot be destroyed.' },
+  shaft:     { name:'Brood Shaft', faction:'swarm', size:2, hp:1, sight:0, art:'shaft', noBlock:true, ground:true,
+               desc:'A way down into the deep tunnels: the Mycelium digs its own, and takes over the old mine shafts in the rock. Once the hives are gone, the Mycelium\'s Brood keeps coming up out of it. It cannot be destroyed.' },
   generator: { name:'Generator', faction:'corps', size:2, hp:2000, sight:2, art:'generator', generator:true, noDestroy:true,
                startHp:0.05, failAt:0.6, light:9,
                desc:'Colony power. Starts broken: Engineers repair it. Running, it lights the area around it, and the Mycelium\'s Brood comes for the light. It shuts down when badly damaged.' },

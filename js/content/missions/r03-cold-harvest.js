@@ -1,7 +1,7 @@
 'use strict';
 /* Rogue 3: Cold Harvest
    Mare Colony at night. The Corps holds the town with its generators running; the hives sit in the dark corners.
-   Harvest three hives (kill them without fire), stay out of the light, and leave down the old mine shaft. */
+   Harvest three hives (kill them without fire), stay out of the light, and leave down the shaft the brood dug. */
 const CH_GENS=['1','2','3','4'];
 ROGUE_MISSIONS.push(
   {
@@ -10,13 +10,13 @@ ROGUE_MISSIONS.push(
     briefing:[
       'Devreese has the first strains working in our blood, yours included, but she needs more: whole hives, not scraps. Mare Colony has four, and the Corps has the town.',
       'They got the generators running. The streets they light are theirs: walk into the light and every soldier at that generator sees you. In the dark they see as little as we do. Night Eyes helps.',
-      'Kill three hives without fire. A burnt hive is worth nothing. When we have three, we leave through the old mine shaft in the south-west.'
+      'Kill three hives without fire. A burnt hive is worth nothing. When we have three, we leave down the shaft the brood dug in the south-west.'
     ],
     dark:{ sight:0.5 }, flares:2,
     limits:{ sentry:2 },   /* the crew's own Sentry Guns: at most 2 in the field at once (a destroyed or packed-up one frees a place) */
     start:{ salvage:0, camera:{x:24,y:53}, crewAt:{x:24,y:53},
       units:[], buildings:[], hives:['a','b','c',{at:{x:50,y:39}}], hiveHp:1.2,
-      shafts:[ {x:16,y:36,exit:true,label:'Mine shaft'} ],
+      shafts:[ {x:16,y:36,exit:true,label:'Brood shaft'} ],
       swarmUnits:[ ['drone','a',3], ['crawler','a',2], ['drone','b',3], ['spitter','b',1], ['drone','c',3], ['crawler','c',2], ['drone',{x:50,y:39},2], ['spitter',{x:50,y:39},1] ] },
     swarm:{ biomass:50, rate:0.38, guardMax:5, guardEvery:14, aggro:7, waves:null, unlock:{ spitter:120, brute:420 },
       hunt:{ every:40, afterEvery:20, budget:45, afterBudget:60, grow:0.2, growMax:8 } },
@@ -45,13 +45,13 @@ ROGUE_MISSIONS.push(
           if(!g.vars.lightSaid){ g.vars.lightSaid=true; g.fail('dark'); g.say('Corps patrol','Movement in the light! Corps armour, no IFF... open fire!'); g.crewSay('Capt. Kerckhoffs','We are lit! Back into the dark!'); }
           if(G.time>(g.vars.huntAt||0)){ g.vars.huntAt=G.time+30; const near=g.loyals().filter(l=>l.patrol).slice(0,3); for(const l of near){ l.order={type:'amove',x:lit.x,y:lit.y}; setPath(l,lit.x,lit.y); } } } } },
       { repeat:true, when:g=>!g.vars.harvestDone, do:g=>{ const n=g.harvested(); g.setText('harvest',`Harvest three hives: kill them without fire (${Math.min(3,n)}/3)`);
-          if(n>=3){ g.vars.harvestDone=true; g.complete('harvest'); g.addObjective('escape','Everyone down the old mine shaft in the south-west (right-click it)'); g.exitMark('exit'); g.openExit();
+          if(n>=3){ g.vars.harvestDone=true; g.complete('harvest'); g.addObjective('escape','Everyone down the brood shaft in the south-west (right-click it)'); g.exitMark('exit'); g.openExit();
             g.crewSay('Devreese','Three hives. My bags are heavy and wet. Get us out of here.'); }
           else if(g.hives()+n<3){ g.vars.harvestDone=true; g.fail('harvest'); g.lose('Too many hives burnt. There is nothing left in Mare Colony worth harvesting.'); } } },
       { when:g=>g.harvested()>=1, do:g=>g.crewSay('Devreese','One! Do not touch the samples with bare hands. Do not lick your fingers, Van Wesemael.') },
-      { repeat:true, when:g=>g.vars.harvestDone&&!g.vars.won&&g.isDone('harvest'), do:g=>g.setText('escape',`Everyone down the old mine shaft in the south-west, right-click it (${g.out()}/${g.out()+g.crewUp()})`) },
+      { repeat:true, when:g=>g.vars.harvestDone&&!g.vars.won&&g.isDone('harvest'), do:g=>g.setText('escape',`Everyone down the brood shaft in the south-west, right-click it (${g.out()}/${g.out()+g.crewUp()})`) },
       { when:g=>g.isDone('harvest')&&g.allOut(), do:g=>{ g.vars.won=true; g.complete('escape'); g.unmark('exit'); if(!g.vars.lightSaid) g.complete('dark');
-          g.win(g.vars.lightSaid?'In the morning the Corps finds three dead hives with their hearts cut out, and the tracks of seven boots going down a mine shaft. One set of prints is Dust issue.':'In the morning the Corps finds three dead hives with their hearts cut out. Not one sentry saw a thing.'); } },
+          g.win(g.vars.lightSaid?'In the morning the Corps finds three dead hives with their hearts cut out, and the tracks of seven boots going down a brood shaft. One set of prints is Dust issue.':'In the morning the Corps finds three dead hives with their hearts cut out. Not one sentry saw a thing.'); } },
       { when:g=>g.time>2&&g.crew().length===0&&!g.out(), do:g=>g.lose('The crew dies in the dark streets of Mare Colony.') }
     ]
   }

@@ -3,7 +3,7 @@
    Darkness mission: everyone sees less, and only running generators light the streets.
    Engineers repair the four generators; a running generator draws the Mycelium. Win when all four run at once.
    A fifth, small generator lights the camp around the Command Post (it runs from the start and does not count for the objective).
-   Three old mine shafts: once the hives are burnt, the waves keep coming up out of them. */
+   Three shafts the Mycelium dug under the town: once the hives are burnt, the waves keep coming up out of them. */
 MISSIONS.push(
   {
     id:'blackout', title:'Blackout', map:'mare',
@@ -20,7 +20,7 @@ MISSIONS.push(
       units:[ ['engineer','P',3], ['trooper','P',6], ['pyro','P',1], ['medic','P',1] ],
       buildings:[ ['hq','P'], ['generator','1'], ['generator','2'], ['generator','3'], ['generator','4'] ],
       hives:['a','b','c'],
-      shafts:[ {x:24,y:21}, {x:53,y:19}, {x:16,y:36} ],   // old mine shafts: when the hives are gone, the waves come up out of these
+      shafts:[ {x:24,y:21}, {x:53,y:19}, {x:16,y:36} ],   // shafts the Mycelium dug: when the hives are gone, the waves come up out of these
       swarmUnits:[ ['drone','a',3], ['drone','b',3], ['drone','c',3],          // nest guards
                    ['drone','1',3], ['crawler','2',3], ['drone','3',2], ['crawler','3',1], ['drone','4',2], ['spitter','4',1] ] },   // squatters at the generators
     swarm:{ biomass:50, rate:0.42, guardMax:5, guardEvery:14, waves:{ first:170, every:85, budget:55, growth:22 }, unlock:{ spitter:200, brute:520 } },
@@ -53,7 +53,7 @@ MISSIONS.push(
 
       { when:g=>(g.vars.town||0)>=4, do:g=>{ g.complete('power'); g.complete('hq');
           g.win('The lights of Mare Colony come back on. The survey array hums awake, and Dr. Maas starts reading the deep echoes beneath Ridgeback Canyon.'); } },
-      { when:g=>g.time>5&&g.hives()===0, do:g=>g.say('Sgt. Kessler','Hives are ash. Do not relax: this town sits on old mine shafts, and something down there is still breathing.') },
+      { when:g=>g.time>5&&g.hives()===0, do:g=>g.say('Sgt. Kessler','Hives are ash. Do not relax: they have dug shafts under this town, and something down there is still breathing.') },
       { when:g=>!g.has('hq'), do:g=>{ g.fail('hq'); g.lose('The Command Post has fallen. Mare Colony stays dark.'); } },
       { when:g=>g.time>2 && g.troops()===0, do:g=>g.lose('Squad Dust is gone. The dark keeps Mare Colony.') }
     ]
