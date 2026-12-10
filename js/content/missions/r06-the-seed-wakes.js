@@ -12,7 +12,7 @@ ROGUE_MISSIONS.push(
     summary:'Reach the Matron\'s Heir before the Corps does, and decide what to do with her Seed.',
     briefing:[
       'The Matron is dead. Dust saw to that, and you were there. But the Seed we took from her was never dead, only waiting. It went home, it rooted in her lair, and what grew out of it is already laying.',
-      'The lair is sealed with living membrane again. It dies when its three egg chambers die. Or it opens for its own: one of us with enough taint in the blood, sixty or more. Tycho\'s seismographs will hear her soon. We go now.',
+      'The lair is sealed with living membrane again. It dies when its three egg chambers die. Or it opens for its own: one of us with enough taint in the blood, sixty or more. Tycho\'s seismographs will hear her soon. Today the Earth stands in front of the sun: for a few hours the Maw lies in its red shadow, and Tycho will be watching the sky, not us. We go now.',
       'Bleed the Heir. When she is hurt badly enough she will tear her roots loose and run, and leave the Seed behind. Then Devreese puts it into one of us, and through him into all of us, and we stop being Corps for good. Somebody has to stand on it long enough. The crew will follow your call.'
     ],
     stab:2,

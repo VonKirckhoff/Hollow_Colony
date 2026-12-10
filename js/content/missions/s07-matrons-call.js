@@ -63,7 +63,7 @@ SWARM_MISSIONS.push(
     summary:'The Matron is hurt and the soft ones are coming down the tunnels. Keep her alive.',
     briefing:[
       'The Matron is hurt. The soft ones burned her deep, and she lies in her chamber under the Maw, too weak to rise. She calls, and every one of us hears it.',
-      'Their camp sits at the cave mouth in the south-west. From there they send hunters down the tunnels, with fire, again and again, each time more of them.',
+      'Their camp sits at the cave mouth in the south-west. From there they send hunters down the tunnels, with fire, again and again, each time more of them. Above the Maw their blue world has swallowed the sun, and a red ring is all the light they have.',
       'Do not waste the Mycelium\'s Brood on that camp. Their nest of steel is sealed shut, their lamps burn our eyes, and every soft one that falls there is replaced from the sky.',
       'Three egg chambers feed the living wall in front of her lair. As long as one of them lives, the wall holds and nothing reaches her. <b>Keep her alive</b> until the soft ones give up.',
       'The chambers keep her alive. If all three burn, she withers, and it will not take them long to finish her. <b>Hold the chambers as long as you can.</b>'
