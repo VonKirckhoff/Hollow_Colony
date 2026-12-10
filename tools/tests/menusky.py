@@ -1,5 +1,6 @@
-# The main menu's background (Dec 2026, 17b-menu-sky.js): the crescent Earth over the lunar horizon, the camera sliding sideways,
-# shooting stars every 60-120 s at random places. Must end with ALL OK. Screenshots in /tmp/menusky.
+# The background of the main menu and the briefing (Dec 2026, 17b-menu-sky.js): the crescent Earth over the lunar horizon, the camera
+# sliding sideways, shooting stars every 60-120 s at random places; a briefing shows its mission's sky (half Earth, crescent, eclipse
+# with the diamond ring). Must end with ALL OK. Screenshots in /tmp/menusky.
 import os
 from playwright.sync_api import sync_playwright
 os.makedirs('/tmp/menusky', exist_ok=True)
@@ -11,12 +12,12 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e: errs.append(str(e))); pg.on('console',lambda m: m.type=='error' and 'ERR_' not in m.text and errs.append(m.text))
     pg.goto('file:///home/claude/hollow_colony/index.html'); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     J=lambda s,a=None: pg.evaluate(s,a)
-    pg.wait_for_function("()=>!MS.jobs||!MS.jobs.length", timeout=30000); pg.wait_for_timeout(1800)
+    pg.wait_for_function("()=>!MS.jobs.length&&Object.keys(MS.stars).length>=3", timeout=60000); pg.wait_for_timeout(1800)
     check('in the main menu', J("()=>ui.mode==='menu'"))
-    check('the stars and the crescent Earth are drawn', J("()=>!!MS.stars&&!!SKY.pic['crescent-soft']&&SKY.pic['crescent-soft'].width===384"))
+    check('the stars and the crescent Earth are drawn', J("()=>!!MS.stars[MENU_SKY.views.menu.milky]&&!!SKY.pic['crescent-soft']&&SKY.pic['crescent-soft'].width===384&&MS.view==='menu'"))
     check('the old sliding map is gone', J("()=>!/loadMap\\(/.test(renderMenuBg.toString())"))
     # the Earth on the canvas: something bright blue on its lit (right) side, dark in its middle
-    px=J("""()=>{ const c=document.getElementById('game'), x=c.getContext('2d'), d=ui.dpr, W=ui.vw, H=ui.vh, R=MENU_SKY.earthR*Math.min(W,H), cx=MS.t0!=null?(performance.now()/1000-MS.t0)*MENU_SKY.speed:0, ex=MENU_SKY.earthX*W-cx*0.015, ey=MENU_SKY.earthY*H;
+    px=J("""()=>{ const c=document.getElementById('game'), x=c.getContext('2d'), d=ui.dpr, W=ui.vw, H=ui.vh, V=MENU_SKY.views.menu, R=V.r*Math.min(W,H), cx=MS.t0!=null?(performance.now()/1000-MS.t0)*MENU_SKY.speed:0, ex=V.x*W-cx*0.015, ey=V.y*H;
         let blue=0; for(let a=-1.2;a<=1.2;a+=0.1){ for(let r=0.75;r<=0.98;r+=0.04){ const p=x.getImageData(Math.round((ex+Math.cos(a)*R*r)*d),Math.round((ey+Math.sin(a)*R*r)*d),1,1).data; if(p[2]>90&&p[2]>=p[0]) blue++; } }
         const m=x.getImageData(Math.round((ex-R*0.3)*d),Math.round(ey*d),1,1).data; return { blue, mid:m[0]+m[1]+m[2] }; }""")
     check('the crescent shows: a lit blue edge on the right', px['blue']>10, px)
@@ -32,7 +33,7 @@ with sync_playwright() as p:
     check('the first shooting star waits 60-120 s from the start', w<=120 and w>0, round(w,1))
     ws=J("()=>Array.from({length:400},()=>msMeteorWait())")
     check('the waits lie between 60 and 120 s and vary', min(ws)>=60 and max(ws)<=120 and max(ws)-min(ws)>40, (round(min(ws),1),round(max(ws),1)))
-    ms=J("()=>{ const W=ui.vw,H=ui.vh,R=MENU_SKY.earthR*Math.min(W,H),E={ex:MENU_SKY.earthX*W,ey:MENU_SKY.earthY*H,R}; return Array.from({length:200},()=>msMeteor(0,W,H,E)).filter(Boolean).map(m=>({x:m.x0,y:m.y0,x1:m.x1,y1:m.y1,b:m.bright,d:m.dur,E})); }")
+    ms=J("()=>{ const W=ui.vw,H=ui.vh,V=MENU_SKY.views.menu,R=V.r*Math.min(W,H),E={ex:V.x*W,ey:V.y*H,R}; return Array.from({length:200},()=>msMeteor(0,W,H,E)).filter(Boolean).map(m=>({x:m.x0,y:m.y0,x1:m.x1,y1:m.y1,b:m.bright,d:m.dur,E})); }")
     check('a place is found nearly every time', len(ms)>=190, len(ms))
     spots=set((round(m['x']/50),round(m['y']/50)) for m in ms)
     check('they start in many different places', len(spots)>60, len(spots))
@@ -53,7 +54,27 @@ with sync_playwright() as p:
         pg.wait_for_timeout(int((m['d']+m['tr'])*1000)+900)
         check(kind+': it ends and is cleaned up', J("()=>MS.met===null"))
         w=J("()=>MS.nextMet-performance.now()/1000"); check(kind+': the next one is 60-120 s away', 55<w<=120, round(w,1))
-    check('MENU_SKY in the dev panel, with help for every number', J("()=>DEV_ROOTS.MENU_SKY===MENU_SKY&&DEV_TABS.some(t=>(t.roots||[]).includes('MENU_SKY'))&&['earthX','earthY','earthR','speed','milky','glow','budget','meteor.min','meteor.max','meteor.bright'].every(k=>DEV_HELP['MENU_SKY|'+k])"))
+    check('MENU_SKY in the dev panel, with help for every number', J("()=>DEV_ROOTS.MENU_SKY===MENU_SKY&&DEV_TABS.some(t=>(t.roots||[]).includes('MENU_SKY'))&&['speed','glow','flare','fade','budget','meteor.min','meteor.max','meteor.bright',...['menu','A','B','C'].flatMap(v=>['x','y','r','milky'].map(k=>'views.'+v+'.'+k))].every(k=>DEV_HELP['MENU_SKY|'+k])"))
+    # the briefing: the sky of the mission's opening shot
+    J("()=>{ document.querySelectorAll('.screen').forEach(s=>s.style.visibility=''); }")
+    def brief(side,mid):
+        return J("([side,id])=>{ ui.campSide=side; const L=campList(), i=L.findIndex(m=>m.id===id); if(i<0) return 'no mission'; openBriefing(i); return briefMission(briefIdx).id; }",[side,mid])
+    for side,mid,want in (('corps','dust-landing','A'),('corps','night-shift','B'),('corps','brood-mother','B'),('corps','blackout','C'),('swarm','swarm-lights','C'),('corps','high-ground','A')):
+        got=brief(side,mid); pg.wait_for_timeout(250)
+        check(f'briefing {mid}: view {want}', got==mid and J("()=>MS.view")==want, (got,J("()=>MS.view")))
+    brief('corps','dust-landing'); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/menusky/brief_A.png')
+    brief('corps','night-shift'); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/menusky/brief_B.png')
+    check('a new view fades in from black', J("()=>MS.viewAt>0"))
+    brief('corps','blackout'); pg.wait_for_timeout(1500)
+    check('the eclipse pictures are ready', J("()=>['eclipse','corona','flames1','flames2','burst'].every(k=>SKY.pic[k])"))
+    pg.screenshot(path='/tmp/menusky/brief_C.png')
+    J("()=>{ MENU_SKY.flare=6; }"); pg.wait_for_function("()=>msFlare(performance.now()/1000,false)>0.85", timeout=15000); pg.wait_for_timeout(30)
+    pg.screenshot(path='/tmp/menusky/brief_C_flare.png')
+    check('the diamond ring flares now and then', J("()=>{ const f=[]; for(let t=0;t<6;t+=0.05) f.push(msFlare(t,false)); return Math.max(...f)>0.95&&f.filter(v=>v<0.02).length>f.length*0.6; }"))
+    J("()=>{ MENU_SKY.flare=25; }")
+    check('no flare with reduce motion', J("()=>msFlare(12345.6,true)===0"))
+    J("()=>goMenu('menu')"); pg.wait_for_timeout(300)
+    check('back in the main menu: the crescent again', J("()=>MS.view==='menu'"))
     # the 3D opening shot still gets its crescent texture (made from the same canvas)
     J("()=>{ if(typeof THREE!=='undefined'&&!SKY.jobs.length) skyQueue(); skyReady(); }")
     check('the 3D sky still has all its Earths', J("()=>typeof THREE==='undefined'||['half','crescent','eclipse'].every(k=>SKY.earth[k]&&SKY.earth[k].image===SKY.pic[k])"))
