@@ -1,6 +1,7 @@
 'use strict';
 /* 1f. MAPS — ASCII layouts. Legend:
-     .  regolith      ,  dust         o  crater       ~  ice          =  plating
+     .  regolith      ,  dust         o  crater (1 tile)   O  crater (1.5 tiles, round its tile)   @  crater (2 tiles, top-left of a 2×2)
+     ~  ice          =  plating      (the craters are walkable ground; O and @ are painted by _craters.js)
      #  rock          ^  high rock    *  crystal      (rock, ^ and * block movement)
      )  crater rim (raised, blocks)  _  crater floor  :  ramp (into a crater or up a plateau)
      &  plateau, high ground (walkable)  %  cliff (blocks)

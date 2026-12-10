@@ -145,6 +145,8 @@ function v3BuildTerrain(){
     let s=0,n=0,allRock=true;
     for(const y of rs) for(const x of cs){ const xx=clamp(x,0,W-1), yy=clamp(y,0,H-1); s+=th[yy*W+xx]; n++; if(!rockish(at(xx-V3B,yy-V3B))) allRock=false; }
     let h=s/n; if(allRock) h+=(hash2(i,j,11)-0.35)*VIEW3D.rockNoise;
+    if(m.craters&&m.craters.length){ let flat=true; for(const y of rs) for(const x of cs) if(CRATER_GROUND[at(clamp(x,0,W-1)-V3B,clamp(y,0,H-1)-V3B)]!==1) flat=false;   /* the bigger craters sink the ground a little (_craters.js) */
+      if(flat) h+=craterDip(m.craters,i/V3S-V3B,j/V3S-V3B); }
     hv[j*NX+i]=h; }
   V3.hv=hv; V3.NX=NX; V3.NZ=NZ;
   const pos=new Float32Array(NX*NZ*3), uv=new Float32Array(NX*NZ*2);

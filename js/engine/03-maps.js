@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- 2b. maps ---------- */
 const TILE_DEF = {
-  '.':{walk:1,mm:'#454852'}, ',':{walk:1,mm:'#55524d'}, 'o':{walk:1,mm:'#3d4049'}, '~':{walk:1,mm:'#7fa1b0'},
+  '.':{walk:1,mm:'#454852'}, ',':{walk:1,mm:'#55524d'}, 'o':{walk:1,mm:'#3d4049'}, 'O':{walk:1,mm:'#3a3d46'}, '@':{walk:1,mm:'#373a43'}, '~':{walk:1,mm:'#7fa1b0'},
   '=':{walk:1,mm:'#59616f'}, '#':{walk:0,mm:'#1d1e25'}, '^':{walk:0,mm:'#141419'}, '*':{walk:0,mm:'#5c4a96'},
   ')':{walk:0,mm:'#8a8c95'}, '_':{walk:1,mm:'#33353d'}, ':':{walk:1,mm:'#6a6a70'},
   '&':{walk:1,mm:'#6e6c72'}, '%':{walk:0,mm:'#a9a6a0'}
@@ -96,6 +96,8 @@ function renderGround(m){
       put(px,py,clamp(r,0,255),clamp(g,0,255),clamp(b,0,255));
     }
   }
+  m.craters=m.craters||craterSpots((X,Y)=>tileAt(m,X,Y),m.w,m.h);   /* the bigger craters O and @ (_craters.js) */
+  if(m.craters.length) craterPaint(d,m.w*S,m.h*S,S,(X,Y)=>tileAt(m,X,Y),m.craters);
   x.putImageData(img,0,0);
   for(const s of m.sites){ const X=s.x*S, Y=s.y*S; x.fillStyle='#2a3038'; x.fillRect(X+2,Y+2,28,28);
     x.fillStyle=PALETTE.y; for(const [a,b2] of [[2,2],[26,2],[2,26],[26,26]]){ x.fillRect(X+a,Y+b2,4,1); x.fillRect(X+a,Y+b2,1,4); x.fillRect(X+a+3,Y+b2,1,4); x.fillRect(X+a,Y+b2+3,4,1);}

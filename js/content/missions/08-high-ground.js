@@ -10,7 +10,7 @@ MISSIONS.push(
       'Capture all three beacons, then keep all three in your hands until the upload is complete. The Mycelium\'s Brood will try to take them back. Train troops at the Command Post or order them in at the Landing Zone next to it; you can field at most twenty-four.'
     ],
     limits:{ sentry:8 },
-    landingZone:{ tx:51, ty:54, max:24, delay:25 },
+    landingZone:{ tx:50, ty:53, max:24, delay:25 },
     start:{ salvage:400, camera:'P',
       units:[ ['engineer','P',2], ['trooper','P',6], ['gunner','P',2], ['pyro','P',1], ['medic','P',2] ],
       buildings:[ ['hq','P'], ['sentry',{x:40,y:53}], ['sentry',{x:49,y:58}] ], hives:['a','b','c','d'], hiveHp:2,
@@ -29,7 +29,7 @@ MISSIONS.push(
       { when:g=>g.time>0.3, do:g=>{ g.marker('u1','1','Uplink'); g.marker('u2','2','Uplink'); g.marker('u3','3','Uplink'); } },
       { when:g=>g.time>1,  do:g=>g.say('Cmdr. Varga','Three beacons, wide open ground. Take them one at a time.') },
       { when:g=>g.time>12, do:g=>g.say('Sgt. Kessler','Stand next to a beacon with none of the Mycelium\'s Brood nearby to capture it. Twenty seconds, uncontested.') },
-      { when:g=>g.time>20, do:g=>{ g.say('Dropship Icarus','Icarus on station. The Landing Zone next to the Command Post takes reinforcement orders. Twenty-four boots max.'); g.ping({x:48,y:55}); } },
+      { when:g=>g.time>20, do:g=>{ g.say('Dropship Icarus','Icarus on station. The Landing Zone next to the Command Post takes reinforcement orders. Twenty-four boots max.'); g.ping({x:51,y:54}); } },
       { when:g=>g.time>30, do:g=>g.say('Dr. Maas','The beacons have no cover around them. A Sentry Gun next to each one will hold a lot.') },
       { repeat:true, when:g=>!g.vars.phase2, do:g=>{ const n=g.uplinks(); g.setText('take',`Capture the three uplink beacons (${n}/3)`);
           for(const k of ['1','2','3']) if(g.uplinkOwned(k)) g.unmark('u'+k); } },

@@ -52,7 +52,7 @@ Open **`map-editor/index.html`** in je browser (dubbelklikken volstaat). De edit
 | **I** | Pipet: neem een tegel over |
 | **C** | Kraterstempel: straal en hellingen (N/O/Z/W) instelbaar |
 | **L** | Plateaustempel: straal en hellingen instelbaar |
-| **1–8** | Terreintype kiezen |
+| **1–8**, **9**, **0** | Terreintype kiezen (9 = krater 1½, 0 = krater 2×2) |
 | **Ctrl+Z** / **Ctrl+Y** | Ongedaan maken / opnieuw |
 
 - **Links slepen** tekent.
@@ -67,6 +67,7 @@ Een kaart is een lijst tekstrijen; elk teken is één tegel van 32×32 pixels in
 | Teken | Betekenis |
 |---|---|
 | `.` `,` `o` `~` `=` | Begaanbaar: regolith, stof, kleine krater, ijs, metalen vloer |
+| `O` `@` | Begaanbaar: krater van 1,5 tegel (rond zijn tegel, toets **9**) en van 2 tegels (linksboven van een 2×2-vlak, toets **0**); enkel uitzicht, in 3D een ondiepe kuil |
 | `#` `^` `*` | Geblokkeerd: rots, hoge rots, kristal |
 | `)` `_` | Kraterrand (geblokkeerd) en kraterbodem (begaanbaar) |
 | `:` | Helling: de ingang van een krater of de weg op een plateau |

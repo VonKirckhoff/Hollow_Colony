@@ -46,7 +46,7 @@
       <div class="sec"><h2>Markers</h2><div class="tiles" id="pal-markers"></div>
         <div class="row"><label for="m-num">Waypoint</label><select id="m-num"></select><label for="m-hive">Hive</label><select id="m-hive"></select></div>
       </div>
-      <p class="hint">A relay pad is 2×2: place it on the top-left tile. Left-drag paints. Right-drag or <kbd>Space</kbd>+drag pans, wheel zooms. Keys: <kbd>B</kbd> brush, <kbd>U</kbd> rectangle, <kbd>F</kbd> fill, <kbd>I</kbd> pick, <kbd>C</kbd> crater, <kbd>L</kbd> plateau.</p>
+      <p class="hint">A relay pad is 2×2: place it on the top-left tile, and so is a large crater (<kbd>0</kbd>); a medium crater (<kbd>9</kbd>) is 1.5 tiles across, round its own tile. Left-drag paints. Right-drag or <kbd>Space</kbd>+drag pans, wheel zooms. Keys: <kbd>B</kbd> brush, <kbd>U</kbd> rectangle, <kbd>F</kbd> fill, <kbd>I</kbd> pick, <kbd>C</kbd> crater, <kbd>L</kbd> plateau.</p>
     </aside>
     <div id="stage"><canvas id="cv"></canvas><div id="hover">—</div></div>
     <aside id="right">
@@ -100,6 +100,7 @@
 
 <!-- The game's maps: keep this list in step with the map lines in ../index.html -->
 <script src="../js/content/maps/_maps.js"></script>
+<script src="../js/content/maps/_craters.js"></script>
 <script src="../js/content/maps/kappa.js"></script>
 <script src="../js/content/maps/canyons.js"></script>
 <script src="../js/content/maps/hollow.js"></script>

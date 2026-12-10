@@ -11,6 +11,8 @@ const TERRAIN = [
   { ch:'.', name:'Regolith',      key:'1', walk:1 },
   { ch:',', name:'Dust',          key:'2', walk:1 },
   { ch:'o', name:'Small crater',  key:'3', walk:1 },
+  { ch:'O', name:'Crater 1½',  key:'9', walk:1 },
+  { ch:'@', name:'Crater 2×2', key:'0', walk:1 },
   { ch:'~', name:'Ice',           key:'4', walk:1 },
   { ch:'=', name:'Plating',       key:'5', walk:1 },
   { ch:'#', name:'Rock',          key:'6', walk:0 },
@@ -62,7 +64,7 @@ function texture(ch,variant){
   x.putImageData(img,0,0); return c;
 }
 const TEX={}; for(const t of TERRAIN){ TEX[t.ch]=[0,1,2,3].map(v=>texture(t.ch,v)); }
-const MM_COL={'.':'#454852',',':'#55524d','o':'#3d4049','~':'#7fa1b0','=':'#59616f','#':'#1d1e25','^':'#141419','*':'#5c4a96',')':'#8a8c95','_':'#33353d',':':'#6a6a70','&':'#6e6c72','%':'#a9a6a0'};
+const MM_COL={'.':'#454852',',':'#55524d','o':'#3d4049','O':'#3a3d46','@':'#373a43','~':'#7fa1b0','=':'#59616f','#':'#1d1e25','^':'#141419','*':'#5c4a96',')':'#8a8c95','_':'#33353d',':':'#6a6a70','&':'#6e6c72','%':'#a9a6a0'};
 
 /* ---------- state ---------- */
 const S={ g:[], w:0, h:0, key:'mymap', name:'New map', desc:'', zoom:16, ox:0, oy:0, tool:'brush', paint:'.', brush:1, radius:5, ramps:['S'],
@@ -100,13 +102,22 @@ function markerGlyph(ch,x,y,z){
     if(z>=9){ ctx.fillStyle=hive?'#a6ff4a':'#0a0b10'; ctx.font=`${Math.round(z*0.6)}px Silkscreen, monospace`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(ch,cx,cy+1); } }
   ctx.restore();
 }
+/* the whole ground as the game paints it, bigger craters (O, @) included: built again only when the map changed */
+let GROUND=null;
+function groundCanvas(){ if(GROUND&&GROUND.w===S.w&&GROUND.h===S.h&&!GROUND.dirty) return GROUND.c;
+  const c=(GROUND&&GROUND.w===S.w&&GROUND.h===S.h)?GROUND.c:document.createElement('canvas'); c.width=S.w*16; c.height=S.h*16; const x=c.getContext('2d');
+  const tileOf=(X,Y)=>{ if(X<0||Y<0||X>=S.w||Y>=S.h) return '#'; const ch=S.g[Y][X]; return isMarker(ch)?(ch==='R'?'=':'.'):ch; };
+  for(let y=0;y<S.h;y++) for(let X=0;X<S.w;X++) x.drawImage(TEX[tileOf(X,y)][(hash2(X,y,5)*4)|0],X*16,y*16);
+  const spots=craterSpots((X,Y)=>S.g[Y][X],S.w,S.h);
+  if(spots.length){ const img=x.getImageData(0,0,c.width,c.height); craterPaint(img.data,c.width,c.height,16,tileOf,spots); x.putImageData(img,0,0); }
+  GROUND={ c, w:S.w, h:S.h, dirty:false }; return c; }
 function draw(){
   if(!S.w) return; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.imageSmoothingEnabled=false;
   const r=stage.getBoundingClientRect(); ctx.fillStyle='#05060a'; ctx.fillRect(0,0,r.width,r.height);
   const z=S.zoom, x0=Math.max(0,Math.floor(-S.ox/z)), y0=Math.max(0,Math.floor(-S.oy/z)), x1=Math.min(S.w,Math.ceil((r.width-S.ox)/z)), y1=Math.min(S.h,Math.ceil((r.height-S.oy)/z));
   const markers=[];
-  for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++){ let ch=S.g[y][x]; if(isMarker(ch)){ markers.push([ch,x,y]); ch=ch==='R'?'=':'.'; }
-    ctx.drawImage(TEX[ch][(hash2(x,y,5)*4)|0],S.ox+x*z,S.oy+y*z,z,z); }
+  for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++){ const ch=S.g[y][x]; if(isMarker(ch)) markers.push([ch,x,y]); }
+  const gc=groundCanvas(); if(x1>x0&&y1>y0) ctx.drawImage(gc,x0*16,y0*16,(x1-x0)*16,(y1-y0)*16,S.ox+x0*z,S.oy+y0*z,(x1-x0)*z,(y1-y0)*z);
   if(S.reach && S.unreach){ ctx.fillStyle='rgba(255,90,79,.38)'; for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++) if(S.unreach[y*S.w+x]) ctx.fillRect(S.ox+x*z,S.oy+y*z,z,z); }
   if(S.grid && z>=8){ ctx.strokeStyle='rgba(255,255,255,.06)'; ctx.lineWidth=1; ctx.beginPath();
     for(let x=x0;x<=x1;x++){ ctx.moveTo(S.ox+x*z+.5,S.oy+y0*z); ctx.lineTo(S.ox+x*z+.5,S.oy+y1*z); }
@@ -206,7 +217,7 @@ $('#checks').addEventListener('click',e=>{ const b=e.target.closest('[data-chk]'
   const r=stage.getBoundingClientRect(); S.ox=Math.round(r.width/2-(c.x+.5)*S.zoom); S.oy=Math.round(r.height/2-(c.y+.5)*S.zoom); S.flash=[{x:c.x,y:c.y}]; draw(); setTimeout(()=>{ S.flash=[]; draw(); },1400); });
 
 let vTimer=null, saveTimer=null;
-function changed(now){ S.dirty=true; draw(); clearTimeout(vTimer); vTimer=setTimeout(()=>{ validate(); draw(); }, now?0:120);
+function changed(now){ S.dirty=true; if(GROUND) GROUND.dirty=true; draw(); clearTimeout(vTimer); vTimer=setTimeout(()=>{ validate(); draw(); }, now?0:120);
   clearTimeout(saveTimer); saveTimer=setTimeout(()=>store.set('hc-editor-current',{key:S.key,name:S.name,desc:S.desc,layout:snapshot()}),400);
   $('#b-undo').disabled=!S.undo.length; $('#b-redo').disabled=!S.redo.length; }
 
