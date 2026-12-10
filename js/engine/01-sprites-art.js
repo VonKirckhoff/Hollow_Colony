@@ -107,15 +107,19 @@ const ART = {
     disc(x,16,16,14,P.k); disc(x,16,16,13,'#3a4150'); disc(x,16,16,9,'#2c323e');
     for(let a=0;a<8;a++){ const ang=a*Math.PI/4; x.fillStyle=a%2?P.y:P.k; x.fillRect(Math.round(16+Math.cos(ang)*11)-1,Math.round(16+Math.sin(ang)*11)-1,3,3); }
     x.fillStyle=P.k; x.fillRect(14,5,4,20); x.fillStyle=P.a; x.fillRect(15,5,2,20); oval(x,16,6,6,3,P.k); oval(x,16,6,5,2,P.a); x.fillStyle=P.v; x.fillRect(15,4,2,2); return c; },
-  /* an old mine shaft: rubble, a broken timber frame and a pit that goes down forever (the Mycelium comes up out of it) */
-  shaft(){ const [c,x]=pxCtx(32,32);
-    oval(x,16,18,15,11,'#1d1a16'); oval(x,16,18,14,10,'#2a2620');
-    for(const [a,b,w,h,col] of [[3,14,3,2,'#4b4640'],[5,24,4,2,'#5d574f'],[24,25,3,2,'#4b4640'],[27,15,3,3,'#5d574f'],[10,27,3,2,'#3d3934'],[20,28,4,2,'#5d574f'],[2,19,2,2,'#5d574f']]){ x.fillStyle=col; x.fillRect(a,b,w,h); }
-    oval(x,16,19,10,7,'#0c0b0d'); oval(x,16,20,7,5,'#000000');
-    oval(x,16,22,4,1,'rgba(130,210,50,.45)'); x.fillStyle='rgba(166,255,74,.6)'; x.fillRect(14,22,1,1); x.fillRect(18,21,1,1);
-    x.fillStyle='#3a2a18'; x.fillRect(6,7,3,14); x.fillRect(23,7,3,14); x.fillStyle='#5a4128'; x.fillRect(7,7,1,13); x.fillRect(24,7,1,13);
-    x.fillStyle='#3a2a18'; x.fillRect(4,5,24,3); x.fillStyle='#6b4c2c'; x.fillRect(4,5,24,1); x.fillStyle='#000'; x.fillRect(17,5,2,3);
-    x.fillStyle='#5a4128'; x.fillRect(19,12,7,2); return c; },
+  /* a shaft the Mycelium dug (Dec 2026: no timber frame, nothing human about it): a pit that goes down forever, ringed by a lumpy lip
+     of hardened resin and hypha, threads running out from it over the ground; the Mycelium comes up out of it */
+  shaft(){ const [c,x]=pxCtx(32,32), H=(i,k)=>hash2(i,k,63);
+    for(let i=0;i<7;i++){ const a=i/7*Math.PI*2+H(i,1)*0.6; let px=16+Math.cos(a)*9, py=19+Math.sin(a)*6.5; x.fillStyle=i%2?'#3d2a46':'#2e1c3c';   /* threads out over the ground */
+      for(let k=0;k<9;k++){ px+=Math.cos(a+(H(i,k+2)-0.5)*1.4)*1.1; py+=Math.sin(a+(H(i,k+2)-0.5)*1.4)*0.8; if(px<0||py<0||px>31||py>31) break; x.fillRect(Math.round(px),Math.round(py),1,1); } }
+    oval(x,16,19,13,9,'#1c1720');                                                                                   // the stained ground round it
+    for(let i=0;i<14;i++){ const a=i/14*Math.PI*2+H(i,20)*0.3, r=2+Math.round(H(i,21)*2), cx=16+Math.round(Math.cos(a)*10), cy=19+Math.round(Math.sin(a)*7);   /* the lip: lumps of resin, each its own size */
+      oval(x,cx,cy,r+1,r,'#0e0a12'); oval(x,cx,cy,r,r-1<1?1:r-1,H(i,22)<0.5?'#4a2552':'#3d2a46'); x.fillStyle='#6a3a78'; x.fillRect(cx-1,cy-r+1,1,1); }
+    oval(x,16,19,9,6,'#0b080d'); oval(x,16,20,7,5,'#000000');                                                         // the pit
+    for(const [a,b] of [[9,16],[22,17],[12,23],[20,23],[16,14]]){ x.fillStyle='#2a1030'; x.fillRect(a,b,1,2); }        // ribs going down the throat
+    oval(x,16,22,4,1,'rgba(130,210,50,.45)'); x.fillStyle='rgba(166,255,74,.6)'; x.fillRect(14,22,1,1); x.fillRect(18,21,1,1);   // a glow far below
+    x.fillStyle='#a6ff4a'; for(const [a,b] of [[7,15],[25,21],[11,25],[21,13]]) x.fillRect(a,b,1,1);                // light spots in the lip
+    return c; },
   /* a Swarm tunnel breaking out of a rock wall (drawn with the wall at the top; rotated for other walls) */
   tunnel(){ const [c,x]=pxCtx(32,32);
     x.fillStyle='#2b2a2e'; x.fillRect(0,0,32,12); oval(x,16,8,16,8,'#2b2a2e');

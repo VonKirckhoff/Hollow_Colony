@@ -788,6 +788,10 @@ Mislukt een missie, dan is het rapport (*Defeat*) **doorzichtig** en speelt het 
 - Trainingen kan je niet bewaren. Werkt voor de Lunar Corps- en de Brood-campagne en skirmish.
 - Hoe: js/engine/30-save.js schrijft de spelstatus `G` als een graaf (elke eenheid één keer, verwijzingen per id; gedeelde objecten zoals een formatie één keer; tabellen als `UNITS` per naam). Functies, canvassen en voorbijgaande effecten worden niet bewaard. Een save is zo'n 50 tot 150 kB.
 
+## Schachten (dec 2026)
+
+Een schacht van de Mycelium heeft geen houten stellage meer (dat veronderstelde mensenwerk). In 2D en 3D is ze een put met een bobbelige rand van verharde hars en hypha, een rafelige vlek, aders die over de grond uitlopen en een paar lichtpuntjes (`ART.shaft` in js/engine/01-sprites-art.js, `v3ShaftLip` in js/engine/33b-view3d-structures.js).
+
 ## Relics: verborgen voorwerpen en oeroude eieren
 
 Op elke kaart van de Lunar Corps-campagne ligt iets verstopt, ver van de gebaande paden (js/content/relics.js).

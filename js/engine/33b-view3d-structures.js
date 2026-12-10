@@ -296,7 +296,7 @@ function v3Building(e){
   else if(t==='hive') return v3Hive(e);
   else if(t==='lz'){ U.lamps=[]; for(const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ g.add(cyl(dark,0.05,0.3,0.05,x*1.3,0.15,z*1.3)); const l=ball(glow('#ffb347'),0.05,0.05,0.05,x*1.3,0.32,z*1.3); g.add(l); U.lamps.push(l); } top=0.4; }
   else if(t==='uplink'){ g.add(box(metal,0.8,0.2,0.8,0,0.1,0)); g.add(cyl(plate,0.06,1.0,0.06,0,0.6,0)); g.add(rotX(part(GEO.half,steel,0.42,0.14,0.42,0,1.1,0.05),-0.8)); top=1.4; }
-  else if(t==='shaft'){ if(e.wall){ U.top=0.5; return g; } g.add(part(GEO.disc,glow('#050507'),0.7,1,0.7,0,0.03,0)); g.add(part(GEO.torus,mat('#4f5766'),0.8,1.4,0.8,0,0.08,0)); g.add(box(mat('#5a4632'),1.7,0.1,0.12,0,0.8,0.55)); g.add(box(mat('#5a4632'),0.12,0.8,0.12,-0.8,0.4,0.55)); g.add(box(mat('#5a4632'),0.12,0.8,0.12,0.8,0.4,0.55)); top=1.0; }
+  else if(t==='shaft'){ if(e.wall){ U.top=0.5; return g; } v3ShaftLip(g,e); top=0.6; }   /* dug by the Mycelium (Dec 2026): a lip of resin, no timber frame */
   else if(t==='generator'){ g.add(box(metal,1.6,0.9,1.2,0,0.45,0)); for(let i=0;i<4;i++) g.add(box(dark,0.08,0.6,1.22,-0.5+i*0.33,0.5,0)); g.add(cyl(plate,0.12,0.5,0.12,0.55,1.1,-0.3)); const core=box(glow('#ffb347'),0.4,0.25,0.06,0,0.6,0.62); g.add(core); U.core=core; top=1.2; }
   else if(t==='charge'){ g.add(cyl(mat('#59616f'),0.18,0.5,0.18,0,0.25,0)); g.add(box(yel,0.38,0.06,0.38,0,0.35,0)); U.blink=box(glow('#ff5a4f'),0.08,0.08,0.08,0,0.55,0); g.add(U.blink); top=0.7; }
   else if(t==='chargesite') top=0.2;
@@ -719,6 +719,18 @@ function v3PoseSeed(U,T){ const k=seedBeat(T);
   U.body.scale.setScalar(1+0.03*k); U.halo.scale.set(0.45*(1+0.15*k),0.42*(1+0.15*k),0.45*(1+0.15*k));
   for(const c of U.cracks) c.scale.x=c.scale.z=0.016*(1+1.1*k);
   for(const b of U.beads) b.scale.setScalar(0.02*(1+0.6*k)); U.bud.scale.setScalar(0.035*(1+0.2*Math.sin(T*1.3))); }
+/* a Mycelium shaft (Dec 2026): the black pit with a glow far below, ringed by a lumpy lip of hardened resin (overlapping lumps of their own
+   size and height) in a ragged stain, dark hypha veins running out over the ground and light spots in the lip */
+function v3ShaftLip(g,e){ const H=(i,k)=>hash2(i,k+(e.id%97)*13,64), V=(x,y,z)=>new THREE.Vector3(x,y,z), UP=V(0,1,0);
+  const seg=(m,r,a,b)=>{ const d=b.clone().sub(a), L=d.length(), o=part(GEO.cyl,m,r,L,r,0,0,0); o.position.copy(a).addScaledVector(d,0.5); o.quaternion.setFromUnitVectors(UP,d.normalize()); return o; };
+  for(let i=0;i<6;i++){ const a=H(i,0)*Math.PI*2, d=0.12+H(i,1)*0.18, st=part(GEO.disc,mat('#1c1520',{ transparent:true, opacity:0.55, depthWrite:false }),0.6+H(i,2)*0.35,1,0.5+H(i,3)*0.3,Math.cos(a)*d,0.01+i*0.001,Math.sin(a)*d); st.rotation.y=H(i,4)*3; st.castShadow=false; g.add(st); }   /* a stain with a ragged edge */
+  g.add(part(GEO.disc,glow('#050507'),0.6,1,0.52,0,0.03,0)); g.add(part(GEO.disc,glow('#2c5214',{ transparent:true, opacity:0.3 }),0.16,1,0.11,0.04,0.031,0.03));   /* the pit, a faint glow far below */
+  const res=[mat('#2a1d33'),mat('#341c3e'),mat('#22162b')], hi=mat('#46284f');
+  for(let i=0;i<24;i++){ const a=i/24*Math.PI*2+(H(i,5)-0.5)*0.2, r=0.6+H(i,6)*0.14, s=0.07+H(i,7)*0.08;   /* the lip: overlapping lumps of resin, low and uneven */
+    const l=part(GEO.ball,H(i,8)<0.2?hi:res[i%3],s*(1.2+H(i,9)*0.6),s*(0.45+H(i,10)*0.6),s,Math.cos(a)*r,s*0.15,Math.sin(a)*r*0.88); l.rotation.y=-a; g.add(l); }
+  for(let i=0;i<8;i++){ const a=i/8*Math.PI*2+H(i,13)*0.5; let p=V(Math.cos(a)*0.7,0.012,Math.sin(a)*0.62), b=a;   /* veins wandering out over the ground */
+    for(let k=0;k<5;k++){ b+=(H(i,k+14)-0.5)*0.9; const q=V(p.x+Math.cos(b)*0.12,0.01,p.z+Math.sin(b)*0.11); g.add(seg(res[k%3],0.012-k*0.0018,p,q)); p=q; } }
+  for(let i=0;i<4;i++){ const a=H(i,20)*Math.PI*2; g.add(ball(glow('#8fd64a'),0.018,0.014,0.018,Math.cos(a)*0.66,0.09,Math.sin(a)*0.58)); } }
 /* ---------- relics in 3D (Nov 2026; crates with `relic`, js/content/relics.js) ----------
    Every hidden item has its own small model, after its 2D sprite: the orange Flight Recorder with its reflective bands, the
    Station Chief's mug with frozen coffee, the scorched Survey Scuttler Core with its red eye, the half-rolled Colony Charter with
