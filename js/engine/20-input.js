@@ -33,6 +33,7 @@ function attackMoveAt(wx,wy){ if(G.side==='swarm'){ sendWave(wx,wy); return; } c
   SFX.play('attack'); startFollow(); G.pings.push({x:wx,y:wy,t:2.4,col:'#ff5a4f'}); ui.amove=false; cv.classList.remove('amove'); G.selDirty=true; }
 window.addEventListener('pointermove',e=>{
   ui.mouse.x=e.clientX; ui.mouse.y=e.clientY; ui.mouse.inWin=true;
+  ui.mouse.overBtn=!!(e.target&&e.target.closest&&e.target.closest('button,a,input,select,label,[role=button]'));   /* no edge scrolling while pointing at a button */
   if(G){ const w=toWorld(e.clientX,e.clientY); ui.mouse.wx=w.x; ui.mouse.wy=w.y; }
   if(ui.pan&&G){ stopFollow(); G.cam.x=ui.pan.cam.x-(e.clientX-ui.pan.x)/zoom2(); G.cam.y=ui.pan.cam.y-(e.clientY-ui.pan.y)/zoom2(); clampCam(); }
   if(ui.rdrag){ ui.rdrag.x1=e.clientX; ui.rdrag.y1=e.clientY; }
@@ -138,10 +139,22 @@ function stepCamHeight(d){ if(!G) return; uiUsed('zoom');
    Scrolling the map yourself pauses following until your next order. Toggle with C or the Follow button. */
 function startFollow(){ endShowcase(); if(ui.follow&&G) G.following=true; }
 function stopFollow(){ if(G){ G.following=false; endShowcase(); } }
+/* Edge scrolling (Dec 2026, calmer): the camera only starts to move once the pointer has rested EDGE.delay s at the screen edge,
+   then speeds up over EDGE.ramp s to full speed. Never over a button (Menu, Follow, the command card …), so reaching for one
+   near the edge no longer shoots the map away. edgeDir() is the raw direction (also used for the arrow cursor), edgeScroll(dt) the factor. */
+const EDGE = { px:10, delay:0.35, ramp:0.6, speed:760 };
+const EDGE_ST = { t:0, dx:0, dy:0 };
+function edgeDir(){ if(!ui.mouse.inWin||ui.mouse.overBtn||ui.overDev||ui.drag||ui.pan||mmDrag||!matchMedia('(pointer:fine)').matches) return null;
+  const e=EDGE.px, x=ui.mouse.x<e?-1:ui.mouse.x>ui.vw-e?1:0, y=ui.mouse.y<e?-1:ui.mouse.y>ui.vh-e?1:0; return x||y?{x,y}:null; }
+function edgeScroll(dt,block){ const d=block?null:edgeDir();
+  if(!d){ EDGE_ST.t=0; EDGE_ST.dx=EDGE_ST.dy=0; return {x:0,y:0}; }
+  if(d.x!==EDGE_ST.dx||d.y!==EDGE_ST.dy){ EDGE_ST.t=0; EDGE_ST.dx=d.x; EDGE_ST.dy=d.y; }   /* a new direction starts slow again */
+  EDGE_ST.t+=dt; const k=EDGE_ST.t<EDGE.delay?0:Math.min(1,(EDGE_ST.t-EDGE.delay)/Math.max(0.01,EDGE.ramp));
+  return {x:d.x*k*k, y:d.y*k*k}; }   /* eased in: slow at first */
 function updateCamera(dt){
-  if(!G||!(ui.mode==='game'||ui.mode==='end'&&afterDefeat())) return; let vx=0, vy=0; const sp=760*dt/zoom2(), edge=10;   /* higher up, the same swipe crosses more map */
+  if(!G||!(ui.mode==='game'||ui.mode==='end'&&afterDefeat())) return; let vx=0, vy=0; const sp=760*dt/zoom2();   /* higher up, the same swipe crosses more map */
   if(ui.keys.ArrowLeft) vx-=sp; if(ui.keys.ArrowRight) vx+=sp; if(ui.keys.ArrowUp) vy-=sp; if(ui.keys.ArrowDown) vy+=sp;
-  if(ui.mouse.inWin && !ui.overDev && !ui.drag && !ui.pan && !mmDrag && matchMedia('(pointer:fine)').matches){ if(ui.mouse.x<edge) vx-=sp; if(ui.mouse.x>ui.vw-edge) vx+=sp; if(ui.mouse.y<edge) vy-=sp; if(ui.mouse.y>ui.vh-edge) vy+=sp; }
+  { const e=edgeScroll(dt), es=EDGE.speed*dt/zoom2(); vx+=e.x*es; vy+=e.y*es; }
   if(vx||vy){ stopFollow(); G.cam.x+=vx; G.cam.y+=vy; clampCam(); }
   else if(G.show||(G.showQ&&G.showQ.length&&G.time>=SHOWCASE.delay)){ if(!G.paused) showcaseStep(dt); }
   else if(G.following && !G.paused){

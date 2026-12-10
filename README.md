@@ -125,7 +125,7 @@ Huidige afstelling: *Burn the Brood* gebruikt de per-hive-instellingen hierboven
 | **Ctrl + 1–5**, **1–5** | Controlgroep opslaan (vervangt de groep) / oproepen (twee keer drukken centreert de camera). Werkt ook op een AZERTY-toetsenbord (de toets telt, niet het teken). |
 | **Ctrl + Shift + 1–5** | De selectie **toevoegen** aan die groep zonder de groep te vervangen. Een soldaat mag in meer dan één groep zitten (handig voor een Medic of Engineer die bij twee teams hoort). Iemand uit een groep halen: groep selecteren, hem met Shift+klik weghalen, opnieuw Ctrl+nummer. |
 | **Shift + klik** | Een eenheid aan de selectie toevoegen of eruit halen. |
-| Pijltjes, schermrand, middelste muisknop | Kaart scrollen |
+| Pijltjes, schermrand, middelste muisknop | Kaart scrollen (schermrand: rustig, zie hieronder) |
 | Minimap | Klik of sleep om te springen, rechtsklik om eenheden te sturen |
 | **Spatie** | Naar de laatste melding springen |
 | **Z** / **X** / **V** | Formatie: cirkel / wig (speer) / vierkant. Nog eens drukken = formatie loslaten |
@@ -139,6 +139,8 @@ Huidige afstelling: *Burn the Brood* gebruikt de per-hive-instellingen hierboven
 
 **Trainen bij de Command Post:** T = Trooper, G = Gunner, M = Medic, F = Pyro, E = Engineer.
 **Bouwen met een Engineer:** R = Relay Tower, T = Sentry Gun, B = Barricade.
+
+**Rustig randscrollen (dec 2026):** de kaart schuift pas als de muis even (0,35 s) aan de schermrand blijft, en versnelt dan zacht tot volle snelheid (0,6 s). Boven een knop (Menu, Follow, het commandopaneel …) scrollt de kaart nooit, ook niet aan de rand; daar verschijnt ook geen scrolpijl. Zo schiet de kaart niet meer weg als je snel naar een menu grijpt. De pijltjestoetsen blijven meteen en op volle snelheid werken. Instellingen: `EDGE` in js/engine/20-input.js (`px`, `delay`, `ramp`, `speed`), ook in het dev panel. Test: `tools/tests/edgescroll.py`.
 
 **Ingedrukte knoppen lichten op (dec 2026):** elke knop die je indrukt, met de muis of met zijn sneltoets, krijgt even een oplichtende amberen rand (`BTN_FLASH`: ~0,35 s vol, daarna vervagen, samen 0,6 s). Zo zie je op een video welke knoppen gebruikt werden: R licht de Relay Tower-knop op, H de Defensive-knop, C de Follow-knop, − en + de camera-knoppen, P/Esc de Menu-knop, F3 de 2D/3D-knop. Tijdens het plaatsen van een gebouw blijft dat gebouw naast Esc op het commandopaneel staan (rij Placing), zodat de oplichting zichtbaar blijft. Het werkt ook in pauze en in het menu. Test: `tools/tests/flash.py`.
 

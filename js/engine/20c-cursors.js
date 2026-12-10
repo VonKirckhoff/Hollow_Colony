@@ -23,7 +23,7 @@
    Outside the battlefield (Dec 2026) the pointer keeps the faction too: over the top bar and command bar during a mission, in the pause menu,
    Settings, Field Manual and end screen of a mission, and on the campaign screen and briefing from the moment a side is picked (ui.campSide).
    Only screens without a faction (main menu, skirmish setup, Intel and trophies outside a mission) keep the eclipse pointer (curMenuFaction). */
-const CURSOR = { on:true, ping:0.45, pingSize:16, pulse:1.6, glitchFrom:50, glitchMax:6, glitchTime:0.09, edge:10, darkLight:0.09, darkHalo:0.32, badge:true, rangeSlack:0.5 };
+const CURSOR = { on:true, ping:0.45, pingSize:16, pulse:1.6, glitchFrom:50, glitchMax:6, glitchTime:0.09, darkLight:0.09, darkHalo:0.32, badge:true, rangeSlack:0.5 };
 
 const CUR_FAC = {
   corps:{ c:'#ffb347', d:'#1a1206', a:'#ffb347', body:'#ffb347' },
@@ -127,8 +127,8 @@ function cursorKind(){
   if(t.kind==='unit'&&t.faction==='corps'&&(t.downed||t.hp<t.maxHp)&&units.some(u=>u.def.heal&&u!==t)) return 'heal';
   return 'point'; }
 /* the direction of edge scrolling, as in updateCamera (20-input.js): null when the camera does not scroll */
-function cursorEdge(){ if(!G||!(ui.mode==='game'||ui.mode==='end'&&afterDefeat())||!ui.mouse.inWin||ui.overDev||ui.drag||ui.pan||mmDrag||!matchMedia('(pointer:fine)').matches) return null;
-  const e=CURSOR.edge, x=ui.mouse.x<e?-1:ui.mouse.x>ui.vw-e?1:0, y=ui.mouse.y<e?-1:ui.mouse.y>ui.vh-e?1:0; if(!x&&!y) return null;
+function cursorEdge(){ if(!G||!(ui.mode==='game'||ui.mode==='end'&&afterDefeat())) return null;
+  const d=edgeDir(); if(!d) return null; const x=d.x, y=d.y;   /* same zone as the camera (EDGE.px); never over a button */
   return Math.round(Math.atan2(y,x)*180/Math.PI/45)*45; }
 /* Rogue Strain: the highest taint among your selected crew (else the whole crew) */
 function curTaint(){ if(!G||!G.mission.rogue) return 0; let us=G.sel.filter(u=>!u.dead&&u.kind==='unit'&&u.vet&&u.crew); if(!us.length) us=G.ents.filter(u=>!u.dead&&u.kind==='unit'&&u.vet&&u.crew);

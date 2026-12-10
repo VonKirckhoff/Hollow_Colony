@@ -410,10 +410,10 @@ clampCam=function(){ if(!v3Active()) return clampCam2D(); const W=G.map.w*TILE, 
 /* edge scroll and arrow keys move along the turned camera */
 const updateCamera2D=updateCamera;
 updateCamera=function(dt){ if(!v3Active()||!V3.yawR||!G||!(ui.mode==='game'||ui.mode==='end'&&afterDefeat())) return updateCamera2D(dt);
-  let vx=0, vy=0; const sp=760*dt, edge=10;
+  let vx=0, vy=0; const sp=760*dt;
   if(ui.keys.ArrowLeft) vx-=sp; if(ui.keys.ArrowRight) vx+=sp; if(ui.keys.ArrowUp) vy-=sp; if(ui.keys.ArrowDown) vy+=sp;
-  if(ui.mouse.inWin&&!ui.overDev&&!ui.drag&&!ui.pan&&!mmDrag&&!V3.rot&&matchMedia('(pointer:fine)').matches){ if(ui.mouse.x<edge) vx-=sp; if(ui.mouse.x>ui.vw-edge) vx+=sp; if(ui.mouse.y<edge) vy-=sp; if(ui.mouse.y>ui.vh-edge) vy+=sp; }
-  if(!vx&&!vy) return updateCamera2D(dt);
+  { const e=edgeScroll(dt,V3.rot), es=EDGE.speed*dt; vx+=e.x*es; vy+=e.y*es; }   /* calm edge scrolling, as in 2D (EDGE in 20-input.js) */
+  if(!vx&&!vy){ const t=EDGE_ST.t; updateCamera2D(dt); EDGE_ST.t=t; return; }   /* the 2D path must not count the edge time twice */
   const a=V3.yawR; stopFollow(); G.cam.x+=vx*Math.cos(a)+vy*Math.sin(a); G.cam.y+=-vx*Math.sin(a)+vy*Math.cos(a); clampCam();
   const w=toWorld(ui.mouse.x,ui.mouse.y); ui.mouse.wx=w.x; ui.mouse.wy=w.y; };
 const toWorld2D=toWorld;
