@@ -20,8 +20,8 @@ with sync_playwright() as p:
     def start(mid,view3d=True,opts=None):
         J("([id,v,o])=>{ V3.on=v; __hc.startMission("+ALL+".find(m=>m.id===id),o||undefined); }",[mid,view3d,opts]); pg.wait_for_timeout(200)
     # which sky goes with which light
-    r=J("()=>{ const out={}; for(const id of ['hold-kappa','dust-landing','rogue-among-them','night-shift','blackout','high-ground','swarm-lights','brood-mother','swarm-mother']){ const m="+ALL+".find(x=>x.id===id); const g=G; G={mission:m}; out[id]=skyViewKey(); G=g; } return out; }")
-    check('sky by light: A normal, B dark and the pit of Maw Depths, C eclipse', r=={'hold-kappa':'A','dust-landing':'A','rogue-among-them':'A','night-shift':'B','blackout':'B','high-ground':'C','swarm-lights':'C','brood-mother':'B','swarm-mother':'B'}, r)
+    r=J("()=>{ const out={}; for(const id of ['hold-kappa','dust-landing','rogue-among-them','night-shift','blackout','high-ground','swarm-lights','brood-mother','swarm-mother','rogue-mothers-blood','rogue-cold-harvest']){ const m="+ALL+".find(x=>x.id===id); const g=G; G={mission:m}; out[id]=skyViewKey(); G=g; } return out; }")
+    check('sky by light: A normal, B dark and the pit of Maw Depths, C eclipse', r=={'hold-kappa':'A','dust-landing':'A','rogue-among-them':'A','night-shift':'B','blackout':'B','high-ground':'C','swarm-lights':'B','brood-mother':'B','swarm-mother':'C','rogue-mothers-blood':'C','rogue-cold-harvest':'B'}, r)
     # opening shot
     J("()=>{ VIEW3D.dist=40; }"); start('hold-kappa'); pg.wait_for_timeout(1200)   # zoomed far out before: the opening ends zoomed in
     r=J("""()=>{ const v=new THREE.Vector3(); V3.cam.getWorldDirection(v); const P=V3.cam.position, f=Math.atan2(SKY.dir.x,SKY.dir.z), el=Math.asin(SKY.dir.y)*180/Math.PI;

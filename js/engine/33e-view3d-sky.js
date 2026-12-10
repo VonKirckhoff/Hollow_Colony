@@ -5,7 +5,7 @@
    and a faint band of the Milky Way show; after a few seconds it tilts down to where it normally stands and the battle begins.
    The battle waits meanwhile (G.skyHold, 23-main-loop.js). When the mission ends, it tilts back up before the end screen comes.
    A click or a key skips the shot. Not in caves (no sky underground), not in Watch mode.
-   Maw Depths (Dec 2026) is no cave any more but the sunken floor of Tycho Maw, open to the sky (mood 'pit', the crescent Earth); only the
+   Maw Depths (Dec 2026) is no cave any more but the sunken floor of Tycho Maw, open to the sky (mood 'pit', the crescent Earth; The Matron's Call and The Seed Wakes use mood 'eclipse' there, Dec 2026); only the
    Matron's lair still lies under the rock (SKY_ROOF: a rock dome shown during the shots, gone in play). Its three finales have their own
    camera paths (SKY_PATHS): The Matron (closing, won: from her body out of the lair, the crescent Earth grows to half), The Matron's Call
    (opening: from her lair to the cave mouth and the sky the Corps comes from; closing, won: from the sky into her lair, she lays again),

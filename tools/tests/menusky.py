@@ -59,7 +59,7 @@ with sync_playwright() as p:
     J("()=>{ document.querySelectorAll('.screen').forEach(s=>s.style.visibility=''); }")
     def brief(side,mid):
         return J("([side,id])=>{ ui.campSide=side; const L=campList(), i=L.findIndex(m=>m.id===id); if(i<0) return 'no mission'; openBriefing(i); return briefMission(briefIdx).id; }",[side,mid])
-    for side,mid,want in (('corps','dust-landing','A'),('corps','night-shift','B'),('corps','brood-mother','B'),('corps','blackout','B'),('swarm','swarm-lights','C'),('corps','high-ground','C'),('corps','hold-kappa','A')):
+    for side,mid,want in (('corps','dust-landing','A'),('corps','night-shift','B'),('corps','brood-mother','B'),('corps','blackout','B'),('swarm','swarm-lights','B'),('swarm','swarm-mother','C'),('corps','high-ground','C'),('corps','hold-kappa','A')):
         got=brief(side,mid); pg.wait_for_timeout(250)
         check(f'briefing {mid}: view {want}', got==mid and J("()=>MS.view")==want, (got,J("()=>MS.view")))
     brief('corps','dust-landing'); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/menusky/brief_A.png')

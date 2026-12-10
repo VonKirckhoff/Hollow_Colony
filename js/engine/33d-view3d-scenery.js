@@ -75,7 +75,7 @@ const SCENERY_MAPS = {
     { k:'dish', side:'n', at:0.3, out:6 }, { k:'dish', side:'e', at:0.5, out:9, s:1.2 }, { k:'dish', side:'w', at:0.7, out:7, s:0.9 } ] }
 };
 const SCENERY_FLAT = new Set(['dome','ruin','mast','dish','headframe','gantry']);   /* landmarks that get level ground under them */
-/* per mission: mood (Blackout has been dark for a week: the crescent, not the eclipse, which lasts hours; High Ground's upload runs under the eclipse), extra landmarks (add), and noOpen:true for no 3D opening shot (33e; Cold Harvest: the crew starts in a corridor, the low circling camera only sees walls). A mission not listed: 'earthlight' when it is a dark mission, else 'day'. */
+/* per mission: mood (Blackout has been dark for a week: the crescent, not the eclipse, which lasts hours; the three finales, High Ground, The Matron's Call and The Seed Wakes, run under the eclipse; Mare Colony (Blackout, Lights Out, Cold Harvest) has the crescent), extra landmarks (add), and noOpen:true for no 3D opening shot (33e; Cold Harvest: the crew starts in a corridor, the low circling camera only sees walls). A mission not listed: 'earthlight' when it is a dark mission, else 'day'. */
 const SCENERY_VEINS = [ { k:'veins', side:'n', at:0.55, out:6 }, { k:'veins', side:'e', at:0.35, out:6 }, { k:'veins', side:'s', at:0.2, out:6 } ];   /* the Mycelium is bigger than this map */
 const SCENERY_MISSIONS = {
   'training-corps':{ mood:'day' }, 'training-swarm':{ mood:'day' }, 'training-swarm-tactics':{ mood:'day' },
@@ -83,11 +83,11 @@ const SCENERY_MISSIONS = {
   'hollow-colony':{ mood:'lowsun' }, 'night-shift':{ mood:'earthlight' }, 'blackout':{ mood:'earthlight' }, 'dead-signal':{ mood:'day' },
   'brood-mother':{ mood:'pit' }, 'high-ground':{ mood:'eclipse' },
   'rogue-osprey-down':{ mood:'lowsun', add:[{ k:'plume', side:'e', at:0.3, out:7, fire:true }] }, 'rogue-needle-and-thread':{ mood:'day' },
-  'rogue-dead-air':{ mood:'day' }, 'rogue-cold-harvest':{ mood:'eclipse', noOpen:true }, 'rogue-the-fever':{ mood:'lowsun' }, 'rogue-hunted':{ mood:'lowsun' },
-  'rogue-among-them':{ mood:'copper' }, 'rogue-mothers-blood':{ mood:'pit', add:SCENERY_VEINS },
+  'rogue-dead-air':{ mood:'day' }, 'rogue-cold-harvest':{ mood:'earthlight', noOpen:true }, 'rogue-the-fever':{ mood:'lowsun' }, 'rogue-hunted':{ mood:'lowsun' },
+  'rogue-among-them':{ mood:'copper' }, 'rogue-mothers-blood':{ mood:'eclipse', add:SCENERY_VEINS },
   'swarm-waking':{ mood:'lowsun', add:SCENERY_VEINS }, 'swarm-graft':{ mood:'day', add:SCENERY_VEINS }, 'swarm-siege':{ mood:'day', add:SCENERY_VEINS },
-  'swarm-lights':{ mood:'eclipse', add:SCENERY_VEINS }, 'swarm-choir':{ mood:'copper', add:SCENERY_VEINS }, 'swarm-signal':{ mood:'lowsun', add:SCENERY_VEINS },
-  'swarm-mother':{ mood:'pit', add:SCENERY_VEINS }
+  'swarm-lights':{ mood:'earthlight', add:SCENERY_VEINS }, 'swarm-choir':{ mood:'copper', add:SCENERY_VEINS }, 'swarm-signal':{ mood:'lowsun', add:SCENERY_VEINS },
+  'swarm-mother':{ mood:'eclipse', add:SCENERY_VEINS }
 };
 function sceneryMood(m){ m=m||G.mission; const s=SCENERY_MISSIONS[m.id]; return SCENERY_MOODS[s&&s.mood]||SCENERY_MOODS[m.dark?'earthlight':'day']; }
 
