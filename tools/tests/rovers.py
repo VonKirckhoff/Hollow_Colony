@@ -69,10 +69,10 @@ with sync_playwright() as p:
     if shots: pg.screenshot(path='/tmp/rovers-evac2d.png')
     pg.keyboard.press('F3'); pg.wait_for_timeout(700)
     r=J(pg,"""()=>{ const G=__hc.G, c=G.ents.find(e=>e.relic==='evac'); VIEW3D.dist=5; centerOn(c.x,c.y); G.vis.fill(1); for(let i=0;i<3;i++) render(_T+=33); const g=V3.objs.get(c), U=g&&g.userData; if(!U) return null;
-      let beam=0, door=[]; for(let i=0;i<60;i++){ render(_T+=33); if(U.beam.visible) beam++; door.push(U.door.rotation.y); }
+      let beam=0, door=[]; for(let i=0;i<60;i++){ render(_T+=100); if(U.beam.visible) beam++; door.push(U.door.rotation.y); }
       const lit=V3.lights.some(l=>l.intensity>0&&Math.hypot(l.position.x-c.x/TILE,l.position.z-c.y/TILE)<3.5&&l.color.getHex()===0xfff0c8);
       return [U.site, beam, Math.max(...door)-Math.min(...door), Math.max(...door)<0, lit]; }""")
-    check('3D evac: its own model; the lamp beam shows in the dark; the open hatch creaks (outwards)', r and r[0]=='evac' and r[1]>30 and r[2]>0.02 and r[3], r)
+    check('3D evac: its own model; the lamp beam shows in the dark; the open hatch creaks (outwards)', r and r[0]=='evac' and r[1]>30 and r[2]>0.03 and r[3], r)
     check('3D evac: the lamp lights the ground in front of it', r and r[4], r)
     if shots:
         J(pg,"()=>{ const c=__hc.G.ents.find(e=>e.relic==='evac'); VIEW3D.dist=4.5; centerOn(c.x,c.y); __hc.G.pings.length=0; for(let i=0;i<6;i++) render(_T+=33); }"); pg.screenshot(path='/tmp/rovers-evac3d.png', timeout=90000)
