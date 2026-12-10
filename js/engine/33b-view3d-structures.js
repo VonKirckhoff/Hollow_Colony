@@ -728,7 +728,7 @@ function v3PoseSeed(U,T){ const k=seedBeat(T);
    The four ancient eggs share a shape but each has its own stone, cracks and inner light (the colours of their 2D sprites); they
    beat slowly, faster and brighter while the Brood is hatching one, and two rings on the ground show how far a soldier has
    secured it (gold) and how far the Brood has hatched it (green), as in 2D. Tunables in RELIC3D. */
-const RELIC3D = { scale:1.4, eggScale:1.0, oldEggScale:1.2, glintEvery:3.2, glintTime:0.4, glintSize:0.55, wind:1, ringSecure:0.62, ringHatch:0.74 };
+const RELIC3D = { scale:1.4, stayScale:2.1, eggScale:1.0, oldEggScale:1.2, glintEvery:3.2, glintTime:0.4, glintSize:0.55, wind:1, ringSecure:0.62, ringHatch:0.74 };
 const RELIC_EGG3D = {
   'egg-maw':   { stone:'#5b544a', lit:'#776e60', glow:'#c97a24', core:'#ffd23f', crack:'#2a2620', seams:3 },
   'egg-mare':  { stone:'#4a4038', lit:'#62564a', glow:'#8a5a2a', core:'#e8a640', crack:'#211b16', seams:2, cupboard:true },
@@ -797,7 +797,7 @@ function v3RelicItem(r,U){ const g=new THREE.Group(), H=k=>v3RelicHash(r.id,k), 
     let parent=grp(0.07,0.56,0); parent.rotation.z=0.35; g.add(parent);   /* the cloth hangs from the bent top, as strips that each turn a little */
     for(let i=0;i<5;i++){ const w=0.07, h=i===4?0.13:0.21-(i===2?0.03:0), p=grp(i?w:0,0,0); p.add(box(cl[i===1?2:i%2],w,h,0.004,w/2,-h/2,0));
       if(i===1||i===3) p.add(box(K,0.012,0.012,0.006,w/2,-0.06-i*0.01,0)); parent.add(p); U.cloth.push(p); parent=p; }
-    g.rotation.y=H('r')*6.3; break; }
+    g.rotation.y=0; break; }   /* the cloth flies to the east (+x), Dec 2026 */
   case 'wheel': v3WheelRelic(g,U); break;   /* the Mesh Wheel in its hypha (33f-view3d-rovers.js) */
   default: g.add(box(mat('#3a3f48'),0.2,0.14,0.2,0,0.07,0)); g.add(ball(glow('#9ff0ff'),0.05,0.05,0.05,0,0.17,0)); }
   return g; }
@@ -824,7 +824,7 @@ function v3RelicEgg(r,U){ const O=RELIC_EGG3D[r.id]||RELIC_EGG3D['egg-maw'], g=n
   U.coreOp=0.9; g.rotation.y=H('r')*6.3; return g; }
 function v3Relic(e){ const r=relicDef(e.relic)||{ id:'?', kind:e.egg?'egg':'item' }, g=new THREE.Group(), U=g.userData;
   if(r.site) return v3Site(e);   /* a rover, at true size (33f-view3d-rovers.js) */
-  const m=e.egg?v3RelicEgg(r,U):v3RelicItem(r,U); m.scale.setScalar(e.egg?RELIC3D.eggScale:RELIC3D.scale); g.add(m); U.inner=m;
+  const m=e.egg?v3RelicEgg(r,U):v3RelicItem(r,U); m.scale.setScalar(e.egg?RELIC3D.eggScale:r.stay?RELIC3D.stayScale:RELIC3D.scale);   /* a planted relic (the flag) stands taller */ g.add(m); U.inner=m;
   if(!e.egg){ const s=new THREE.Sprite(new THREE.SpriteMaterial({ map:v3StarTex(), transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, color:0xfff2c0 })); s.visible=false; s.position.y=0.35; g.add(s); U.glint=s; U.glintAt=v3RelicHash(r.id,'g')*RELIC3D.glintEvery; }
   U.relic=r.id; U.relicEgg=!!e.egg; U.top=e.egg?0.75:0.55; return g; }
 /* an Old Egg (mission.oldEggs, Mycelium campaign): the ancient egg's model in its own stone and light, no crate; it beats slowly,
@@ -837,7 +837,7 @@ function v3OldEgg(e){ const g=new THREE.Group(), U=g.userData, m=v3RelicEgg({ id
 function v3PoseRelic(e,U,T){ const R=RELIC3D;
   if(U.site) return v3PoseSite(e,U,T);   /* the rovers (33f-view3d-rovers.js) */
   if(U.wheel) v3PoseWheel(e,U,T);
-  if(U.glint){ const i=Math.floor(e.y/TILE)*G.map.w+Math.floor(e.x/TILE), t=(T+U.glintAt)%R.glintEvery, on=!!G.vis[i]&&t<R.glintTime;
+  if(U.glint){ const i=Math.floor(e.y/TILE)*G.map.w+Math.floor(e.x/TILE), t=(T+U.glintAt)%R.glintEvery, on=!!G.vis[i]&&t<R.glintTime&&!(e.stay&&e.found);   /* a planted relic already found: no more glint */
     U.glint.visible=on; if(on){ const k=Math.sin(t/R.glintTime*Math.PI); U.glint.scale.setScalar(R.glintSize*k); U.glint.material.rotation=t*2; U.glint.position.x=0.06*Math.sin(U.glintAt*7); } }
   if(U.cloth) U.cloth.forEach((p,i)=>{ p.rotation.y=R.wind*(0.25+0.08*i)*Math.sin(T*3.1-i*0.9); p.rotation.x=R.wind*0.06*Math.sin(T*2.3-i*0.7); });
   if(U.tag) U.tag.rotation.z=R.wind*0.35*Math.sin(T*2.2)+0.1*Math.sin(T*5.3);

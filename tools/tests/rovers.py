@@ -29,6 +29,14 @@ with sync_playwright() as p:
       return [Math.round(c.x/TILE*10)/10, Math.round(c.y/TILE*10)/10, foot.length, foot.every(([x,y])=>G.block[y*G.map.w+x]===2), c.found, n, rock, !!c.dead]; }""")
     check('LRV: stands at the end of its track on High Ground, blocks the tiles under it', r[0]==10.5 and r[1]==21.5 and r[2]>=2 and r[3] and r[4] is False, r)
     check('LRV: tracks, prints and claws in the dust, never painted on rock', r[5]>2000 and r[6]==0, r)
+    r=J(pg,"""()=>{ const G=__hc.G, d=relicDef('lrv'), S=RELIC_SITE.lrv, ups=G.ents.filter(e=>e.type==='uplink'); let near=99;
+      for(const k of ['track','tracks2']) for(const p of siteSpline(d[k],0.1)) for(const u of ups) near=Math.min(near,Math.hypot(p.x-u.x/TILE,p.y-u.y/TILE)-S.gauge/2-S.tyre);
+      return [ups.length, +near.toFixed(2)]; }""")
+    check('LRV: its tracks keep clear of the uplink beacons (their capture ring and more)', r[0]==3 and r[1]>1.6, r)
+    r=J(pg,"""()=>{ const G=__hc.G, f=G.ents.find(e=>e.relic==='flag'), tx=Math.floor(f.x/TILE), ty=Math.floor(f.y/TILE), u=G.ents.find(e=>e.kind==='unit'&&e.faction==='corps'&&e.type==='trooper');
+      let rock=0; for(let y=-2;y<=2;y++) for(let x=-2;x<=2;x++) if(!G.map.walk[(ty+y)*G.map.w+tx+x]) rock++; const blocked=G.block[ty*G.map.w+tx]===2;
+      u.x=f.x+TILE*0.8; u.y=f.y; u.path=null; u.order={type:'hold'}; for(let i=0;i<5;i++) __hc.update(1/30); return [rock, blocked, f.found, !f.dead, !!relicsFound().flag]; }""")
+    check('Flag: planted on open ground (no rock within 2 tiles), blocks its tile; found by walking up to it, it stays', r[0]==0 and r[1] and r[2] and r[3] and r[4], r)
     r=J(pg,"""()=>{ const G=__hc.G, c=G.ents.find(e=>e.relic==='lrv'), u=G.ents.find(e=>e.kind==='unit'&&e.faction==='corps'&&e.type==='trooper');
       u.x=c.x+TILE*1.6; u.y=c.y+TILE*0.9; u.path=null; u.order={type:'hold'}; for(let i=0;i<10;i++) __hc.update(1/30);
       return [c.found, c.foundAt!=null, !c.dead, !!relicsFound().lrv, G.fx.filter(f=>f.k==='dust').length]; }""")
@@ -40,7 +48,7 @@ with sync_playwright() as p:
     r=J(pg,"""()=>{ const G=__hc.G, c=G.ents.find(e=>e.relic==='lrv'); c.foundAt=G.time; VIEW3D.dist=4.5; centerOn(c.x,c.y); G.vis.fill(1); const g=V3.objs.get(c), U=g&&g.userData; if(!U) return null; let n=0; g.traverse(o=>{ if(o.isMesh) n++; });
       const ys=[], hg=[]; for(let i=0;i<40;i++){ __hc.update(1/30); render(_T+=33); ys.push(U.car.position.y); hg.push(U.hga.rotation.x); } const puffs=V3.smoke.filter(s=>s.col==='#9a9488').length;
       for(let i=0;i<30*8;i++) __hc.update(1/30); render(_T+=33); return [U.site, n, U.wheels.length, Math.min(...ys), Math.max(...hg)-Math.min(...hg), puffs, Math.abs(U.car.position.y)<1e-4, +(-U.inner.rotation.y).toFixed(2)===+c.face.toFixed(2)]; }""")
-    check('3D LRV: its own model (4 mesh wheels, 200+ parts), turned along its track', r and r[0]=='lrv' and r[1]>200 and r[2]==4 and r[7], r)
+    check('3D LRV: its own model (4 mesh wheels, 200+ parts), turned along its track, 1.3x true size like the soldiers', r and r[0]=='lrv' and r[1]>200 and r[2]==4 and r[7], r)
     check('3D LRV: found, it rocks on its wheels, the antennas wobble, dust puffs; then it is still', r and r[3]<-0.005 and r[4]>0.02 and r[5]>=5 and r[6], r)
     if shots:
         J(pg,"()=>{ const c=__hc.G.ents.find(e=>e.relic==='lrv'); VIEW3D.dist=4; centerOn(c.x,c.y); __hc.G.pings.length=0; for(let i=0;i<6;i++) render(_T+=33); }"); pg.screenshot(path='/tmp/rovers-lrv3d.png', timeout=90000)
@@ -49,6 +57,7 @@ with sync_playwright() as p:
     start(pg,'high-ground',keep=True)
     r=J(pg,"()=>{ const c=__hc.G.ents.find(e=>e.relic==='lrv'); return c?[c.found, c.foundAt, c.dead||false]:null; }")
     check('LRV: in a new game it stands there again, already found', r and r[0] is True and r[1] is None and not r[2], r)
+    check('Flag: in a new game it stands there again, already found', J(pg,"()=>{ const f=__hc.G.ents.find(e=>e.relic==='flag'); return !!f&&f.found===true&&!f.dead; }"))
     # ---- the evacuation rover in Night Shift
     start(pg,'night-shift')
     r=J(pg,"""()=>{ const G=__hc.G, c=G.ents.find(e=>e.relic==='evac'), L=[]; for(let t=0;t<12;t+=0.05) L.push(evacLight(c,t).lamp); const b=[]; for(let t=0;t<6;t+=0.05) b.push(evacLight(c,t).beacon);

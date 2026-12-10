@@ -8,7 +8,8 @@
    An item, once found, is gone from the map for good. An ancient egg lies there again every time you play the mission.
    site: a rover (Dec 2026). It is too big to carry: a soldier who comes close finds it, and the rover itself stays on the map for good
    (it blocks the tiles under it). track: the way it came, as points in tiles (the last point is where it stands, its nose points along
-   the last stretch); prints: bootprints walking off; tracks2 / brood: an older wheel track and a line of Mycelium claw prints across it. */
+   the last stretch); prints: bootprints walking off; tracks2 / brood: an older wheel track and a line of Mycelium claw prints across it.
+   stay: an item planted in the ground (the Expedition Flag, Dec 2026): found by walking up to it, it stays where it is (its tile is blocked). */
 const RELICS = [
   { id:'blackbox', mission:'dust-landing', kind:'item', at:{x:78,y:8}, name:'Flight Recorder',
     text:'The black box of the supply lander Ibis-2. The last thing on the tape is the pilot: "There is movement in the dust. Lots of it. Coming to the ship." Then nothing.' },
@@ -29,10 +30,10 @@ const RELICS = [
     text:'A tape from a convoy cab, labelled HOLLOW LIGHT. Black metal recorded off an Earth station, and on the last track a driver humming along, out of tune.' },
   { id:'fossil', mission:'brood-mother', kind:'item', at:{x:84,y:6}, name:'Fossil Shard',
     text:'Rock with something pressed into it: a claw, very much like a Scuttler\'s. Dr. Maas dates the rock at four billion years. The Mycelium did not come here. It was always here.' },
-  { id:'flag', mission:'high-ground', kind:'item', at:{x:10,y:15}, name:'Expedition Flag',
+  { id:'flag', mission:'high-ground', kind:'item', stay:true, at:{x:10,y:15}, name:'Expedition Flag',
     text:'The flag of the first crewed landing in this region, torn and bleached by sunlight. Planted on the high ground: the place everyone has always wanted to hold.' },
   { id:'lrv', mission:'high-ground', kind:'item', site:'lrv', at:{x:10,y:21}, name:'Lunar Roving Vehicle',
-    track:[[39,23.2],[33,25.4],[26,25.6],[20,24.4],[15.5,22.6],[12.9,20.9],[10.5,21.5]], tracks2:[[7.6,22.6],[9,19.5],[12,16],[16.5,12.5],[19,9],[18.5,5.5],[17,3.2]],
+    track:[[39,23.2],[33,25.4],[26,25.6],[20,24.4],[15.5,22.6],[12.9,20.9],[10.5,21.5]], tracks2:[[7.6,22.6],[9,19.5],[11.6,17.2],[12.4,15],[11.2,12.6],[12,9.5],[14.5,6],[17,3.2]],
     prints:[[10.7,20.6],[10.1,19.4],[9.6,18.1],[9.9,16.8],[10.4,15.6]], brood:[[28,36],[27.5,33.2],[26.4,30.5],[25.4,28],[24.6,25.5],[23.8,22],[24.6,18.5],[24.2,15.5]],
     text:'The rover of the second-to-last Apollo landing, April 1972, still where its crew parked it to film their own lift-off. A rear fender is missing, lost on the way. Odometer: 26.7 km. Nothing up here wipes out a track, so its wheel marks are still in the dust after all these years. Now other tracks run across them.' },
   { id:'egg-maw', mission:'burn-the-brood', kind:'egg', at:{x:5,y:14}, name:'Ancient Egg of Tycho Maw',

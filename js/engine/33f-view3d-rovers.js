@@ -141,12 +141,12 @@ function v3Evac(U){ const g=new THREE.Group(), V=(x,y,z)=>new THREE.Vector3(x,y,
   return g; }
 /* the model of a site relic, facing along its track (e.face); built at true size */
 function v3Site(e){ const r=relicDef(e.relic)||{}, site=e.site||r.site, g=new THREE.Group(), U=g.userData, inner=new THREE.Group(); g.add(inner); U.inner=inner;
-  inner.add(site==='evac'?v3Evac(U):v3Lrv(U)); inner.rotation.y=e.site?-(e.face||0):0.6;   /* in Intel (no e.site) it stands nose to the right, turned a little towards the viewer, as its 2D picture */
+  const model=site==='evac'?v3Evac(U):v3Lrv(U); model.scale.setScalar(RELIC_SITE[site].scale||1); inner.add(model); U.k=RELIC_SITE[site].scale||1;   /* the old rover 1.3× true size, as the soldiers */ inner.rotation.y=e.site?-(e.face||0):0.6;   /* in Intel (no e.site) it stands nose to the right, turned a little towards the viewer, as its 2D picture */
   const s=new THREE.Sprite(new THREE.SpriteMaterial({ map:v3StarTex(), transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, color:0xfff2c0 })); s.visible=false; s.raycast=()=>{}; inner.add(s); U.glint=s; U.glintAt=v3RelicHash(r.id||'s','g')*SITE3D.glintEvery;
-  U.relic=r.id; U.site=site; U.top=site==='evac'?1.6:1.3; U.foundSeen=e.foundAt; return g; }
+  U.relic=r.id; U.site=site; U.top=site==='evac'?1.6:1.3*U.k; U.foundSeen=e.foundAt; return g; }
 /* per frame: the glint, the evacuation rover's lights and creaking hatch, the old rover rocking when it is found */
 function v3PoseSite(e,U,T){ const C=SITE3D, vis=G&&G.vis&&G.map?!!G.vis[Math.floor(e.y/TILE)*G.map.w+Math.floor(e.x/TILE)]:true;
-  { const t=(T+U.glintAt)%C.glintEvery, on=vis&&t<0.4, sp=U.glintSpots[Math.floor((T+U.glintAt)/C.glintEvery)%U.glintSpots.length]; U.glint.visible=on; if(on){ U.glint.position.set(sp[0],sp[1],sp[2]); U.glint.scale.setScalar(0.6*Math.sin(t/0.4*Math.PI)); U.glint.material.rotation=t*2; } }
+  { const t=(T+U.glintAt)%C.glintEvery, on=vis&&t<0.4, sp=U.glintSpots[Math.floor((T+U.glintAt)/C.glintEvery)%U.glintSpots.length]; U.glint.visible=on; if(on){ U.glint.position.set(sp[0]*(U.k||1),sp[1]*(U.k||1),sp[2]*(U.k||1)); U.glint.scale.setScalar(0.6*Math.sin(t/0.4*Math.PI)); U.glint.material.rotation=t*2; } }
   const since=e.foundAt!=null&&G&&G.time!=null?G.time-e.foundAt:-1;
   if(U.site==='lrv'){ const k=since>=0&&since<C.bounceTime*2.5?since:-1, damp=k>=0?Math.exp(-k/C.bounceTime*2.2):0;
     U.car.position.y=-C.bounce*damp*Math.abs(Math.sin(k*9)); U.car.rotation.x=C.bounce*0.6*damp*Math.sin(k*7.3); U.car.rotation.z=C.bounce*0.3*damp*Math.sin(k*6.1);   /* it rocks on its wire wheels */
@@ -163,7 +163,7 @@ function v3PoseSite(e,U,T){ const C=SITE3D, vis=G&&G.vis&&G.map?!!G.vis[Math.flo
    and the lamp seen from afar over the fog in the dark */
 function v3RelicSiteFx(now,dt,put,lights){ const T=now/1000, C=SITE3D;
   for(const [e,g] of V3.objs){ const U=g.userData; if(!U.site||e.dead) continue; const p=g.position, a=-(e.face||0), ca=Math.cos(e.face||0), sa=Math.sin(e.face||0), at=(lx,ly,lz)=>({ x:p.x+lx*ca-lz*sa, y:p.y+ly, z:p.z+lx*sa+lz*ca });
-    if(U.site==='lrv'){ if(U.puff>0&&g.visible){ for(let i=0;i<3&&U.puff>0;i++,U.puff--){ const q=at(rand(-0.9,0.9),rand(0.4,0.7),rand(-0.5,0.5)); V3.smoke.push({ x:q.x,y:q.y,z:q.z,t:0,life:1.6,sz:0.25,col:'#9a9488',a:0.45,rise:0.25 }); } } continue; }
+    if(U.site==='lrv'){ if(U.puff>0&&g.visible){ for(let i=0;i<3&&U.puff>0;i++,U.puff--){ const k=U.k||1, q=at(rand(-0.9,0.9)*k,rand(0.4,0.7)*k,rand(-0.5,0.5)*k); V3.smoke.push({ x:q.x,y:q.y,z:q.z,t:0,life:1.6,sz:0.25,col:'#9a9488',a:0.45,rise:0.25 }); } } continue; }
     const L=evacLight(e,T), dk=!!G.mission.dark;
     if(g.visible){ if(L.lamp>0.05){ const q=at(2.2,0.4,-0.5); lights.push({ x:q.x,y:q.y,z:q.z,i:C.lampLight*Math.min(1.3,L.lamp)*(dk?1:0.4),c:0xfff0c8,d:4.5 }); }
       if(L.cab>0.05){ const q=at(0.9,1.0,-0.6); lights.push({ x:q.x,y:q.y,z:q.z,i:C.cabLight*L.cab,c:0xffd68a,d:3 }); }

@@ -8,14 +8,15 @@ const EGG_RELIC = { secure:5, hatch:15, reach:1.7, clear:3.5, wakeMin:150, wakeM
 function relicsFound(){ return store.get('hc-relics',{}); }
 function relicFound(id){ return !!relicsFound()[id]; }
 function spawnRelics(m){ if(!m||m.side==='swarm'||m.training) return;
-  for(const r of RELICS){ if(r.mission!==m.id||(r.kind!=='egg'&&!r.site&&relicFound(r.id))) continue;   /* found items stay gone; ancient eggs are always back */ const p=r.at; if(!walkableT(p.x,p.y)) continue;
+  for(const r of RELICS){ if(r.mission!==m.id||(r.kind!=='egg'&&!r.site&&!r.stay&&relicFound(r.id))) continue;   /* found items stay gone; ancient eggs are always back */ const p=r.at; if(!walkableT(p.x,p.y)) continue;
     if(r.site){ spawnSite(r); continue; }   /* a rover: always there, found or not */
+    if(r.stay){ G.ents.push({ id:NEXT_ID++, kind:'crate', relic:r.id, stay:true, found:relicFound(r.id), x:(p.x+.5)*TILE, y:(p.y+.5)*TILE, r:8, faction:'none', value:0 }); G.block[p.y*G.map.w+p.x]=2; continue; }   /* planted: always there, blocks its tile */
     G.ents.push({ id:NEXT_ID++, kind:'crate', relic:r.id, egg:r.kind==='egg', x:(p.x+.5)*TILE, y:(p.y+.5)*TILE, r:r.kind==='egg'?11:8, faction:'none', value:0,
       secure:0, hatch:0, wakeAt:r.kind==='egg'?rand(EGG_RELIC.wakeMin,EGG_RELIC.wakeMax)*(G.diff.interval||1):0 });
     if(r.kind==='egg') addShowcase((p.x+.5)*TILE,(p.y+.5)*TILE,'relic:'+r.id,'Ancient Egg','#ffd23f'); } }   /* the camera shows the egg at the start; its marker stays until the egg is gone */
 function unmarkRelic(c){ G.markers=G.markers.filter(m=>m.id!=='relic:'+c.relic); }
 function relicDef(id){ return RELICS.find(r=>r.id===id); }
-function collectRelic(c,by){ const r=relicDef(c.relic); if(!r) return; if(r.site){ c.found=true; c.foundAt=G.time; siteFound(c); } else { c.dead=true; if(r.id==='wheel') wheelTorn(c); } unmarkRelic(c);
+function collectRelic(c,by){ const r=relicDef(c.relic); if(!r) return; if(r.site){ c.found=true; c.foundAt=G.time; siteFound(c); } else if(r.stay){ c.found=true; c.foundAt=G.time; } else { c.dead=true; if(r.id==='wheel') wheelTorn(c); } unmarkRelic(c);
   const all=relicsFound(), fresh=!all[r.id]; if(fresh){ all[r.id]={ at:Date.now(), mission:r.mission }; store.set('hc-relics',all); }
   if(fresh) (G.relicsGot=G.relicsGot||[]).push(r.id);
   SFX.play('pickup'); SFX.play('ready'); G.fx.push({k:'text',x:c.x,y:c.y-18,t:1.8,max:1.8,txt:r.kind==='egg'?'ANCIENT EGG':'RELIC',col:'#ffd23f'});
@@ -26,6 +27,7 @@ function collectRelic(c,by){ const r=relicDef(c.relic); if(!r) return; if(r.site
 function relicTick(dt){
   for(const c of G.ents){ if(c.dead||!c.relic) continue;
     if(c.site){ if(!c.found){ const R=RELIC_SITE[c.site].reach*TILE; for(const u of G.ents) if(u.kind==='unit'&&!u.dead&&!u.downed&&u.faction==='corps'&&!u.def.escort&&dist(u,c)<u.r+R){ collectRelic(c,u); break; } } continue; }   /* a rover is found by coming close */
+    if(c.stay){ if(!c.found) for(const u of G.ents) if(u.kind==='unit'&&!u.dead&&!u.downed&&u.faction==='corps'&&!u.def.escort&&dist(u,c)<u.r+TILE*0.95){ collectRelic(c,u); break; } continue; }   /* walk up to the flag: it is read, not taken */
     if(c.relic==='wheel') wheelTick(c,dt);
     if(!c.egg){ for(const u of G.ents) if(u.kind==='unit'&&!u.dead&&!u.downed&&u.faction==='corps'&&!u.def.escort&&dist(u,c)<u.r+14){ collectRelic(c,u); break; } continue; }
     eggRelicTick(c,dt); } }
@@ -62,7 +64,8 @@ function drawRelic(c,now){
     ctx.globalCompositeOperation='lighter'; ctx.fillStyle=`rgba(255,180,60,${0.08+0.12*pulse})`; ctx.beginPath(); ctx.ellipse(c.x,c.y-8,16,20,0,0,Math.PI*2); ctx.fill(); ctx.globalCompositeOperation='source-over';
     for(const [v,col] of [[c.secure,'#ffd23f'],[c.hatch,'#a6ff4a']]) if(v>0){ ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(c.x,c.y-8,col==='#ffd23f'?20:24,-Math.PI/2,-Math.PI/2+Math.PI*2*v); ctx.stroke(); }
     return; }
-  const a=ARTC[relicArt(relicDef(c.relic))]; ctx.drawImage(a,Math.round(c.x-a.width),Math.round(c.y-a.height-2+Math.sin(now/400+c.id)*1.5),a.width*2,a.height*2);
+  if(c.stay){ const a=ARTC[relicArt(relicDef(c.relic))], s=RELIC_SITE.staySize; ctx.drawImage(a,Math.round(c.x-a.width*s*0.25),Math.round(c.y-a.height*s+4),a.width*s,a.height*s); if(c.found) return; }   /* planted in the ground: bigger, still; after it is found no more glow */
+  else { const a=ARTC[relicArt(relicDef(c.relic))]; ctx.drawImage(a,Math.round(c.x-a.width),Math.round(c.y-a.height-2+Math.sin(now/400+c.id)*1.5),a.width*2,a.height*2); }
   const t=(now/1000+c.id*0.37)%3; if(t<0.35){ const k=1-Math.abs(t-0.17)/0.17; ctx.fillStyle=`rgba(255,240,180,${k})`; ctx.fillRect(Math.round(c.x+4),Math.round(c.y-16),2,2); ctx.fillRect(Math.round(c.x+1),Math.round(c.y-15),8,1); ctx.fillRect(Math.round(c.x+5),Math.round(c.y-19),1,8); }
   ctx.globalCompositeOperation='lighter'; ctx.fillStyle=`rgba(120,230,255,${0.12+0.08*Math.sin(now/300+c.id)})`; ctx.beginPath(); ctx.arc(c.x,c.y-6,13,0,Math.PI*2); ctx.fill(); ctx.globalCompositeOperation='source-over'; }
 /* ---------- rover sites and the Mesh Wheel (Dec 2026) ----------
@@ -78,9 +81,9 @@ function drawRelic(c,now){
    The Mesh Wheel lies rooted in hypha: pulses run round its woven threads and a few threads reach into the ground; they curl back
    when a soldier comes close (wheelTick, c.curl) and tear when it is picked up. */
 const RELIC_SITE = {
-  lrv:  { len:2.0, wid:1.34, reach:1.9, gauge:1.19, tyre:0.17, glintEvery:2.6 },
+  lrv:  { len:2.6, wid:1.74, scale:1.3, reach:2.3, gauge:1.55, tyre:0.22, glintEvery:2.6 },   /* scale: drawn 1.3× true size, as the soldiers are (VIEW3D.unitScale) */
   evac: { len:2.9, wid:1.62, reach:2.4, gauge:1.36, tyre:0.27, lamp:5.5, lampArc:0.32, lampA:0.55, dieTime:4.5, glimmer:16, beaconEvery:2.6 },
-  track:0.5, prints:0.5, claws:0.6, fadeIn:2.5, wheelShy:2.6 };
+  track:0.5, prints:0.5, claws:0.6, fadeIn:2.5, wheelShy:2.6, staySize:2.6 };
 function relicFace(r){ const t=r.track, a=t[t.length-2], b=t[t.length-1]; return Math.atan2(b[1]-a[1],b[0]-a[0]); }   /* its nose points along the last stretch */
 /* the tiles under a rover: those whose middle lies inside its rectangle */
 function siteFoot(c){ const S=RELIC_SITE[c.site], cx=c.x/TILE, cy=c.y/TILE, ca=Math.cos(c.face), sa=Math.sin(c.face), R=Math.ceil(S.len), out=[];
@@ -161,9 +164,9 @@ function drawRelicGround(){ for(const c of G.ents){ if(c.dead||!c.site) continue
   const sm=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=false; ctx.drawImage(o.can,o.x0*TILE,o.y0*TILE,o.can.width*k,o.can.height*k); ctx.imageSmoothingEnabled=sm; } }
 /* ---- the rovers seen from above, at the ground's 16 pixels a tile, the nose along +x ---- */
 const SITE_SPR={};
-function siteSprite(site){ if(SITE_SPR[site]) return SITE_SPR[site]; const S=RELIC_SITE[site], P=16, W=Math.round(S.len*P)+4, Hh=Math.round(S.wid*P)+(site==='evac'?10:4), K='#0a0b10';
+function siteSprite(site){ if(SITE_SPR[site]) return SITE_SPR[site]; const S=RELIC_SITE[site], sc=S.scale||1, P=16, W=Math.round(S.len/sc*P)+4, Hh=Math.round(S.wid/sc*P)+(site==='evac'?10:4), K='#0a0b10';   /* drawn at true size, scaled up when drawn */
   const [c,x]=pxCtx(W,Hh), R=(col,a,b,w,h)=>{ x.fillStyle=col; x.fillRect(a,b,w,h); }, px=(col,pts)=>{ x.fillStyle=col; for(const [a,b] of pts) x.fillRect(a,b,1,1); };
-  if(site==='lrv'){ const y0=2, w=Math.round(S.wid*P), L=Math.round(S.len*P);   /* 32×21 inside a 2px margin */
+  if(site==='lrv'){ const y0=2, w=Math.round(S.wid/sc*P), L=Math.round(S.len/sc*P);   /* 32×21 inside a 2px margin */
     const wheel=(a,b,fender)=>{ R(K,a-1,b-1,9,5); R('#6c727a',a,b,7,3); for(let i=0;i<7;i+=2) px('#c9ced6',[[a+i,b+1]]); px('#555b63',[[a+1,b],[a+3,b+2],[a+5,b]]);
       if(fender==='full'){ R(K,a-2,b-1,11,4); R('#d6d8d4',a-1,b,9,2); R('#b8bab6',a-1,b+1,9,1); } else if(fender==='half'){ R(K,a+3,b-1,6,4); R('#d6d8d4',a+4,b,4,2); } };   /* a fender over the mesh wheel; the right rear one lost its extension */
     R(K,4,y0+3,L-6,w-6); R('#7d8288',5,y0+4,L-8,w-8); R('#b8bcc0',5,y0+4,L-8,1); R('#b8bcc0',5,y0+w-5,L-8,1); R('#9aa0a6',5,y0+4,1,w-8); R('#9aa0a6',L-4,y0+4,1,w-8);   /* the frame round the floor pan */
@@ -196,7 +199,7 @@ function drawSite(c,now){ const spr=siteSprite(c.site), S=RELIC_SITE[c.site], k=
   const since=c.foundAt!=null&&G.time!=null?G.time-c.foundAt:-1, bob=c.site==='lrv'&&since>=0&&since<3?Math.exp(-since*1.6)*Math.abs(Math.sin(since*9))*2:0;   /* the old rover rocks on its wire wheels when it is found */
   ctx.save(); ctx.translate(Math.round(c.x),Math.round(c.y+bob)); ctx.rotate(c.face);
   ctx.fillStyle='rgba(0,0,0,.3)'; ctx.fillRect(-S.len*TILE/2+3,-S.wid*TILE/2+4,S.len*TILE,S.wid*TILE);   /* its shadow */
-  const sm=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=false; ctx.drawImage(spr,-S.len*TILE/2-2*k,-S.wid*TILE/2-oy*k,spr.width*k,spr.height*k); ctx.imageSmoothingEnabled=sm;
+  const sm=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=false; const ks=k*(S.scale||1); ctx.drawImage(spr,-S.len*TILE/2-2*ks,-S.wid*TILE/2-oy*ks,spr.width*ks,spr.height*ks); ctx.imageSmoothingEnabled=sm;
   ctx.globalCompositeOperation='lighter';
   if(c.site==='lrv'){ const t=(T+c.id*0.37)%S.glintEvery; if(t<0.3){ const q=Math.sin(t/0.3*Math.PI), spots=[[S.len*TILE/2-8,-S.wid*TILE/2+6],[2,-4],[-4,6]], s=spots[Math.floor(T/S.glintEvery+c.id)%3];   /* the sun catches the antenna, the gold foil, a mirror */
       ctx.fillStyle=`rgba(255,246,210,${q})`; ctx.fillRect(s[0]-1,s[1]-4,2,8); ctx.fillRect(s[0]-4,s[1]-1,8,2); } }
