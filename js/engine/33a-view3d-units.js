@@ -6,61 +6,95 @@
 const ROLE_COL={ trooper:'#86a36e', gunner:'#d0563c', pyro:'#ee8a26', medic:'#f2f4f6', engineer:'#f2c230', scientist:'#d9dee4' };
 const SKIN={ corps:{ armor:'#5a6880', dark:'#262b35', suit:'#3d4556', metal:'#2c2f36' }, osprey:{ armor:'#2e2621', dark:'#15110e', suit:'#3b2f27', metal:'#211d1a', band:'#c0231d' },
   risen:{ armor:'#5f7055', dark:'#1f261c', suit:'#3a4634', metal:'#2a3028', medic:'#a9b89a', skin:'#8fa877', eye:'#9dff6a' } };   /* zombie mode: a mouldy green copy of the Corps kit, as the 2D sprite */
+/* rounded parts for soldiers and the Husk (Dec 2026, Von's style C: no more blocks): a rounded box (a sphere pushed towards a cube),
+   limbs that taper (lathe with round ends), a torso wider at the chest than at the waist, and open curved shells for armour plates.
+   All shapes are cached in GEO and shared, so a soldier costs no more draw calls than before, only more triangles. */
+function v3RBox(){ if(GEO.rbox) return GEO.rbox; const g=new THREE.SphereGeometry(0.5,12,8), q=g.attributes.position, v=new THREE.Vector3(), f=t=>Math.sign(t)*Math.pow(Math.abs(t),0.3);
+  for(let i=0;i<q.count;i++){ v.fromBufferAttribute(q,i).multiplyScalar(2); q.setXYZ(i,f(v.x)*0.5,f(v.y)*0.5,f(v.z)*0.5); } g.computeVertexNormals(); return GEO.rbox=g; }
+const rbox=(m,w,h,d,x,y,z)=>part(v3RBox(),m,w,h,d,x,y,z);
+/* a limb len long along y (centred), radius rt at the top and rb at the bottom, round at both ends */
+function v3Limb(len,rt,rb,seg=12){ const k='limb'+len+'|'+rt+'|'+rb+'|'+seg; if(GEO[k]) return GEO[k]; const yb=-len/2+rb, yt=len/2-rt, p=[];
+  for(let i=0;i<=4;i++){ const a=-Math.PI/2+i/8*Math.PI; p.push(new THREE.Vector2(Math.max(1e-3,rb*Math.cos(a)),yb+rb*Math.sin(a))); }
+  for(let i=1;i<=4;i++){ const a=i/8*Math.PI; p.push(new THREE.Vector2(Math.max(1e-3,rt*Math.cos(a)),yt+rt*Math.sin(a))); }
+  return GEO[k]=new THREE.LatheGeometry(p,seg); }
+const limbP=(m,len,rt,rb,x,y,z,seg)=>part(v3Limb(len,rt,rb,seg),m,1,1,1,x,y,z);
+function v3Lathe(k,pts,seg=16){ return GEO[k]||(GEO[k]=new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg)); }
+/* an open curved plate: the front a radians of a cone (rt top, rb bottom, h high) */
+function v3Shell(k,rt,rb,h,a,seg=14){ return GEO[k]||(GEO[k]=new THREE.CylinderGeometry(rt,rb,h,seg,1,true,-a/2,a)); }
+function v3SoldierGeo(){ if(GEO.sTorso) return;
+  v3Lathe('sTorso',[[0.001,0],[0.11,0],[0.118,0.06],[0.13,0.14],[0.145,0.2],[0.14,0.25],[0.09,0.285],[0.001,0.29]]);   /* waist at 0, shoulders at 0.25 */
+  v3Lathe('sVest',[[0.122,0.1],[0.136,0.15],[0.152,0.2],[0.148,0.255],[0.1,0.29],[0.04,0.3]]);
+  v3Lathe('sCoat',[[0.16,0],[0.15,0.08],[0.135,0.2],[0.14,0.3],[0.145,0.36],[0.1,0.39],[0.04,0.4]]);   /* the scientist's lab coat */
+  v3Shell('sChest',0.158,0.142,0.15,2.3,16); v3Shell('sAbs',0.135,0.128,0.05,2,14); v3Shell('sThigh',0.07,0.06,0.15,2,10); v3Shell('sShin',0.054,0.045,0.13,2.2,10);
+  GEO.sVisor=new THREE.SphereGeometry(1,16,6,Math.PI/2-0.95,1.9,Math.PI/2-0.38,0.52); GEO.sCollar=new THREE.TorusGeometry(0.075,0.018,6,16); }
 function v3Soldier(e){
   const t=e.type, osp=e.faction==='osprey'||!!e.crew, rz=!osp&&!!(e.vet&&e.vet.risen), P=osp?SKIN.osprey:rz?SKIN.risen:SKIN.corps, g=new THREE.Group(), U=g.userData;
-  const A=mat(t==='medic'&&!osp?(rz?P.medic:'#d8dde3'):P.armor), D=mat(P.dark), S=mat(P.suit), Mt=shiny(P.metal), R=mat(ROLE_COL[t]||ROLE_COL.trooper), Rs=osp?mat('#4a3a2e'):R, skin=mat(rz?P.skin:'#c99a78');
-  const bulk=t==='gunner'?1.18:1, last=()=>g.children[g.children.length-1];
+  v3SoldierGeo(); const DS={ side:THREE.DoubleSide }, sci=t==='scientist';
+  const aCol=t==='medic'&&!osp?(rz?P.medic:'#d8dde3'):P.armor, rCol=osp?'#4a3a2e':ROLE_COL[t]||ROLE_COL.trooper;
+  let A=mat(aCol), A2=mat(aCol,DS), S=mat(P.suit); const D=mat(P.dark), Mt=shiny(P.metal), R=mat(ROLE_COL[t]||ROLE_COL.trooper), Rs=mat(rCol), Rs2=mat(rCol,DS), skin=mat(rz?P.skin:'#c99a78'), Po=mat('#3a3a2e'), sole=mat('#16181c');
+  const bulk=t==='gunner'?1.18:1, plates=!sci;
   U.legs=[]; U.arms=[];
-  /* legs: thigh, shin with knee pad, boot */
-  for(const s of [-1,1]){ const hip=grp(s*0.075,0.44,0); hip.add(box(S,0.11,0.22,0.12,0,-0.11,0));
-    const knee=grp(0,-0.22,0); knee.add(box(S,0.1,0.18,0.11,0,-0.09,0)); knee.add(box(A,0.11,0.08,0.05,0,-0.03,0.06)); knee.add(box(D,0.12,0.07,0.18,0,-0.2,0.025)); hip.add(knee); hip.userData.knee=knee;
-    g.add(hip); U.legs.push(hip); }
-  /* hips, belt with pouches, torso, shoulder pads in the role colour */
-  g.add(box(S,0.26,0.1,0.15,0,0.46,0)); g.add(box(D,0.28,0.045,0.17,0,0.51,0));
-  for(const x of [-0.09,0,0.09]) g.add(box(mat('#3a3a2e'),0.06,0.06,0.04,x,0.5,0.1));
-  g.add(box(S,0.24*bulk,0.12,0.15,0,0.57,0)); g.add(box(A,0.31*bulk,0.2,0.2*bulk,0,0.69,0.005)); g.add(box(A,0.22*bulk,0.06,0.06,0,0.67,0.11));
-  for(const s of [-1,1]) g.add(ball(Rs,0.095*bulk,0.07,0.11,s*0.19*bulk,0.79,0));
-  if(osp) g.add(box(mat(P.band),0.085,0.05,0.1,-0.2*bulk,0.71,0));   /* the Rogue crew's red armband */
-  /* arms held forward round the weapon */
-  for(const s of [-1,1]){ const sh=grp(s*0.19*bulk,0.76,0); sh.add(box(S,0.08,0.19,0.08,0,-0.09,0));
-    const el=grp(0,-0.18,0); el.add(box(A,0.085,0.17,0.085,0,-0.08,0)); el.add(box(D,0.07,0.06,0.07,0,-0.18,0)); el.rotation.x=-1.25; sh.add(el);
-    sh.rotation.x=s<0?-0.55:-0.3; sh.rotation.z=s*-0.18; sh.userData.base=sh.rotation.x; g.add(sh); U.arms.push(sh); }
-  /* head */
-  g.add(box(D,0.08,0.05,0.08,0,0.83,0));
-  if(t==='scientist'){ g.add(ball(skin,0.1,0.11,0.1,0,0.94,0)); g.add(ball(mat('#5a4632'),0.105,0.07,0.105,0,1.0,-0.01)); }
-  else if(t==='engineer'){ g.add(ball(D,0.1,0.1,0.1,0,0.92,0)); g.add(part(GEO.half,Rs,0.13,0.11,0.14,0,0.95,0)); g.add(box(Rs,0.28,0.02,0.3,0,0.95,0.02)); g.add(box(glow('#7ff6ff'),0.14,0.04,0.03,0,0.92,0.1)); }
-  else if(t==='pyro'){ g.add(ball(A,0.12,0.11,0.12,0,0.93,0)); for(const k of [-1,1]){ g.add(rotX(cyl(D,0.05,0.07,0.05,k*0.045,0.89,0.1),1.4)); g.add(box(glow('#ffb347'),0.05,0.035,0.02,k*0.04,0.96,0.115)); } }   /* gas mask with two filters */
-  else { g.add(ball(A,0.125,0.11,0.135,0,0.94,-0.005)); g.add(rz?box(glow(P.eye),0.17,0.05,0.04,0,0.92,0.11):box(shiny(osp?'#ff5040':'#7ff6ff',{ emissive:osp?0x801010:0x2a8a96 }),0.17,0.05,0.04,0,0.92,0.11)); g.add(box(Rs,0.03,0.025,0.24,0,1.045,-0.01)); }
+  /* legs: a tapering thigh and shin, a round knee pad, plates on thigh and shin, a boot with a toe cap and a sole */
+  for(const s of [-1,1]){ const hip=grp(s*0.07,0.46,0); hip.add(limbP(S,0.25,0.062,0.047,0,-0.115,0)); if(plates) hip.add(part(GEO.sThigh,A2,1,1,1,0,-0.1,0.008));
+    const knee=grp(0,-0.23,0); knee.add(limbP(S,0.2,0.046,0.036,0,-0.09,0)); knee.add(rotX(part(GEO.half,A,0.052,0.042,0.05,0,-0.005,0.03),Math.PI/2)); if(plates) knee.add(part(GEO.sShin,A2,1,1,1,0,-0.1,0.006));
+    const boot=grp(0,-0.2,0); boot.add(rbox(D,0.092,0.075,0.15,0,0,0.02)); boot.add(ball(D,0.046,0.036,0.055,0,-0.006,0.085)); boot.add(rbox(sole,0.1,0.022,0.2,0,-0.035,0.035)); knee.add(boot); knee.userData.boot=boot;
+    hip.add(knee); hip.userData.knee=knee; g.add(hip); U.legs.push(hip); }
+  /* hips, belt with pouches */
+  g.add(rbox(S,0.23,0.12,0.15,0,0.47,0)); g.add(cyl(D,0.126*bulk,0.045,0.09*bulk,0,0.515,0));
+  for(const x of [-0.085,0,0.085]) g.add(rbox(Po,0.055,0.06,0.045,x,0.505,0.09*bulk));
+  if(plates) for(const s of [-1,1]) g.add(rbox(Po,0.045,0.08,0.06,s*0.13*bulk,0.49,0.01));
+  if(sci){ A=A2=S=mat('#d9dee4'); }   /* Dr. Maas: the lab coat over his upper body and arms */
+  /* torso: chest wider than the waist; vest, a curved chest plate, two belly plates, a collar and two webbing straps */
+  g.add(part(GEO.sTorso,S,bulk,1,0.72*bulk,0,0.5,0));
+  if(sci){ g.add(part(GEO.sCoat,mat('#d9dee4',DS),1,1,0.78,0,0.38,0)); g.add(rbox(mat('#3a6a8a'),0.12,0.15,0.04,0.075,0.62,0.105)); g.add(rbox(glow('#7ff6ff'),0.07,0.03,0.045,0.075,0.64,0.11)); }
+  else { g.add(part(GEO.sVest,A2,bulk,1,0.76*bulk,0,0.5,0.004)); g.add(part(GEO.sChest,A2,bulk,1,0.8*bulk,0,0.69,0.012));
+    g.add(part(GEO.sAbs,A2,bulk,1,0.82*bulk,0,0.6,0.006)); g.add(part(GEO.sAbs,A2,0.96*bulk,1,0.8*bulk,0,0.555,0.004)); g.add(rotX(part(GEO.sCollar,D,1.05*bulk,1,0.9*bulk,0,0.795,0),Math.PI/2));
+    for(const s of [-1,1]) g.add(rotZ(rbox(Po,0.035,0.24,0.02,s*0.075*bulk,0.66,0.112*bulk+0.004),s*0.12)); }
+  /* arms held forward round the weapon: shoulder plates in two layers (role colour over armour), a tapering upper arm, an armoured forearm, elbow pad, glove */
+  for(const s of [-1,1]){ const sh=grp(s*0.168*bulk,0.765,0); sh.add(limbP(S,0.2,0.047,0.04,0,-0.085,0));
+    if(plates){ sh.add(rotZ(part(GEO.half,Rs2,0.082*bulk,0.07,0.092*bulk,s*0.01,0,0),-s*0.25)); sh.add(rotZ(part(GEO.half,A2,0.074*bulk,0.05,0.084*bulk,s*0.02,-0.045,0),-s*0.35)); }
+    if(osp&&s<0) sh.add(cyl(mat(P.band),0.052,0.045,0.052,0,-0.075,0));   /* the Rogue crew's red armband */
+    const el=grp(0,-0.18,0); el.add(limbP(A,0.18,0.044,0.034,0,-0.08,0)); el.add(ball(D,0.04,0.046,0.042,0,-0.18,0)); if(plates) el.add(rotX(part(GEO.half,A,0.038,0.03,0.034,0,0,-0.022),-Math.PI/2));
+    el.rotation.x=-1.25; sh.add(el); sh.rotation.x=s<0?-0.55:-0.3; sh.rotation.z=s*-0.18; sh.userData.base=sh.rotation.x; sh.userData.el=el; g.add(sh); U.arms.push(sh); }
+  /* neck and head */
+  g.add(cyl(D,0.045,0.07,0.045,0,0.82,0));
+  if(sci){ g.add(ball(skin,0.1,0.11,0.1,0,0.94,0)); g.add(ball(mat('#5a4632'),0.105,0.07,0.105,0,1.0,-0.01)); }
+  else if(t==='engineer'){ g.add(ball(D,0.1,0.1,0.1,0,0.92,0)); g.add(part(GEO.half,Rs,0.13,0.11,0.14,0,0.95,0)); g.add(cyl(Rs,0.15,0.012,0.16,0,0.95,0.01)); g.add(rbox(glow('#7ff6ff'),0.14,0.04,0.03,0,0.92,0.1)); }
+  else if(t==='pyro'){ g.add(ball(A,0.12,0.11,0.12,0,0.93,0)); for(const k of [-1,1]){ g.add(rotX(cyl(D,0.05,0.07,0.05,k*0.045,0.89,0.1),1.4)); g.add(ball(glow('#ffb347'),0.026,0.02,0.01,k*0.04,0.96,0.112)); } }   /* gas mask with two filters */
+  else { g.add(ball(D,0.08,0.085,0.09,0,0.885,0.008)); g.add(part(GEO.half,A,0.122,0.115,0.13,0,0.9,-0.006)); g.add(cyl(A,0.126,0.026,0.134,0,0.9,-0.006));   /* helmet: dome, rim, a curved visor, the role stripe, ear cups */
+    g.add(part(GEO.sVisor,rz?glow(P.eye):shiny(osp?'#ff5040':'#7ff6ff',{ emissive:osp?0x801010:0x2a8a96 }),0.108,0.11,0.118,0,0.885,0.005));
+    g.add(rbox(Rs,0.028,0.022,0.2,0,1.015,-0.01)); for(const k of [-1,1]) g.add(rotZ(cyl(A,0.035,0.022,0.035,k*0.122,0.895,0),Math.PI/2)); }
   /* helmet lamp: a small lamp on the right of the helmet; in dark missions it glows and throws a visible beam down to the spot it lights (v3Pose) */
-  { const lx=-0.1, ly=t==='scientist'?0.98:1.0, lz=0.085; g.add(rotX(cyl(mat('#2a2e33'),0.032,0.05,0.032,lx,ly,lz-0.015),Math.PI/2));
+  { const lx=-0.1, ly=sci?0.98:t==='engineer'||t==='pyro'?1.0:0.96, lz=0.085; g.add(rotX(cyl(mat('#2a2e33'),0.032,0.05,0.032,lx,ly,lz-0.015),Math.PI/2));
     const bulb=ball(glow('#5a5e66'),0.026,0.026,0.012,lx,ly,lz+0.012); g.add(bulb); U.lampBulb=bulb; U.lampBulbOff=bulb.material;
     const beam=grp(lx,ly,lz+0.02); beam.userData.noXray=true;
     for(const [r,o] of [[0.22,1],[0.4,0.45]]){ const m=new THREE.MeshBasicMaterial({ color:0xe4ecff, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide });
       const c=new THREE.Mesh(V3.beamGeo||(V3.beamGeo=new THREE.ConeGeometry(1,1,18,1,true).translate(0,-0.5,0).rotateX(-Math.PI/2)),m); c.scale.set(r,r,1); c.userData.noXray=true; c.userData.op=o; c.raycast=()=>{}; beam.add(c); (U.own||(U.own=[])).push(m); }
     const halo=v3Sprite(); halo.material.color.set('#fff2d0'); halo.scale.setScalar(0.32); halo.position.set(lx,ly,lz+0.04); halo.userData.noXray=true; halo.raycast=()=>{}; halo.visible=false; g.add(halo); U.lampHalo=halo; U.own.push(halo.material);
     beam.visible=false; g.add(beam); U.beam=beam; }
-  if(t==='medic'){ g.add(box(mat('#e2463a'),0.03,0.08,0.02,0,1.0,0.1)); g.add(box(mat('#e2463a'),0.08,0.03,0.02,0,1.0,0.1)); for(const s of [-1,1]) g.add(box(mat('#e2463a'),0.02,0.06,0.02,s*0.27,0.8,0.02)); }
+  if(t==='medic'){ g.add(box(mat('#e2463a'),0.03,0.07,0.02,0,0.975,0.098)); g.add(box(mat('#e2463a'),0.07,0.03,0.02,0,0.975,0.098)); for(const s of [-1,1]) g.add(box(mat('#e2463a'),0.02,0.06,0.02,s*0.255,0.79,0.02)); }
   /* back and weapon: per role */
   const gun=grp(0.07,0.66,0.2); g.add(gun); U.gun=gun;
-  if(t==='gunner'){ g.add(rotZ(cyl(D,0.11,0.24,0.11,0,0.68,-0.18),Math.PI/2)); g.add(box(mat('#3a3a2e'),0.04,0.04,0.25,0.12,0.6,-0.04));   /* ammo drum and belt */
-    gun.add(box(Mt,0.13,0.13,0.3,0,0,0.05)); gun.add(box(D,0.06,0.1,0.12,0,-0.08,-0.02)); const spin=grp(0,0,0.26); for(let i=0;i<6;i++){ const a=i*Math.PI/3; spin.add(rotX(cyl(Mt,0.018,0.32,0.018,Math.cos(a)*0.035,Math.sin(a)*0.035,0.12),Math.PI/2)); }
+  if(t==='gunner'){ g.add(rotZ(cyl(D,0.11,0.24,0.11,0,0.68,-0.18),Math.PI/2)); g.add(rbox(Po,0.04,0.04,0.25,0.12,0.6,-0.04));   /* ammo drum and belt */
+    gun.add(rbox(Mt,0.13,0.13,0.3,0,0,0.05)); gun.add(rbox(D,0.06,0.1,0.12,0,-0.08,-0.02)); const spin=grp(0,0,0.26); for(let i=0;i<6;i++){ const a=i*Math.PI/3; spin.add(rotX(cyl(Mt,0.018,0.32,0.018,Math.cos(a)*0.035,Math.sin(a)*0.035,0.12),Math.PI/2)); }
     spin.add(rotX(cyl(D,0.06,0.04,0.06,0,0,0.24),Math.PI/2)); gun.add(spin); U.spin=spin; }
   else if(t==='pyro'){ for(const s of [-1,1]){ g.add(cyl(shiny('#c4501c'),0.075,0.34,0.075,s*0.075,0.66,-0.17)); g.add(part(GEO.half,shiny('#c4501c'),0.075,0.05,0.075,s*0.075,0.83,-0.17)); }
     g.add(rotZ(cyl(D,0.02,0.3,0.02,0.1,0.55,-0.02),0.6));
-    gun.add(box(Mt,0.07,0.09,0.42,0,0,0.08)); gun.add(rotX(part(GEO.taper,Mt,0.035,0.08,0.035,0,0,0.33),-Math.PI/2)); const pilot=ball(glow('#5ab0ff'),0.025,0.025,0.025,0,-0.02,0.38); gun.add(pilot); U.pilot=pilot; }
-  else if(t==='medic'){ g.add(box(mat('#eef2f5'),0.24,0.24,0.12,0,0.67,-0.16)); g.add(box(mat('#e2463a'),0.05,0.14,0.02,0,0.69,-0.225)); g.add(box(mat('#e2463a'),0.14,0.05,0.02,0,0.69,-0.225));
-    g.add(box(mat('#eef2f5'),0.08,0.08,0.1,-0.17,0.48,0.02)); gun.add(box(Mt,0.05,0.08,0.22,0,0,0.04)); gun.add(box(D,0.03,0.08,0.03,0,-0.06,0)); }
-  else if(t==='engineer'){ g.add(box(R,0.26,0.26,0.14,0,0.66,-0.17)); g.add(box(D,0.27,0.04,0.15,0,0.72,-0.17)); g.add(cyl(Mt,0.008,0.38,0.008,0.09,0.94,-0.2)); const bl=ball(glow('#ff5a4f'),0.02,0.02,0.02,0.09,1.13,-0.2); g.add(bl); U.blink=bl;
-    g.add(box(mat('#3a3a2e'),0.3,0.05,0.18,0,0.51,0.01)); gun.add(box(Mt,0.06,0.07,0.28,0,0,0.06)); const w=box(glow('#9fd3ff'),0.03,0.03,0.04,0,0,0.22); gun.add(w); U.weld=w; }
-  else if(t==='scientist'){ g.children.forEach(c=>{ if(c.material===A||c.material===S) c.material=mat('#d9dee4'); }); g.add(box(mat('#d9dee4'),0.3,0.32,0.2,0,0.5,0)); g.add(box(mat('#3a6a8a'),0.14,0.16,0.06,0.12,0.6,0.14)); g.add(box(glow('#7ff6ff'),0.08,0.03,0.065,0.12,0.62,0.14)); g.remove(gun); U.gun=null; }
-  else { g.add(box(D,0.22,0.22,0.1,0,0.67,-0.15)); g.add(rotZ(cyl(D,0.05,0.2,0.05,0,0.6,-0.22),Math.PI/2));   /* trooper: pack and bedroll */
-    gun.add(box(Mt,0.07,0.1,0.42,0,0,0.08)); gun.add(rotX(cyl(D,0.02,0.18,0.02,0,0.02,0.36),Math.PI/2)); gun.add(box(D,0.05,0.12,0.06,0,-0.09,0.08)); gun.add(rotX(cyl(Mt,0.026,0.16,0.026,0,-0.06,0.24),Math.PI/2)); gun.add(box(R,0.072,0.02,0.1,0,0.06,0.0)); }
+    gun.add(rbox(Mt,0.07,0.09,0.42,0,0,0.08)); gun.add(rotX(part(GEO.taper,Mt,0.035,0.08,0.035,0,0,0.33),-Math.PI/2)); const pilot=ball(glow('#5ab0ff'),0.025,0.025,0.025,0,-0.02,0.38); gun.add(pilot); U.pilot=pilot; }
+  else if(t==='medic'){ g.add(rbox(mat('#eef2f5'),0.24,0.24,0.12,0,0.67,-0.16)); g.add(box(mat('#e2463a'),0.05,0.14,0.02,0,0.69,-0.225)); g.add(box(mat('#e2463a'),0.14,0.05,0.02,0,0.69,-0.225));
+    g.add(rbox(mat('#eef2f5'),0.08,0.08,0.1,-0.17,0.48,0.02)); gun.add(rbox(Mt,0.05,0.08,0.22,0,0,0.04)); gun.add(rbox(D,0.03,0.08,0.03,0,-0.06,0)); }
+  else if(t==='engineer'){ g.add(rbox(R,0.26,0.26,0.14,0,0.66,-0.17)); g.add(rbox(D,0.27,0.04,0.15,0,0.72,-0.17)); g.add(cyl(Mt,0.008,0.38,0.008,0.09,0.94,-0.2)); const bl=ball(glow('#ff5a4f'),0.02,0.02,0.02,0.09,1.13,-0.2); g.add(bl); U.blink=bl;
+    g.add(rbox(Po,0.29,0.05,0.2,0,0.51,0.01)); gun.add(rbox(Mt,0.06,0.07,0.28,0,0,0.06)); const w=box(glow('#9fd3ff'),0.03,0.03,0.04,0,0,0.22); gun.add(w); U.weld=w; }
+  else if(sci){ g.remove(gun); U.gun=null; }
+  else { g.add(rbox(D,0.21,0.23,0.1,0,0.67,-0.15)); g.add(rotZ(cyl(Po,0.05,0.2,0.05,0,0.58,-0.2),Math.PI/2)); g.add(rbox(D,0.12,0.06,0.04,0,0.6,-0.21));   /* trooper: pack, bedroll and a pouch */
+    gun.add(rbox(Mt,0.066,0.095,0.27,0,0,0.03)); gun.add(rotX(cyl(D,0.033,0.17,0.033,0,0,0.24),Math.PI/2)); gun.add(rotX(cyl(Mt,0.012,0.12,0.012,0,0.01,0.37),Math.PI/2));
+    gun.add(rotX(rbox(D,0.045,0.11,0.055,0,-0.08,0.08),0.22)); gun.add(rbox(D,0.05,0.07,0.15,0,-0.02,-0.14)); gun.add(rbox(R,0.04,0.026,0.09,0,0.062,0.01)); }
   if(rz) v3Risen(g,U,t);
-  void last; U.top=1.1; return g; }
+  U.top=1.1; return g; }
 /* the risen (zombie mode): torn armour with the green showing through, dead green eyes, a pulsing green haze and a shamble (v3Pose) */
 function v3Risen(g,U,t){ const rot=glow(SKIN.risen.eye), D=mat('#141a12');
   if(t==='scientist'||t==='engineer'||t==='pyro') for(const k of [-1,1]) g.add(ball(rot,0.022,0.022,0.022,k*0.04,0.94,t==='scientist'?0.095:0.11));   /* dead eyes where there is no visor */
-  for(const [x,y,z,w,h] of [[0.07,0.72,0.112,0.07,0.05],[-0.1,0.62,0.09,0.05,0.06],[0.04,0.3,0.07,0.04,0.07]]){ g.add(box(D,w+0.02,h+0.02,0.012,x,y,z)); g.add(box(rot,w,h,0.014,x,y,z+0.002)); }   /* tears in the kit, glowing inside */
+  for(const [x,y,z,w,h,ry] of [[0.07,0.72,0.134,0.07,0.05,0.3],[-0.1,0.62,0.09,0.05,0.06,-0.8],[0.04,0.33,0.08,0.04,0.07,0.4]]){ const q=grp(x,y,z); q.rotation.y=ry; q.add(box(D,w+0.02,h+0.02,0.012,0,0,0)); q.add(box(rot,w,h,0.014,0,0,0.002)); g.add(q); }   /* tears in the kit, glowing inside */
   g.add(box(D,0.12,0.03,0.12,-0.075,0.04,0.01));   /* a scrap of rag at one boot */
   const haze=v3Sprite(); haze.material.color.set('#7cff52'); haze.scale.set(0.9,1.2,1); haze.position.set(0,0.55,0); haze.userData.noXray=true; haze.raycast=()=>{}; g.add(haze);
   U.risen=haze; U.lean=0.14; }
@@ -193,9 +227,13 @@ function v3Husk(g,U){ const C=HUSK_COL, H=HUSK3D, V=(x,y,z)=>new THREE.Vector3(x
   thrM.uniforms.uSeed.value=Math.random()*6; U.own=[gillM,wartM,crackM,thrM]; U.husk={ gillM, wartM, crackM, thrM };
   const root=grp(); root.scale.setScalar(H.scale); g.add(root); U.hroot=root;
   const body=grp(0,0.5,0); root.add(body); U.hbody=body;
-  body.add(box(Su,0.26,0.12,0.16,0,0,0));
+  v3SoldierGeo(); const A2=mat(C.armor,{ side:THREE.DoubleSide });
+  body.add(rbox(Su,0.25,0.13,0.16,0,0,0));
   const torso=grp(0,0.04,0); torso.rotation.x=0.42; body.add(torso); U.htorso=torso;
-  torso.add(box(Su,0.26,0.16,0.16,0,0.08,0)); torso.add(box(A,0.31,0.2,0.21,0,0.25,0)); torso.add(box(Bt,0.2,0.14,0.05,0,0.22,-0.13));
+  /* the soldier's rounded torso (style C, Dec 2026): suit, vest, a chest plate knocked askew and one belly plate left, the pack's remains on the back */
+  torso.add(part(GEO.sTorso,Su,1.05,1.2,0.75,0,-0.01,0)); torso.add(part(GEO.sVest,A2,1.05,1.2,0.8,0,-0.01,0.004));
+  { const c=part(GEO.sChest,A2,1.05,1.1,0.82,0.01,0.22,0.014); c.rotation.set(0.08,0.12,-0.1); torso.add(c); } torso.add(part(GEO.sAbs,A2,1,1,0.85,0,0.11,0.006));
+  torso.add(rbox(Bt,0.19,0.14,0.06,0,0.22,-0.12));
   /* head: helmet, a cracked visor with green light in the cracks */
   const neck=grp(0,0.36,0.02); torso.add(neck); U.hneck=neck;
   neck.add(ball(Sk,0.085,0.085,0.085,0,0.06,0.02));
@@ -204,14 +242,15 @@ function v3Husk(g,U){ const C=HUSK_COL, H=HUSK3D, V=(x,y,z)=>new THREE.Vector3(x
   GEO.huskVisor=GEO.huskVisor||new THREE.SphereGeometry(1,16,10,-0.9,1.8,1.15,0.75); neck.add(part(GEO.huskVisor,Vi,0.105,0.105,0.105,0,0.08,0.012));
   for(const [x,y,r,l] of [[0.02,0.07,0.6,0.07],[-0.025,0.065,-0.9,0.05],[0.005,0.045,0.2,0.06],[0.045,0.05,-0.4,0.035]]){ const c=box(crackM,0.006,l,0.006,x,y,0.113); c.rotation.z=r; c.castShadow=false; neck.add(c); }
   /* arms with ordinary gloved hands */
-  U.harms=[]; for(const s of [-1,1]){ const sh=grp(s*0.19,0.3,0); torso.add(sh); sh.add(box(A,0.1,0.08,0.12,0,0.01,0)); sh.add(box(Su,0.075,0.22,0.08,0,-0.11,0));
-    const el=grp(0,-0.22,0); sh.add(el); el.add(box(A,0.08,0.11,0.085,0,-0.06,0)); el.add(box(Su,0.07,0.1,0.075,0,-0.15,0));
-    const hand=grp(0,-0.2,0); el.add(hand); hand.add(box(Gl,0.065,0.055,0.06,0,-0.025,0));
-    const fingers=grp(0,-0.05,0.01); hand.add(fingers); for(let k=0;k<4;k++) fingers.add(box(Gl,0.013,0.045,0.016,-0.022+k*0.0145,-0.02,0.008));
-    const th=box(Gl,0.016,0.035,0.016,-s*0.035,-0.035,0.025); th.rotation.z=s*0.5; hand.add(th);
+  U.harms=[]; for(const s of [-1,1]){ const sh=grp(s*0.175,0.3,0); torso.add(sh); sh.add(rotZ(part(GEO.half,A2,0.082,0.065,0.09,s*0.01,0.005,0),-s*0.3)); sh.add(limbP(Su,0.23,0.045,0.038,0,-0.11,0));
+    const el=grp(0,-0.22,0); sh.add(el); el.add(limbP(A,0.12,0.045,0.04,0,-0.055,0)); el.add(limbP(Su,0.11,0.038,0.032,0,-0.15,0)); el.add(rotX(part(GEO.half,A,0.036,0.03,0.034,0,0,-0.024),-Math.PI/2));
+    const hand=grp(0,-0.2,0); el.add(hand); hand.add(rbox(Gl,0.065,0.06,0.062,0,-0.025,0));
+    const fingers=grp(0,-0.05,0.01); hand.add(fingers); for(let k=0;k<4;k++) fingers.add(limbP(Gl,0.048,0.0075,0.0065,-0.022+k*0.0145,-0.02,0.008,6));
+    const th=limbP(Gl,0.038,0.0085,0.0075,-s*0.035,-0.035,0.025,6); th.rotation.z=s*0.5; hand.add(th);
     U.harms.push({ sh, el, fingers, s }); }
-  U.hlegs=[]; for(const s of [-1,1]){ const th=grp(s*0.08,-0.03,0); body.add(th); th.add(box(Su,0.1,0.24,0.11,0,-0.12,0));
-    const kn=grp(0,-0.24,0); th.add(kn); kn.add(box(A,0.11,0.06,0.12,0,0,0.01)); kn.add(box(A,0.09,0.22,0.1,0,-0.11,0)); kn.add(box(Bt,0.11,0.06,0.17,0,-0.21,0.03));
+  U.hlegs=[]; for(const s of [-1,1]){ const th=grp(s*0.075,-0.03,0); body.add(th); th.add(limbP(Su,0.26,0.06,0.047,0,-0.12,0)); th.add(part(GEO.sThigh,A2,1,1,1,0,-0.11,0.008));
+    const kn=grp(0,-0.24,0); th.add(kn); kn.add(rotX(part(GEO.half,A,0.054,0.045,0.052,0,0,0.03),Math.PI/2)); kn.add(limbP(Su,0.21,0.046,0.036,0,-0.1,0)); kn.add(part(GEO.sShin,A2,1,1,1,0,-0.1,0.006));
+    kn.add(rbox(Bt,0.095,0.075,0.15,0,-0.21,0.02)); kn.add(ball(Bt,0.046,0.036,0.055,0,-0.216,0.085)); kn.add(rbox(mat('#16181c'),0.1,0.022,0.2,0,-0.245,0.035));
     U.hlegs.push({ th, kn, s }); }
   /* the flesh the fungi grow from, and armour it pushed loose */
   const flesh=(seed,r,sx,sy,sz,x,y,z)=>torso.add(part(v3HuskFlesh(seed),fleshM,r*sx,r*sy,r*sz,x,y,z));
@@ -474,7 +513,7 @@ function v3Fallen(e,g){
   s.rotation.x=-Math.PI/2; s.position.set(0,0.09,0.52); s.rotation.z=(h-0.5)*0.25;
   s.traverse(o=>{ if(o.material&&!o.isSprite&&o!==S.lampBulb&&((o.material.emissive&&o.material.emissive.getHex())||(o.material.isMeshBasicMaterial&&!o.material.transparent))){ o.material=mat('#14181e'); } });   /* visor, goggles and lights go dark */
   if(S.beam) S.beam.visible=false; if(S.lampHalo) S.lampHalo.visible=false;
-  S.arms.forEach((a,i)=>{ const k=i?1:-1; a.rotation.set(-0.15,0,k*(1.05+h*0.5)); a.children[1].rotation.x=-0.35-h*0.4; a.userData.lie=a.rotation.z; });
+  S.arms.forEach((a,i)=>{ const k=i?1:-1; a.rotation.set(-0.15,0,k*(1.05+h*0.5)); (a.userData.el||a.children[1]).rotation.x=-0.35-h*0.4; a.userData.lie=a.rotation.z; });
   S.legs.forEach((l,i)=>{ const k=i?1:-1; l.rotation.set(i===(e.id%2)?-0.55:0,0,k*0.14); l.userData.knee.rotation.x=i===(e.id%2)?0.9:0.1; });
   /* the head turned aside: the parts above the shoulders roll a little round the neck */
   const head=new THREE.Group(); head.position.set(0,0.83,0); s.add(head);
