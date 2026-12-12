@@ -90,7 +90,7 @@ function v3Soldier(e){
     gun.add(rbox(Mt,0.066,0.095,0.27,0,0,0.03)); gun.add(rotX(cyl(D,0.033,0.17,0.033,0,0,0.24),Math.PI/2)); gun.add(rotX(cyl(Mt,0.012,0.12,0.012,0,0.01,0.37),Math.PI/2));
     gun.add(rotX(rbox(D,0.045,0.11,0.055,0,-0.08,0.08),0.22)); gun.add(rbox(D,0.05,0.07,0.15,0,-0.02,-0.14)); gun.add(rbox(R,0.04,0.026,0.09,0,0.062,0.01)); }
   if(rz) v3Risen(g,U,t);
-  U.top=1.1; return g; }
+  U.soldier=true; U.top=1.1; return g; }
 /* the risen (zombie mode): torn armour with the green showing through, dead green eyes, a pulsing green haze and a shamble (v3Pose) */
 function v3Risen(g,U,t){ const rot=glow(SKIN.risen.eye), D=mat('#141a12');
   if(t==='scientist'||t==='engineer'||t==='pyro') for(const k of [-1,1]) g.add(ball(rot,0.022,0.022,0.022,k*0.04,0.94,t==='scientist'?0.095:0.11));   /* dead eyes where there is no visor */
