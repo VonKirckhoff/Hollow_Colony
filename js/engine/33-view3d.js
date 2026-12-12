@@ -8,8 +8,10 @@
    - Rock stands up out of the ground and hides what is behind it from the camera. Your own soldiers behind rock show as an outline (xray).
    - What your units see is lit up a little; the ground animations of the 2D view (footprints, casings, acid, fire, drag trails …) are painted on the 3D ground.
    Tile = 1 unit in the 3D world: map x → world x, map y → world z, up is world y. */
-/* the soldiers' natural gait in 3D (Dec 2026, with style C): deeper knee bend, the foot rolling heel to toe, a forward lean, a bob at mid-stride and a slight hip sway. on:false = the old walk */
-const GAIT3D = { on:true, knee:0.9, roll:0.5, flat:0.4, lean:0.07, bob:0.022, sway:0.025 };
+/* the soldiers' natural gait in 3D (Dec 2026, with style C; toned down the same night): a little deeper knee bend, the foot rolling heel to toe, a slight forward lean,
+   a small bob at mid-stride and hip sway. Every soldier walks his own pace (his own start, rate ± vary, stride ± ampVary), and eases into and out of the walk (ease, per second).
+   on:false = the old walk */
+const GAIT3D = { on:true, knee:0.72, roll:0.28, flat:0.4, lean:0.04, bob:0.014, sway:0.012, ease:5, rate:1, vary:0.09, ampVary:0.12 };
 const VIEW3D = {
   pitch:56, dist:17, minDist:7, maxDist:42, fov:40, minPitch:32, maxPitch:84,   /* camera: degrees above the ground, distance to the point it looks at (tiles) */
   turnSpeed:0.35, tiltSpeed:0.25,                                                /* middle mouse drag: degrees per pixel */
@@ -296,11 +298,15 @@ function v3Pose(e,g,T){ const U=g.userData, x=e.x/TILE, z=e.y/TILE; let y=v3H(x,
     if(fight) U.want=Math.atan2(tg.x-e.x,tg.y-e.y); else if(Math.hypot(dx,dy)>0.4) U.want=Math.atan2(dx,dy);
     if(U.want!=null){ let d=U.want-U.yaw; d=Math.atan2(Math.sin(d),Math.cos(d)); U.yaw+=d*0.25; }
     U.px=e.x; U.py=e.y; g.rotation.order='XYZ'; g.rotation.set(0,U.yaw,0);
-    const mv=e.moving&&!e.downed, ph=T*(e.def.speed>80?14:10)+e.id, sw=mv?Math.sin(ph)*0.55:0, gait=U.soldier&&!U.risen&&GAIT3D.on;
-    U.legs.forEach((l,i)=>{ const b=l.userData.bx??(l.userData.bx=l.rotation.x), s=i%2?sw:-sw; l.rotation.x=b+s; if(l.userData.knee){ const k=l.userData.knee; k.rotation.x=(k.userData.kb||0)+(mv?Math.max(0,Math.sin(ph+(i%2?Math.PI:0)))*(gait?GAIT3D.knee:0.6):0);
-      const bt=k.userData.boot; if(bt) bt.rotation.x=gait&&mv?-s*GAIT3D.roll-(k.rotation.x-(k.userData.kb||0))*GAIT3D.flat:0; } });   /* the natural gait (Dec 2026): the foot rolls from heel to toe and stays flat under a bent knee */
-    if(gait&&mv&&!e.downed&&!(e.stunT>0)){ g.rotation.order='YXZ'; g.rotation.set(GAIT3D.lean,U.yaw,Math.sin(ph)*GAIT3D.sway); }   /* leaning into the walk (around his own side axis) and a slight sway of the hips */
-    U.arms.forEach((a,i)=>{ const b=a.userData.base||0; a.rotation.x=U.gun?b+(mv?Math.sin(ph)*0.06:0):b+(e.lunge>0?-0.9:(mv?(i%2?sw:-sw)*0.6:Math.sin(T*1.5+e.id+i)*0.08)); });
+    const mv=e.moving&&!e.downed, gait=U.soldier&&!U.risen&&GAIT3D.on, rate=e.def.speed>80?14:10; let ph=T*rate+e.id, wk=mv?1:0, amp=1;
+    if(gait){ const G3=GAIT3D, dt=Math.min(0.1,Math.max(0,T-(U.gt??T))), h=U.gh??(U.gh=((e.id*7919)%997)/997), h2=((e.id*104729)%991)/991; U.gt=T;   /* each soldier his own pace: his own start, rate and stride */
+      U.gw=(U.gw||0)+(wk-(U.gw||0))*Math.min(1,dt*G3.ease); wk=U.gw;   /* he eases into the walk and out of it */
+      U.gp=(U.gp??h*Math.PI*2)+dt*rate*G3.rate*(1-G3.vary+2*G3.vary*h)*(0.4+0.6*wk); ph=U.gp; amp=1-G3.ampVary+2*G3.ampVary*h2; }
+    const sw=Math.sin(ph)*0.55*wk*amp;
+    U.legs.forEach((l,i)=>{ const b=l.userData.bx??(l.userData.bx=l.rotation.x), s=i%2?sw:-sw; l.rotation.x=b+s; if(l.userData.knee){ const k=l.userData.knee; k.rotation.x=(k.userData.kb||0)+Math.max(0,Math.sin(ph+(i%2?Math.PI:0)))*(gait?GAIT3D.knee*amp:0.6)*wk;
+      const bt=k.userData.boot; if(bt) bt.rotation.x=gait?-s*GAIT3D.roll-(k.rotation.x-(k.userData.kb||0))*GAIT3D.flat:0; } });   /* the natural gait (Dec 2026): the foot rolls from heel to toe and stays flat under a bent knee */
+    if(gait&&wk>0.002&&!e.downed&&!(e.stunT>0)){ g.rotation.order='YXZ'; g.rotation.set(GAIT3D.lean*wk,U.yaw,Math.sin(ph)*GAIT3D.sway*wk); }   /* leaning into the walk (around his own side axis) and a slight sway of the hips */
+    U.arms.forEach((a,i)=>{ const b=a.userData.base||0; a.rotation.x=U.gun?b+Math.sin(ph)*0.06*wk:b+(e.lunge>0?-0.9:(mv?(i%2?sw:-sw)*0.6:Math.sin(T*1.5+e.id+i)*0.08)); });
     if(U.tail) U.tail.rotation.y=Math.sin(T*2.2+e.id)*0.35;
     if(U.tents&&!U.matron) v3PoseTentacles(e,U,T,mv);   /* the Seedling's tentacles; the Matron's tendrils (also U.tents) move in v3PoseMatron (Dec 2026: this used to override them every frame) */
     if(U.feelers) U.feelers.forEach((f,i)=>f.rotation.z=Math.sin(T*2+i)*0.25);
@@ -321,7 +327,7 @@ function v3Pose(e,g,T){ const U=g.userData, x=e.x/TILE, z=e.y/TILE; let y=v3H(x,
       U.lampHalo.visible=on&&VIEW3D.beam>0; if(on) U.lampHalo.material.opacity=Math.min(1,0.9*VIEW3D.beam*Math.min(1.5,VIEW3D.lamp)); }
     if(U.weld) U.weld.visible=!!(e.order&&/repair|build/.test(e.order.type))&&Math.random()<0.7;
     if(U.grazer) v3PoseGrazer(e,U,T,mv); else if(U.husk) v3PoseHusk(e,g,U,T,mv,fight); else if(U.matron) y+=v3PoseMatron(e,g,U,T,mv,fight,ph); else if(U.centi) v3PoseCentipede(e,U,T,mv,fight,ph);
-    if(mv&&!U.centi) y+=Math.abs(gait?Math.cos(ph):Math.sin(ph))*(gait?GAIT3D.bob:0.025);   /* natural gait: highest when the legs pass each other */   /* the centipede glides, its legs do the work */
+    if((mv||gait)&&!U.centi) y+=Math.abs(gait?Math.cos(ph):Math.sin(ph))*(gait?GAIT3D.bob*wk:0.025);   /* natural gait: highest when the legs pass each other */   /* the centipede glides, its legs do the work */
     if(e.downed){ g.rotation.x=-Math.PI/2*0.92; y+=0.12; } else if(e.stunT>0) g.rotation.z=Math.sin(T*9)*0.25;
     const lg=e.lunge>0?0.15:0; g.position.set(x+Math.sin(U.yaw)*lg,y,z+Math.cos(U.yaw)*lg);
     const s0=U.s0||(U.s0=g.scale.x), fl=e.flash>0?1.06:1; if(U.fl!==fl){ U.fl=fl; g.scale.setScalar(s0*fl); } return; }
