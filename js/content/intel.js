@@ -9,7 +9,8 @@ const INTEL_TABS = [
   { id:'swarm',  name:'Mycelium',       units:['crawler','drone','spitter','brute','seedling','bloater','husk','broodmother'], buildings:['hive','cocoon','membrane','shaft'], extras:['heart'] },
   { id:'other',  name:'Other',       units:['grazer'], extras:['raiders'] },
   { id:'rogue',  name:'Rogue Strain', rogue:true },   /* the Osprey crew, strains and taint (31-rogue.js); always shown; until the Rogue campaign is open it holds only a lock, no entries */
-  { id:'relics', name:'Relics',      relics:true }
+  { id:'relics', name:'Relics',      relics:'item' },   /* the hidden items of the old colony */
+  { id:'eggs',   name:'Ancient Eggs', relics:'egg' }      /* the ancient eggs, a tab of their own (Dec 2026) */
 ];
 const INTEL_NOTES = {
   trooper:  'The backbone of every squad. Range 5 outreaches every Mycelium unit, the Spitter (4.6) just barely.',

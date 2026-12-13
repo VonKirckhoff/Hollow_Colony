@@ -117,7 +117,7 @@ const TROPH_TABS=[
   { id:'corps', name:'Lunar Corps', text:'One trophy for every difficulty, for your own soldier (a Trooper). To earn one, your soldier must win every campaign mission in order, from mission 1, walking out of each one alive. A mission where your soldier falls does not count: play it again. The Flawless row: win any campaign mission without losing a single soldier, one trophy per difficulty. Hollow Light, the grand trophy, takes every one of them. A win on Hard also counts for Normal and Easy.' },
   { id:'swarm', name:'The Mycelium', text:'Three trophies for the Mycelium campaign, one per difficulty: win every Mycelium mission on it. A win on Hard also counts for Normal and Easy, so each mission only needs its hardest win.' },
   { id:'rogue', name:'Rogue Strain', text:'The Osprey crew went rogue. Three trophies for winning every Rogue job on a difficulty (a win on Hard also counts for Normal and Easy), one for how the story ends, two for how far you take the strain, and one for walking among them unseen.' },
-  { id:'relics', name:'Relics', text:'Hidden in the Lunar Corps campaign: relics of the old colony and ancient eggs. Take every relic, and every egg before the Mycelium\'s Brood wakes it. Read what you found in Intel, tab Relics.' } ];
+  { id:'relics', name:'Relics', text:'Hidden in the Lunar Corps campaign: relics of the old colony and ancient eggs. Take every relic, and every egg before the Mycelium\'s Brood wakes it. Read what you found in Intel, tabs Relics and Ancient Eggs.' } ];
 function trophyTabs(){ const T=trophies(), hero=heroOf(), gs=grandStatus(), rs=relicStatus(), out={};
   const has=(list,k)=>list.filter(c=>T[k(c)]&&(!Array.isArray(T[k(c)])||T[k(c)].length)).length;
   /* Lunar Corps: your own soldier's row (always a Trooper), Flawless and Hollow Light */
@@ -209,7 +209,7 @@ function buildIntel(){
   const TABS=INTEL_TABS; if(!TABS.some(t=>t.id===intelTab)) intelTab=TABS[0].id;   /* every tab always; Rogue Strain shows only a lock until the campaign opens (buildRogueIntelLock, 31-rogue.js) */
   $('#intel-tabs').innerHTML=TABS.map(t=>`<button type="button" role="tab" class="${t.id==='swarm'?'swarm':t.rogue?'rogue':''}" data-itab="${t.id}" aria-selected="${t.id===intelTab}"${t.rogue&&!rogueUnlocked()?' title="Playable after the Corps campaign"':''}>${t.rogue&&!rogueUnlocked()?'🔒 ':''}${FACTION_MARK[t.id]?factionMark(t.id,'tab'):''}${t.name}</button>`).join('');
   const T=TABS.find(t=>t.id===intelTab)||TABS[0];
-  if(T.relics){ buildRelicIntel(); intelFit(); intelAnimMount(); return; }
+  if(T.relics){ buildRelicIntel(T); intelFit(); intelAnimMount(); return; }
   if(T.rogue){ buildRogueIntel(); intelFit(); intelAnimMount(); return; }
   /* list on the left, the full card of the selected entry on the right: no scrolling, however many entries a tab has */
   const items=[...(T.units||[]).map(id=>({id,u:true})),...(T.buildings||[]).map(id=>({id,u:false})),...(T.extras||[]).map(id=>({id,x:true}))].filter(x=>x.x?INTEL_EXTRA[x.id]:x.u?UNITS[x.id]:BUILDINGS[x.id]);
@@ -222,15 +222,15 @@ function buildIntel(){
 const intelSel={};
 /* a long list goes into two columns, so a tab never has to scroll */
 function intelFit(){ const L=$('#intel-list'), dense=L.children.length>12; L.classList.toggle('dense',dense); L.parentElement.classList.toggle('dense',dense); }
-/* the Relics tab: what you have found, and a hint for what you have not */
-function buildRelicIntel(){ const F=relicsFound(), sel=Math.min(intelSel.relics||0,RELICS.length-1), mt=id=>(MISSIONS.find(m=>m.id===id)||{}).title||id;
-  $('#intel-list').innerHTML=RELICS.map((r,i)=>{ const f=!!F[r.id];
-    return `<button type="button" role="option" class="ili f-none ${i===sel?'on':''} ${f?'':'rel-un'}" data-isel="${i}" aria-selected="${i===sel}"><span class="pic"${f?` data-anim="art:${relicArt(r)}"`:''}><img alt="" src="${ARTURL[relicArt(r)]}" style="${f?'':'filter:brightness(.25)'}"></span><span><b>${f?r.name:'???'}</b><small>${r.kind==='egg'?'Ancient egg':'Relic'} · ${mt(r.mission)}</small></span></button>`; }).join('');
-  const r=RELICS[sel], f=r&&F[r.id], n=Object.keys(F).filter(k=>RELICS.some(x=>x.id===k)).length;
-  const img=ARTURL[relicArt(r)];
-  $('#intel-grid').innerHTML=r?intelCard(img,f?r.name:'Not found yet',`${r.kind==='egg'?'Ancient egg':'Relic'} · ${mt(r.mission)}`,'none',
-    f?r.text:(r.kind==='egg'?'Somewhere on this map lies an ancient egg. Hold it with a soldier and keep the Mycelium\'s Brood off it: if they hold it, it wakes and grows into a new hive.':'Somewhere on this map, off the beaten track, something is waiting to be found. Walk a soldier over it.'),
-    `${n} of ${RELICS.length} relics found.`,[],[f?`Found ${new Date(f.at).toLocaleDateString()}`:'Not found'],'',f?'art:'+relicArt(r):''):''; }
+/* the Relics and Ancient Eggs tabs (T.relics = the kind they list): what you have found, and a hint for what you have not */
+function buildRelicIntel(T){ const kind=T.relics, egg=kind==='egg', L=RELICS.filter(r=>r.kind===kind), F=relicsFound(), sel=Math.min(intelSel[T.id]||0,L.length-1), mt=id=>(MISSIONS.find(m=>m.id===id)||{}).title||id;
+  $('#intel-list').innerHTML=L.map((r,i)=>{ const f=!!F[r.id];
+    return `<button type="button" role="option" class="ili f-none ${i===sel?'on':''} ${f?'':'rel-un'}" data-isel="${i}" aria-selected="${i===sel}"><span class="pic"${f?` data-anim="art:${relicArt(r)}"`:''}><img alt="" src="${ARTURL[relicArt(r)]}" style="${f?'':'filter:brightness(.25)'}"></span><span><b>${f?r.name:'???'}</b><small>${egg?'Ancient egg':'Relic'} · ${mt(r.mission)}</small></span></button>`; }).join('');
+  const r=L[sel], f=r&&F[r.id], n=L.filter(x=>F[x.id]).length;
+  const img=r?ARTURL[relicArt(r)]:'';
+  $('#intel-grid').innerHTML=r?intelCard(img,f?r.name:'Not found yet',`${egg?'Ancient egg':'Relic'} · ${mt(r.mission)}`,'none',
+    f?r.text:(egg?'Somewhere on this map lies an ancient egg. Hold it with a soldier and keep the Mycelium\'s Brood off it: if they hold it, it wakes and grows into a new hive.':'Somewhere on this map, off the beaten track, something is waiting to be found. Walk a soldier over it.'),
+    `${n} of ${L.length} ${egg?'ancient eggs':'relics'} found.`,[],[f?`Found ${new Date(f.at).toLocaleDateString()}`:'Not found'],'',f?'art:'+relicArt(r):''):''; }
 $('#intel-list').addEventListener('click',e=>{ const b=e.target.closest('[data-isel]'); if(!b) return; intelSel[intelTab]=+b.dataset.isel; buildIntel(); const nb=$(`[data-isel="${b.dataset.isel}"]`); if(nb) nb.focus({preventScroll:true}); });
 $('#intel-list').addEventListener('keydown',e=>{ if(e.key!=='ArrowDown'&&e.key!=='ArrowUp') return; e.preventDefault(); const n=$('#intel-list').children.length, i=(intelSel[intelTab]||0)+(e.key==='ArrowDown'?1:-1);
   intelSel[intelTab]=(i+n)%n; buildIntel(); const nb=$(`[data-isel="${intelSel[intelTab]}"]`); if(nb) nb.focus({preventScroll:true}); });
@@ -389,7 +389,7 @@ function showEnd(){
     if(ev.hidden){ ev.hidden=false; ev.innerHTML=html; } else ev.innerHTML=html+ev.innerHTML; }
   if(G.swarmWon&&G.swarmWon.length){ const html=`<div class="vsec troph"><span class="lbl">🏆 Trophy earned</span>${G.swarmWon.map(id=>{ const t=SWARM_TROPHIES.find(x=>x.id===id); return `<div>${t.name}: every Brood mission won on ${DIFFICULTY[t.diff].label}. It hangs on the Trophy wall.</div>`; }).join('')}</div>`;
     if(ev.hidden){ ev.hidden=false; ev.innerHTML=html; } else ev.innerHTML=html+ev.innerHTML; }
-  if(G.relicsGot&&G.relicsGot.length){ const html=`<div class="vsec troph"><span class="lbl">✦ Relic found</span>${G.relicsGot.map(id=>{ const r=relicDef(id); return r?`<div>${r.name}. Read about it in Intel, tab Relics.</div>`:''; }).join('')}</div>`;   /* kept even if the mission was lost */
+  if(G.relicsGot&&G.relicsGot.length){ const html=`<div class="vsec troph"><span class="lbl">✦ Relic found</span>${G.relicsGot.map(id=>{ const r=relicDef(id); return r?`<div>${r.name}. Read about it in Intel, tab ${r.kind==='egg'?'Ancient Eggs':'Relics'}.</div>`:''; }).join('')}</div>`;   /* kept even if the mission was lost */
     if(ev.hidden){ ev.hidden=false; ev.innerHTML=html; } else ev.innerHTML=ev.innerHTML+html; }
   if(!o.win && m.rogue){ ev.hidden=false; ev.innerHTML=`<div class="vsec"><span class="lbl">Retry</span><div>Nothing is lost: the crew, their taint and the splice lab are as they were before this job.</div></div>`; }
   const S=G.stats; $('#e-stats').innerHTML=(G.side==='swarm'?[['Time',fmtTime(G.time)],['Soldiers killed',S.kills],['Mycelium lost',S.lost],['Hives lost',S.hives],['Bodies brought home',S.fed||0],['Cocoons',S.cocoons]]:[['Time',fmtTime(G.time)],['Mycelium killed',S.kills],['Soldiers lost',S.soldiers!=null?S.soldiers:S.lost],['Assets lost',S.assets||0],...(m.rogue?[['Hives burned',S.hives],['Corps shot',S.loyal||0],['Samples',dnaTotal(G.rogue&&G.rogue.dna)]]:[['Hives burned',S.hives],['Salvage crates',S.crates],['Reinforcements',S.trained]])]).map(([a,b])=>`<div><span class="lbl">${a}</span><b>${b}</b></div>`).join('');
