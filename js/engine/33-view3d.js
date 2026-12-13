@@ -50,7 +50,7 @@ function v3Init(){
   const sc=sun.shadow.camera; sc.left=-30; sc.right=30; sc.top=30; sc.bottom=-30; sc.near=1; sc.far=90; sun.shadow.bias=-0.0008; sun.shadow.normalBias=0.03;
   V3.scene.add(sun); V3.scene.add(sun.target);
   V3.lights=[]; for(let i=0;i<10;i++){ const l=new THREE.PointLight(0xffd690,0,9,1.5); l.position.set(0,-50,0); V3.scene.add(l); V3.lights.push(l); }
-  V3.u={ fog:{value:null}, size:{value:new THREE.Vector2(1,1)}, lift:{value:new THREE.Vector2(0,0)}, dec:{value:null}, top:{value:null}, decR:{value:new THREE.Vector4(0,0,1,1)}, time:{value:0}, myc:{value:new THREE.Vector4(1,1,1,0.55)}, out:{value:new THREE.Vector4(0,8,0,6)}, rego:{value:null}, landCol:{value:new THREE.Color(1,1,1)}, rel:{value:1}, mlift:{value:0} };   /* out, rego, landCol: the rock border turning into the land outside (33d-view3d-scenery.js) */
+  V3.u={ fog:{value:null}, size:{value:new THREE.Vector2(1,1)}, lift:{value:new THREE.Vector2(0,0)}, dec:{value:null}, top:{value:null}, decR:{value:new THREE.Vector4(0,0,1,1)}, time:{value:0}, myc:{value:new THREE.Vector4(1,1,1,0.55)}, out:{value:new THREE.Vector4(0,8,0,6)}, rego:{value:null}, landCol:{value:new THREE.Color(1,1,1)}, rel:{value:1}, mlift:{value:0}, holes:{value:Array.from({length:8},()=>new THREE.Vector4())} };   /* out, rego, landCol: the rock border turning into the land outside (33d-view3d-scenery.js) */
   V3.ray=new THREE.Raycaster(); V3.ray.layers.enableAll();
   v3MakeShared();
   V3.ok=true; return true;
@@ -63,12 +63,12 @@ const GEO={}, MAT={};
 function v3Fogify(m,decal){
   m.customProgramCacheKey=()=>decal?'v3dec':'v3';   /* the two variants differ only inside the closure: without this three.js may hand the ground the program without decals (or a hull the one with) */
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,{ v3Fog:V3.u.fog, v3Size:V3.u.size, v3Lift:V3.u.lift, v3Dec:V3.u.dec, v3Top:V3.u.top, v3DecR:V3.u.decR });
-    sh.uniforms.v3Time=V3.u.time; sh.uniforms.v3Myc=V3.u.myc; sh.uniforms.v3Out=V3.u.out; sh.uniforms.v3Rego=V3.u.rego; sh.uniforms.v3LandCol=V3.u.landCol; sh.uniforms.v3Rel=V3.u.rel; sh.uniforms.v3MLift=V3.u.mlift;
-    sh.vertexShader=(decal?'#define V3_DECAL\n':'')+sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 v3W; uniform sampler2D v3Fog; uniform vec2 v3Size;')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef V3_DECAL\n { vec4 wp0=modelMatrix*vec4(transformed,1.0); transformed.y+=texture2D(v3Fog,wp0.xz/v3Size).r*0.16; }\n#endif')
+    sh.uniforms.v3Time=V3.u.time; sh.uniforms.v3Myc=V3.u.myc; sh.uniforms.v3Out=V3.u.out; sh.uniforms.v3Rego=V3.u.rego; sh.uniforms.v3LandCol=V3.u.landCol; sh.uniforms.v3Rel=V3.u.rel; sh.uniforms.v3MLift=V3.u.mlift; sh.uniforms.v3Holes=V3.u.holes;
+    sh.vertexShader=(decal?'#define V3_DECAL\nattribute float v3Pt; varying float v3Pv;\n':'')+sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 v3W; uniform sampler2D v3Fog; uniform vec2 v3Size;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef V3_DECAL\n v3Pv=v3Pt; { vec4 wp0=modelMatrix*vec4(transformed,1.0); transformed.y+=texture2D(v3Fog,wp0.xz/v3Size).r*0.16; }\n#endif')
       .replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\n v3W=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;\n#else\n v3W=(modelMatrix*vec4(transformed,1.0)).xyz;\n#endif');
-    sh.fragmentShader=(decal?'#define V3_DECAL\n':'')+sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 v3W; uniform sampler2D v3Fog; uniform vec2 v3Size; uniform vec2 v3Lift; uniform sampler2D v3Dec; uniform sampler2D v3Top; uniform vec4 v3DecR; uniform float v3Time; uniform vec4 v3Out; uniform sampler2D v3Rego; uniform vec3 v3LandCol; uniform float v3Rel; uniform float v3MLift;'+(decal?V3_MYC_GLSL:''))
-      .replace('#include <map_fragment>','#include <map_fragment>\n#ifdef V3_DECAL\n { vec2 o2=max(vec2(0.0),max(-v3W.xz,v3W.xz-v3Size)); float ko=smoothstep(0.3,v3Out.w,length(o2))*v3Out.z; if(ko>0.0) diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(v3Rego,v3W.xz/7.0).rgb*v3LandCol,ko); }\n#endif')
+    sh.fragmentShader=(decal?'#define V3_DECAL\n':'')+sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 v3W; uniform sampler2D v3Fog; uniform vec2 v3Size; uniform vec2 v3Lift; uniform sampler2D v3Dec; uniform sampler2D v3Top; uniform vec4 v3DecR; uniform float v3Time; uniform vec4 v3Out; uniform sampler2D v3Rego; uniform vec3 v3LandCol; uniform float v3Rel; uniform float v3MLift;'+(decal?V3_MYC_GLSL+'\nvarying float v3Pv; uniform vec4 v3Holes[8];':''))
+      .replace('#include <map_fragment>','#include <map_fragment>\n#ifdef V3_DECAL\n if(v3Pv<0.5){ for(int i=0;i<8;i++){ if(v3Holes[i].z>0.0&&distance(v3W.xz,v3Holes[i].xy)<v3Holes[i].z) discard; } }   /* an impact crater lies here: its own patch shows the bowl (33c) */\n { vec2 o2=max(vec2(0.0),max(-v3W.xz,v3W.xz-v3Size)); float ko=smoothstep(0.3,v3Out.w,length(o2))*v3Out.z; if(ko>0.0) diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(v3Rego,v3W.xz/7.0).rgb*v3LandCol,ko); }\n#endif')
       .replace('#include <dithering_fragment>',`#include <dithering_fragment>
  vec4 v3f=texture2D(v3Fog,v3W.xz/v3Size);
  #ifdef V3_DECAL
@@ -159,8 +159,10 @@ function v3BuildTerrain(){
   const idx=new Uint32Array((NX-1)*(NZ-1)*6); let p=0;
   for(let j=0;j<NZ-1;j++) for(let i=0;i<NX-1;i++){ const a=j*NX+i, b=a+1, c=a+NX, d=c+1; idx[p++]=a; idx[p++]=c; idx[p++]=b; idx[p++]=b; idx[p++]=c; idx[p++]=d; }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setIndex(new THREE.BufferAttribute(idx,1)); g.computeVertexNormals();
+  g.setAttribute('v3Pt',new THREE.BufferAttribute(new Float32Array(NX*NZ),1));   /* 0: the ground itself (it gets holes where an impact crater lies), 1: a crater's patch */
   const tex=new THREE.CanvasTexture(m.ground); tex.magFilter=THREE.NearestFilter; tex.anisotropy=4; tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
   const mesh=new THREE.Mesh(g,v3Fogify(new THREE.MeshLambertMaterial({ map:tex }),true)); mesh.receiveShadow=true; mesh.castShadow=true;
+  mesh.customDepthMaterial=v3HoleDepthMat();   /* no shadow from the ground over a crater's bowl */
   V3.terrain=mesh; V3.g.add(mesh);
   const cr=[]; for(let y=0;y<m.h;y++) for(let x=0;x<m.w;x++) if(m.tiles[y*m.w+x]==='*') cr.push([x,y]);
   if(cr.length){ const n=cr.length*3, im=new THREE.InstancedMesh(GEO.cone,v3Fogify(new THREE.MeshPhongMaterial({ color:0x9a7ef0, emissive:0x3a2a90, shininess:90 })),n), o=new THREE.Object3D(); let k=0;
@@ -170,7 +172,15 @@ function v3BuildTerrain(){
   V3.fogData=new Uint8Array(m.w*m.h*4); const ft=new THREE.DataTexture(V3.fogData,m.w,m.h,THREE.RGBAFormat); ft.magFilter=ft.minFilter=THREE.LinearFilter; ft.needsUpdate=true;
   V3.u.fog.value=ft; V3.u.size.value.set(m.w,m.h);
 }
-function v3H(x,z){ const NX=V3.NX, NZ=V3.NZ; if(!V3.hv) return 0;
+function v3HoleDepthMat(){ const dm=new THREE.MeshDepthMaterial({ depthPacking:THREE.RGBADepthPacking });
+  dm.onBeforeCompile=sh=>{ sh.uniforms.v3Holes=V3.u.holes;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 v3Hw;').replace('#include <project_vertex>','#include <project_vertex>\n v3Hw=(modelMatrix*vec4(transformed,1.0)).xz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 v3Hw; uniform vec4 v3Holes[8];').replace('void main() {','void main() {\n for(int i=0;i<8;i++){ if(v3Holes[i].z>0.0&&distance(v3Hw,v3Holes[i].xy)<v3Holes[i].z) discard; }'); };
+  return dm; }
+/* the ground's height, impact craters included (units stand in the bowl) */
+function v3H(x,z){ const b=v3HBase(x,z), L=V3.impList; if(!L||!L.length) return b; let h=b;
+  for(const c of L){ const dx=x-c.x, dz=z-c.z; if(dx*dx+dz*dz<c.F.out*c.F.out) h+=c.F.h(dx,dz)*c.k; } return h; }
+function v3HBase(x,z){ const NX=V3.NX, NZ=V3.NZ; if(!V3.hv) return 0;
   const gx=clamp((x+V3B)*V3S,0,NX-1.001), gz=clamp((z+V3B)*V3S,0,NZ-1.001), i=Math.floor(gx), j=Math.floor(gz), fx=gx-i, fz=gz-j, h=V3.hv;
   return (h[j*NX+i]*(1-fx)+h[j*NX+i+1]*fx)*(1-fz)+(h[(j+1)*NX+i]*(1-fx)+h[(j+1)*NX+i+1]*fx)*fz; }
 /* how high the mycel crust lifts the ground (the decal shader: +R*0.16) at its highest within rad of x,z: rings lie on top of it, not in it */
@@ -277,7 +287,7 @@ function v3Shown(e){ const m=G.map;
 /* ---------- frame ---------- */
 function v3Size(){ const w=ui.vw, h=Math.max(100,ui.vh-ui.hudH); if(V3.w!==w||V3.h!==h||V3.dpr!==ui.dpr){ V3.w=w; V3.h=h; V3.dpr=ui.dpr; V3.r.setPixelRatio(Math.min(ui.dpr,1.5)); V3.r.setSize(w,h); V3.cam.aspect=w/h; V3.cam.updateProjectionMatrix(); } }
 function v3Reset(){ if(V3.g) V3.scene.remove(V3.g); V3.g=new THREE.Group(); V3.scene.add(V3.g); V3.objs.clear(); V3.forG=G; V3.mapId=G.map.id;
-  V3.fxPool.length=V3.shotPool.length=V3.ringPool.length=V3.pingPool.length=0; V3.smoke=[]; V3.sparks=[]; V3.bits=[]; V3.meteors=new Map(); V3.devils=new Map(); V3.ambT=null; V3.ships=new Map(); V3.myc=null; for(const g of (V3.dying||new Map()).values()) for(const m of g.userData.own) m.dispose(); V3.dying=new Map(); V3.eyeOf=new Map();
+  V3.fxPool.length=V3.shotPool.length=V3.ringPool.length=V3.pingPool.length=0; V3.smoke=[]; V3.sparks=[]; V3.bits=[]; V3.meteors=new Map(); if(typeof v3ImpClear==='function') v3ImpClear(); V3.devils=new Map(); V3.ambT=null; V3.ships=new Map(); V3.myc=null; for(const g of (V3.dying||new Map()).values()) for(const m of g.userData.own) m.dispose(); V3.dying=new Map(); V3.eyeOf=new Map();
   V3.fxg=new THREE.Group(); V3.g.add(V3.fxg); V3.fxg.add(V3.tracers); V3.fxg.add(V3.ghost); v3BuildTerrain(); v3SceneryBuild(); }   /* the moon round the map: 33d-view3d-scenery.js */
 function v3Camera(dt){ const V=VIEW3D, tx=(G.cam.x+ui.vw/2)/TILE, tz=(G.cam.y+(ui.vh-ui.hudH)/2)/TILE, ty=Math.max(0,v3H(tx,tz)), sh=(G.shake||0)*0.3;
   let d=V3.yaw*Math.PI/180-(V3.yawR||0); d=Math.atan2(Math.sin(d),Math.cos(d)); V3.yawR=(V3.yawR||0)+d*Math.min(1,dt*8);

@@ -5,31 +5,29 @@
 /* ---------- the moon's own weather in 3D (Nov 2026): meteorites and dust devils ----------
    The 2D sim makes them (meteorTick / devilTick in 25b); here they get a real shape.
    Meteorite: a glowing stone comes in at a slant, with a white-to-ice-blue streak and a thin smoke trail, lights the ground,
-   hits with a flash, a ring of dust, stones that hang in the low gravity and a small crater that glows and cools (the scar is the 2D decal).
+   hits with a flash, dust thrown out mostly on the far side, stones that hang in the low gravity, and leaves an impact crater (Dec 2026):
+   a slanted bowl that stays in the ground (impactShape in 25b, same shape as the 2D scar), a glowing core and cracks that cool and smoulder.
    Dust devil: a turning funnel of dust, thin at the foot and wide at the top, with a collar of dust and grit that is sucked up and thrown out. */
 const AMBIENT3D = {
-  meteorHigh:9, meteorSlant:6, meteorSize:0.17, meteorTrail:18, meteorRocks:12, meteorLight:3, craterGlow:2.5, meteorLife:4.5, meteorGravity:2.2,   /* tiles, seconds; tiles/s² (stones hang in the low gravity) */
+  meteorHigh:9, meteorSlant:6, meteorSize:0.17, meteorTrail:18, meteorRocks:12, meteorLight:3, craterGlow:7, meteorLife:4.5, meteorGravity:2.2,   /* tiles, seconds; tiles/s² (stones hang in the low gravity) */
   devilHigh:2.8, devilWide:1.0, devilPuffs:18, devilGrit:12, devilLean:0.45
 };
 function v3Ambient(now,put,lights){ const A=AMBIENT3D; V3.meteors=V3.meteors||new Map();
   const dt=Math.max(0,Math.min(0.1,G.time-(V3.ambT??G.time))); V3.ambT=G.time;   /* game time: stands still in a pause, runs with the game speed */
-  for(const f of G.fx) if(f.k==='meteor'&&!V3.meteors.has(f)) V3.meteors.set(f,{ f, t0:G.time-(f.max-f.t), ang:Math.random()*Math.PI*2, spin:new THREE.Vector3(rand(-9,9),rand(-9,9),rand(-9,9)) });
+  for(const f of G.fx) if(f.k==='meteor'&&!V3.meteors.has(f)) V3.meteors.set(f,{ f, t0:G.time-(f.max-f.t), ang:meteorAng(f), spin:new THREE.Vector3(rand(-9,9),rand(-9,9),rand(-9,9)) });
   for(const [f,M] of V3.meteors){ M.tt=G.time-M.t0;
     if(M.tt>A.meteorLife){ v3MeteorDone(M); V3.meteors.delete(f); continue; }
     v3Meteor(M,now,dt,put,lights); }
-  V3.put=put; v3Devils(); }
+  v3Impacts(now,lights); V3.put=put; v3Devils(); }
 const METEOR_HIT=0.55;   /* seconds of the fall, as in 2D (meteorFx) */
 function v3MeteorDone(M){ if(M.g){ V3.fxg.remove(M.g); } }
 function v3Meteor(M,now,dt,put,lights){ const A=AMBIENT3D, f=M.f, ix=f.x/TILE, iz=f.y/TILE, gy=v3H(ix,iz);
   if(!G.seen[Math.floor(f.y/TILE)*G.map.w+Math.floor(f.x/TILE)]){ if(M.g) M.g.visible=false; return; }
   if(!M.g){ const g=M.g=new THREE.Group(); V3.fxg.add(g);
     M.head=new THREE.Mesh(GEO.lowball,glow('#fff1d6')); M.head.scale.set(A.meteorSize,A.meteorSize*0.8,A.meteorSize*1.2); g.add(M.head);
-    M.ring=new THREE.Mesh(GEO.ring,new THREE.MeshBasicMaterial({ color:0xb9ad98, transparent:true, depthWrite:false })); M.ring.visible=false; g.add(M.ring);
-    M.glow=new THREE.Mesh(GEO.disc,new THREE.MeshBasicMaterial({ color:0xff5a10, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending })); M.glow.visible=false; g.add(M.glow);
-    M.rim=new THREE.Mesh(GEO.torus,mat('#4e4234')); M.rim.visible=false; M.rim.receiveShadow=true; g.add(M.rim);
     M.rocks=[]; }
   M.g.visible=true; const tt=M.tt, dx=Math.cos(M.ang)*A.meteorSlant, dz=Math.sin(M.ang)*A.meteorSlant;
-  const at=k=>({ x:ix+dx*(1-k), y:gy+A.meteorHigh*(1-k), z:iz+dz*(1-k) });
+  const at=k=>({ x:ix-dx*(1-k), y:gy+A.meteorHigh*(1-k), z:iz-dz*(1-k) });   /* it flies along M.ang: the crater's far side is that way */
   if(tt<METEOR_HIT){ const k=tt/METEOR_HIT, p=at(k);
     M.head.visible=true; M.head.position.set(p.x,p.y,p.z); M.head.rotation.x+=M.spin.x*dt; M.head.rotation.y+=M.spin.y*dt; M.head.rotation.z+=M.spin.z*dt;
     put(p.x,p.y,p.z,0.75,'#ffb347',0.8); put(p.x,p.y,p.z,0.35,'#ffffff',1);
@@ -41,10 +39,10 @@ function v3Meteor(M,now,dt,put,lights){ const A=AMBIENT3D, f=M.f, ix=f.x/TILE, i
   /* the hit */
   const h=tt-METEOR_HIT; M.head.visible=false;
   if(!M.hit){ M.hit=true; const n=A.meteorRocks;
-    for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, sp=rand(0.5,1.7), m=new THREE.Mesh(GEO.lowball,mat(pick(['#6a5a48','#8a7a6a','#4e4034','#b0a28a'])));
+    for(let i=0;i<n;i++){ const a=M.ang+(Math.random()<0.75?rand(-1.1,1.1):rand(-Math.PI,Math.PI)), sp=rand(0.5,1.7)*(0.75+0.45*Math.cos(a-M.ang)),   /* thrown out mostly on the far side */ m=new THREE.Mesh(GEO.lowball,mat(pick(['#6a5a48','#8a7a6a','#4e4034','#b0a28a'])));
       const s=rand(0.035,0.08); m.scale.set(s,s*0.8,s); m.castShadow=true; m.position.set(ix,gy+0.05,iz); M.g.add(m);
       M.rocks.push({ m, vx:Math.cos(a)*sp, vy:rand(1.2,2.6), vz:Math.sin(a)*sp, r:rand(-8,8), rest:false }); }
-    for(let i=0;i<10;i++){ const a=i/10*Math.PI*2; V3.smoke.push({ x:ix+Math.cos(a)*0.3, y:gy+0.1, z:iz+Math.sin(a)*0.3, t:0, sz:0.55, col:'#8a8276' }); } }
+    for(let i=0;i<10;i++){ const a=i/10*Math.PI*2, far=0.3+0.25*Math.max(0,Math.cos(a-M.ang)); V3.smoke.push({ x:ix+Math.cos(a)*far, y:gy+0.1, z:iz+Math.sin(a)*far, t:0, sz:0.55, col:'#8a8276' }); } }
   const G3=A.meteorGravity;
   for(const r of M.rocks){ if(r.rest) continue; r.vy-=G3*dt; r.m.position.x+=r.vx*dt; r.m.position.y+=r.vy*dt; r.m.position.z+=r.vz*dt; r.m.rotation.x+=r.r*dt; r.m.rotation.z+=r.r*0.7*dt;
     const gh=v3H(r.m.position.x,r.m.position.z); if(r.m.position.y<=gh+0.02&&r.vy<0){ r.m.position.y=gh+0.02; r.rest=true; } }
@@ -52,11 +50,69 @@ function v3Meteor(M,now,dt,put,lights){ const A=AMBIENT3D, f=M.f, ix=f.x/TILE, i
   for(const r of M.rocks) r.m.scale.y=r.m.scale.x*0.8*fadeOut+0.0001;
   if(h<0.25) put(ix,gy+0.5,iz,2.4*(1-h/0.25)+0.4,'#fff3c4',1-h/0.25);   /* the flash */
   if(h<0.5) lights.push({ x:ix, y:gy+0.8, z:iz, i:A.meteorLight*(1-h/0.5), c:0xffb070, d:7 });
-  const rk=Math.min(1,h/1.1); M.ring.visible=rk<1; M.ring.scale.set(0.3+2.2*rk,1,0.3+2.2*rk); M.ring.position.set(ix,gy+0.06,iz); M.ring.material.opacity=0.55*(1-rk);
-  for(let i=0;i<8&&h<1.6;i++){ const a=i/8*Math.PI*2+M.ang, d=0.3+1.6*Math.min(1,h/1.2); put(ix+Math.cos(a)*d,gy+0.2+h*0.25,iz+Math.sin(a)*d,0.5+h*0.6,'#9a9080',0.4*(1-h/1.6),true); }
-  const cg=Math.max(0,1-h/A.craterGlow); M.glow.visible=cg>0; M.glow.scale.setScalar(0.32); M.glow.position.set(ix,gy+0.05,iz); M.glow.material.opacity=0.9*cg*(0.85+0.15*Math.sin(now/70));
-  if(cg>0.05) put(ix,gy+0.15,iz,0.6,'#ff7a2a',0.5*cg);
-  M.rim.visible=true; M.rim.scale.set(0.38,0.3*fadeOut+0.001,0.38); M.rim.position.set(ix,gy+0.01,iz); }
+  for(let i=0;i<10&&h<1.6;i++){ const a=M.ang+(i/10-0.5)*Math.PI*1.5, far=0.6+0.4*Math.cos(a-M.ang), d=0.3+1.7*far*Math.min(1,h/1.2);   /* a fan of dust towards the far side */
+    put(ix+Math.cos(a)*d,gy+0.2+h*0.25,iz+Math.sin(a)*d,0.5+h*0.6,'#9a9080',0.4*(1-h/1.6),true); }
+  if(h<0.9) put(ix,gy+0.25,iz,0.9,'#ff9a40',0.6*(1-h/0.9)); }
+/* ---------- impact craters in 3D (Dec 2026) ----------
+   Every 'impact' decal (addImpact in 25b) gets a patch of ground: a radial mesh with the terrain's own material (texture, fog of war,
+   hypha, 2D ground layer, the scar painted on it), sunk into the shape impactShape gives. The terrain has a hole there (V3.u.holes,
+   discarded in its shader and its shadow pass), so the bowl shows. On top: the heat, a glowing core stone and cracks that cool
+   (AMBIENT3D.craterGlow s), smoke while it is hot. The newest IMPACT.keep stay; an older one sinks back flat and the hole closes. */
+function v3ImpClear(){ for(const c of (V3.imp||new Map()).values()) v3ImpDispose(c); V3.imp=new Map(); V3.impList=[]; if(V3.u&&V3.u.holes) for(const v of V3.u.holes.value) v.set(0,0,0,0); }
+function v3ImpDispose(c){ if(c.g&&c.g.parent) c.g.parent.remove(c.g); c.geo.dispose(); c.heat.material.dispose(); c.coreMat.dispose(); }
+function v3ImpBuild(d){ const F=impactShape(d), x0=d.x/TILE, z0=d.y/TILE, m=G.map, NR=30, NS=80, out=F.out*1.02;
+  const n=1+NR*NS, pos=new Float32Array(n*3), uv=new Float32Array(n*2), base=new Float32Array(n), off=new Float32Array(n), q=new Float32Array(n), idx=[];
+  const put=(k,x,z,qq)=>{ base[k]=v3HBase(x0+x,z0+z); off[k]=F.h(x,z); pos[k*3]=x; pos[k*3+1]=base[k]+off[k]; pos[k*3+2]=z; uv[k*2]=(x0+x)/m.w; uv[k*2+1]=1-(z0+z)/m.h; q[k]=qq; };
+  put(0,0,0,0);
+  for(let i=1;i<=NR;i++){ const r=out*Math.pow(i/NR,1.5); for(let j=0;j<NS;j++){ const th=j/NS*Math.PI*2; put(1+(i-1)*NS+j,Math.cos(th)*r,Math.sin(th)*r,r/F.Rth(th)); } }
+  const V=(i,j)=>i===0?0:1+(i-1)*NS+(j%NS);
+  for(let j=0;j<NS;j++) idx.push(0,V(1,j+1),V(1,j));   /* wound so the faces look up */
+  for(let i=1;i<NR;i++) for(let j=0;j<NS;j++){ const a=V(i,j),b=V(i,j+1),c=V(i+1,j),e=V(i+1,j+1); idx.push(a,b,e,a,e,c); }
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  geo.setAttribute('v3Pt',new THREE.BufferAttribute(new Float32Array(n).fill(1),1)); geo.setAttribute('q',new THREE.BufferAttribute(q,1)); geo.setIndex(idx); geo.computeVertexNormals();
+  const g=new THREE.Group(); g.position.set(x0,0,z0);
+  const patch=new THREE.Mesh(geo,V3.terrain.material); patch.receiveShadow=true; patch.castShadow=true; g.add(patch);
+  const heat=new THREE.Mesh(geo,v3HeatMat(F)); heat.renderOrder=2; heat.frustumCulled=false; g.add(heat);
+  if(!GEO.impCore){ const cg=new THREE.IcosahedronGeometry(1,1), p=cg.attributes.position, v=new THREE.Vector3();
+    for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); v.multiplyScalar(0.72+0.5*hash2(Math.round(v.x*9),Math.round(v.y*9+v.z*5),3)); p.setXYZ(i,v.x,v.y*0.7,v.z); } cg.computeVertexNormals(); GEO.impCore=cg; }
+  const coreMat=v3Fogify(new THREE.MeshLambertMaterial({ color:'#2b2622', emissive:0xff5a10 })), core=new THREE.Mesh(GEO.impCore,coreMat);
+  core.scale.set(0.085,0.075,0.08); core.rotation.set(d.seed%3,d.seed%5,0); core.position.set(0,base[0]+off[0]+0.03,0); core.castShadow=true; g.add(core);
+  V3.fxg.add(g);
+  return { d, F, g, geo, base, off, heat, core, coreMat, x:x0, z:z0, k:1, sinkAt:0 }; }
+function v3HeatMat(F){ return new THREE.ShaderMaterial({ transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2,
+  uniforms:{ cool:{value:0}, time:V3.u.time, seed:{value:(F.seed%50)}, v3Fog:V3.u.fog, v3Size:V3.u.size },
+  vertexShader:`attribute float q; varying float vq; varying vec2 vw; void main(){ vq=q; vec4 w=modelMatrix*vec4(position+vec3(0.0,0.004,0.0),1.0); vw=w.xz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader:`uniform float cool,time,seed; uniform sampler2D v3Fog; uniform vec2 v3Size; varying float vq; varying vec2 vw;
+    vec2 h2(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return fract(sin(p+seed)*43758.5453); }
+    float edges(vec2 p){ vec2 i=floor(p), f=fract(p); float d1=8.0,d2=8.0;
+      for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); float d=length(g+h2(i+g)-f); if(d<d1){ d2=d1; d1=d; } else if(d<d2) d2=d; }
+      return d2-d1; }
+    vec3 ramp(float t){ return t>0.75? mix(vec3(1.0,0.55,0.15),vec3(1.0,0.95,0.7),(t-0.75)/0.25) : t>0.35? mix(vec3(0.7,0.12,0.02),vec3(1.0,0.55,0.15),(t-0.35)/0.4) : mix(vec3(0.0),vec3(0.7,0.12,0.02),t/0.35); }
+    void main(){ if(cool>=1.0) discard; float e=edges(vw*14.0)+0.35*edges(vw*31.0), cr=1.0-smoothstep(0.0,0.09,e);   /* thin cracks on the edges of a cell noise */
+      float hot=1.1*exp(-vq*vq*4.0)+1.25*cr*smoothstep(1.25,0.0,vq);
+      float t=clamp(hot*(1.15-cool*1.25),0.0,1.0); t*=0.9+0.1*sin(time*9.0+vw.x*40.0);
+      float dark=texture2D(v3Fog,vw/v3Size).a;
+      gl_FragColor=vec4(ramp(t)*t*1.6*(1.0-dark*0.85),1.0); }` }); }
+function v3Impacts(now,lights){ const A=AMBIENT3D, P=IMPACT; if(!V3.imp) v3ImpClear(); if(!V3.terrain) return;
+  const list=G.decals.filter(d=>d.k==='impact'), live=new Set(list);
+  for(const [d,c] of V3.imp) if(!live.has(d)){ v3ImpDispose(c); V3.imp.delete(d); }
+  const keep=new Set(list.slice(-clamp(P.keep|0,0,8))), dt=Math.max(0,G.time-(V3.impT??G.time)); V3.impT=G.time;
+  for(const d of list){ let c=V3.imp.get(d);
+    if(!c){ if(!keep.has(d)) continue; c=v3ImpBuild(d); V3.imp.set(d,c); }
+    if(!keep.has(d)){ c.k=Math.max(0,c.k-dt/Math.max(0.1,P.sink)); if(c.k<=0){ v3ImpDispose(c); V3.imp.delete(d); continue; }   /* an older one sinks back flat */
+      const p=c.geo.attributes.position; for(let i=0;i<p.count;i++) p.array[i*3+1]=c.base[i]+c.off[i]*c.k; p.needsUpdate=true; c.geo.computeVertexNormals(); c.core.position.y=c.base[0]+c.off[0]*c.k+0.03*c.k; c.core.scale.y=0.075*c.k+0.001; }
+    const age=G.time-(d.t??-1e9), hot=clamp(1-age/Math.max(0.1,A.craterGlow),0,1), grow=clamp(age/0.18,0,1);
+    c.heat.visible=hot>0; c.heat.material.uniforms.cool.value=1-hot;
+    c.coreMat.emissiveIntensity=hot*hot*1.6; c.coreMat.emissive.setRGB(1,0.25+0.5*hot,0.05*hot);
+    c.g.scale.set(1,1,1); if(grow<1){ const p=c.geo.attributes.position; for(let i=0;i<p.count;i++) p.array[i*3+1]=c.base[i]+c.off[i]*grow; p.needsUpdate=true; if(grow===0||Math.random()<0.5) c.geo.computeVertexNormals(); c.grew=false; }
+    else if(!c.grew&&keep.has(d)){ const p=c.geo.attributes.position; for(let i=0;i<p.count;i++) p.array[i*3+1]=c.base[i]+c.off[i]; p.needsUpdate=true; c.geo.computeVertexNormals(); c.grew=true; }
+    if(hot>0&&G.seen[Math.floor(d.y/TILE)*G.map.w+Math.floor(d.x/TILE)]){ const gy=c.base[0]+c.off[0];
+      lights.push({ x:c.x, y:gy+0.35, z:c.z, i:0.7*hot, c:hot>0.6?0xffa040:0xff5a20, d:2.4 });
+      if(Math.random()<0.12*hot+0.03) V3.smoke.push({ x:c.x+rand(-0.15,0.15), y:gy+0.08, z:c.z+rand(-0.15,0.15), t:0, sz:0.16, col:'#8f8a86', a:0.25, rise:0.35 }); } }   /* it smoulders while hot */
+  /* the holes in the ground and the heights units stand on */
+  const H=V3.u.holes.value; let i=0; V3.impList=[];
+  for(const c of V3.imp.values()){ if(i>=H.length) break; H[i++].set(c.x,c.z,c.F.out*0.97,1); V3.impList.push(c); }
+  for(;i<H.length;i++) H[i].set(0,0,0,0); }
 function devilPos(f){ const tt=f.max-f.t; return { x:f.x+tt*f.vx, y:f.y-Math.sin(tt*0.9+f.seed)*10, tt }; }   /* same as drawDevil (25b) */
 /* the funnel itself: two open cones of streaky, turning dust (a shader), the axis bent so the top sways and lags */
 function v3DevilMesh(){ const geo=new THREE.CylinderGeometry(1,0.12,1,28,10,true).translate(0,0.5,0), g=new THREE.Group(), U={ time:{value:0}, fade:{value:1}, lean:{value:new THREE.Vector2()}, H:{value:1}, W:{value:1} };
@@ -192,7 +248,7 @@ function v3GroundLayer(now){
   /* 1. what lies in the ground: under the mycel crust */
   begin();
   try{
-    for(const d of G.decals){ if(!inView(d)) continue; ctx.fillStyle=d.col; for(let i=0;i<5;i++){ const a=d.seed+i*1.7, rr=d.r*(0.35+0.25*((i*37+d.seed)%1)); ctx.fillRect(Math.round(d.x+Math.cos(a)*d.r*0.5-rr/2),Math.round(d.y+Math.sin(a)*d.r*0.35-rr/3),Math.round(rr),Math.round(rr*0.66)); } }
+    for(const d of G.decals){ if(inView(d)) drawDecal(d,true); }
     { const vv=MYCEL.veins; MYCEL.veins=vv&&!MYCEL3D.veins; try{ drawMycel(now,vx0,vy0,vx1,vy1); } finally { MYCEL.veins=vv; } } drawCreepLife(now,vx0,vy0,vx1,vy1); drawPools(now); v3WreckGround(); drawRelicGround(); drawDrags(); drawPrints(); drawFires(now);
     for(const e of G.ents){ if(e.dead||!e.def||!e.def.ground||!inView(e)) continue; if(e.wall){ drawTunnel(e,now); continue; } const a=ARTC[e.def.art]; if(a){ ctx.globalAlpha=0.9; ctx.drawImage(a,e.tx*TILE,e.ty*TILE,e.size*TILE,e.size*TILE); ctx.globalAlpha=1; } }
     fxOnly(V3_GROUND_FX);
