@@ -17,7 +17,7 @@ const RELICS = [
     text:'"World\'s Okayest Station Chief." Still half full of coffee, frozen solid. Whoever left it here meant to come back for it.' },
   { id:'drone', mission:'burn-the-brood', kind:'item', at:{x:69,y:2}, name:'Survey Scuttler Core',
     text:'An orbital survey scuttler, crashed. Its last image shows five hives where the maps show none, and a sixth shape far below them, much larger.' },
-  { id:'charter', mission:'hollow-colony', kind:'item', at:{x:59,y:2}, name:'Colony Charter',
+  { id:'charter', mission:'hollow-colony', kind:'item', at:{x:6,y:5}, name:'Colony Charter',
     text:'The founding charter of Hollow Colony, signed by 212 settlers. On the back someone kept a tally: 212 lines, every one crossed out but one.' },
   { id:'wheel', mission:'hollow-colony', kind:'item', at:{x:36,y:24}, name:'Mesh Wheel',
     text:'A wire-mesh wheel, torn off a colony rover at the hub. Hypha has grown right through it, and every thread follows the weave: over one wire, under the next, all the way round. Dr. Maas: "It did not grow against it. It grew with it. As if it was learning."' },
