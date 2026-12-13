@@ -2,7 +2,7 @@
 # until he has built a Relay Tower on the station's relay pad (the only pad that counts here, 120 salvage from the crates); then the first drop
 # (3 Troopers + Pyro) brings the breaching kit; only an Engineer picks it up, and only then does the Breach point appear; he falls with it: it drops
 # where he fell. Engineer lost before the tower, or with the tower down and the doors shut: lost. Every drop needs the tower; the station's spare
-# parts make up the salvage when nothing is left to collect. Save/load with the kit carried. Dec 2026: nothing else is built until the tower has stood (mission.buildFirst); then a Sentry Gun beside the tower (DUST_GUARD, mission.placeRule/placeZone) before the Breach point appears; he may pack it up later. Dec 2026: no extra crates by the east hive any more; with the tower down at the end a flare on the landing pad brings the pickup (DUST_FLARE), a blind approach only when nobody can throw one and no Engineer is left. Must end with ALL OK.
+# parts make up the salvage when nothing is left to collect. Save/load with the kit carried. Dec 2026: nothing else is built until the tower has stood (mission.buildFirst); then a Sentry Gun beside the tower (DUST_GUARD, mission.placeRule/placeZone) before the Breach point appears; he may pack it up later. Dec 2026: no extra crates by the east hive any more; with the tower down at the end a flare on the landing pad brings the pickup (DUST_FLARE), the second drop too (and it holds the platform, DUST_HOLD); a blind approach only when nobody can throw one and no Engineer is left. Must end with ALL OK.
 from playwright.sync_api import sync_playwright
 errs=[]
 HEAD='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ const G=__hc.G; for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); },
@@ -51,6 +51,19 @@ CASES=[
 ('later drops wait for the tower','''const G=start(); build(); landed(); const r=relay(); kill(r,null); step(1); G.vars.open=true; for(const h of G.ents) if(!h.dead&&h.type==='hive'&&Math.hypot(h.x/TILE-16,h.y/TILE-8)<4) kill(h,null);
   for(let i=0;i<5&&!G.vars.second;i++) step(1); ok(G.vars.second&&G.vars.drop2Due&&!lz().flight,'nest burnt, no tower: the Medic waits'); step(15); ok(!lz().flight,'still nothing');
   ok(build(),'a new tower'); step(1); ok(!G.vars.drop2Due&&lz().flight&&lz().flight.cargo.includes('medic'),'then the Medic and the rifles come');'''),
+('the second drop: a flare on the pad is enough (Dec 2026)','''const G=start(); build(); landed(); const r=relay(); kill(r,null); step(1); G.vars.open=true; for(const h of G.ents) if(!h.dead&&h.type==='hive'&&Math.hypot(h.x/TILE-16,h.y/TILE-8)<4) kill(h,null);
+  for(let i=0;i<5&&!G.vars.second;i++) step(1); ok(G.vars.drop2Due&&!lz().flight,'no tower: the Medic waits'); ok(G.markers.some(m=>m.id==='flare'),'the pad is marked for a flare');
+  ok(G.msgs.some(m=>/one flare on the landing pad/.test(m.text||m.t||'')),'Varga says a flare will do');
+  const t=corps().find(u=>u.type==='trooper'), p=lz(); tp(t,p.x/TILE-0.5,p.y/TILE-6.5); G.flares=Math.max(G.flares,1); selectEntities([t]); throwFlare(p.x,p.y); step(2);
+  ok(!G.vars.drop2Due&&lz().flight&&lz().flight.cargo.includes('medic'),'a flare on the pad: the Medic and the rifles come'); ok(!G.markers.some(m=>m.id==='flare'),'marker gone');
+  G.flares=0; step(1); ok(G.flares===0,'no more locker flares once the drop is on its way');'''),
+('the second drop holds the station platform (Dec 2026)','''const G=start(); build(); landed(); const ids=new Set(corps().map(u=>u.id)); G.vars.open=true; for(const h of G.ents) if(!h.dead&&h.type==='hive'&&Math.hypot(h.x/TILE-16,h.y/TILE-8)<4) kill(h,null);
+  for(let i=0;i<5&&!G.vars.second;i++) step(1); ok(lz().flight&&lz().flight.rally,'the drop has a rally point'); ok(G.msgs.some(m=>/hold the station platform/.test(m.text||m.t||'')),'Varga says so'); const rp=lz().flight.rally;
+  ok(Math.hypot(rp.x/TILE-DUST_HOLD.x-0.5,rp.y/TILE-DUST_HOLD.y-0.5)<1,'on the platform, not the tunnel');
+  for(let i=0;i<70&&corps().filter(u=>!ids.has(u.id)).length<3;i++){ calm(); step(1); } const nw=corps().filter(u=>!ids.has(u.id)); ok(nw.length===3,'three came off ('+nw.map(u=>u.type)+')');
+  for(let i=0;i<40;i++){ calm(); step(1); } const far=nw.filter(u=>Math.hypot(u.x/TILE-DUST_HOLD.x,u.y/TILE-DUST_HOLD.y)>5||u.y/TILE<30);
+  ok(!far.length,'they stand on the platform ('+nw.map(u=>Math.round(u.x/TILE)+','+Math.round(u.y/TILE)).join(' ')+')');
+'''),
 ('nothing left to pay with: spare parts','''const G=start(); for(const c of G.ents) if(c.kind==='crate'&&c.value) c.dead=true; G.salvage=30; step(1); ok(G.salvage>=120,'the station makes up the rest ('+G.salvage+')');
   ok(G.msgs.some(m=>/spare parts/.test(m.text||m.t||'')),'Kessler says so');'''),
 ('the pickup needs the tower: rebuild it first','''const G=start(); build(); landed(); G.vars.second=true; G.vars.open=true; const r=relay(); kill(r,null); step(1);
