@@ -16,6 +16,10 @@
      OSPREY.danger tiles of a soldier, a Sentry Gun or a zone the mission marks (g.ospreyAvoid). When the way to a hive runs
      through the camp, he takes the shaft behind him instead; underground (OSPREY.tunnel seconds) he comes up again next to the
      hive with the fewest soldiers round it, and heals there.
+   - g.ospreyHeal('shaft') (Night Shift since Dec 2026): one who breaks off does not go near a hive at all: he runs for the cheapest
+     shaft (a way out or a mine shaft of the mission, same route cost), goes down and heals underground, out of sight and out of
+     reach (OSPREY.hiveHeal, up to OSPREY.healTo). Healed he waits down there (u.ospWait) until the mission sends him up again
+     (g.ospreyEmerge). Before, they stood healing next to a hive Dust was shooting at: untouchable, wobbling on the spot.
    - g.ospreyEmerge(list, at, seconds): they go underground (the hive tunnels) and come up again at `at`: a push from another side.
    - Their Captain throws a grenade at a group of OSPREY.nadeMin soldiers or more standing close together (OSPREY.nade…).
    - Their Engineer blows up your defences: he goes for the nearest Barricade, Sentry Gun or Relay Tower within OSPREY.demoSeek
@@ -90,6 +94,7 @@ function routeCost(u,to,foes){ const S=ospreyState(), path=findPath(u.x,u.y,to.x
   return len+bad*OSPREY.dangerCost; }
 /* the way back after breaking off: straight to a hive if that way is clear, else the shaft behind him (and underground to a hive) */
 function ospreyRoute(u){ const S=ospreyState(), heal=S.heal&&!u.ospOut;
+  if(heal&&S.healShaft){ ospreyToShaft(u); return; }
   const foes=G.ents.filter(e=>!e.dead&&e.faction==='corps'&&((e.kind==='unit'&&!e.def.escort&&!e.downed)||(e.kind==='building'&&e.def.damage)));
   let best=null, bc=Infinity;
   if(heal) for(const h of ospreyHives()){ const sp=hiveSpot(h), c=routeCost(u,sp,foes); if(c<bc){ bc=c; best={h,sp}; } }
@@ -98,12 +103,23 @@ function ospreyRoute(u){ const S=ospreyState(), heal=S.heal&&!u.ospOut;
   if(!best){ ospreyVanish(u); return; }
   if(best.h){ u.ospHeal=best.h; u.ospTo=best.sp; u.order={type:'move',x:best.sp.x,y:best.sp.y}; setPath(u,best.sp.x,best.sp.y); return; }
   u.ospHeal=null; u.ospViaShaft=heal; u.ospTo=best.p; u.order={type:'move',x:best.p.x,y:best.p.y}; setPath(u,best.p.x,best.p.y); }
+/* g.ospreyHeal('shaft'): the cheapest shaft (ways out and the mission's mine shafts), down it and heal underground */
+function ospreyShafts(){ const S=ospreyState(), L=[];
+  for(const a of S.exits){ const p=ptWorld(a); if(p) L.push(p); }
+  for(const b of G.ents){ if(b.dead||b.type!=='shaft'||b.exit) continue; const c={x:Math.floor(b.x/TILE),y:Math.floor(b.y/TILE)}, f=freeTilesNear(c.x,c.y,3)[0]; if(f) L.push({x:(f.x+.5)*TILE,y:(f.y+.5)*TILE}); }
+  return L; }
+function ospreyToShaft(u){ const foes=G.ents.filter(e=>!e.dead&&e.faction==='corps'&&((e.kind==='unit'&&!e.def.escort&&!e.downed)||(e.kind==='building'&&e.def.damage)));
+  let best=null, bc=Infinity; for(const p of ospreyShafts()){ const c=routeCost(u,p,foes); if(c<bc){ bc=c; best=p; } }
+  if(!best){ ospreyVanish(u); return; }
+  u.ospHeal=null; u.ospViaShaft=true; u.ospTo=best; u.order={type:'move',x:best.x,y:best.y}; setPath(u,best.x,best.y); }
+/* healed underground: no longer broken, still down there and out of reach, ready for the next push */
+function ospreyMended(u){ const S=ospreyState(); u.ospBroke=null; u.ospMend=false; u.ospWait=true; u.speedMul=(u.speedMul||1)/OSPREY.run; u.ospReady=true; S.healed++; }
 /* into the shaft: underground to the hive with the fewest soldiers round it, up again there, and heal */
-function ospreyUnder(u){ u.ospTunnel=G.time+OSPREY.tunnel; u.ospViaShaft=false; u.order=null; u.path=null; u.target=null; dustPuff(u.x,u.y,10);
+function ospreyUnder(u){ const S=ospreyState(); u.ospTunnel=G.time+OSPREY.tunnel; if(S.healShaft){ u.ospTunnel=1e9; u.ospMend=true; }   /* heals down there, and waits */ u.ospViaShaft=false; u.order=null; u.path=null; u.target=null; dustPuff(u.x,u.y,10);
   G.fx.push({k:'text',x:u.x,y:u.y-24,t:1.2,max:1.2,txt:'INTO THE SHAFT',col:'#e2556b'}); }
 /* g.ospreyEmerge: up again at the point the mission chose, spread round it, back in the fight */
 function ospreyPopUp(u){ const p=u.ospUp, c={x:Math.floor(p.x/TILE),y:Math.floor(p.y/TILE)}, f=pick(freeTilesNear(c.x,c.y,8))||c;
-  u.ospTunnel=null; u.ospUp=null; u.x=(f.x+.5)*TILE; u.y=(f.y+.5)*TILE; u.order={type:'hold'}; u.home={x:u.x,y:u.y}; u.path=null; if(!u.ospBroke) u.invuln=false;
+  u.ospTunnel=null; u.ospUp=null; u.ospWait=false; u.ospMend=false; u.x=(f.x+.5)*TILE; u.y=(f.y+.5)*TILE; u.order={type:'hold'}; u.home={x:u.x,y:u.y}; u.path=null; if(!u.ospBroke) u.invuln=false;
   dustPuff(u.x,u.y,12); G.fx.push({k:'text',x:u.x,y:u.y-28,t:1.2,max:1.2,txt:'UP',col:'#e2556b'}); }
 /* their Captain: a grenade at the thickest group of soldiers in reach */
 function ospreyGrenade(u){ if(G.time<(u.nadeAt||0)) return; const R=OSPREY.nadeRadius*TILE;
@@ -164,9 +180,10 @@ function ospreyTick(dt){ const S=G.osprey; if(!S) return;
         if(u.hp>=u.maxHp*OSPREY.healTo) ospreyHealed(u); }
       else if(!u.order||u.order.type!=='move'){ u.order={type:'move',x:u.ospTo.x,y:u.ospTo.y}; setPath(u,u.ospTo.x,u.ospTo.y); }
       continue; }
+    if(u.ospTunnel&&u.ospMend){ u.stunT=0.3; u.target=null; u.hp=Math.min(u.maxHp,u.hp+OSPREY.hiveHeal*dt); if(u.hp>=u.maxHp*OSPREY.healTo) ospreyMended(u); continue; }   /* healing in the shaft */
     if(u.ospTunnel){ u.stunT=0.3; u.target=null; if(G.time>=u.ospTunnel){ if(u.ospUp) ospreyPopUp(u); else ospreyResurface(u); } continue; }   /* underground, on his way to a hive */
     if(u.ospBroke){ u.target=null; const p=u.ospTo;
-      if(!p||G.time-u.ospBroke>OSPREY.vanish||Math.hypot(u.x-p.x,u.y-p.y)<1.4*TILE){ if(u.ospViaShaft&&S.heal&&!u.ospOut&&ospreyHives().length) ospreyUnder(u); else ospreyVanish(u); continue; }
+      if(!p||G.time-u.ospBroke>OSPREY.vanish||Math.hypot(u.x-p.x,u.y-p.y)<1.4*TILE){ if(u.ospViaShaft&&S.heal&&!u.ospOut&&(S.healShaft||ospreyHives().length)) ospreyUnder(u); else ospreyVanish(u); continue; }
       if(!u.order||u.order.type!=='move'){ u.order={type:'move',x:p.x,y:p.y}; setPath(u,p.x,p.y); }
       if(Math.random()<dt*3) G.fx.push({k:'dust',x:u.x,y:u.y,vx:rand(-10,10),vy:rand(-20,-5),t:1.2,max:1.2,r:rand(4,7)});
       continue; }
@@ -250,13 +267,14 @@ function ospreyApi(){ return {
   ospreySquad:(list,at,opt)=>ospreySquad(list,at,opt),
   ospreyLeave:u=>ospreyLeave(u),
   /* ospreyEmerge(list, at, seconds): underground, and up again round `at` after that many seconds (out of reach meanwhile) */
-  ospreyEmerge(list,at,sec=5){ const p=ptWorld(at); if(!p) return; for(const u of list||[]){ if(u.dead||u.ospBroke) continue; ospreyLeave(u); u.ospReady=false; u.invuln=true; u.target=null; u.order=null; u.path=null;
-      u.ospTunnel=G.time+sec; u.ospUp=p; dustPuff(u.x,u.y,10); G.fx.push({k:'text',x:u.x,y:u.y-24,t:1,max:1,txt:'DOWN',col:'#e2556b'}); } },
+  ospreyEmerge(list,at,sec=5){ const p=ptWorld(at); if(!p) return; for(const u of list||[]){ if(u.dead||u.ospBroke) continue; const under=!!u.ospTunnel; ospreyLeave(u); u.ospReady=false; u.ospWait=false; u.invuln=true; u.target=null; u.order=null; u.path=null;
+      u.ospTunnel=G.time+sec; u.ospUp=p; if(!under){ dustPuff(u.x,u.y,10); G.fx.push({k:'text',x:u.x,y:u.y-24,t:1,max:1,txt:'DOWN',col:'#e2556b'}); } } },   /* one waiting in a shaft is already down there */
   ospreyUnder:()=>ospreyUnits().filter(u=>u.ospTunnel).length,
   /* ospreyHeal(on): those who break off heal at the nearest hive instead of leaving; ospreyReady() = healed and waiting there */
-  ospreyHeal(on){ ospreyState().heal=!!on; },
+  ospreyHeal(on){ const S=ospreyState(); S.heal=!!on; S.healShaft=on==='shaft'; },   /* 'shaft': heal underground in a shaft, never at a hive */
   ospreyReady:()=>ospreyUnits().filter(u=>!u.ospBroke&&u.ospReady),
-  ospreyHealing:()=>ospreyUnits().filter(u=>u.ospBroke&&u.ospHeal).length,
+  ospreyHealing:()=>ospreyUnits().filter(u=>u.ospBroke&&(u.ospHeal||u.ospMend)).length,
+  ospreyMending:()=>ospreyUnits().filter(u=>u.ospMend||u.ospWait).length,   /* down a shaft: healing, or healed and waiting */
   /* ospreyReturn(seconds): one who got away comes back that much later out of a way out, healed (0 = they stay away); ospreyWithdraw() ends it */
   ospreyReturn(s){ ospreyState().back=s||0; },
   ospreyComing:()=>(ospreyState().queue||[]).length,   /* gone, but coming back */

@@ -72,6 +72,6 @@ const INTEL_EXTRA = {
     return { name:known?'The Osprey crew':'Unidentified raiders', role:known?'Hostile · Containment Order 9':'Hostile · no IFF', faction:'rogue',
       desc:known?'The crew of the Osprey, listed as lost with all hands at Hollow Colony. Alive, and carrying the strain in their blood. Under Containment Order 9 the Corps engages them on sight.'
         :'Soldiers in Corps armour without a transponder. They move like a fire team, they take a burst and keep walking, and the Mycelium\'s Brood walks right past them.',
-      note:'They never stay down. Hurt one to a quarter of his health and he breaks off in a cloud of smoke, out of reach. He heals at a hive, or goes down an old shaft, and comes back. They march in a wedge, and they never go back through your lines.',
-      stats:()=>[['Health','×'+O.hp.normal+' a soldier'],['Breaks off at',Math.round(O.breakAt*100)+'%'],['Heals at a hive',O.hiveHeal+' HP/s'],['XP for breaking one','+'+(O.xp||3)]] }; }
+      note:'They never stay down. Hurt one to a quarter of his health and he breaks off in a cloud of smoke, out of reach. He goes down the nearest shaft, heals in the dark below, and comes back. They march in a wedge, and they never go back through your lines.',
+      stats:()=>[['Health','×'+O.hp.normal+' a soldier'],['Breaks off at',Math.round(O.breakAt*100)+'%'],['Heals underground',O.hiveHeal+' HP/s'],['XP for breaking one','+'+(O.xp||3)]] }; }
 };
