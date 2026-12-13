@@ -40,7 +40,7 @@ function render(now){
   // decals
   for(const d of G.decals){ if(inView(d)) drawDecal(d,false); }
   drawRelicGround();   /* a rover's tracks and the prints round it (29-relics.js) */
-  drawPools(now); drawDrags(); drawPrints(); drawFires(now); drawGlints(now,vx0,vy0,vx1,vy1);
+  drawPools(now); drawHiveAcid(now); drawDrags(); drawPrints(); drawFires(now); drawGlints(now,vx0,vy0,vx1,vy1);
   for(const e of G.ents){ if(e.dead||!e.def||!e.def.ground||!inView(e)||(e.under&&!e.heir)) continue; if(e.wall){ drawTunnel(e,now); continue; }   /* a Swarm tunnel in the map wall */ const a=ARTC[e.def.art]; ctx.globalAlpha=0.9; ctx.drawImage(a,e.tx*TILE,e.ty*TILE,e.size*TILE,e.size*TILE); ctx.globalAlpha=1;
     if(e.def.capture){ const r=e.size*TILE*0.62, col=e.state==='contested'?'#ff9a3c':e.owned?'#5fe3b0':e.state==='theirs'?'#ff5a4f':'#ffb347';
       ctx.lineWidth=4; ctx.strokeStyle='rgba(0,0,0,.6)'; ctx.beginPath(); ctx.arc(e.x,e.y,r,0,Math.PI*2); ctx.stroke();
@@ -190,8 +190,8 @@ function drawBuilding(b,now){
   let x=b.kind==='building'&&b.def.noBlock ? Math.round(b.x-w/2) : b.tx*TILE + Math.round((b.size*TILE-w)/2);
   let y=b.def.noBlock ? Math.round(b.y-h/2-4) : b.ty*TILE + Math.round((b.size*TILE-h)/2);
   if(!b.def.noBlock&&b.type!=='hive'&&b.type!=='wreck') drawShadow(b.x+4,b.y+b.size*TILE*0.32,b.size*TILE*0.5,b.size*TILE*0.22);
-  if(b.type==='hive'){ const f=b.hp/b.maxHp, hurt=f<0.33?2:f<0.66?1:0;   /* hurt: roots wither, the heart slows */
-    ctx.drawImage(hiveFrame((now/1000)*[1,0.75,0.5][hurt]+b.id*0.37,hurt),Math.round(b.x-w/2),Math.round(b.y-h/2-4),w,h); }   /* the root bulb beats on its own (hiveFrame) */
+  if(b.type==='hive'){ const f=b.hp/b.maxHp, hurt=f<0.33?2:f<0.66?1:0, q=hiveSqueeze(b), qw=w*q, qh=h*(2-q);   /* hurt: roots wither, the heart slows · q: it squeezes before an acid pulse (HIVE_ACID) */
+    ctx.drawImage(hiveFrame((now/1000)*[1,0.75,0.5][hurt]+b.id*0.37,hurt),Math.round(b.x-qw/2),Math.round(b.y+h/2-4-qh),Math.round(qw),Math.round(qh)); }   /* the root bulb beats on its own (hiveFrame) */
   else if(b.type==='choirpod'){ drawChoirPod(b,art,now); }   /* Rogue, Among Them */
   else if(b.type==='cocoon'&&b.mound){ drawMound(b,now); }   /* a body pulled under (Dec 2026, 25-hive-life.js) */
   else if(b.type==='cocoon'){ let p=1+Math.sin(now/120)*0.06*(1-b.hatchT/(b.hatchMax||BUILDINGS.cocoon.hatch)+0.3), jx=0;

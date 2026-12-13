@@ -556,6 +556,7 @@ function v3PoseHive(e,g,T){ const U=g.userData, f=clamp(e.hp/e.maxHp,0,1), hurt=
   U.roots.forEach((r,i)=>{ if(r.dead) return; r.sap.forEach((s,k)=>{ const q=((T*D.sapSpeed*rate+i*0.23+k/r.sap.length)%1+1)%1; r.curve.getPointAt(1-q,p);   /* from the tip up to the bulb */
     const rad=0.19+(0.035-0.19)*(1-q); s.position.set(p.x,p.y+rad*0.75,p.z); s.scale.setScalar(0.03+0.03*Math.sin(q*Math.PI)); }); });
   U.spores.forEach(s=>{ const q=((T*0.22+s.userData.ph)%1), o=s.userData.from; s.position.set(o.x+Math.sin(T*1.7+s.userData.ph*9)*0.12*q,o.y+q*D.sporeRise,o.z+Math.cos(T*1.3+s.userData.ph*7)*0.12*q); s.scale.setScalar(0.03*Math.sin(q*Math.PI)); });
+  { const q=hiveSqueeze(e); if(q!==1){ g.scale.x*=q; g.scale.z*=q; g.scale.y*=2-q; } }   /* it squeezes before an acid pulse (HIVE_ACID) */
   v3PoseEye(e,U,T,rate); }
 /* ---------- the hive's eye (Nov 2026): the green heart on the front is an eye full of swimming cells ----------
    A canvas texture on the heart ball (planar uv: the front half shows the canvas as a disc). With nobody near, now and then a few

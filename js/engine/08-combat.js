@@ -106,7 +106,7 @@ function damage(t,amt,src){
     if(t.def.passive){ const a=Math.atan2(t.y-src.y,t.x-src.x); t.order={type:'move',x:t.x+Math.cos(a)*120,y:t.y+Math.sin(a)*120}; setPath(t,t.order.x,t.order.y); }
     else if((!t.target||t.target.kind==='building') && src.kind==='unit' && (!t.order||t.order.type!=='move') && t.def.damage && hostile(t.faction,src.faction) && !(t.truce&&src.faction===t.truce) && !(src.truce&&src.truce===t.faction)) t.target=src;
   }
-  if(t.type==='hive' && src) hiveAlarm(t,src);
+  if(t.type==='hive' && src){ hiveAlarm(t,src); hiveSpatter(t,src); }   /* acid blood: soldiers too close get it back (HIVE_ACID, 12-brood-director.js) */
   if(t.hp<=0&&t.kind==='unit'){ t.fellTo=src&&src.faction||null; if(G.mission&&G.mission.onFall) G.mission.onFall(t,src); }   /* which side brought him down, and the mission hears of it (Needle and Thread counts only the crew's) */
   if(t.hp<=0 && canGoDown(t,src)){ goDown(t,src); if(src&&src.type==='husk'&&!src.dead) huskScream(src); return; }   /* a Husk screams when it brings one down, too */   /* a soldier first goes down; a Medic can still patch him up */
   if(t.hp<=0) kill(t,src);

@@ -44,7 +44,7 @@ function updateSwarm(dt){
   if(!hs.length){ if((cfg.burrows||shafts().length) && cfg.waves && G.time>=S.nextWave && nextWaveDue()){   /* no hive left: they burrow up, or come up the mine shafts */ S.waveN++; launchWave(waveBudget()); S.nextWave=G.time+cfg.waves.every*G.diff.interval; } return; }
   S.biomass+=cfg.rate*hs.reduce((n,h)=>n+(h.share||1)*(h.feed||1),0)*dt;   /* h.feed: a mission's own income boost for one hive (The Matron's Call) */
   for(const h of hs){
-    hiveWatch(h,dt);
+    hiveWatch(h,dt); if(h.type==='hive') hiveAcidTick(h,dt);
     h.spawnT-=dt; if(h.spawnT>0) continue; h.spawnT=hiveOpt(h,'guardEvery',14)*rand(0.8,1.2);
     const guards=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.homeHive===h.id&&e.role==='guard').length;
     if(guards>=Math.ceil(hiveOpt(h,'guardMax',4)*(h.share||1))) continue;   /* heir shafts behind one hive share its guards */
@@ -230,6 +230,52 @@ function hiveWatch(h,dt){
   if(out.length){ G.fx.push({k:'boom',x:h.x,y:h.y,t:0.35,max:0.35,r:24,col:'#a6ff4a'}); if(isVisible(h)) SFX.play('hatch',h.x,h.y);
     G.pings.push({x:h.x,y:h.y,t:0,col:'#a6ff4a'});
     if(!G.saidAggro){ G.saidAggro=true; say('Dr. Maas','The hive has noticed you. Keep your distance, or burn it down.','alert'); } }
+}
+
+/* ---------- a hive's acid (Dec 2026): keep your distance ----------
+   Around every hive lies one acid zone, `zone` tiles out from its edge (gapTo), drawn as a faint green rim on the hypha.
+   Outside it a soldier is always safe: nothing reaches past the rim, so there is nothing to dodge, only a distance to keep.
+   - Acid blood (hiveSpatter, from damage in 08-combat.js): every hit on the hive spatters acid back towards where the shot came from;
+     soldiers in the zone on that side (within `cone` radians) take `spat`, up to `close`× right against the hive, at most once per `every` s each.
+   - The pulse (hiveAcidTick): once soldiers have stood in the zone `delay` s, the hive squeezes for `warn` s and pushes a ring of acid out
+     to the rim (`ring` s) that hits everyone in the zone for `pulse`; then it waits `every2` s. No pools: nothing is left on the ground.
+   Damage × G.diff.acid. Off when the player is the Mycelium (the AI Corps missions are tuned without it) unless a mission sets
+   swarm.acid:true; a mission or a hive can switch it off with acid:false (hiveOpt). The Pyro has no exception: he burns from inside the zone. */
+const HIVE_ACID = { on:true, zone:2.5, spat:1.2, close:2, cone:0.9, every:0.5, delay:2, warn:0.8, ring:0.5, pulse:8, every2:8, spray:0.12 };
+function hiveAcidOn(h){ return HIVE_ACID.on&&h&&!h.dead&&h.type==='hive'&&!h.dying&&h.truce!=='corps'&&!!hiveOpt(h,'acid',G.side!=='swarm'); }
+const acidMul=()=>(G.diff&&G.diff.acid)||1;
+function inAcid(u,h){ return !u.dead&&u.kind==='unit'&&u.faction==='corps'&&!u.downed&&!u.aboard&&!u.def.escort&&!u.def.convoy&&!u.invuln&&gapTo(u,h)<HIVE_ACID.zone*TILE; }
+function acidVictims(h){ return G.ents.filter(u=>inAcid(u,h)); }
+function acidHit(u,amt){ damage(u,amt*acidMul(),{faction:'swarm',dead:true,acid:true}); u.acidT=ANIM.acid; }
+function hiveSpatter(h,src){
+  if(!hiveAcidOn(h)||!src||src.x==null||!src.faction||!hostile('swarm',src.faction)) return; const A=HIVE_ACID, a0=Math.atan2(src.y-h.y,src.x-h.x);
+  for(const u of acidVictims(h)){ const da=Math.abs(((Math.atan2(u.y-h.y,u.x-h.x)-a0+Math.PI*3)%(Math.PI*2))-Math.PI); if(u!==src&&da>A.cone) continue;
+    if(G.time<(u.spatAt||0)) continue; u.spatAt=G.time+A.every;
+    const near=1-clamp(gapTo(u,h)/(A.zone*TILE),0,1); acidHit(u,A.spat*(1+(A.close-1)*near)); }
+  if(G.time>=(h.sprayAt||0)){ h.sprayAt=G.time+A.spray; const e=h.size*TILE/2;   /* a few drops fly out towards the shooter, never past the rim */
+    for(let i=0;i<3;i++){ const a=a0+rand(-A.cone,A.cone)*0.7, sp=rand(60,130); G.fx.push({k:'spark',x:h.x+Math.cos(a)*e,y:h.y+Math.sin(a)*e-6,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-50,t:0.45,max:0.45,col:'#a6ff4a'}); } }
+}
+function hiveAcidTick(h,dt){
+  if(!hiveAcidOn(h)){ h.acidIn=0; h.pulse=null; return; } const A=HIVE_ACID;
+  if(h.pulse){ const p=h.pulse; p.t+=dt;
+    if(!p.hit&&p.t>=A.warn){ p.hit=true; for(const u of acidVictims(h)) acidHit(u,A.pulse); if(isVisible(h)) SFX.play('splat',h.x,h.y); }
+    if(p.t>=A.warn+A.ring){ h.pulse=null; h.pulseAt=G.time+A.every2; } return; }
+  const v=acidVictims(h).some(u=>!u.scent&&!veiled(u));   /* Hive Scent and the veil (Rogue): the hive does not notice him, so it does not squeeze */
+  h.acidIn=v?(h.acidIn||0)+dt:0;
+  if(v&&h.acidIn>=A.delay&&G.time>=(h.pulseAt||0)) h.pulse={t:0,hit:false};
+}
+/* how much the hive is squeezed (2D and 3D draw it): below 1 while it gathers, a short swell when the ring leaves */
+function hiveSqueeze(h){ const p=h.pulse, A=HIVE_ACID; if(!p) return 1; if(p.t<A.warn){ const k=p.t/A.warn; return 1-0.12*k*k; } const k=(p.t-A.warn)/A.ring; return 1+0.08*Math.sin(Math.min(1,k)*Math.PI); }
+/* the rim and the ring, on the ground (2D, and the 3D ground layer): faint always, brighter with soldiers inside */
+function drawHiveAcid(now){ const A=HIVE_ACID;
+  for(const h of G.ents){ if(h.type!=='hive'||!hiveAcidOn(h)) continue; const e=h.size*TILE/2, R=A.zone*TILE, hot=(h.acidIn>0||h.pulse)?1:0;
+    const box=(r)=>{ ctx.beginPath(); ctx.roundRect(h.x-e-r,h.y-e-r,(e+r)*2,(e+r)*2,r); };
+    const sh=0.5+0.5*Math.sin(now/600+h.id);
+    ctx.save(); ctx.lineWidth=2; ctx.setLineDash([6,5]); ctx.lineDashOffset=-now/80; ctx.strokeStyle=`rgba(166,255,74,${0.18+0.08*sh+0.25*hot})`; box(R); ctx.stroke(); ctx.setLineDash([]);
+    if(hot){ ctx.fillStyle=`rgba(120,220,40,${0.05+0.04*sh})`; box(R); ctx.fill(); }
+    const p=h.pulse; if(p){ if(p.t<A.warn){ const k=p.t/A.warn; ctx.fillStyle=`rgba(166,255,74,${0.25*k})`; box(4+k*6); ctx.fill(); }
+      else { const k=Math.min(1,(p.t-A.warn)/A.ring); ctx.lineWidth=2+7*(1-k); ctx.strokeStyle=`rgba(190,255,110,${0.9*(1-k)+0.1})`; box(4+k*(R-4)); ctx.stroke(); } }
+    ctx.restore(); }
 }
 
 /* ---------- the hunt: a Husk leads the Mycelium to your soldiers (during play and after a defeat) ----------
