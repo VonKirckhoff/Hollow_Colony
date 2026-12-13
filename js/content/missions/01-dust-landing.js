@@ -15,11 +15,13 @@ const DUST_DOOR_ROWS=[24,15];
 const DUST_BREACH={ at:{x:44,y:26}, arm:10, fuse:10, blast:4.5, own:40, wave:40 };
 /* the Relay Tower (Nov 2026): only the relay pad at the west end of the station platform counts (mission.relayPads); 120 salvage from the crates */
 const DUST_RELAY={ pad:{x:36,y:34}, mid:{x:37,y:35} };
-const DUST_BLIND=120;   /* the pickup without a tower and without an Engineer to build one: the Icarus comes in blind, this many seconds (Nov 2026) */
+const DUST_BLIND=120;   /* the pickup without a tower, without an Engineer and without anyone who can throw a flare: the Icarus comes in blind, this many seconds (Nov 2026) */
 const DUST_KIT={ tag:'breach', name:'Breaching kit' };
-/* Dec 2026: two extra salvage crates by the eastern hive, laid out once the squad goes for it (not at the start: crates out of reach would keep the
-   spare parts locker shut). Together with the one already there they pay for a new Relay Tower if the Brood tore the first one down. */
-const DUST_CRATES={ at:[{x:75,y:6},{x:76,y:11}], value:60 };
+/* Dec 2026: the pickup with the Relay Tower down: a flare lit on the landing pad is enough for the Icarus to find it (no Engineer needed).
+   r = how close to the middle of the pad (tiles) the flare must burn. (The two extra salvage crates by the eastern hive went out again for this.) */
+const DUST_FLARE={ r:3 };
+const dustPad=()=>G.ents.find(e=>!e.dead&&e.def&&e.def.reinforce&&!e.noOrders);
+const dustPadFlare=()=>{ const p=dustPad(), c=p?{x:p.x,y:p.y}:ptWorld({x:46,y:38}); return G.flareList.some(f=>flareLit(f)&&Math.hypot(f.x-c.x,f.y-c.y)<=DUST_FLARE.r*TILE); };
 /* Dec 2026: before the doors, the Engineer sets a Sentry Gun beside the Relay Tower to guard it (one of his two, buildMax).
    r = how close to the tower (tiles) it must stand; once one stood there the job is done for good: he may pack it up and take it to the hives */
 const DUST_GUARD={ r:6 };
@@ -190,8 +192,7 @@ MISSIONS.push(
           g.complete('nest'); g.unmark('nest'); g.unmark('tunnel');
           if(dustDrop(g,[['trooper',2],['medic',1]],20,'3')) g.say('Cmdr. Varga','The nest burns. But we have a second signature, bigger, in the eastern cavern. Icarus is bringing a Medic and two rifles. They will move up the tunnel to join you.');
           else { g.vars.drop2Due=true; g.say('Cmdr. Varga','The nest burns. But we have a second signature, bigger, in the eastern cavern. I have a Medic and two rifles for you, but without a relay Icarus cannot find the pad. Get that tower back up.'); }
-          g.addObjective('nest2','Destroy the hive in the eastern cavern'); g.marker('nest2','a','Hive'); g.vars.second=true; g.vars.westAt=g.time+25;
-          for(const c of DUST_CRATES.at) G.ents.push({ id:NEXT_ID++, kind:'crate', x:(c.x+.5)*TILE, y:(c.y+.5)*TILE, value:DUST_CRATES.value, r:8, faction:'none' }); } },
+          g.addObjective('nest2','Destroy the hive in the eastern cavern'); g.marker('nest2','a','Hive'); g.vars.second=true; g.vars.westAt=g.time+25; } },
       { repeat:true, when:g=>g.vars.drop2Due && !g.vars.extract && dustRelay(), do:g=>{ g.vars.drop2Due=false; dustDrop(g,[['trooper',2],['medic',1]],20,'3');
           g.say('Cmdr. Varga','Relay is back. Icarus is on her way with the Medic and two rifles. They will move up the tunnel to join you.'); } },
       { when:g=>g.vars.westAt && g.time>g.vars.westAt, do:g=>{ g.reveal(DUST_SHAFT_W,3,6);
@@ -201,20 +202,30 @@ MISSIONS.push(
       { when:g=>g.vars.second && g.time>(g.vars.secondT||(g.vars.secondT=g.time+40)), do:g=>{ g.say('Sgt. Kessler','Movement behind us, from the east shaft. They are trying to cut us off!'); dustShaftWave(g,DUST_SHAFT_E,70); } },
 
       // 5. back to the station for pickup
-      /* Nov 2026: the pickup needs the Relay Tower too. Both nests ash and no tower standing: the Engineer builds a new one first.
-         No Engineer left to build it: the Icarus comes in blind, slower (DUST_BLIND s) */
+      /* Nov 2026: the pickup needs the Relay Tower too. Dec 2026: or a flare burning on the landing pad (DUST_FLARE): with the tower down, a soldier throws
+         one there and the Icarus comes in on it, so a lost Engineer no longer leaves the squad stuck. Nobody left who can throw one and no Engineer:
+         the Icarus comes in blind, slower (DUST_BLIND s) */
       { when:g=>g.vars.second && !g.hiveAt('a'), do:g=>{
           g.complete('nest2'); g.unmark('nest2'); g.vars.homeward=true;
           if(dustRelay()) return;
-          g.say('Cmdr. Varga','Both nests are ash. But your relay is down: Icarus cannot find Kappa pad to pick you up. Get back to the station and put up a new Relay Tower.');
-          g.addObjective('rerelay','Rebuild the Relay Tower on the station\'s relay pad for the pickup'); g.marker('relay',DUST_RELAY.mid,'Relay pad'); g.ping(DUST_RELAY.mid); } },
-      { repeat:true, when:g=>g.vars.homeward && !g.vars.extract && !dustRelay(), do:g=>{ const site=dustRelaySite();
-          g.setText('rerelay',site?'Cover the Engineer while the Relay Tower goes up':`Rebuild the Relay Tower on the station's relay pad for the pickup (salvage ${Math.min(Math.floor(G.salvage),120)}/120)`);
-          if(g.has('engineer')===0 && !g.vars.blind){ g.vars.blind=true; g.fail('rerelay');
-            g.say('Cmdr. Varga','No Engineer, no tower. Icarus will come in blind on your beacon. It will take her longer, so hold out and get to the pad.'); } } },
-      { when:g=>g.vars.homeward && (dustRelay() || g.vars.blind), do:g=>{ const t=dustRelay()?60:DUST_BLIND;
-          if(dustRelay()){ g.complete('rerelay'); g.unmark('relay'); }
-          g.say('Cmdr. Varga',g.vars.blind?`Icarus is on a blind approach. ${t} seconds. Get back to the pad, and watch your flanks.`:(G.objectives.some(o=>o.id==='rerelay')?'Relay is up, Icarus has your signal. Dropship is inbound to Kappa Station. Get back to the pad, and watch your flanks.':'Both nests are ash. Dropship is inbound to Kappa Station. Get back to the pad, and watch your flanks.'));
+          if(!G.flares && flareThrowers().length){ G.flares=1; G.selDirty=true; g.vars.flareGiven=true; }
+          g.say('Cmdr. Varga','Both nests are ash. But your relay is down: Icarus cannot find Kappa pad on her own. Get back to the station and light the pad for her: one flare on the landing pad is enough.');
+          g.say('Sgt. Kessler',`Select a rifle, press L and throw a flare onto the landing pad${g.vars.flareGiven?'. I kept one back for this':''}. Or the Engineer puts up a new Relay Tower, if we still have one.`);
+          g.addObjective('rerelay','Throw a flare on the landing pad for the pickup'); g.marker('flare',{x:46,y:38},'Flare here'); g.ping({x:46,y:38}); } },
+      /* the flare is lit on the pad: that is the signal, it stays done even after it burns out */
+      { repeat:true, when:g=>g.vars.homeward && !g.vars.extract && !g.vars.padLit && dustPadFlare(), do:g=>{ g.vars.padLit=true; } },
+      { repeat:true, when:g=>g.vars.homeward && !g.vars.extract && !dustRelay() && !g.vars.padLit, do:g=>{
+          const site=dustRelaySite(); g.setText('rerelay',site?'Cover the Engineer while the Relay Tower goes up':`Throw a flare on the landing pad for the pickup (${G.flares} flare${G.flares===1?'':'s'} left)`);
+          /* out of flares while the tower is still down: the station locker has one more, as long as somebody can throw it */
+          if(!G.flares && flareThrowers().length && !G.flareList.some(f=>f.t>0)){ G.flares=1; G.selDirty=true; if(!g.vars.flareMore){ g.vars.flareMore=true; g.say('Sgt. Kessler','Last flare from the station locker. Put it right on the pad this time.'); } }
+          if(g.has('engineer')===0 && !flareThrowers().length && !g.vars.blind){ g.vars.blind=true; g.fail('rerelay');
+            g.say('Cmdr. Varga','Nobody left who can light the pad. Icarus will come in blind on your beacon. It will take her longer, so hold out and get to the pad.'); } } },
+      { when:g=>g.vars.homeward && (dustRelay() || g.vars.padLit || g.vars.blind), do:g=>{ const t=g.vars.blind&&!dustRelay()&&!g.vars.padLit?DUST_BLIND:60;
+          const asked=G.objectives.some(o=>o.id==='rerelay'); if(asked){ g.complete('rerelay'); g.unmark('flare'); g.unmark('relay'); }
+          g.say('Cmdr. Varga',t===DUST_BLIND?`Icarus is on a blind approach. ${t} seconds. Get back to the pad, and watch your flanks.`
+            :!asked?'Both nests are ash. Dropship is inbound to Kappa Station. Get back to the pad, and watch your flanks.'
+            :g.vars.padLit&&!dustRelay()?'Icarus sees your flare. Dropship is inbound to Kappa Station. Get back to the pad, and watch your flanks.'
+            :'Relay is up, Icarus has your signal. Dropship is inbound to Kappa Station. Get back to the pad, and watch your flanks.');
           g.addObjective('extract','Everyone back to the landing pad for pickup'); g.marker('ex',{x:46,y:38},'Pickup'); g.vars.extract=true; g.landShip(null,t); g.setTimer(t,'Dropship'); g.vars.shaftNext=g.time+12; } },
       // the hives are gone, the mine shafts are not: waves keep climbing out of them until the dropship leaves
       { repeat:true, when:g=>g.vars.extract && !g.vars.won && g.time>g.vars.shaftNext, do:g=>{
