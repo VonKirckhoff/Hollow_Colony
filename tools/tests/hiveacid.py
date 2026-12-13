@@ -1,7 +1,7 @@
-# A hive's acid (Dec 2026, HIVE_ACID in 12-brood-director.js): one zone of HIVE_ACID.zone tiles round a hive.
-# Acid blood: a hit spatters acid on soldiers in the zone on the shooter's side, stronger right against the hive.
-# The pulse: soldiers in the zone a while -> the hive squeezes, then a ring hits everyone in the zone. Outside the zone: always safe.
-# Damage x DIFFICULTY.acid; off when you play the Mycelium; the Pyro gets it too; 2D and 3D draw the rim and the squeeze.
+# A hive's acid blood (Dec 2026, HIVE_ACID/WOUNDS in 12-brood-director.js): a hit spatters acid on soldiers within HIVE_ACID.zone tiles
+# of the hive's edge on the shooter's side, stronger close; farther off always safe. Drops fly (fx acidDrop) and land as splats (G.acidSplats),
+# a hit soldier smokes and burns (u.eatT), the hive tears open at WOUNDS' marks and bleeds more. No rim, no pulse. x DIFFICULTY.acid;
+# off when you play the Mycelium; the Pyro gets it too; 2D and 3D draw it.
 from playwright.sync_api import sync_playwright
 import os
 errs=[]; ok=True
@@ -34,32 +34,29 @@ with sync_playwright() as p:
     check('acid blood: a soldier on the hive\'s far side gets nothing', d[3]==0, r)
     check('acid blood: at most once per HIVE_ACID.every s', r[1]==0, r)
     check('acid blood: a close shooter gets his own spatter', r[2]>0, r)
-    # the pulse: hits everyone in the zone (also the far side), never outside; the hive squeezes first
-    r=J(pg,"""()=>{ const h=_h, G=__hc.G; h.pulse=null; h.pulseAt=0; h.acidIn=0;
-      const inA=put('pyro',1.5), inB=makeUnit('medic','corps',h.x-h.size*TILE/2-1*TILE,h.y), out=put('trooper',HIVE_ACID.zone+0.4); inB.hp=inB.maxHp=1e5; inB.order={type:'hold'}; inB.quiet=true;
-      const a=[inA,inB,out].map(u=>u.hp); let sq=1, t=0, started=null;
-      for(let i=0;i<30*4;i++){ step(); t+=1/30; sq=Math.min(sq,hiveSqueeze(h)); if(h.pulse&&started==null) started=+t.toFixed(2); }
-      const d=[inA,inB,out].map((u,i)=>+(a[i]-u.hp).toFixed(2)); [inA,inB,out].forEach(u=>u.dead=true); return [d, started, +sq.toFixed(3), HIVE_ACID.pulse]; }""")
-    d=r[0]
-    check('the pulse starts after HIVE_ACID.delay s in the zone', r[1] is not None and abs(r[1]-2)<0.2, r)
-    check('the hive squeezes before the pulse', r[2]<0.95, r)
-    check('the pulse hits everyone in the zone, the Pyro too (guards off: only acid)', 7.9<=d[0]<20 and 7.9<=d[1]<20, r)
-    check('the pulse never reaches outside the zone', d[2]==0, r)
-    # nobody in the zone: no pulse
-    r=J(pg,"""()=>{ const h=_h; h.pulse=null; h.pulseAt=0; h.acidIn=0; const out=put('trooper',HIVE_ACID.zone+0.4); for(let i=0;i<30*12;i++) step(); const r=[!!h.pulse, out.hp===out.maxHp]; out.dead=true; return r; }""")
-    check('a squad at range never sets off a pulse', r==[False,True], r)
+    # the look: drops in the air, splats after they land, the soldier smokes; the wounds open with the hive's health and thicken the spray
+    r=J(pg,"""()=>{ const h=_h, G=__hc.G; G.fx=G.fx.filter(f=>f.k!=='acidDrop'); G.acidSplats=[]; h.sprayAt=0; const u=put('pyro',1);
+      h.hp=h.maxHp; damage(h,1,u); const d0=G.fx.filter(f=>f.k==='acidDrop'), far=Math.max(...d0.map(f=>gapTo({x:f.tx,y:f.ty},h)/TILE));
+      const eat=u.eatT>0; for(let i=0;i<30;i++) step(); const landed=G.acidSplats.filter(s=>G.time>=s.at).length;
+      const w0=hiveWounds(h).length; h.hp=h.maxHp*0.3; const w1=hiveWounds(h).length; G.fx=G.fx.filter(f=>f.k!=='acidDrop'); h.sprayAt=0; G.time+=1; damage(h,1,u); const d1=G.fx.filter(f=>f.k==='acidDrop').length;
+      let drips=0; G.fx=G.fx.filter(f=>f.k!=='spark'); for(let i=0;i<60;i++){ step(); } drips=G.fx.filter(f=>f.k==='spark'&&f.air).length;
+      u.dead=true; return [d0.length, +far.toFixed(2), eat, landed, w0, w1, d1, drips, HIVE_ACID.drops, HIVE_ACID.perWound]; }""")
+    check('a hit throws HIVE_ACID.drops drops that never land past the zone', r[0]==r[8] and r[1]<=2.55, r)
+    check('the soldier hit smokes and burns (eatT), the drops land as splats', r[2] and r[3]>=4, r)
+    check('an unhurt hive has no wounds, at 30% three are open and the spray is thicker', r[4]==0 and r[5]==3 and r[6]==r[0]+3*r[9], r)
+    check('open wounds drip', r[7]>=1, r)
+    check('no rim and no pulse any more', J(pg,"()=>typeof drawHiveAcid==='undefined'&&typeof hiveAcidTick==='undefined'&&typeof hiveSqueeze==='undefined'"), '')
     # 2D picture: rim drawn, squeeze shows
-    J(pg,"()=>{ const G=__hc.G, h=_h; const u=put('trooper',1); h.pulse={t:0.6,hit:true}; G.speed=0; G.devReveal=true; computeFog(); ui.follow=false; G.following=false; centerOn(h.x,h.y); }")
+    J(pg,"()=>{ const G=__hc.G, h=_h; h.hp=h.maxHp*0.2; const u=put('trooper',1); h.sprayAt=0; damage(h,1,u); for(let i=0;i<8;i++) __hc.update(1/30); G.speed=0; G.devReveal=true; computeFog(); ui.follow=false; G.following=false; centerOn(h.x,h.y); }")
     pg.wait_for_timeout(300); pg.screenshot(path='/home/claude/shots/hiveacid-2d.png')
     pg.keyboard.press('F3'); pg.wait_for_timeout(900)
-    r=J(pg,"()=>{ const h=_h; h.pulse={t:0.6,hit:true}; render(performance.now()); const g=V3.objs.get(h); return g?[+g.scale.x.toFixed(3), +g.scale.y.toFixed(3)]:null; }")
-    check('3D: the hive squeezes too', r and r[0]<0.97 and r[1]>1.0, r)
-    J(pg,"()=>{ const h=_h; h.pulse={t:0.95,hit:true}; render(performance.now()); }"); pg.wait_for_timeout(200)
+    r=J(pg,"()=>{ const h=_h; render(performance.now()); const g=V3.objs.get(h), U=g&&g.userData; return U?U.wounds.filter(o=>o.g.visible).length:null; }")
+    check('3D: the hive shows its open wounds', r==4, r)
     pg.screenshot(path='/home/claude/shots/hiveacid-3d.png'); pg.keyboard.press('F3'); pg.wait_for_timeout(300)
     # difficulty: Hard hits harder than Easy
     def pulse_on(diff):
         pg.evaluate(SETUP,diff)
-        return J(pg,"""()=>{ const h=_h; const u=put('trooper',1); h.pulseAt=0; return lost(u,()=>{ for(let i=0;i<30*3.5;i++) step(); }); }""")
+        return J(pg,"""()=>{ const h=_h; const u=put('trooper',1); return lost(u,()=>{ damage(h,1,u); }); }""")
     e,hd=pulse_on('easy'),pulse_on('hard')
     check('difficulty: Hard acid is stronger than Easy (0.7 / 1.3)', e>0 and abs(hd/e-1.3/0.7)<0.05, [e,hd])
     # playing the Mycelium: no acid on the AI Corps

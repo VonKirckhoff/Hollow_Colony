@@ -44,7 +44,7 @@ function updateSwarm(dt){
   if(!hs.length){ if((cfg.burrows||shafts().length) && cfg.waves && G.time>=S.nextWave && nextWaveDue()){   /* no hive left: they burrow up, or come up the mine shafts */ S.waveN++; launchWave(waveBudget()); S.nextWave=G.time+cfg.waves.every*G.diff.interval; } return; }
   S.biomass+=cfg.rate*hs.reduce((n,h)=>n+(h.share||1)*(h.feed||1),0)*dt;   /* h.feed: a mission's own income boost for one hive (The Matron's Call) */
   for(const h of hs){
-    hiveWatch(h,dt); if(h.type==='hive') hiveAcidTick(h,dt);
+    hiveWatch(h,dt);
     h.spawnT-=dt; if(h.spawnT>0) continue; h.spawnT=hiveOpt(h,'guardEvery',14)*rand(0.8,1.2);
     const guards=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.homeHive===h.id&&e.role==='guard').length;
     if(guards>=Math.ceil(hiveOpt(h,'guardMax',4)*(h.share||1))) continue;   /* heir shafts behind one hive share its guards */
@@ -232,51 +232,80 @@ function hiveWatch(h,dt){
     if(!G.saidAggro){ G.saidAggro=true; say('Dr. Maas','The hive has noticed you. Keep your distance, or burn it down.','alert'); } }
 }
 
-/* ---------- a hive's acid (Dec 2026): keep your distance ----------
-   Around every hive lies one acid zone, `zone` tiles out from its edge (gapTo), drawn as a faint green rim on the hypha.
-   Outside it a soldier is always safe: nothing reaches past the rim, so there is nothing to dodge, only a distance to keep.
-   - Acid blood (hiveSpatter, from damage in 08-combat.js): every hit on the hive spatters acid back towards where the shot came from;
-     soldiers in the zone on that side (within `cone` radians) take `spat`, up to `close`× right against the hive, at most once per `every` s each.
-   - The pulse (hiveAcidTick): once soldiers have stood in the zone `delay` s, the hive squeezes for `warn` s and pushes a ring of acid out
-     to the rim (`ring` s) that hits everyone in the zone for `pulse`; then it waits `every2` s. No pools: nothing is left on the ground.
-   Damage × G.diff.acid. Off when the player is the Mycelium (the AI Corps missions are tuned without it) unless a mission sets
-   swarm.acid:true; a mission or a hive can switch it off with acid:false (hiveOpt). The Pyro has no exception: he burns from inside the zone. */
-const HIVE_ACID = { on:true, zone:2.5, spat:1.2, close:2, cone:0.9, every:0.5, delay:2, warn:0.8, ring:0.5, pulse:8, every2:8, spray:0.12 };
-function hiveAcidOn(h){ return HIVE_ACID.on&&h&&!h.dead&&h.type==='hive'&&!h.dying&&h.truce!=='corps'&&!!hiveOpt(h,'acid',G.side!=='swarm'); }
+/* ---------- a hive's acid blood (Dec 2026): keep your distance ----------
+   Every hit on a hive spatters acid back towards where the shot came from (hiveSpatter, from damage in 08-combat.js). It reaches
+   `zone` tiles out from the hive's edge (gapTo) and no further: a soldier farther off is always safe, there is nothing to dodge.
+   Soldiers in the zone on the shooter's side (within `cone` radians; the shooter always) take `spat`, up to `close`× right against
+   the hive, at most once per `every` s each; × G.diff.acid. No rim is drawn: the drops show how far it reaches.
+   The look: thick drops fly out in an arc (fx 'acidDrop') and land as sizzling splats on the ground (G.acidSplats, only to look at,
+   no damage); a soldier hit smokes, hisses and burns green (u.eatT, drawAcidEat / 3D in 33c); the hive tears open as it is hurt:
+   a wound opens at each of WOUNDS' hp marks (hiveWounds), it drips, and every open wound makes the spray thicker and spurts from it.
+   Off when the player is the Mycelium unless a mission sets swarm.acid:true; acid:false on a mission or hive switches it off.
+   The Pyro has no exception: he burns from inside the zone. */
+const HIVE_ACID = { on:true, zone:2.5, spat:3, close:2.5, cone:0.9, every:0.4, eat:1.6, spray:0.12, drops:6, perWound:3, flight:0.55, arc:34, splatLife:2.6, splatMax:90, drip:0.3 };
+/* the wounds: top-down direction (radians, 0 = east), height on the bulb (0 foot … 1 top), and the health share below which it opens */
+const WOUNDS = [ { a:0.5, t:0.55, at:0.85 }, { a:2.6, t:0.4, at:0.65 }, { a:-1.3, t:0.7, at:0.45 }, { a:-0.3, t:0.3, at:0.25 } ];
+function hiveAcidOn(h){ return HIVE_ACID.on&&h&&!h.dead&&h.type==='hive'&&h.truce!=='corps'&&!!hiveOpt(h,'acid',G.side!=='swarm'); }
 const acidMul=()=>(G.diff&&G.diff.acid)||1;
 function inAcid(u,h){ return !u.dead&&u.kind==='unit'&&u.faction==='corps'&&!u.downed&&!u.aboard&&!u.def.escort&&!u.def.convoy&&!u.invuln&&gapTo(u,h)<HIVE_ACID.zone*TILE; }
 function acidVictims(h){ return G.ents.filter(u=>inAcid(u,h)); }
-function acidHit(u,amt){ damage(u,amt*acidMul(),{faction:'swarm',dead:true,acid:true}); u.acidT=ANIM.acid; }
+function hiveWounds(h){ const f=h.hp/h.maxHp; return WOUNDS.filter(w=>f<w.at); }
+/* where a wound sits in 2D (on the sprite) */
+function woundAt(h,w){ const R=h.size*TILE*0.32; return { x:h.x+Math.cos(w.a)*R, y:h.y+Math.sin(w.a)*R*0.55-8-w.t*16 }; }
+function acidEat(u,amt){ damage(u,amt*acidMul(),{faction:'swarm',dead:true,acid:true}); u.acidT=ANIM.acid; u.eatT=HIVE_ACID.eat;
+  if(G.time>=(u.acidSaid||0)){ u.acidSaid=G.time+3; G.fx.push({k:'text',x:u.x,y:u.y-30,t:0.8,max:0.8,txt:'ACID',col:'#a6ff4a'}); if(isVisible(u)) SFX.play('hiss',u.x,u.y); } }
 function hiveSpatter(h,src){
   if(!hiveAcidOn(h)||!src||src.x==null||!src.faction||!hostile('swarm',src.faction)) return; const A=HIVE_ACID, a0=Math.atan2(src.y-h.y,src.x-h.x);
   for(const u of acidVictims(h)){ const da=Math.abs(((Math.atan2(u.y-h.y,u.x-h.x)-a0+Math.PI*3)%(Math.PI*2))-Math.PI); if(u!==src&&da>A.cone) continue;
     if(G.time<(u.spatAt||0)) continue; u.spatAt=G.time+A.every;
-    const near=1-clamp(gapTo(u,h)/(A.zone*TILE),0,1); acidHit(u,A.spat*(1+(A.close-1)*near)); }
-  if(G.time>=(h.sprayAt||0)){ h.sprayAt=G.time+A.spray; const e=h.size*TILE/2;   /* a few drops fly out towards the shooter, never past the rim */
-    for(let i=0;i<3;i++){ const a=a0+rand(-A.cone,A.cone)*0.7, sp=rand(60,130); G.fx.push({k:'spark',x:h.x+Math.cos(a)*e,y:h.y+Math.sin(a)*e-6,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-50,t:0.45,max:0.45,col:'#a6ff4a'}); } }
+    const near=1-clamp(gapTo(u,h)/(A.zone*TILE),0,1); acidEat(u,A.spat*(1+(A.close-1)*near)); }
+  if(G.time<(h.sprayAt||0)) return; h.sprayAt=G.time+A.spray;
+  const ws=hiveWounds(h), e=h.size*TILE/2, n=A.drops+A.perWound*ws.length;
+  let from=null, best=9; for(const w of ws){ const d=Math.abs(((w.a-a0+Math.PI*3)%(Math.PI*2))-Math.PI); if(d<best){ best=d; from=w; } }   /* it spurts from the open wound facing the shooter */
+  const o=from&&best<1.4?woundAt(h,from):{x:h.x+Math.cos(a0)*e*0.8,y:h.y+Math.sin(a0)*e*0.8-10};
+  for(let i=0;i<n;i++){ const a=a0+rand(-A.cone,A.cone)*0.8, r=e+rand(0.25,1)*A.zone*TILE, tx=h.x+Math.cos(a)*r, ty=h.y+Math.sin(a)*r, dur=A.flight*rand(0.75,1.2);
+    G.fx.push({k:'acidDrop',x:o.x,y:o.y,sx:o.x,sy:o.y,tx,ty,arc:A.arc*rand(0.7,1.3),sz:rand(3,5),t:dur,max:dur});
+    G.acidSplats.push({x:tx,y:ty,at:G.time+dur,t:A.splatLife,max:A.splatLife,r:rand(6,11),seed:Math.random()*10}); }
+  if(G.acidSplats.length>A.splatMax) G.acidSplats.splice(0,G.acidSplats.length-A.splatMax);
 }
-function hiveAcidTick(h,dt){
-  if(!hiveAcidOn(h)){ h.acidIn=0; h.pulse=null; return; } const A=HIVE_ACID;
-  if(h.pulse){ const p=h.pulse; p.t+=dt;
-    if(!p.hit&&p.t>=A.warn){ p.hit=true; for(const u of acidVictims(h)) acidHit(u,A.pulse); if(isVisible(h)) SFX.play('splat',h.x,h.y); }
-    if(p.t>=A.warn+A.ring){ h.pulse=null; h.pulseAt=G.time+A.every2; } return; }
-  const v=acidVictims(h).some(u=>!u.scent&&!veiled(u));   /* Hive Scent and the veil (Rogue): the hive does not notice him, so it does not squeeze */
-  h.acidIn=v?(h.acidIn||0)+dt:0;
-  if(v&&h.acidIn>=A.delay&&G.time>=(h.pulseAt||0)) h.pulse={t:0,hit:false};
+/* every frame: the splats fade, open wounds drip */
+function acidBloodTick(dt){ if(!G.acidSplats) G.acidSplats=[];
+  for(const s of G.acidSplats) if(G.time>=s.at) s.t-=dt; G.acidSplats=G.acidSplats.filter(s=>s.t>0);
+  for(const h of G.ents){ if(h.type!=='hive'||!hiveAcidOn(h)) continue; const ws=hiveWounds(h); if(!ws.length) continue;
+    h.dripT=(h.dripT||0)-dt; if(h.dripT>0) continue; h.dripT=HIVE_ACID.drip/ws.length*rand(0.7,1.3);
+    const p=woundAt(h,pick(ws)); G.fx.push({k:'spark',x:p.x+rand(-2,2),y:p.y,vx:rand(-6,6),vy:rand(10,30),air:0.9,t:0.7,max:0.7,col:'#a6ff4a'}); }
 }
-/* how much the hive is squeezed (2D and 3D draw it): below 1 while it gathers, a short swell when the ring leaves */
-function hiveSqueeze(h){ const p=h.pulse, A=HIVE_ACID; if(!p) return 1; if(p.t<A.warn){ const k=p.t/A.warn; return 1-0.12*k*k; } const k=(p.t-A.warn)/A.ring; return 1+0.08*Math.sin(Math.min(1,k)*Math.PI); }
-/* the rim and the ring, on the ground (2D, and the 3D ground layer): faint always, brighter with soldiers inside */
-function drawHiveAcid(now){ const A=HIVE_ACID;
-  for(const h of G.ents){ if(h.type!=='hive'||!hiveAcidOn(h)) continue; const e=h.size*TILE/2, R=A.zone*TILE, hot=(h.acidIn>0||h.pulse)?1:0;
-    const box=(r)=>{ ctx.beginPath(); ctx.roundRect(h.x-e-r,h.y-e-r,(e+r)*2,(e+r)*2,r); };
-    const sh=0.5+0.5*Math.sin(now/600+h.id);
-    ctx.save(); ctx.lineWidth=2; ctx.setLineDash([6,5]); ctx.lineDashOffset=-now/80; ctx.strokeStyle=`rgba(166,255,74,${0.18+0.08*sh+0.25*hot})`; box(R); ctx.stroke(); ctx.setLineDash([]);
-    if(hot){ ctx.fillStyle=`rgba(120,220,40,${0.05+0.04*sh})`; box(R); ctx.fill(); }
-    const p=h.pulse; if(p){ if(p.t<A.warn){ const k=p.t/A.warn; ctx.fillStyle=`rgba(166,255,74,${0.25*k})`; box(4+k*6); ctx.fill(); }
-      else { const k=Math.min(1,(p.t-A.warn)/A.ring); ctx.lineWidth=2+7*(1-k); ctx.strokeStyle=`rgba(190,255,110,${0.9*(1-k)+0.1})`; box(4+k*(R-4)); ctx.stroke(); } }
-    ctx.restore(); }
+/* a flying drop (fx 'acidDrop'): where it is now, and how high (px) */
+function acidDropAt(f){ const k=1-Math.max(0,f.t/f.max); return { x:f.sx+(f.tx-f.sx)*k, y:f.sy+(f.ty-f.sy)*k, h:Math.sin(k*Math.PI)*f.arc+(1-k)*8, k }; }
+function drawAcidDrop(f){ const p=acidDropAt(f), y=p.y-p.h;
+  ctx.fillStyle='rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(p.x,p.y,f.sz,f.sz*0.5,0,0,Math.PI*2); ctx.fill();
+  const b=acidDropAt({...f,t:Math.min(f.max,f.t+0.06)}); ctx.strokeStyle='rgba(166,255,74,.55)'; ctx.lineWidth=f.sz; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(b.x,b.y-b.h); ctx.lineTo(p.x,y); ctx.stroke(); ctx.lineCap='butt';   /* a short trail */
+  ctx.globalCompositeOperation='lighter'; ctx.fillStyle='rgba(140,255,60,.35)'; ctx.beginPath(); ctx.arc(p.x,y,f.sz*2.2,0,Math.PI*2); ctx.fill(); ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='#d8ff8a'; ctx.beginPath(); ctx.arc(p.x,y,f.sz,0,Math.PI*2); ctx.fill(); }
+/* the splats and the wounds' puddles on the ground (2D, and the 3D ground layer) */
+function drawAcidBlood(now){ if(!G.acidSplats) return;
+  for(const s of G.acidSplats){ if(G.time<s.at) continue; const a=s.t/s.max, g=1-a;
+    const r=s.r*(0.6+0.4*Math.min(1,g*5)+g*0.3);   /* it splashes open, then spreads a little */
+    ctx.fillStyle=`rgba(30,40,10,${0.45*a})`; ctx.beginPath(); ctx.ellipse(s.x,s.y,r*1.15,r*0.65,0,0,Math.PI*2); ctx.fill();   /* the scorched ground under it */
+    ctx.fillStyle=`rgba(110,215,30,${0.75*a})`; ctx.beginPath(); ctx.ellipse(s.x,s.y,r,r*0.55,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=`rgba(205,255,120,${0.7*a})`; ctx.beginPath(); ctx.ellipse(s.x-r*0.2,s.y-r*0.1,r*0.45,r*0.22,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=`rgba(225,255,170,${a})`; for(let i=0;i<4;i++){ const b=(now/300+s.seed+i*0.29)%1; ctx.fillRect(Math.round(s.x+Math.cos(s.seed+i*1.7)*r*0.6)-1,Math.round(s.y+Math.sin(s.seed+i*1.7)*r*0.3-b*10),2,2); }   /* bubbles and fumes */
+    ctx.fillStyle=`rgba(170,190,150,${0.35*a})`; { const b=(now/900+s.seed)%1; ctx.beginPath(); ctx.arc(s.x,s.y-6-b*16,2+b*5,0,Math.PI*2); ctx.fill(); } }
+  for(const h of G.ents){ if(h.type!=='hive'||!hiveAcidOn(h)) continue; const ws=hiveWounds(h);
+    for(const w of ws){ const R=h.size*TILE*0.42, x=h.x+Math.cos(w.a)*R, y=h.y+Math.sin(w.a)*R*0.6+10; ctx.fillStyle='rgba(110,210,30,.45)'; ctx.beginPath(); ctx.ellipse(x,y,11,5,0,0,Math.PI*2); ctx.fill(); } }
 }
+/* the wounds on the 2D hive: dark torn lips round a glowing slit that pulses */
+function drawHiveWounds(h,now){ if(!hiveAcidOn(h)) return;
+  for(const w of hiveWounds(h)){ const p=woundAt(h,w), q=0.6+0.4*Math.sin(now/180+w.a*3);
+    ctx.globalCompositeOperation='lighter'; ctx.fillStyle=`rgba(120,255,50,${0.25*q})`; ctx.beginPath(); ctx.arc(p.x,p.y,11,0,Math.PI*2); ctx.fill(); ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#1a0b20'; ctx.beginPath(); ctx.ellipse(p.x,p.y,9,5,w.a*0.4,0,Math.PI*2); ctx.fill();   /* torn lips */
+    ctx.fillStyle='#6b3a5c'; ctx.beginPath(); ctx.ellipse(p.x,p.y-1,9,5,w.a*0.4,Math.PI*1.1,Math.PI*1.9); ctx.fill();
+    ctx.fillStyle=`rgba(190,255,90,${q})`; ctx.beginPath(); ctx.ellipse(p.x,p.y,6,2.4*q+0.6,w.a*0.4,0,Math.PI*2); ctx.fill();   /* the glowing slit, pulsing */
+    ctx.fillStyle='rgba(166,255,74,.9)'; for(let i=0;i<2;i++){ const d=(now/600+w.a+i*0.5)%1; ctx.fillRect(Math.round(p.x-2+i*4),Math.round(p.y+3+d*12),2,3); } } }   /* runs down the bulb */
+/* a soldier the acid blood eats into: smoke and green flames (2D; 3D in 33c) */
+function drawAcidEat(u,now){ const a=Math.min(1,u.eatT/0.6), sp=SPR[u.sprite||u.def.sprite], hh=sp.h*(u.def.scale||2);
+  for(let i=0;i<5;i++){ const ph=(now/1000*0.8+i*0.2+u.id*0.13)%1; ctx.fillStyle=`rgba(165,180,150,${(0.5-ph*0.45)*a})`; ctx.beginPath(); ctx.arc(u.x-6+i*3+Math.sin(ph*5+i)*3,u.y-hh*0.5-ph*24,2+ph*5,0,Math.PI*2); ctx.fill(); }
+  for(let i=0;i<4;i++){ const f=0.5+0.5*Math.sin(now/45+i*2.3+u.id), x=u.x-6+i*4; ctx.fillStyle=`rgba(180,255,80,${(0.5+0.5*f)*a})`; ctx.beginPath(); ctx.moveTo(x-3,u.y); ctx.lineTo(x,u.y-8-f*8); ctx.lineTo(x+3,u.y); ctx.fill(); } }
 
 /* ---------- the hunt: a Husk leads the Mycelium to your soldiers (during play and after a defeat) ----------
    Every `every` seconds (afterEvery once the mission is lost), as long as soldiers live:

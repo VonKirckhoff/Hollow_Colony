@@ -200,6 +200,7 @@ function render3D(now){
           put(x+((hdRnd(f.seed+k)-0.5)*56+Math.sin(t*3+k)*5)/TILE,gy+0.3+t*46/TILE,z+(hdRnd(f.seed+k+40)-0.5)*40/TILE,(4+t*9)*4.5/TILE,'#34323a',Math.max(0,0.8-t*0.3),true);   /* darker than in 2D: the 3D ground is lighter */ }
         break; }
       case 'mlight': put(x,gy+0.6,z,1.0,'#ffd690',a*0.5); break;
+      case 'acidDrop': { const p=acidDropAt(f), dx=p.x/TILE, dz=p.y/TILE, dy=v3H(dx,dz)+0.25+p.h/TILE*1.4; put(dx,dy,dz,f.sz*0.13,'#a6ff4a',0.6); put(dx,dy,dz,f.sz*0.06,'#e4ffb0',1); break; }   /* a hive's acid blood in flight */
       case 'slash': put(x,gy+0.6,z,0.5,'#ffffff',a*0.8); break; } }
   for(let i=nt*6;i<(V3.lastNt||0)*6;i++){ P[i]=0; Cc[i]=0; } V3.lastNt=nt;
   V3.tracers.geometry.setDrawRange(0,nt*2); V3.tracers.geometry.attributes.position.needsUpdate=true; V3.tracers.geometry.attributes.color.needsUpdate=true;
@@ -207,6 +208,8 @@ function render3D(now){
   for(const [e,g] of V3.objs){ if(!g.visible||e.kind!=='unit') continue; const p=g.position, top=g.userData.top;
     if(e.burnT>0) for(let i=0;i<2;i++) put(p.x+rand(-0.15,0.15),p.y+rand(0.2,top),p.z+rand(-0.15,0.15),rand(0.15,0.3),Math.random()<0.5?'#ff8a2a':'#ffe08a',0.8);
     if(e.acidT>0) put(p.x+rand(-0.15,0.15),p.y+rand(0.2,top*0.8),p.z+rand(-0.15,0.15),0.14,'#a6ff4a',0.7);
+    if(e.eatT>0){ const k=Math.min(1,e.eatT/0.6); for(let i=0;i<4;i++){ const ph=(now/1000*0.8+i*0.25+e.id*0.13)%1; put(p.x+Math.sin(ph*5+i)*0.15,p.y+top*0.5+ph*0.9,p.z+Math.cos(i*2)*0.12,0.15+ph*0.35,'#a9b49a',(0.5-ph*0.45)*k,true); }   /* acid blood eats into him: smoke and green flames */
+      for(let i=0;i<3;i++){ const f=0.5+0.5*Math.sin(now/45+i*2.3+e.id); put(p.x+(i-1)*0.12,p.y+0.08+f*0.12,p.z+rand(-0.06,0.06),0.12+f*0.1,'#b4ff50',(0.5+0.5*f)*k); } }
     if(e.chargeT>0) put(p.x+Math.sin(g.userData.yaw)*0.35,p.y+top*0.75,p.z+Math.cos(g.userData.yaw)*0.35,0.25+0.15*Math.sin(now/40),'#c7f05a',0.9);
     if(e.beam&&!e.beam.dead){ const b=V3.objs.get(e.beam); if(b) for(let k=1;k<6;k++){ const t=((k/6)+now/900)%1; put(p.x+(b.position.x-p.x)*t,p.y+0.6+(b.position.y-p.y)*t,p.z+(b.position.z-p.z)*t,0.12,'#78ffbe',0.8); } } }
   for(const [e,g] of V3.objs) if(g.visible&&g.userData.opening>0){ const p=g.userData.opening; for(let i=0;i<3;i++){ const d=(now/900+i/3+e.id*0.13)%1, a=i*2.4+now/700; put(g.position.x+Math.cos(a)*d*0.4*p,g.position.y+0.4+d*0.8*p,g.position.z+Math.sin(a)*d*0.4*p,0.1,i%2?'#a6ff4a':'#c58cff',(1-d)*0.9); } }   /* an egg breathing out spores */
@@ -253,7 +256,7 @@ function v3GroundLayer(now){
   begin();
   try{
     for(const d of G.decals){ if(inView(d)) drawDecal(d,true); }
-    { const vv=MYCEL.veins; MYCEL.veins=vv&&!MYCEL3D.veins; try{ drawMycel(now,vx0,vy0,vx1,vy1); } finally { MYCEL.veins=vv; } } drawCreepLife(now,vx0,vy0,vx1,vy1); drawPools(now); drawHiveAcid(now); v3WreckGround(); drawRelicGround(); drawDrags(); drawPrints(); drawFires(now);
+    { const vv=MYCEL.veins; MYCEL.veins=vv&&!MYCEL3D.veins; try{ drawMycel(now,vx0,vy0,vx1,vy1); } finally { MYCEL.veins=vv; } } drawCreepLife(now,vx0,vy0,vx1,vy1); drawPools(now); drawAcidBlood(now); v3WreckGround(); drawRelicGround(); drawDrags(); drawPrints(); drawFires(now);
     for(const e of G.ents){ if(e.dead||!e.def||!e.def.ground||!inView(e)) continue; if(e.wall){ drawTunnel(e,now); continue; } const a=ARTC[e.def.art]; if(a){ ctx.globalAlpha=0.9; ctx.drawImage(a,e.tx*TILE,e.ty*TILE,e.size*TILE,e.size*TILE); ctx.globalAlpha=1; } }
     fxOnly(V3_GROUND_FX);
   }catch(err){ if(!V3.layerErr){ V3.layerErr=true; console.warn('3D ground layer:',err); } }

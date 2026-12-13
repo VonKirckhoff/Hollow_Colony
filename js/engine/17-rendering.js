@@ -40,7 +40,7 @@ function render(now){
   // decals
   for(const d of G.decals){ if(inView(d)) drawDecal(d,false); }
   drawRelicGround();   /* a rover's tracks and the prints round it (29-relics.js) */
-  drawPools(now); drawHiveAcid(now); drawDrags(); drawPrints(); drawFires(now); drawGlints(now,vx0,vy0,vx1,vy1);
+  drawPools(now); drawAcidBlood(now); drawDrags(); drawPrints(); drawFires(now); drawGlints(now,vx0,vy0,vx1,vy1);
   for(const e of G.ents){ if(e.dead||!e.def||!e.def.ground||!inView(e)||(e.under&&!e.heir)) continue; if(e.wall){ drawTunnel(e,now); continue; }   /* a Swarm tunnel in the map wall */ const a=ARTC[e.def.art]; ctx.globalAlpha=0.9; ctx.drawImage(a,e.tx*TILE,e.ty*TILE,e.size*TILE,e.size*TILE); ctx.globalAlpha=1;
     if(e.def.capture){ const r=e.size*TILE*0.62, col=e.state==='contested'?'#ff9a3c':e.owned?'#5fe3b0':e.state==='theirs'?'#ff5a4f':'#ffb347';
       ctx.lineWidth=4; ctx.strokeStyle='rgba(0,0,0,.6)'; ctx.beginPath(); ctx.arc(e.x,e.y,r,0,Math.PI*2); ctx.stroke();
@@ -177,7 +177,7 @@ function drawUnit(u){
   if(u.stance==='attack'&&G.sel.includes(u)){ ctx.fillStyle='#ff5a4f'; ctx.fillRect(Math.round(u.x)-3,y-6,6,2); }
   if(u.quiet&&G.sel.includes(u)){ ctx.fillStyle='#9fd3ff'; ctx.fillRect(Math.round(u.x)-3,y-10,6,2); }   /* hold fire */
   if(u.vet&&u.vet.hero){ const yy=Math.round(u.y-(SPR[u.def.sprite].h*(u.def.scale||2))-12); ctx.fillStyle='#000'; ctx.fillRect(Math.round(u.x)-3,yy-1,7,7); ctx.fillStyle='#ffd23f'; ctx.fillRect(Math.round(u.x)-1,yy,3,5); ctx.fillRect(Math.round(u.x)-2,yy+1,5,3); }
-  drawIdle(u,w,h,now); if(u.chargeT>0) drawSpitCharge(u,now); if(u.burnT>0) drawBurning(u,now); if(u.acidT>0) drawAcidOn(u,now); if(u.glintT>0&&u.vet&&u.vet.rank>0) drawGlint(u,y);
+  drawIdle(u,w,h,now); if(u.chargeT>0) drawSpitCharge(u,now); if(u.burnT>0) drawBurning(u,now); if(u.acidT>0) drawAcidOn(u,now); if(u.eatT>0) drawAcidEat(u,now); if(u.glintT>0&&u.vet&&u.vet.rank>0) drawGlint(u,y);
   if(u.suppressT>0 && isVisible(u)){ ctx.fillStyle='rgba(159,211,255,.85)'; for(let k=0;k<2;k++){ const yy=Math.round(u.y-30+k*4); ctx.fillRect(Math.round(u.x)-3,yy,2,2); ctx.fillRect(Math.round(u.x)+1,yy,2,2); ctx.fillRect(Math.round(u.x)-1,yy+2,2,2); } }
 }
 /* the crashed Osprey in 2D: its sprite holds the dropship at 1 px per art pixel turned by -0.32, so it is drawn at the 2D dropship's scale
@@ -190,8 +190,8 @@ function drawBuilding(b,now){
   let x=b.kind==='building'&&b.def.noBlock ? Math.round(b.x-w/2) : b.tx*TILE + Math.round((b.size*TILE-w)/2);
   let y=b.def.noBlock ? Math.round(b.y-h/2-4) : b.ty*TILE + Math.round((b.size*TILE-h)/2);
   if(!b.def.noBlock&&b.type!=='hive'&&b.type!=='wreck') drawShadow(b.x+4,b.y+b.size*TILE*0.32,b.size*TILE*0.5,b.size*TILE*0.22);
-  if(b.type==='hive'){ const f=b.hp/b.maxHp, hurt=f<0.33?2:f<0.66?1:0, q=hiveSqueeze(b), qw=w*q, qh=h*(2-q);   /* hurt: roots wither, the heart slows · q: it squeezes before an acid pulse (HIVE_ACID) */
-    ctx.drawImage(hiveFrame((now/1000)*[1,0.75,0.5][hurt]+b.id*0.37,hurt),Math.round(b.x-qw/2),Math.round(b.y+h/2-4-qh),Math.round(qw),Math.round(qh)); }   /* the root bulb beats on its own (hiveFrame) */
+  if(b.type==='hive'){ const f=b.hp/b.maxHp, hurt=f<0.33?2:f<0.66?1:0;   /* hurt: roots wither, the heart slows */
+    ctx.drawImage(hiveFrame((now/1000)*[1,0.75,0.5][hurt]+b.id*0.37,hurt),Math.round(b.x-w/2),Math.round(b.y-h/2-4),w,h); drawHiveWounds(b,now); }   /* the root bulb beats on its own (hiveFrame) · torn open as it is hurt (WOUNDS, 12-brood-director.js) */   /* the root bulb beats on its own (hiveFrame) */
   else if(b.type==='choirpod'){ drawChoirPod(b,art,now); }   /* Rogue, Among Them */
   else if(b.type==='cocoon'&&b.mound){ drawMound(b,now); }   /* a body pulled under (Dec 2026, 25-hive-life.js) */
   else if(b.type==='cocoon'){ let p=1+Math.sin(now/120)*0.06*(1-b.hatchT/(b.hatchMax||BUILDINGS.cocoon.hatch)+0.3), jx=0;
@@ -222,6 +222,7 @@ function drawFx(){
       case 'boom': { const r=f.r*(1-a*0.6); ctx.globalAlpha=a*0.55; ctx.fillStyle=f.col||'#ffa03c'; ctx.beginPath(); ctx.arc(f.x,f.y,r,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; break; }
       case 'dust': { const r=f.r0+(1-a)*f.r1; ctx.globalAlpha=a*0.5; ctx.fillStyle=f.col; ctx.beginPath(); ctx.arc(f.x,f.y,r,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; break; }
       case 'hivedeath': drawHiveDeath(f); break;
+      case 'acidDrop': drawAcidDrop(f); break;   /* a hive's acid blood in flight (HIVE_ACID) */
       case 'casing': drawCasing(f); break; case 'melt': drawMelt(f); break; case 'meteor': drawMeteor(f); break;
       case 'helmet': drawHelmet(f); break; case 'screech': drawScreech(f); break; case 'topple': drawTopple(f); break; case 'shaftspit': drawShaftSpit(f); break; case 'bulge': drawBulge(f); break; case 'mlight': drawMuzzleLight(f); break; case 'order': drawOrderMark(f); break; case 'devil': drawDevil(f); break; case 'debris': drawDebris(f); break;
       case 'shock': drawShock(f); break; case 'nade': drawNade(f); break; case 'nsmoke': drawNadeSmoke(f); break; case 'stomp': drawStomp(f); break; case 'landring': drawLandRing(f); break;

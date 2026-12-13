@@ -542,7 +542,12 @@ function v3Hive(e){
   if(!U.puffs.length) U.puffs.push(V(0.9,0.1,0));
   /* spores drifting up from the puffs */
   U.spores=[]; for(let k=0;k<Math.max(0,HIVE3D.spores|0);k++){ const s=ball(glow('#c7f05a'),0.03,0.03,0.03,0,0,0); s.userData.from=U.puffs[k%U.puffs.length]; s.userData.ph=h(k,50); g.add(s); U.spores.push(s); }
+  /* the wounds (WOUNDS, 12-brood-director.js): dark torn lips round a glowing slit, hidden until the hive's health drops below their mark */
+  U.wounds=WOUNDS.map((w,i)=>{ const a3=Math.atan2(Math.cos(w.a),Math.sin(w.a)), p=surf(0.15+w.t*0.6,a3,0.01), wg=grp(p.x,p.y,p.z); wg.lookAt(p.x*2,p.y,p.z*2);
+    wg.add(ball(glow('#1d0f24'),0.32,0.18,0.07,0,0,0)); wg.add(ball(glow('#6b3a5c'),0.34,0.06,0.08,0,0.13,0.01)); const slit=ball(glow('#b8ff5a'),0.24,0.09,0.08,0,0,0.02); wg.add(slit); wg.visible=false; body.add(wg); return { g:wg, slit, w }; });
   U.hive=true; U.hurt=0; U.top=2.2; return g; }
+function v3HiveWounds(e,U,T){ if(!U.wounds) return; const f=e.hp/e.maxHp, on=hiveAcidOn(e);
+  for(const o of U.wounds){ o.g.visible=on&&f<o.w.at; if(o.g.visible) o.slit.scale.set(0.24,0.09*(0.7+0.6*Math.abs(Math.sin(T*3+o.w.a*3))),0.08); } }
 /* the look for a hurt level (0 healthy, 1 below 66%, 2 below 33%), as in hiveDraw in 2D: which roots wither, cracks, sagging, dim bud */
 function v3HiveHurt(g,hurt){ const U=g.userData, C=HIVE3D_COL; if(U.hurt===hurt) return; U.hurt=hurt;
   U.roots.forEach((r,i)=>{ const dead=hurt>0&&(i%3===0||(hurt>1&&i%3===1)); r.dead=dead; r.g.scale.setScalar(dead?0.6:1); for(const p of r.parts) p.material=dead?shiny(C.dead,{ specular:0x222222, shininess:10 }):fung(C.root); for(const s of r.sap) s.visible=!dead; });
@@ -556,7 +561,7 @@ function v3PoseHive(e,g,T){ const U=g.userData, f=clamp(e.hp/e.maxHp,0,1), hurt=
   U.roots.forEach((r,i)=>{ if(r.dead) return; r.sap.forEach((s,k)=>{ const q=((T*D.sapSpeed*rate+i*0.23+k/r.sap.length)%1+1)%1; r.curve.getPointAt(1-q,p);   /* from the tip up to the bulb */
     const rad=0.19+(0.035-0.19)*(1-q); s.position.set(p.x,p.y+rad*0.75,p.z); s.scale.setScalar(0.03+0.03*Math.sin(q*Math.PI)); }); });
   U.spores.forEach(s=>{ const q=((T*0.22+s.userData.ph)%1), o=s.userData.from; s.position.set(o.x+Math.sin(T*1.7+s.userData.ph*9)*0.12*q,o.y+q*D.sporeRise,o.z+Math.cos(T*1.3+s.userData.ph*7)*0.12*q); s.scale.setScalar(0.03*Math.sin(q*Math.PI)); });
-  { const q=hiveSqueeze(e); if(q!==1){ g.scale.x*=q; g.scale.z*=q; g.scale.y*=2-q; } }   /* it squeezes before an acid pulse (HIVE_ACID) */
+  v3HiveWounds(e,U,T);   /* torn open as it is hurt (WOUNDS) */
   v3PoseEye(e,U,T,rate); }
 /* ---------- the hive's eye (Nov 2026): the green heart on the front is an eye full of swimming cells ----------
    A canvas texture on the heart ball (planar uv: the front half shows the canvas as a disc). With nobody near, now and then a few
