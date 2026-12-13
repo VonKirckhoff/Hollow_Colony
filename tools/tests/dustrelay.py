@@ -115,6 +115,12 @@ CASES=[
 ('no extra crates by the east hive (Dec 2026)','''const G=start(); const ex=()=>G.ents.filter(c=>!c.dead&&c.kind==='crate'&&c.value&&Math.hypot(c.x/TILE-70.5,c.y/TILE-9.5)<8);
   const n0=ex().length; build(); G.vars.open=true; for(const h of G.ents) if(!h.dead&&h.type==='hive'&&Math.hypot(h.x/TILE-16,h.y/TILE-8)<4) kill(h,null); for(let i=0;i<5&&!G.vars.second;i++) step(1);
   ok(G.vars.second&&ex().length===n0,'still '+n0+' crate(s) round the east hive ('+ex().length+')');'''),
+('carrying a Sentry Gun he can still build the tower (Dec 2026)','''const G=start(); ok(build(true),'tower up'); G.salvage=100; const e=eng(); tp(e,40,35); ok(sentryAt(39,37)==='ordered','sentry ordered'); ok(guardUp(),'guard up');
+  const sg=G.ents.find(x=>!x.dead&&x.type==='sentry'); e.order={type:'pack',target:sg}; for(let i=0;i<20&&!e.carry;i++){ calm(); step(0.5); } ok(!!e.carry,'he carries the Sentry Gun');
+  kill(relay(),null); step(1); G.salvage=150; selectEntities([e]); const bs=cmdButtons(); const rb=bs.find(b=>b.row==='Build'&&/Relay Tower/.test(b.tip));
+  ok(!!rb&&!rb.off,'the Relay Tower button shows and is usable ('+bs.filter(b=>b.row==='Build').map(b=>b.tip.split('|')[0]).join(',')+')'); ok(bs.some(b=>b.row==='Sentry'&&b.key==='D'),'Deploy sentry still there'); ok(!bs.some(b=>b.key==='U'),'no Pack up with full hands');
+  startPlacing('relay'); ok(ui.placing&&ui.placing.type==='relay','placing the tower'); ui.mouse.wx=36.5*TILE; ui.mouse.wy=34.5*TILE; const s0=G.salvage; tryPlace(false); ok(G.salvage<s0&&e.order&&e.order.btype==='relay','he takes the order');
+  for(let i=0;i<60&&!(relay()&&relay().built);i++){ calm(); step(1); } ok(relay()&&relay().built,'the tower stands again'); ok(e.carry&&e.carry.type==='sentry','and he still carries the Sentry Gun');'''),
 ('save and load with the kit carried','''const G=start(); build(); const k=landed(); const e=eng(); tp(e,k.x/TILE-0.5,k.y/TILE-0.5); step(4); ok(e.kit&&site(),'carried, site up');
   ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame(),'loaded'); const G2=__hc.G; step(0.5); const e2=eng(); ok(e2&&e2.kit&&e2.kit.tag==='breach'&&site(),'still carried, the site is still there');
   e2.invuln=false; e2.dead=true; step(1); ok(kit()&&!site(),'and still drops'); goMenu('menu');'''),

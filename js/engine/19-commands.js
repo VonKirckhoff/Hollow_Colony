@@ -39,9 +39,10 @@ function tryPlace(keep){
   if(G.salvage<d.cost){ toast('Not enough salvage.'); return; }
   if(!s.ok&&placeRuleMsg(ui.placing.type,s.tx,s.ty)){ toast(placeRuleMsg(ui.placing.type,s.tx,s.ty)); return; }
   if(!s.ok){ toast(d.needsSite?(G.mission.relayPads?'Here the Relay Tower can only go on the marked relay pad.':'Relay Towers must be built on a free, explored relay pad.'):'Cannot build there.'); return; }
-  const eng=myUnits().filter(u=>u.def.builder&&!u.carry); if(!eng.length){ ui.placing=null; return; }
+  /* every Engineer may build, also one carrying a folded sentry (he keeps it on his back); free hands go first */
+  const eng=myUnits().filter(u=>u.def.builder&&!(u.order&&u.order.deploy)); if(!eng.length){ ui.placing=null; return; }
   const cx=(s.tx+d.size/2)*TILE, cy=(s.ty+d.size/2)*TILE;
-  eng.sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy));
+  eng.sort((a,b)=>(!!a.carry-!!b.carry)||Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy));
   const u=eng.find(e=>!e.order||e.order.type!=='build')||eng[0];
   if(u.order&&u.order.type==='build'&&!u.order.site) G.salvage+=BUILDINGS[u.order.btype].cost;
   SFX.play('place'); bark(u,'build'); G.salvage-=d.cost; u.order={type:'build',btype:ui.placing.type,tx:s.tx,ty:s.ty}; u.target=null; u.path=null; u.goal=null;
