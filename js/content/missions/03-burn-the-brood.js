@@ -28,7 +28,7 @@ MISSIONS.push(
       buildings:[ ['hq','P'] ], hiveHp:6,
       /* per hive: c is the big nest with spitters among its guards; e is tougher and angrier */
       hives:[ 'a', 'b', { at:'c', guardMax:8, guards:['drone','drone','spitter'], aggro:10 }, 
-          'd', { at:'e', hp:6, rage:1.4 } ],
+          'd', { at:'e', hp:8, rage:1.4 } ],
       shafts:[ {x:2,y:21,wall:'w'}, {x:36,y:3,wall:'n'}, {x:69,y:18,wall:'e'} ] },   // old mine shafts in the west, north and east ridges: with the hives gone, the Mycelium comes up out of these
     limits:{ sentry:5 },
     landingZone:{ tx:42, ty:40, max:14, delay:25 },   // pad east of the Command Post: order replacements, never more than the 14 you start with
