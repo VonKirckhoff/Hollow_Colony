@@ -25,7 +25,7 @@ MISSIONS.push(
     ],
     start:{ salvage:350, camera:'P',
       units:[ ['engineer','P',2], ['trooper','P',6], ['gunner','P',2], ['pyro','P',2], ['medic','P',2] ],
-      buildings:[ ['hq','P'] ], hiveHp:4,
+      buildings:[ ['hq','P'] ], hiveHp:6,
       /* per hive: c is the big nest with spitters among its guards; e is tougher and angrier */
       hives:[ 'a', 'b', { at:'c', guardMax:8, guards:['drone','drone','spitter'], aggro:10 }, 
           'd', { at:'e', hp:6, rage:1.4 } ],
