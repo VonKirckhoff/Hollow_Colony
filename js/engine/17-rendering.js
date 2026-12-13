@@ -87,6 +87,7 @@ function render(now){
   paintFog(); ctx.imageSmoothingEnabled=true; ctx.drawImage(fogCanvas,0,0,m.w,m.h,0,0,m.w*TILE,m.h*TILE); ctx.imageSmoothingEnabled=false;
   drawRelicGlimmer(now);   /* a rover's lamp seen from afar in the dark (29-relics.js) */
   drawProxPings();   /* tracker pings of enemies in the dark close to what you see (22-squad-life.js) */
+  drawFlaresAir(now); drawFlareAim(now);   /* a burning flare in the hand or in the air, and its arc while aiming (22-squad-life.js) */
   // bars
   for(const e of list){ if(e.kind==='crate'||e.kind==='body'||e.ospTunnel) continue; const crew=e.crew&&e.vet&&isRogue(), show=G.sel.includes(e)||e.hp<e.maxHp||(e.kind==='building'&&!e.built)||(crew&&e.vet.taint>=15); if(!show) continue;
     const w=e.kind==='building'?e.size*TILE*0.8:24, x=Math.round(e.x-w/2), y=Math.round(e.kind==='building'?e.y-e.size*TILE/2-8:e.y-(SPR[e.def.sprite].h*(e.def.scale||2))-6);
@@ -215,7 +216,7 @@ function drawFx(){
       case 'tendril': { const g=1-a, x=f.x+(f.tx-f.x)*Math.min(1,g*1.6), y=f.y+(f.ty-f.y)*Math.min(1,g*1.6); ctx.strokeStyle=`rgba(150,100,180,${Math.min(1,a*1.8)})`; ctx.lineWidth=1;   /* a mycel thread creeping to a healing creature's feet */
         ctx.beginPath(); ctx.moveTo(f.x,f.y); ctx.quadraticCurveTo((f.x+x)/2+Math.sin(f.seed+g*6)*5,(f.y+y)/2+Math.cos(f.seed)*4,x,y); ctx.stroke(); ctx.fillStyle=`rgba(166,255,74,${a})`; ctx.fillRect(Math.round(x)-1,Math.round(y)-1,2,2); break; }
       case 'flash': ctx.fillStyle='#fff3c4'; ctx.fillRect(Math.round(f.x)-3,Math.round(f.y)-3,6,6); break;
-      case 'spark': case 'ember': ctx.fillStyle=f.col; ctx.globalAlpha=a; ctx.fillRect(Math.round(f.x),Math.round(f.y),2,2); ctx.globalAlpha=1; break;
+      case 'spark': case 'ember': ctx.fillStyle=f.col; ctx.globalAlpha=a; ctx.fillRect(Math.round(f.x),Math.round(f.y-(f.air?f.air*(0.3+0.7*a)*TILE*SQUAD.flare.lift2d:0)),2,2); ctx.globalAlpha=1; break;   /* f.air: a spark off a flare in the air */
       case 'flame': { const sz=Math.round(4+(1-a)*8); ctx.fillStyle=a>0.6?'#ffe08a':a>0.3?'#ff8a2a':'rgba(120,50,20,.6)'; ctx.fillRect(Math.round(f.x-sz/2),Math.round(f.y-sz/2),sz,sz); break; }
       case 'slash': ctx.strokeStyle=`rgba(255,255,255,${a})`; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(f.x-8*f.face,f.y-6); ctx.lineTo(f.x+8*f.face,f.y+6); ctx.stroke(); break;
       case 'boom': { const r=f.r*(1-a*0.6); ctx.globalAlpha=a*0.55; ctx.fillStyle=f.col||'#ffa03c'; ctx.beginPath(); ctx.arc(f.x,f.y,r,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; break; }

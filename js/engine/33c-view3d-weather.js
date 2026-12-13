@@ -186,7 +186,7 @@ function render3D(now){
     if(f.x==null||f.wr) continue; const x=f.x/TILE, z=f.y/TILE, gy=v3H(x,z);
     switch(f.k){
       case 'flash': put(x,gy+0.6,z,0.4,'#fff3c4',1); break;
-      case 'spark': case 'ember': put(x,gy+0.35+(1-a)*0.5,z,0.13,f.col||'#ffb347',a); break;
+      case 'spark': case 'ember': put(x,gy+(f.air?f.air*(0.3+0.7*a):0.35+(1-a)*0.5),z,0.13,f.col||'#ffb347',a); break;
       case 'flame': put(x,gy+0.35+(1-a)*0.6,z,0.28+(1-a)*0.5,a>0.6?'#ffe08a':a>0.3?'#ff8a2a':'#783214',a); break;
       case 'boom': put(x,gy+0.45,z,(f.r/TILE)*2.2*(1-a*0.6),f.col||'#ffa03c',a*0.9); break;
       case 'nsmoke': put(x,gy+0.6+f.h*1.3,z,0.12+(1-a)*0.18,'#9a9aa2',a*0.45,true); break;   /* a flying grenade's smoke trail, at the height of its arc as the shot is drawn */
@@ -215,9 +215,13 @@ function render3D(now){
   V3.smoke=V3.smoke.filter(s=>(s.t+=dt)<(s.life||2.5));   /* s.life: a wreck's plumes hang longer */
   for(const mk of G.markers){ const x=mk.x/TILE, z=mk.y/TILE; put(x,v3H(x,z)+2+Math.sin(now/250)*0.1,z,0.7,mk.col||'#ffb347',0.9); }
   for(const f of G.flareList||[]) if(flareLit(f)){ const x=f.x/TILE, z=f.y/TILE; put(x,v3H(x,z)+0.3,z,1.2,'#ff6040',0.8); }
+  for(const f of G.flareList||[]) if(flareFlying(f)){   /* burning in the hand and in the air: the tip, a glowing streak behind it */
+    const P=v3FlarePos(f,f.fly), fl=0.85+0.15*Math.sin(now/30); put(P.x,P.y,P.z,0.55*fl,'#fff2d0',0.95); put(P.x,P.y,P.z,1.1,'#ff5040',0.7);
+    if(f.fly>0) for(let i=1;i<=7;i++){ const Q=v3FlarePos(f,Math.max(0,f.fly-SQUAD.flare.trail*i/7)), a=1-i/8; put(Q.x,Q.y,Q.z,0.25+0.35*a,'#ff5a40',0.55*a); } }
   v3ScenerySmoke(now,put); v3Ships(now,lights,put); cap=n+140; v3Ambient(now,put,lights);   /* the meteorite and dust devil always get their own room */
   hidePool(V3.fxPool,n);
   for(const f of G.flareList||[]) if(flareLit(f)){ const x=f.x/TILE, z=f.y/TILE; lights.push({x,y:v3H(x,z)+0.6,z,i:2,c:0xff6a50,d:(SQUAD.flare.light||6)*1.1}); }
+  for(const f of G.flareList||[]) if(flareFlying(f)){ const P=v3FlarePos(f,f.fly), L=flareGlow(f); lights.push({x:P.x,y:P.y+0.2,z:P.z,i:2*Math.max(0.4,L.k),c:0xff6a50,d:(SQUAD.flare.light||6)*1.1*Math.max(0.4,L.k)}); }   /* the light flies along */
   const near=l=>Math.hypot(l.x-V3.look.x,l.z-V3.look.z); lights.sort((a,b)=>near(a)-near(b));
   let lampsUsed=0; const use=lights.filter(l=>!l.lamp||lampsUsed++<VIEW3D.lamps);
   v3LampShare(lights.filter(l=>l.lamp));
@@ -269,7 +273,7 @@ function v3GroundLayer(now){
     for(const e of G.sel){ if(e.kind==='building'&&e.rally){ ctx.strokeStyle='rgba(95,227,176,.6)'; ctx.lineWidth=2; ctx.setLineDash([3,5]); ctx.beginPath(); ctx.moveTo(e.x,e.y); ctx.lineTo(e.rally.x,e.rally.y); ctx.stroke(); ctx.setLineDash([]); } }
     fxOnly(V3_TOP_FX);
     if(G.side==='swarm'){ drawSwarmOrders(now); }
-    drawPlacement(); for(const z of G.rings||[]) drawRing(z,now);
+    drawPlacement(); for(const z of G.rings||[]) drawRing(z,now); drawFlareGround(now);
   }catch(err){ if(!V3.layerErr){ V3.layerErr=true; console.warn('3D ground layer:',err); } }
   copy(V3.topCtx,V3.u.top.value);
   V3.u.decR.value.set(x0/TILE,y0/TILE,side/TILE,side/TILE); }
@@ -324,6 +328,7 @@ function v3Overlay(now){
     ctx.save(); ctx.translate(ax,ay); ctx.rotate(a); ctx.fillStyle='#0a0b10'; ctx.beginPath(); ctx.moveTo(16,0); ctx.lineTo(-10,-12); ctx.lineTo(-10,12); ctx.fill();
     ctx.fillStyle=mk.col||'#ffb347'; ctx.beginPath(); ctx.moveTo(12,0); ctx.lineTo(-7,-9); ctx.lineTo(-7,9); ctx.fill(); ctx.restore();
     label(mk.label.toUpperCase(),'#ffe2a8',{x:clamp(ax-Math.cos(a)*34,50,ui.vw-50),y:clamp(ay-Math.sin(a)*24,top+14,bottom-6)}); }
+  v3FlareAim(now);   /* aiming a flare: its arc (22-squad-life.js) */
   if(ui.rdrag&&Math.hypot(ui.rdrag.x1-ui.rdrag.x0,ui.rdrag.y1-ui.rdrag.y0)>18){ const r=ui.rdrag; ctx.strokeStyle='#5fe3b0'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(r.x0,r.y0); ctx.lineTo(r.x1,r.y1); ctx.stroke();
     const d=Math.atan2(r.y1-r.y0,r.x1-r.x0); ctx.save(); ctx.translate(r.x1,r.y1); ctx.rotate(d); ctx.fillStyle='#5fe3b0'; ctx.beginPath(); ctx.moveTo(8,0); ctx.lineTo(-6,-7); ctx.lineTo(-6,7); ctx.fill(); ctx.restore(); }
   if(ui.drag&&ui.drag.box){ const d=ui.drag, x=Math.min(d.x0,d.x1), y=Math.min(d.y0,d.y1), w=Math.abs(d.x1-d.x0), h=Math.abs(d.y1-d.y0);

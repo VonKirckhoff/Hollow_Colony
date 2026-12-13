@@ -9,7 +9,7 @@ const SQUAD = {
   acid:{ splash:1.2, splashDmg:6, pool:3, poolDps:5, poolR:14 },     // tiles / hp / seconds / hp per second / px
   cover:{ factor:0.6 },                                              // ranged damage taken in cover (×)
   suppress:{ time:1.4, slow:0.55 },                                  // seconds, speed factor
-  flare:{ light:6, time:45, range:9, perMission:3, perDarkMission:6 },
+  flare:{ light:6, time:45, range:9, perMission:3, perDarkMission:6, strike:0.4, flyBase:0.5, flyPerTile:0.085, apexBase:1.0, apexPerTile:0.14, hand:0.6, lift2d:0.75, spin:11, trail:0.4, airLight:0.5, handLight:0.2 },
   voice:{ gap:1.6 },                                                 // seconds between two voice lines
   moveFire:{ rate:1.35 }                                             // firing on the move: time between shots ×
 };
@@ -126,33 +126,100 @@ function coverDamage(t,amt,src){
 }
 function suppress(t){ if(t.kind!=='unit'||t.faction==='corps'||t.def.boss) return; t.suppressT=SQUAD.suppress.time; }
 
-/* ---- flares: a soldier throws one; it burns and lights the ground around it ---- */
+/* ---- flares: a soldier strikes one and throws it, burning, in a lunar arc; it lights the ground around it (Dec 2026, proposal B + D) ----
+   f: start (sx,sy), landing spot (x,y), f.strike s lit in the hand, then f.dur s in the air on a parabola (flareAir), then f.t s on the ground.
+   While aiming (L) the arc and the landing circle are shown (flareAim); a click past the range is red and lands on the edge. */
 function flareThrowers(){ return myUnits().filter(u=>!u.def.builder&&!u.def.heal&&!u.def.escort&&!u.carry); }
 function startFlare(){ if(ui.flare){ clearModes(); return; } clearModes(); if(!G.flares){ toast('No flares left.'); return; } if(!flareThrowers().length){ toast('Select a soldier to throw a flare.'); return; }
   ui.flare=true; ui.amove=false; ui.placing=null; cv.classList.add('amove'); G.selDirty=true; toast('Click where the flare should land.',true); }
+/* who throws at (wx,wy) and where it really lands: on the range's edge when clicked too far, on the nearest open tile when clicked on rock */
+function flarePlan(wx,wy){
+  const ts=flareThrowers(); if(!ts.length) return null;
+  const u=ts.reduce((a,b)=>Math.hypot(a.x-wx,a.y-wy)<=Math.hypot(b.x-wx,b.y-wy)?a:b);
+  let d=Math.hypot(wx-u.x,wy-u.y); const max=SQUAD.flare.range*TILE, out=d>max;
+  if(out){ wx=u.x+(wx-u.x)/d*max; wy=u.y+(wy-u.y)/d*max; d=max; }
+  if(!walkableP(wx,wy)){ const f=nearestWalkable(Math.floor(wx/TILE),Math.floor(wy/TILE)); if(f){ wx=(f.x+.5)*TILE; wy=(f.y+.5)*TILE; d=Math.hypot(wx-u.x,wy-u.y); } }
+  const F=SQUAD.flare, tiles=d/TILE;
+  return { u, x:wx, y:wy, out, dur:F.flyBase+tiles*F.flyPerTile, apex:F.apexBase+tiles*F.apexPerTile };
+}
 function throwFlare(wx,wy){
   ui.flare=false; cv.classList.remove('amove'); G.selDirty=true;
-  const ts=flareThrowers(); if(!ts.length||!G.flares) return;
-  const u=ts.reduce((a,b)=>Math.hypot(a.x-wx,a.y-wy)<=Math.hypot(b.x-wx,b.y-wy)?a:b);
-  let d=Math.hypot(wx-u.x,wy-u.y), max=SQUAD.flare.range*TILE; if(d>max){ wx=u.x+(wx-u.x)/d*max; wy=u.y+(wy-u.y)/d*max; d=max; }
-  if(!walkableP(wx,wy)){ const f=nearestWalkable(Math.floor(wx/TILE),Math.floor(wy/TILE)); if(f){ wx=(f.x+.5)*TILE; wy=(f.y+.5)*TILE; } }
-  G.flares--; u.face=wx>u.x?1:-1; SFX.play('flare',u.x,u.y); bark(u,'flare');
-  G.flareList.push({x:wx,y:wy,sx:u.x,sy:u.y-14,fly:0,dur:0.25+d/700,t:SQUAD.flare.time});
+  if(!G.flares) return; const P=flarePlan(wx,wy); if(!P) return; const u=P.u;
+  G.flares--; u.face=P.x>u.x?1:-1; SFX.play('flare',u.x,u.y); bark(u,'flare');
+  G.flareList.push({x:P.x,y:P.y,sx:u.x,sy:u.y,u:u.id,fly:-SQUAD.flare.strike,dur:P.dur,apex:P.apex,t:SQUAD.flare.time});
 }
+/* where a flare is at flight time q (seconds): ground spot x,y and height h in tiles; q<0 = still in the hand */
+function flareAir(f,q){ const F=SQUAD.flare;
+  if(q<0){ const u=G.ents.find(e=>e.id===f.u&&!e.dead); const x=u?u.x:f.sx, y=u?u.y:f.sy; if(u){ f.sx=x; f.sy=y; } return { x:x+(u?u.face:1)*5, y, h:F.hand+0.15 }; }
+  const k=Math.min(1,q/f.dur); return { x:f.sx+(f.x-f.sx)*k, y:f.sy+(f.y-f.sy)*k, h:F.hand*(1-k)+(f.apex??2)*4*k*(1-k), k }; }
+function flareFlying(f){ return f.fly<f.dur; }
 function updateFlares(dt){
-  for(const f of G.flareList){ if(f.fly<f.dur){ f.fly+=dt; continue; } f.t-=dt; if(Math.random()<dt*14) G.fx.push({k:'spark',x:f.x+rand(-3,3),y:f.y-4,vx:rand(-30,30),vy:rand(-70,-20),t:0.5,max:0.5,col:pick(['#ff5a4f','#ffb347','#fff2c0'])}); }
+  for(const f of G.flareList){
+    if(f.fly<f.dur){ f.fly+=dt; const p=flareAir(f,Math.min(f.fly,f.dur));   /* burning in the hand and in the air: sparks fall off it */
+      if(Math.random()<dt*(f.fly<0?30:40)) G.fx.push({k:'spark',x:p.x+rand(-2,2),y:p.y,air:p.h,vx:rand(-20,20),vy:rand(-15,15),t:0.5,max:0.5,col:pick(['#ff5a4f','#ffb347','#fff2c0'])});   /* f.air: tiles above the ground, falling as it dies */
+      if(f.fly>=f.dur) for(let i=0;i<6;i++) G.fx.push({k:'spark',x:f.x+rand(-3,3),y:f.y-2,vx:rand(-60,60),vy:rand(-90,-30),t:0.6,max:0.6,col:pick(['#ff5a4f','#ffb347','#fff2c0'])});   /* the landing */
+      continue; }
+    f.t-=dt; if(Math.random()<dt*14) G.fx.push({k:'spark',x:f.x+rand(-3,3),y:f.y-4,vx:rand(-30,30),vy:rand(-70,-20),t:0.5,max:0.5,col:pick(['#ff5a4f','#ffb347','#fff2c0'])}); }
   G.flareList=G.flareList.filter(f=>f.t>0);
 }
 function flareLit(f){ return f.fly>=f.dur && f.t>0; }
+/* how much light a flare gives now (0..1) and where on the ground: lit in the hand a little, in the air more, on the ground all */
+function flareGlow(f){ if(flareLit(f)) return { x:f.x, y:f.y, k:1 }; const p=flareAir(f,Math.min(f.fly,f.dur)); return { x:p.x, y:p.y, k:f.fly<0?SQUAD.flare.handLight:SQUAD.flare.airLight }; }
 function drawFlares(now){
   for(const f of G.flareList){
-    if(!flareLit(f)){ const k=f.fly/f.dur, x=f.sx+(f.x-f.sx)*k, y=f.sy+(f.y-f.sy)*k-Math.sin(k*Math.PI)*50; ctx.fillStyle='#ff5a4f'; ctx.fillRect(Math.round(x)-2,Math.round(y)-2,4,4); continue; }
-    const fade=Math.min(1,f.t/4), fl=0.85+0.15*Math.sin(now/45+f.x), R=SQUAD.flare.light*TILE;
+    const fade=flareLit(f)?Math.min(1,f.t/4):1, fl=0.85+0.15*Math.sin(now/45+f.x), L=flareGlow(f), R=SQUAD.flare.light*TILE*L.k;
     ctx.globalCompositeOperation='lighter';
-    const g=ctx.createRadialGradient(f.x,f.y,4,f.x,f.y,R); g.addColorStop(0,`rgba(255,90,70,${0.32*fade*fl})`); g.addColorStop(0.45,`rgba(255,80,60,${0.10*fade*fl})`); g.addColorStop(1,'rgba(255,60,40,0)');
-    ctx.fillStyle=g; ctx.fillRect(f.x-R,f.y-R,R*2,R*2); ctx.globalCompositeOperation='source-over';
+    const g=ctx.createRadialGradient(L.x,L.y,4,L.x,L.y,R); g.addColorStop(0,`rgba(255,90,70,${0.32*fade*fl})`); g.addColorStop(0.45,`rgba(255,80,60,${0.10*fade*fl})`); g.addColorStop(1,'rgba(255,60,40,0)');
+    ctx.fillStyle=g; ctx.fillRect(L.x-R,L.y-R,R*2,R*2); ctx.globalCompositeOperation='source-over';
+    if(!flareLit(f)) continue;   /* in the hand and in the air it is drawn over the fog (drawFlaresAir) */
     ctx.fillStyle='#3a1512'; ctx.fillRect(Math.round(f.x)-3,Math.round(f.y)-1,6,3); ctx.fillStyle=`rgba(255,${200+Math.floor(Math.random()*55)},180,${fade})`; ctx.fillRect(Math.round(f.x)-1,Math.round(f.y)-3,3,3);
   }
+}
+/* a flare in the hand or in the air, over the fog: its shadow on the ground, a glowing streak behind it, the spinning stick with its burning tip */
+function drawFlaresAir(now){
+  const lift=TILE*SQUAD.flare.lift2d;
+  for(const f of G.flareList){ if(!flareFlying(f)) continue;
+    const p=flareAir(f,f.fly), x=p.x, y=p.y-p.h*lift;
+    if(f.fly>0){ const s=Math.max(0.35,1-p.h/5); ctx.fillStyle=`rgba(0,0,0,${0.45*s})`; ctx.beginPath(); ctx.ellipse(p.x,p.y,4*s,2*s,0,0,Math.PI*2); ctx.fill();   /* the shadow */
+      ctx.globalCompositeOperation='lighter'; ctx.lineCap='round'; let q0=flareAir(f,Math.max(0,f.fly-SQUAD.flare.trail));
+      for(let i=1;i<=8;i++){ const q=flareAir(f,Math.max(0,f.fly-SQUAD.flare.trail*(1-i/8))); ctx.strokeStyle=`rgba(255,80,60,${0.55*i/8})`; ctx.lineWidth=1+3.5*i/8;
+        ctx.beginPath(); ctx.moveTo(q0.x,q0.y-q0.h*lift); ctx.lineTo(q.x,q.y-q.h*lift); ctx.stroke(); q0=q; }
+      ctx.lineCap='butt'; ctx.globalCompositeOperation='source-over'; }
+    const a=f.fly>0?f.fly*SQUAD.flare.spin:-0.9, dx=Math.cos(a)*4, dy=Math.sin(a)*4;
+    ctx.strokeStyle='#b8322a'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(x-dx,y-dy); ctx.lineTo(x+dx,y+dy); ctx.stroke();
+    ctx.globalCompositeOperation='lighter'; const fl=0.8+0.2*Math.sin(now/30), g=ctx.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,9);
+    g.addColorStop(0,`rgba(255,240,210,${fl})`); g.addColorStop(0.35,'rgba(255,90,70,.7)'); g.addColorStop(1,'rgba(255,60,40,0)'); ctx.fillStyle=g; ctx.fillRect(x+dx-9,y+dy-9,18,18);
+    ctx.globalCompositeOperation='source-over'; }
+}
+/* 3D ground layer (on top of the hypha): the shadow of a flare in the air */
+function drawFlareGround(now){
+  for(const f of G.flareList){ if(!flareFlying(f)||f.fly<=0) continue; const p=flareAir(f,f.fly), s=Math.max(0.35,1-p.h/5);
+    ctx.fillStyle=`rgba(0,0,0,${0.5*s})`; ctx.beginPath(); ctx.ellipse(p.x,p.y,6*s,6*s,0,0,Math.PI*2); ctx.fill(); }
+}
+/* 3D: the arc while aiming, as a dashed line over the ground (drawn in the flat overlay from projected points) */
+function v3FlareAim(now){
+  const P=flareAimPlan(); if(!P) return; const u=P.u, F=SQUAD.flare, col=P.out?'255,90,80':'255,190,110', pts=[];
+  const h0=v3H(u.x/TILE,u.y/TILE), h1=v3H(P.x/TILE,P.y/TILE);
+  for(let i=0;i<=28;i++){ const k=i/28, x=u.x+(P.x-u.x)*k, y=u.y+(P.y-u.y)*k, base=h0+(h1-h0)*k-v3H(x/TILE,y/TILE);   /* the arc runs from hand to landing spot, not along every bump */
+    const q=v3Screen(x,y,Math.max(0.05,base+F.hand*(1-k)+P.apex*4*k*(1-k))); if(!q.ok) return; pts.push(q); }
+  ctx.setLineDash([5,6]); ctx.lineDashOffset=-now/60; ctx.lineWidth=2; ctx.strokeStyle='rgba(0,0,0,.5)'; ctx.beginPath(); pts.forEach((q,i)=>i?ctx.lineTo(q.x+1,q.y+1):ctx.moveTo(q.x+1,q.y+1)); ctx.stroke();
+  ctx.strokeStyle=`rgba(${col},.95)`; ctx.beginPath(); pts.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)); ctx.stroke(); ctx.setLineDash([]);
+  const ring=[]; for(let i=0;i<=48;i++){ const a=i/48*Math.PI*2, q=v3Screen(P.x+Math.cos(a)*F.light*TILE,P.y+Math.sin(a)*F.light*TILE,0.08); if(!q.ok){ ring.length=0; break; } ring.push(q); }   /* the landing circle, over the fog as in 2D */
+  if(ring.length){ ctx.setLineDash([5,6]); ctx.lineWidth=1.5; ctx.strokeStyle=`rgba(${col},.75)`; ctx.beginPath(); ring.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)); ctx.stroke(); ctx.setLineDash([]); }
+  if(P.out){ const m=v3Screen(ui.mouse.wx,ui.mouse.wy,0.05); if(m.ok){ ctx.fillStyle='rgba(255,90,80,.95)'; ctx.fillRect(Math.round(m.x)-3,Math.round(m.y)-3,6,6); } }
+}
+/* 3D: where a flare in the hand or the air is, in 3D units (the arc from the hand's ground height to the landing spot's) */
+function v3FlarePos(f,q){ const p=flareAir(f,q), x=p.x/TILE, z=p.y/TILE;
+  if(q<0) return { x, y:v3H(x,z)+SQUAD.flare.hand+0.25, z };
+  const k=p.k, h0=v3H(f.sx/TILE,f.sy/TILE), h1=v3H(f.x/TILE,f.y/TILE); return { x, y:Math.max(v3H(x,z)+0.05,h0+(h1-h0)*k+p.h), z }; }
+/* aiming a flare (L): the arc from the thrower to the mouse and the landing circle the size of its light; red past the range */
+function flareAimPlan(){ if(!ui.flare||!G||ui.mouse.wx==null) return null; return flarePlan(ui.mouse.wx,ui.mouse.wy); }
+function drawFlareAim(now){
+  const P=flareAimPlan(); if(!P) return; const u=P.u, lift=TILE*SQUAD.flare.lift2d, F=SQUAD.flare, col=P.out?'255,90,80':'255,190,110';
+  ctx.setLineDash([4,5]); ctx.lineDashOffset=-now/60; ctx.lineWidth=1.5; ctx.strokeStyle=`rgba(${col},.85)`; ctx.beginPath();
+  for(let i=0;i<=28;i++){ const k=i/28, x=u.x+(P.x-u.x)*k, y=u.y+(P.y-u.y)*k-(F.hand*(1-k)+P.apex*4*k*(1-k))*lift; i?ctx.lineTo(x,y):ctx.moveTo(x,y); } ctx.stroke();
+  ctx.strokeStyle=`rgba(${col},.7)`; ctx.beginPath(); ctx.arc(P.x,P.y,F.light*TILE,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+  if(P.out){ ctx.fillStyle='rgba(255,90,80,.9)'; ctx.fillRect(Math.round(ui.mouse.wx)-2,Math.round(ui.mouse.wy)-2,4,4); }
 }
 
 /* ---- voices: short lines in a speech bubble with a radio click ---- */
