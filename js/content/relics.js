@@ -19,8 +19,6 @@ const RELICS = [
     text:'An orbital survey scuttler, crashed. Its last image shows five hives where the maps show none, and a sixth shape far below them, much larger.' },
   { id:'charter', mission:'hollow-colony', kind:'item', at:{x:6,y:5}, name:'Colony Charter',
     text:'The founding charter of Hollow Colony, signed by 212 settlers. On the back someone kept a tally: 212 lines, every one crossed out but one.' },
-  { id:'wheel', mission:'hollow-colony', kind:'item', at:{x:36,y:24}, name:'Mesh Wheel',
-    text:'A wire-mesh wheel, torn off a colony rover at the hub. Hypha has grown right through it, and every thread follows the weave: over one wire, under the next, all the way round. Dr. Maas: "It did not grow against it. It grew with it. As if it was learning."' },
   { id:'evac', mission:'night-shift', kind:'item', site:'evac', at:{x:39,y:27}, name:'Evacuation Rover, Block C',
     track:[[53.4,28.3],[49.5,27.3],[45,27.7],[42,27.6],[39.5,27.5]], prints:[[39.1,28.7],[36.6,28.3],[33.6,27.1],[30.6,25.7],[27.6,24.3],[25,22.9]],
     text:'One of the rovers that took Block C out of the colony, stopped a few kilometres short of Kappa on the last of its battery. The hatch stands open and nobody is inside. A child\'s drawing is taped to the dashboard: a rover, a big moon and five stick figures, waving. Signed MIRA. Their bootprints lead on toward the station.' },

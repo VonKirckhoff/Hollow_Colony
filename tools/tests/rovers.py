@@ -1,8 +1,8 @@
-# The rover relics and the Mesh Wheel (Dec 2026; relics.js, 29-relics.js, 33f-view3d-rovers.js).
+# The rover relics (Dec 2026; the Mesh Wheel was removed Dec 2026; relics.js, 29-relics.js, 33f-view3d-rovers.js).
 # The Lunar Roving Vehicle (High Ground) and the Evacuation Rover of Block C (Night Shift) always stand on the map, block the tiles
 # under them, are found by coming close and stay there; their tracks and prints lie in the dust (never on rock); the evacuation rover's
-# lamp flickers, lights the ground ahead in the dark once seen, and dies for good after it is found. The Mesh Wheel's threads curl back
-# from a soldier and it is picked up like any item. 3D: models, the rocking old rover, the lamp beam and lights, the wheel's shader.
+# lamp flickers, lights the ground ahead in the dark once seen, and dies for good after it is found.
+# 3D: models, the rocking old rover, the lamp beam and lights.
 # `rovers.py shots` saves /tmp/rovers*.png. Must end with ALL OK.
 import sys
 from playwright.sync_api import sync_playwright
@@ -19,8 +19,8 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':1366,'height':800})
     pg.on('pageerror',lambda e: errs.append(str(e))); pg.on('console',lambda m: m.type=='error' and 'ERR_' not in m.text and errs.append(m.text))
     pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
-    check('three new relics, items before eggs', J(pg,"()=>{ const i=RELICS.map(r=>r.id); return ['wheel','evac','lrv'].every(x=>i.includes(x))&&RELICS.length===15&&i.indexOf('lrv')<i.indexOf('egg-maw'); }"))
-    check('RELIC_SITE, SITE3D, WHEEL3D in the dev panel with help for every key', J(pg,"()=>['RELIC_SITE','SITE3D','WHEEL3D'].every(k=>DEV_ROOTS[k]===window[k]||DEV_ROOTS[k]===eval(k))&&[['RELIC_SITE',RELIC_SITE],['SITE3D',SITE3D],['WHEEL3D',WHEEL3D]].every(([k,o])=>Object.keys(o).every(x=>DEV_HELP[k+'|'+x]))"))
+    check('two rover relics, no Mesh Wheel, items before eggs', J(pg,"()=>{ const i=RELICS.map(r=>r.id); return ['evac','lrv'].every(x=>i.includes(x))&&!i.includes('wheel')&&typeof WHEEL3D==='undefined'&&typeof DEV_ROOTS.WHEEL3D==='undefined'&&RELICS.length===14&&i.indexOf('lrv')<i.indexOf('egg-maw'); }"))
+    check('RELIC_SITE, SITE3D in the dev panel with help for every key', J(pg,"()=>['RELIC_SITE','SITE3D'].every(k=>DEV_ROOTS[k]===window[k]||DEV_ROOTS[k]===eval(k))&&[['RELIC_SITE',RELIC_SITE],['SITE3D',SITE3D]].every(([k,o])=>Object.keys(o).every(x=>DEV_HELP[k+'|'+x]))"))
     # ---- the old rover on High Ground
     start(pg,'high-ground')
     r=J(pg,"""()=>{ const G=__hc.G, c=G.ents.find(e=>e.relic==='lrv'), foot=siteFoot(c); window._T=performance.now();
@@ -92,21 +92,6 @@ with sync_playwright() as p:
     J(pg,"()=>{ const G=__hc.G; G.devReveal=false; G.vis.fill(0); const c=G.ents.find(e=>e.relic==='evac'); c.found=false; c.foundAt=null; render(_T+=33); }")
     pg.keyboard.press('F3'); pg.wait_for_timeout(300)
     J(pg,"()=>{ const G=__hc.G; G.vis.fill(0); render(_T+=33); drawRelicGlimmer(_T); }")
-    # ---- the Mesh Wheel
-    start(pg,'hollow-colony')
-    r=J(pg,"""()=>{ const G=__hc.G, c=G.ents.find(e=>e.relic==='wheel'); const away=()=>{ for(const u of G.ents) if(u.kind==='unit'&&u.faction==='corps'){ u.x=c.x+TILE*8; u.y=c.y; u.path=null; u.order={type:'hold'}; } };   /* (the Medic walks back to the squad by himself) */
-      for(let i=0;i<30*4;i++){ away(); __hc.update(1/30); } const far=c.curl; const u=G.ents.find(e=>e.kind==='unit'&&e.faction==='corps'&&e.type==='trooper'); u.x=c.x+TILE*1.5; u.y=c.y;
-      for(let i=0;i<30;i++) __hc.update(1/30); const near=c.curl; return [far, near, c.dead]; }""")
-    check('Mesh Wheel: its threads reach out with no soldier near, curl back when one comes close', r[0]==0 and r[1]>0.9 and not r[2], r)
-    pg.keyboard.press('F3'); pg.wait_for_timeout(700)
-    r=J(pg,"""()=>{ const G=__hc.G, c=G.ents.find(e=>e.relic==='wheel'); window._T=window._T||performance.now(); G.devReveal=true; computeFog(); G.vis.fill(1); centerOn(c.x,c.y); for(let i=0;i<3;i++) render(_T+=33); const U=V3.objs.get(c).userData;
-      const c0=U.reachMat.uniforms.uCurl.value, k0=U.weaveMat.uniforms.uClk.value; render(_T+=500); return [!!U.wheel, c0, U.weaveMat.uniforms.uClk.value>k0, U.spots.length, U.spots.some(s=>s.material.opacity>0)]; }""")
-    check('3D Mesh Wheel: its threads pulse, curl back (shader), light spots come and go', r[0] and r[1]>0.5 and r[2] and r[3]>=5 and r[4], r)
-    if shots:
-        J(pg,"()=>{ const G=__hc.G, c=G.ents.find(e=>e.relic==='wheel'); for(const u of G.ents) if(u.kind==='unit'&&u.faction==='corps'){ u.x=c.x+TILE*8; } c.curl=0; VIEW3D.dist=2.2; centerOn(c.x,c.y); G.pings.length=0; for(let i=0;i<6;i++) render(_T+=33); }"); pg.screenshot(path='/tmp/rovers-wheel3d.png', timeout=90000)
-    r=J(pg,"""()=>{ const G=__hc.G, c=G.ents.find(e=>e.relic==='wheel'), u=G.ents.find(e=>e.kind==='unit'&&e.faction==='corps'&&e.type==='trooper'); u.x=c.x; u.y=c.y; for(let i=0;i<5;i++) __hc.update(1/30); return [c.dead, !!relicsFound().wheel]; }""")
-    check('Mesh Wheel: picked up like any item', r[0] and r[1], r)
-    pg.keyboard.press('F3'); pg.wait_for_timeout(300)
     # ---- save and load keep a found rover and its blocked tiles
     start(pg,'night-shift')
     r=J(pg,"""()=>{ const G=__hc.G, c=G.ents.find(e=>e.relic==='evac'); c.found=true; c.foundAt=G.time; saveGame(); loadGame(); const d=__hc.G.ents.find(e=>e.relic==='evac'); return [d.found, d.foundAt!=null, siteFoot(d).every(([x,y])=>__hc.G.block[y*__hc.G.map.w+x]===2), __hc.G.ents.filter(e=>e.relic==='evac').length]; }""")

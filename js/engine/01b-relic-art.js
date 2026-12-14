@@ -98,17 +98,6 @@ const RELIC_ART = (()=>{
       R(x,K,3,0,2,16); R(x,'#aab4bf',3,0,1,15); R(x,K,0,13,7,3); R(x,'#5d574f',1,14,5,1); R(x,'#4b4640',1,13,2,1); R(x,'#4b4640',5,13,1,1);   // pole in a cairn
       px(x,K,[[11,4],[8,6]]); return c; },                                                  // bullet holes
 
-    /* Mesh Wheel (Dec 2026): a wire-mesh rover wheel lying tilted, hub and chevrons, hypha threads woven through the mesh */
-    wheel(){ const [c,x]=pxCtx(20,16);
-      oval(x,10,9,9,6,K); oval(x,10,9,8,5,'#7d838b'); oval(x,10,8,8,4,'#959ca4');                    // the mesh tyre lying tilted, its lit top
-      oval(x,10,10,5,3,K); oval(x,10,10,4,2,'#3d2a4c'); px(x,'#7a4f9a',[[8,10],[11,11],[13,10]]);   // the hole in the middle: hypha underneath
-      for(let i=0;i<16;i++){ const a=i/16*Math.PI*2, ox=10+Math.round(Math.cos(a)*6.6), oy=9+Math.round(Math.sin(a)*4.4); px(x,i%2?'#5d636b':'#c9ced6',[[ox,oy]]); }   // the woven wire: dark and light crossings
-      for(let i=0;i<8;i++){ const a=i/8*Math.PI*2+0.2; px(x,'#e6eaee',[[10+Math.round(Math.cos(a)*8),9+Math.round(Math.sin(a)*5)]]); }   // titanium chevrons on the rim
-      R(x,K,8,3,5,3); R(x,'#b8bcc0',9,4,3,1); px(x,'#eef2f5',[[9,4]]);                              // the torn hub flange
-      for(const [a,b] of [[3,7],[4,11],[7,13],[12,13],[16,11],[17,7],[14,5],[6,5]]) px(x,'#a6ff4a',[[a,b]]);   // hypha threads through the mesh (green)
-      for(const [a,b] of [[2,9],[5,13],[10,14],[15,13],[18,9],[16,6],[11,4],[4,6]]) px(x,'#c58cff',[[a,b]]);   // (and purple)
-      return c; },
-
     /* Evacuation Rover, Block C (Dec 2026): a white colony rover, orange band, dark cab glass, six balloon tyres, the hatch open, one lamp on */
     evac(){ const [c,x]=pxCtx(32,20);
       R(x,K,2,4,28,11); R(x,'#e8e4da',3,5,26,9); R(x,'#c9c4b8',3,12,26,2); R(x,'#fff8ea',4,5,22,1);      // the hull, its shade and the lit roof edge

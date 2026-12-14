@@ -816,7 +816,6 @@ function v3RelicItem(r,U){ const g=new THREE.Group(), H=k=>v3RelicHash(r.id,k), 
     for(let i=0;i<5;i++){ const w=0.07, h=i===4?0.13:0.21-(i===2?0.03:0), p=grp(i?w:0,0,0); p.add(box(cl[i===1?2:i%2],w,h,0.004,w/2,-h/2,0));
       if(i===1||i===3) p.add(box(K,0.012,0.012,0.006,w/2,-0.06-i*0.01,0)); parent.add(p); U.cloth.push(p); parent=p; }
     g.rotation.y=0; break; }   /* the cloth flies to the east (+x), Dec 2026 */
-  case 'wheel': v3WheelRelic(g,U); break;   /* the Mesh Wheel in its hypha (33f-view3d-rovers.js) */
   default: g.add(box(mat('#3a3f48'),0.2,0.14,0.2,0,0.07,0)); g.add(ball(glow('#9ff0ff'),0.05,0.05,0.05,0,0.17,0)); }
   return g; }
 /* an ancient egg: an upright stone oval, a lit side, cracks, glowing seams and an inner light; the mare egg stands in the
@@ -854,7 +853,6 @@ function v3OldEgg(e){ const g=new THREE.Group(), U=g.userData, m=v3RelicEgg({ id
 /* per frame: the glint (only while the spot is in sight), the wind, the eye and the ember; an egg's beat, its seams and rings */
 function v3PoseRelic(e,U,T){ const R=RELIC3D;
   if(U.site) return v3PoseSite(e,U,T);   /* the rovers (33f-view3d-rovers.js) */
-  if(U.wheel) v3PoseWheel(e,U,T);
   if(U.glint){ const i=Math.floor(e.y/TILE)*G.map.w+Math.floor(e.x/TILE), t=(T+U.glintAt)%R.glintEvery, on=!!G.vis[i]&&t<R.glintTime&&!(e.stay&&e.found);   /* a planted relic already found: no more glint */
     U.glint.visible=on; if(on){ const k=Math.sin(t/R.glintTime*Math.PI); U.glint.scale.setScalar(R.glintSize*k); U.glint.material.rotation=t*2; U.glint.position.x=0.06*Math.sin(U.glintAt*7); } }
   if(U.cloth) U.cloth.forEach((p,i)=>{ p.rotation.y=R.wind*(0.25+0.08*i)*Math.sin(T*3.1-i*0.9); p.rotation.x=R.wind*0.06*Math.sin(T*2.3-i*0.7); });

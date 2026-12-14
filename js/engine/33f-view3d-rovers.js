@@ -1,5 +1,5 @@
 'use strict';
-/* ---------- 3D: the two rover relics and the Mesh Wheel (Dec 2026; relics.js, 29-relics.js) ----------
+/* ---------- 3D: the two rover relics (Dec 2026; relics.js, 29-relics.js) ----------
    The Lunar Roving Vehicle of 1972, at true size (a soldier is ~1.8 m = 1.17 tiles, so 0.65 tiles a metre): four wire-mesh wheels
    with titanium chevrons and spokes seen through the mesh, light fenders (the right rear one lost its extension), the open frame
    with two webbed seats and belts, the T-handle and the console, the relay unit under gold foil with its mirrors, the umbrella
@@ -11,11 +11,8 @@
    hazard stripes and a spare tyre behind. Its lights follow evacLight (29-relics.js): the one lamp still burning on a dying battery
    (a beam in the dark, a light on the ground, a glimmer over the fog from afar), the beacon blinking, and when it is found the cab
    light, the flare and then nothing.
-   The Mesh Wheel lies tilted, half sunk in a stain of hypha. Hypha threads follow the weave over and under the wires all the way
-   round; pulses run along them, light spots come and go in the stain, and thin threads reach from the rim into the ground and sway.
-   They curl back in when a soldier comes close (e.curl, wheelTick) and the glow dims. Tunables in SITE3D and WHEEL3D. */
+   Tunables in SITE3D. */
 const SITE3D = { bounce:0.035, bounceTime:1.6, wobble:0.16, puffs:14, beam:0.28, lampLight:2.4, cabLight:1.6, beaconLight:1.2, door:0.05, glintEvery:2.6, glimmer:0.55 };
-const WHEEL3D = { pulse:0.45, gap:3.2, sway:1, curlIn:0.85, spots:7, glow:1 };
 function v3Rod(m,r,a,b){ const d=b.clone().sub(a), L=d.length(), o=part(GEO.cyl,m,r,L,r,0,0,0); o.position.copy(a).addScaledVector(d,0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); return o; }
 /* the woven wire of a mesh tyre: a diamond lattice with holes (alphaTest), repeated round the tyre */
 function v3MeshTex(){ if(GEO.meshTex) return GEO.meshTex; const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d',CPU2D);
@@ -169,57 +166,3 @@ function v3RelicSiteFx(now,dt,put,lights){ const T=now/1000, C=SITE3D;
       if(L.cab>0.05){ const q=at(0.9,1.0,-0.6); lights.push({ x:q.x,y:q.y,z:q.z,i:C.cabLight*L.cab,c:0xffd68a,d:3 }); }
       if(L.beacon>0){ const q=at(0.2,1.5,0); lights.push({ x:q.x,y:q.y,z:q.z,i:C.beaconLight,c:0xffa040,d:3 }); put(q.x,q.y,q.z,0.5,'#ffb347',0.8); } }
     else if(dk&&L.lamp>0.2&&G.side==='corps'){ const q=at(1.5,0.62,-0.5); if(G.ents.some(u=>u.kind==='unit'&&!u.dead&&u.faction==='corps'&&Math.hypot(u.x/TILE-q.x,u.y/TILE-q.z)<RELIC_SITE.evac.glimmer)) put(q.x,q.y,q.z,C.glimmer*(0.7+0.3*Math.sin(T*1.7)),'#fff0c8',0.7*L.lamp); } } }   /* the glimmer over the fog */
-/* ---- the Mesh Wheel ---- */
-function v3WheelThreadMat(sway){ return v3MycShader(
-  `uniform float uSway; uniform float uCurl; varying float vU; varying vec3 vN;
-   void main(){ vU=uv.x; vN=normalMatrix*normal; vec3 p=position; float w=uSway*vU*vU;
-     p.x+=sin(v3Time*1.4+position.z*9.0)*0.02*w; p.z+=cos(v3Time*1.1+position.x*7.0)*0.02*w; p.y+=uCurl*w*0.05;
-     vec4 wp=modelMatrix*vec4(p,1.0); vW=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
-  `uniform float uClk; uniform float uGap; uniform float uCurl; uniform float uGlow; uniform float uSway; varying float vU; varying vec3 vN;
-   void main(){ if(uSway>0.5&&vU>1.0-uCurl*0.8) discard;   /* a reaching thread drawn back in */
-     vec3 g=vec3(0.62,1.0,0.27), pu=vec3(0.45,0.25,0.6); float k=uSway>0.5?smoothstep(0.1,0.9,vU):0.5+0.5*sin(vU*40.0); vec3 c=mix(g*0.55,pu,k);
-     float x=fract(vU*uGap-uClk), band=smoothstep(0.0,0.05,x)*(1.0-smoothstep(0.05,0.25,x));
-     float d=0.55+0.45*max(dot(normalize(vN),normalize(vec3(0.3,0.8,0.5))),0.0);
-     vec3 col=c*d+vec3(0.8,1.0,0.5)*band*uGlow*(1.0-uCurl*0.6);
-     vec4 f=texture2D(v3Fog,vW.xz/v3Size); gl_FragColor=vec4(col*(1.0+0.2*f.g)*(1.0-f.a),1.0); }`,
-  { uClk:{value:0}, uGap:{value:WHEEL3D.gap}, uCurl:{value:0}, uGlow:{value:1}, uSway:{value:sway?1:0} }); }
-/* built at true size divided by RELIC3D.scale (v3Relic scales items up): a 0.82 m wheel */
-function v3WheelRelic(g,U){ const R=0.19, W=0.11, V=(x,y,z)=>new THREE.Vector3(x,y,z), AL=shiny('#b8bcc0',{ specular:0xffffff, shininess:60 }), ALd=mat('#7d838b'), K=mat('#16181c');
-  /* the stain of hypha it lies in: a dark crust, raised veins */
-  { const st=new THREE.Mesh(GEO.disc,mat('#2e1c3c',{ transparent:true, opacity:0.9, depthWrite:false })); st.scale.set(0.42,1,0.36); st.position.y=0.004; g.add(st);
-    const s2=new THREE.Mesh(GEO.disc,mat('#3d2a4c',{ transparent:true, opacity:0.8, depthWrite:false })); s2.scale.set(0.26,1,0.23); s2.position.set(0.02,0.006,-0.02); g.add(s2); }
-  for(let i=0;i<7;i++){ const a=i/7*Math.PI*2+0.3, L=0.18+hash2(i,1,46)*0.16; g.add(v3Rod(mat('#5a3a70'),0.006,V(Math.cos(a)*0.12,0.012,Math.sin(a)*0.11),V(Math.cos(a)*(0.12+L),0.006,Math.sin(a)*(0.11+L*0.9)))); }
-  const wh=grp(0,0.06,0); wh.rotation.set(0,0.6,0.32); g.add(wh); U.wheelBody=wh;   /* tilted, half sunk */
-  wh.add(new THREE.Mesh(GEO.wheelTyre||(GEO.wheelTyre=new THREE.CylinderGeometry(R,R,W,28,1,true)),v3MeshMat(9))); wh.children[0].castShadow=true;
-  for(const e of [-1,1]){ const r=new THREE.Mesh(GEO.lrvRim||(GEO.lrvRim=new THREE.TorusGeometry(1,0.05,6,28)),ALd); r.scale.setScalar(R); r.rotation.x=Math.PI/2; r.position.y=e*W/2; r.castShadow=true; wh.add(r); }
-  for(let i=0;i<12;i++){ const a=i/12*Math.PI*2, ch=grp(Math.cos(a)*(R+0.005),0,Math.sin(a)*(R+0.005)); ch.rotation.y=-a;   /* chevrons */
-    for(const e of [-1,1]){ const b=box(AL,0.01,0.06,0.035,0,e*0.026,0); b.rotation.x=e*0.6; ch.add(b); } wh.add(ch); }
-  const inner=new THREE.Mesh(GEO.lrvRim,ALd); inner.scale.setScalar(R*0.72); inner.rotation.x=Math.PI/2; wh.add(inner);   /* the bump-stop ring */
-  for(let i=0;i<5;i++){ const a=i/5*Math.PI*2+0.2; wh.add(v3Rod(ALd,0.006,V(Math.cos(a)*0.05,0,Math.sin(a)*0.05),V(Math.cos(a)*R*0.72,0,Math.sin(a)*R*0.72))); }
-  wh.add(cyl(mat('#6a7076'),0.06,0.07,0.06,0,0.01,0)); wh.add(cyl(K,0.03,0.09,0.03,0,0.02,0));   /* the hub, the torn axle */
-  for(let i=0;i<5;i++){ const a=i/5*Math.PI*2, b=box(mat('#8a8f96'),0.03,0.012,0.012,Math.cos(a)*0.07,0.05,Math.sin(a)*0.07); b.rotation.set(hash2(i,2,47),a,hash2(i,3,47)); wh.add(b); }   /* the torn flange */
-  /* the hypha woven through: two threads follow the weave over and under the wires, on most of the way round */
-  const weave=new THREE.Mesh(new THREE.BufferGeometry(),v3WheelThreadMat(false)); U.weaveMat=weave.material;
-  { const geos=[]; for(const ph of [0,1]) for(const [a0,a1] of [[0.2,2.6],[3.0,5.9]]){ const pts=[]; for(let i=0;i<=90;i++){ const a=a0+(a1-a0)*i/90, n=12, tri=2*Math.abs(((a*n/(Math.PI*2)+ph*0.5)%1)-0.5)*2-1, rr=R*(1.0+0.035*Math.cos(a*n*2+ph*Math.PI)); pts.push(V(Math.cos(a)*rr,tri*W*0.42,Math.sin(a)*rr)); }
-      geos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),180,0.0055,4,false)); }
-    weave.geometry=v3MergeGeos(geos); }
-  wh.add(weave);
-  /* threads reaching from the rim down into the ground: they sway and curl back (the shader draws them shorter) */
-  const reach=new THREE.Mesh(new THREE.BufferGeometry(),v3WheelThreadMat(true)); U.reachMat=reach.material;
-  { const geos=[]; for(let i=0;i<7;i++){ const a=i/7*Math.PI*2+hash2(i,4,47)*0.5, L=0.12+hash2(i,5,47)*0.2, bend=(hash2(i,6,47)-0.5)*1.6, pts=[];   /* from the rim, down, then creeping over the ground with a wander */
-      for(let j=0;j<=6;j++){ const t=j/6, r=R*0.98+L*t, aa=a+bend*t*t+Math.sin(t*7+i)*0.06; pts.push(V(Math.cos(aa)*r,j===0?0.05:j===1?0.022:0.007+0.004*Math.sin(t*9+i),Math.sin(aa)*r)); }
-      geos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),30,0.0042,4,false)); }
-    reach.geometry=v3MergeGeos(geos); }
-  g.add(reach);
-  /* light spots in the stain that come and go */
-  U.spots=[]; for(let i=0;i<WHEEL3D.spots;i++){ const a=hash2(i,7,47)*Math.PI*2, r=0.1+hash2(i,8,47)*0.15, s=ball(v3OwnGlow(i%2?'#c58cff':'#a6ff4a',{ opacity:0 }),0.012,0.008,0.012,Math.cos(a)*r,0.02,Math.sin(a)*r); s.castShadow=false; g.add(s); U.spots.push(s); }
-  U.wheel=true; U.glintY=0.2; return g; }
-/* several tube geometries as one (one draw call); keeps position, normal and uv */
-function v3MergeGeos(list){ let n=0, ni=0; for(const g of list){ n+=g.attributes.position.count; ni+=g.index?g.index.count:0; }
-  const pos=new Float32Array(n*3), nor=new Float32Array(n*3), uv=new Float32Array(n*2), idx=new Uint32Array(ni); let o=0, oi=0;
-  for(const g of list){ pos.set(g.attributes.position.array,o*3); nor.set(g.attributes.normal.array,o*3); uv.set(g.attributes.uv.array,o*2); if(g.index){ const a=g.index.array; for(let i=0;i<a.length;i++) idx[oi+i]=a[i]+o; oi+=a.length; } o+=g.attributes.position.count; g.dispose(); }
-  const m=new THREE.BufferGeometry(); m.setAttribute('position',new THREE.BufferAttribute(pos,3)); m.setAttribute('normal',new THREE.BufferAttribute(nor,3)); m.setAttribute('uv',new THREE.BufferAttribute(uv,2)); m.setIndex(new THREE.BufferAttribute(idx,1)); m.computeBoundingSphere(); return m; }
-function v3PoseWheel(e,U,T){ const D=WHEEL3D, c=e.curl||0, k=1-c;
-  for(const m of [U.weaveMat,U.reachMat]){ m.uniforms.uClk.value=T*D.pulse; m.uniforms.uCurl.value=c*D.curlIn; m.uniforms.uGlow.value=D.glow*(0.8+0.2*Math.sin(T*1.3)); }
-  U.reachMat.uniforms.uSway.value=D.sway>0?1:0;
-  U.spots.forEach((s,i)=>{ const ph=(T*0.45+hash2(i,9,47))%1; s.material.opacity=Math.max(0,Math.sin(ph*Math.PI))*0.9*(0.3+0.7*k); s.scale.setScalar(0.012*(0.7+0.6*Math.sin(ph*Math.PI))); }); }

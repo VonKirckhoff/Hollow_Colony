@@ -16,19 +16,18 @@ function spawnRelics(m){ if(!m||m.side==='swarm'||m.training) return;
     if(r.kind==='egg') addShowcase((p.x+.5)*TILE,(p.y+.5)*TILE,'relic:'+r.id,'Ancient Egg','#ffd23f'); } }   /* the camera shows the egg at the start; its marker stays until the egg is gone */
 function unmarkRelic(c){ G.markers=G.markers.filter(m=>m.id!=='relic:'+c.relic); }
 function relicDef(id){ return RELICS.find(r=>r.id===id); }
-function collectRelic(c,by){ const r=relicDef(c.relic); if(!r) return; if(r.site){ c.found=true; c.foundAt=G.time; siteFound(c); } else if(r.stay){ c.found=true; c.foundAt=G.time; } else { c.dead=true; if(r.id==='wheel') wheelTorn(c); } unmarkRelic(c);
+function collectRelic(c,by){ const r=relicDef(c.relic); if(!r) return; if(r.site){ c.found=true; c.foundAt=G.time; siteFound(c); } else if(r.stay){ c.found=true; c.foundAt=G.time; } else c.dead=true; unmarkRelic(c);
   const all=relicsFound(), fresh=!all[r.id]; if(fresh){ all[r.id]={ at:Date.now(), mission:r.mission }; store.set('hc-relics',all); }
   if(fresh) (G.relicsGot=G.relicsGot||[]).push(r.id);
   SFX.play('pickup'); SFX.play('ready'); G.fx.push({k:'text',x:c.x,y:c.y-18,t:1.8,max:1.8,txt:r.kind==='egg'?'ANCIENT EGG':'RELIC',col:'#ffd23f'});
   G.pings.push({x:c.x,y:c.y,t:0,col:'#ffd23f'});
-  const n=Object.keys(all).length; toast(fresh?`Relic found: ${r.name} (${n}/${RELICS.length}). Read it in Intel, tab Relics.`:`${r.name} secured again. It is already on your trophy wall.`,true);
+  const n=RELICS.filter(x=>all[x.id]).length;   /* only relics still in the game (an old save may hold the Mesh Wheel) */ toast(fresh?`Relic found: ${r.name} (${n}/${RELICS.length}). Read it in Intel, tab Relics.`:`${r.name} secured again. It is already on your trophy wall.`,true);
   say(r.kind==='egg'?'Dr. Maas':'Field log', r.kind==='egg'?`We have it. ${r.text}`:`${r.name}. ${r.text}`, r.kind==='egg'?'':'sys'); }
 /* every tick: items are picked up, ancient eggs are held by one side or the other */
 function relicTick(dt){
   for(const c of G.ents){ if(c.dead||!c.relic) continue;
     if(c.site){ if(!c.found){ const R=RELIC_SITE[c.site].reach*TILE; for(const u of G.ents) if(u.kind==='unit'&&!u.dead&&!u.downed&&u.faction==='corps'&&!u.def.escort&&dist(u,c)<u.r+R){ collectRelic(c,u); break; } } continue; }   /* a rover is found by coming close */
     if(c.stay){ if(!c.found) for(const u of G.ents) if(u.kind==='unit'&&!u.dead&&!u.downed&&u.faction==='corps'&&!u.def.escort&&dist(u,c)<u.r+TILE*0.95){ collectRelic(c,u); break; } continue; }   /* walk up to the flag: it is read, not taken */
-    if(c.relic==='wheel') wheelTick(c,dt);
     if(!c.egg){ for(const u of G.ents) if(u.kind==='unit'&&!u.dead&&!u.downed&&u.faction==='corps'&&!u.def.escort&&dist(u,c)<u.r+14){ collectRelic(c,u); break; } continue; }
     eggRelicTick(c,dt); } }
 function eggRelicTick(c,dt){ const R=EGG_RELIC, near=(f,r)=>G.ents.some(u=>u.kind==='unit'&&!u.dead&&!u.downed&&u.faction===f&&!u.def.escort&&!u.def.passive&&dist(u,c)<r*TILE);
@@ -58,7 +57,6 @@ function eggWakes(c){ c.dead=true; unmarkRelic(c); const tx=Math.floor(c.x/TILE)
 /* drawing: an item glints now and then; an egg shows who is holding it */
 function drawRelic(c,now){
   if(c.site) return drawSite(c,now);
-  if(c.relic==='wheel') return drawWheel(c,now);
   if(c.egg){ const a=ARTC[relicArt(relicDef(c.relic))], s=2; ctx.drawImage(a,Math.round(c.x-a.width),Math.round(c.y-a.height*s+6),a.width*s,a.height*s);
     const pulse=0.5+0.5*Math.sin(now/1000*Math.PI*2/ (c.hatch>0?0.5:4));
     ctx.globalCompositeOperation='lighter'; ctx.fillStyle=`rgba(255,180,60,${0.08+0.12*pulse})`; ctx.beginPath(); ctx.ellipse(c.x,c.y-8,16,20,0,0,Math.PI*2); ctx.fill(); ctx.globalCompositeOperation='source-over';
@@ -68,7 +66,7 @@ function drawRelic(c,now){
   else { const a=ARTC[relicArt(relicDef(c.relic))]; ctx.drawImage(a,Math.round(c.x-a.width),Math.round(c.y-a.height-2+Math.sin(now/400+c.id)*1.5),a.width*2,a.height*2); }
   const t=(now/1000+c.id*0.37)%3; if(t<0.35){ const k=1-Math.abs(t-0.17)/0.17; ctx.fillStyle=`rgba(255,240,180,${k})`; ctx.fillRect(Math.round(c.x+4),Math.round(c.y-16),2,2); ctx.fillRect(Math.round(c.x+1),Math.round(c.y-15),8,1); ctx.fillRect(Math.round(c.x+5),Math.round(c.y-19),1,8); }
   ctx.globalCompositeOperation='lighter'; ctx.fillStyle=`rgba(120,230,255,${0.12+0.08*Math.sin(now/300+c.id)})`; ctx.beginPath(); ctx.arc(c.x,c.y-6,13,0,Math.PI*2); ctx.fill(); ctx.globalCompositeOperation='source-over'; }
-/* ---------- rover sites and the Mesh Wheel (Dec 2026) ----------
+/* ---------- rover sites (Dec 2026) ----------
    Two relics are too big to carry (relics.js: site): the Lunar Roving Vehicle of 1972 (High Ground) and the Evacuation Rover of Block C
    (Night Shift). They stand on the map in every game of their mission, found or not, block the tiles under them, and the first
    soldier who comes within RELIC_SITE.<site>.reach tiles finds them. The way they came lies in the dust: wheel tracks (chevron
@@ -77,13 +75,11 @@ function drawRelic(c,now){
    ground in 2D and 3D (drawRelicGround), only where the ground is open (never over rock).
    The evacuation rover's last lamp still burns on a dying battery: it flickers, lights the ground ahead (and lets the squad see
    there once they have seen the rover), and in the dark it shows from afar as a glimmer over the fog. When a soldier finds the
-   rover the cab light flickers on, the lamp flares, and over RELIC_SITE.evac.dieTime seconds everything dies for good (evacLight).
-   The Mesh Wheel lies rooted in hypha: pulses run round its woven threads and a few threads reach into the ground; they curl back
-   when a soldier comes close (wheelTick, c.curl) and tear when it is picked up. */
+   rover the cab light flickers on, the lamp flares, and over RELIC_SITE.evac.dieTime seconds everything dies for good (evacLight). */
 const RELIC_SITE = {
   lrv:  { len:2.6, wid:1.74, scale:1.3, reach:2.3, gauge:1.55, tyre:0.22, glintEvery:2.6 },   /* scale: drawn 1.3× true size, as the soldiers are (VIEW3D.unitScale) */
   evac: { len:2.9, wid:1.62, reach:2.4, gauge:1.36, tyre:0.27, lamp:5.5, lampArc:0.32, lampA:0.55, dieTime:4.5, glimmer:16, beaconEvery:2.6 },
-  track:0.5, prints:0.5, claws:0.6, fadeIn:2.5, wheelShy:2.6, staySize:2.6 };
+  track:0.5, prints:0.5, claws:0.6, fadeIn:2.5, staySize:2.6 };
 function relicFace(r){ const t=r.track, a=t[t.length-2], b=t[t.length-1]; return Math.atan2(b[1]-a[1],b[0]-a[0]); }   /* its nose points along the last stretch */
 /* the tiles under a rover: those whose middle lies inside its rectangle */
 function siteFoot(c){ const S=RELIC_SITE[c.site], cx=c.x/TILE, cy=c.y/TILE, ca=Math.cos(c.face), sa=Math.sin(c.face), R=Math.ceil(S.len), out=[];
@@ -221,28 +217,8 @@ function drawRelicGlimmer(now){ if(!G.mission.dark||G.side!=='corps') return; co
     const S=RELIC_SITE.evac; if(!G.ents.some(u=>u.kind==='unit'&&!u.dead&&u.faction==='corps'&&Math.hypot(u.x-p.x,u.y-p.y)<S.glimmer*TILE)) continue;
     const a=0.35*L.lamp*(0.6+0.4*Math.sin(T*1.7+c.id)), g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,18); g.addColorStop(0,`rgba(255,240,190,${a})`); g.addColorStop(1,'rgba(255,220,150,0)');
     ctx.globalCompositeOperation='lighter'; ctx.fillStyle=g; ctx.fillRect(p.x-18,p.y-18,36,36); ctx.fillStyle=`rgba(255,250,220,${a*1.6})`; ctx.fillRect(Math.round(p.x)-1,Math.round(p.y)-1,2,2); ctx.globalCompositeOperation='source-over'; } }
-/* ---- the Mesh Wheel ---- */
-function wheelTick(c,dt){ const near=G.ents.some(u=>u.kind==='unit'&&!u.dead&&u.faction==='corps'&&dist(u,c)<RELIC_SITE.wheelShy*TILE); c.curl=clamp((c.curl||0)+(near?dt*1.5:-dt*0.4),0,1); }   /* the threads curl back from a soldier, slowly reach out again */
-/* the threads tear when the wheel is lifted out of the hypha: a few purple and green specks */
-function wheelTorn(c){ for(let i=0;i<10;i++) G.fx.push({k:'spark',x:c.x+rand(-10,10),y:c.y+rand(-4,6),vx:rand(-30,30),vy:rand(-40,-5),t:0.8,max:0.8,col:i%2?'#a6ff4a':'#c58cff'});
-  if(typeof v3Active==='function'&&v3Active()){ const x=c.x/TILE, z=c.y/TILE, y=v3H(x,z); for(let i=0;i<12;i++) V3.smoke.push({ x:x+rand(-0.25,0.25), y:y+0.05, z:z+rand(-0.2,0.2), t:0, life:0.9, sz:0.07, col:i%2?'#a6ff4a':'#c58cff', a:0.85, rise:0.7 }); } }   /* in 3D: spores puff up where the threads tore */
-function drawWheel(c,now){ const a=ARTC['relic:wheel'], T=now/1000, k=1-(c.curl||0), cx=c.x, cy=c.y-4, x0=Math.round(cx-a.width), y0=Math.round(cy-a.height+1);
-  /* a purple stain of hypha it lies in */
-  const st=ctx.createRadialGradient(cx,cy+3,2,cx,cy+3,26); st.addColorStop(0,'rgba(70,30,90,.55)'); st.addColorStop(1,'rgba(70,30,90,0)'); ctx.fillStyle=st; ctx.beginPath(); ctx.ellipse(cx,cy+3,28,16,0,0,Math.PI*2); ctx.fill();
-  /* threads reaching from the rim into the ground: they sway, and curl back in when a soldier comes close */
-  for(let i=0;i<6;i++){ const ang=i/6*Math.PI*2+0.4, len=(10+7*hash2(i,c.id,5))*(0.2+0.8*k), sw=Math.sin(T*1.3+i*1.7)*0.3*k;
-    const sx=cx+Math.cos(ang)*15, sy=cy+2+Math.sin(ang)*9, ex=sx+Math.cos(ang+sw)*len, ey=sy+Math.sin(ang+sw)*len*0.6, mx=(sx+ex)/2+Math.sin(T*2+i)*3*k, my=(sy+ey)/2+Math.cos(T*1.7+i)*2*k;
-    ctx.lineWidth=2; ctx.strokeStyle='rgba(60,30,80,.8)'; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.quadraticCurveTo(mx,my,ex,ey); ctx.stroke();
-    ctx.lineWidth=1; ctx.strokeStyle='rgba(197,140,255,.75)'; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.quadraticCurveTo(mx,my,ex,ey); ctx.stroke();
-    const q=(T*0.6+i/6)%1; if(k>0.3){ const t=q, bx=(1-t)*(1-t)*sx+2*(1-t)*t*mx+t*t*ex, by=(1-t)*(1-t)*sy+2*(1-t)*t*my+t*t*ey; ctx.fillStyle=`rgba(190,255,120,${0.8*k*(1-q)})`; ctx.fillRect(Math.round(bx),Math.round(by),2,2); } }   /* a pulse running out along each thread */
-  ctx.drawImage(a,x0,y0,a.width*2,a.height*2);
-  /* pulses running round the weave, light spots under the skin that come and go */
-  ctx.globalCompositeOperation='lighter'; const dim=0.45+0.55*k;
-  for(let i=0;i<4;i++){ const q=(T*0.3+i/4)%1, ang=q*Math.PI*2, px=cx+Math.cos(ang)*13, py=cy+2+Math.sin(ang)*8.5; ctx.fillStyle=`rgba(190,255,120,${0.9*dim})`; ctx.fillRect(Math.round(px)-1,Math.round(py)-1,3,2); ctx.fillStyle=`rgba(166,255,74,${0.28*dim})`; ctx.fillRect(Math.round(px)-4,Math.round(py)-3,9,6); }
-  for(let i=0;i<5;i++){ const ph=(T*0.5+hash2(i,c.id,9))%1, on=Math.sin(ph*Math.PI); if(on<0.1) continue; const ang=hash2(i,Math.floor(T*0.5+hash2(i,c.id,9)),3)*Math.PI*2; ctx.fillStyle=`rgba(197,140,255,${0.8*on*dim})`; ctx.fillRect(Math.round(cx+Math.cos(ang)*12),Math.round(cy+2+Math.sin(ang)*7),2,2); }
-  ctx.globalCompositeOperation='source-over'; }
 /* ---- Intel pictures (21b-intel-anim.js): the rovers stand still with their tracks behind them; the old one catches the sun, the colony
-   rover's lamp flickers, its beacon blinks and now and then the cab light stutters; the Mesh Wheel's pulses run round its weave ---- */
+   rover's lamp flickers, its beacon blinks and now and then the cab light stutters ---- */
 INTEL_SCENES['art:relic:lrv']=(c,t)=>{ const y=IA_GROUND; c.fillStyle='rgba(20,18,16,.35)'; c.fillRect(-30,y-5,44,1); c.fillRect(-30,y-2,44,1);   /* its wheel tracks */
   iaShadow(c,24,y,22); const a=iaArt(c,'relic:lrv',24,y+1,46); const g=(t%2.6)/2.6; if(g<0.15&&a) iaGlow(c,24+15,a.top+2,4+g*40,'rgba(255,250,220,'+(0.7-g*4)+')'); };   /* the umbrella antenna catches the sun */
 INTEL_SCENES['art:relic:evac']=(c,t)=>{ const y=IA_GROUND, L=evacLight({ found:false },t);
@@ -252,9 +228,4 @@ INTEL_SCENES['art:relic:evac']=(c,t)=>{ const y=IA_GROUND, L=evacLight({ found:f
   c.fillStyle=gr; c.beginPath(); c.moveTo(lx,ly); c.arc(lx,ly,R,-0.25,0.35); c.closePath(); c.fill();   /* the beam */
   if(L.beacon) iaGlow(c,x0+15.5*sx,y0+3.5*sx,7,'rgba(255,180,70,.8)');
   const cab=(t%9)<1.2?(Math.sin(t*40)>-0.3?0.8:0.2):0; if(cab) iaGlow(c,x0+15*sx,y0+9*sx,9,`rgba(255,214,140,${cab})`);   /* someone opens the hatch: the cab light */
-  c.globalCompositeOperation='source-over'; };
-INTEL_SCENES['art:relic:wheel']=(c,t)=>{ const y=IA_GROUND; c.fillStyle='rgba(70,30,90,.45)'; c.beginPath(); c.ellipse(24,y-2,22,6,0,0,Math.PI*2); c.fill();
-  c.strokeStyle='rgba(197,140,255,.7)'; c.lineWidth=1; for(let i=0;i<5;i++){ const s=i<2?-1:1, x0=24+s*(12+i%2*3), sw=Math.sin(t*1.3+i)*2; c.beginPath(); c.moveTo(x0,y-3); c.quadraticCurveTo(x0+s*5,y-1+sw*0.3,x0+s*(9+i*1.5),y+sw*0.5); c.stroke(); }
-  const a=iaArt(c,'relic:wheel',24,y+2,34); if(!a) return; c.globalCompositeOperation='lighter';
-  for(let i=0;i<4;i++){ const q=(t*0.3+i/4)%1, ang=q*Math.PI*2; iaGlow(c,24+Math.cos(ang)*13,a.top+a.h*0.56+Math.sin(ang)*8,4,'rgba(190,255,120,.85)'); }
   c.globalCompositeOperation='source-over'; };
