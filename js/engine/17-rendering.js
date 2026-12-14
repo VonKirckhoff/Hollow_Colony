@@ -29,7 +29,7 @@ function render(now){
   ctx.setTransform(ui.dpr,0,0,ui.dpr,0,0); ctx.imageSmoothingEnabled=false;
   ctx.fillStyle='#07080c'; ctx.fillRect(0,0,ui.vw,ui.vh);
   if(ui.mode==='menu'||!G){ renderMenuBg(now); return; }
-  const sh=(G.shake||0)*10, cam={x:Math.round(G.cam.x+(sh?rand(-sh,sh):0)),y:Math.round(G.cam.y+(sh?rand(-sh,sh):0))}, m=G.map;
+  const sh=shakeAmt()*10, cam={x:Math.round(G.cam.x+(sh?rand(-sh,sh):0)),y:Math.round(G.cam.y+(sh?rand(-sh,sh):0))}, m=G.map;
   drawStars(cam);
   const Z=zoom2(); ctx.save(); ctx.scale(Z,Z);   /* the map at the chosen camera height */
   ctx.drawImage(m.ground,0,0,m.ground.width,m.ground.height,-cam.x,-cam.y,m.w*TILE,m.h*TILE);
@@ -37,6 +37,7 @@ function render(now){
   const vx0=cam.x-64, vy0=cam.y-64, vx1=cam.x+viewW()+64, vy1=cam.y+viewH()+64;
   const inView=e=>{ const q=e.type==='wreck'?200:0; return e.x>vx0-q&&e.x<vx1+q&&e.y>vy0-q&&e.y<vy1+q; };   /* the wreck is big (drawWreck2D) */
   drawCreep(now,vx0,vy0,vx1,vy1); drawCreepLife(now,vx0,vy0,vx1,vy1);   /* the living carpet around the hives */
+  drawAnim4Ground();   /* scorched hypha, acid puddles, a dead hive's veins, creeping tendrils, shock rings (25c-animations4.js) */
   // decals
   for(const d of G.decals){ if(inView(d)) drawDecal(d,false); }
   drawRelicGround();   /* a rover's tracks and the prints round it (29-relics.js) */
@@ -125,7 +126,7 @@ function render(now){
   if(ui.drag && ui.drag.box){ const d=ui.drag; ctx.strokeStyle='#5fe3b0'; ctx.lineWidth=1; ctx.fillStyle='rgba(95,227,176,.08)'; const x=Math.min(d.x0,d.x1), y=Math.min(d.y0,d.y1), w=Math.abs(d.x1-d.x0), h=Math.abs(d.y1-d.y0); ctx.fillRect(x,y,w,h); ctx.strokeRect(x+.5,y+.5,w,h); }
   // vignette
   const g=ctx.createRadialGradient(ui.vw/2,ui.vh/2,Math.min(ui.vw,ui.vh)*0.4,ui.vw/2,ui.vh/2,Math.max(ui.vw,ui.vh)*0.75); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.45)'); ctx.fillStyle=g; ctx.fillRect(0,0,ui.vw,ui.vh);
-  drawHurtEdge(); drawTracker(now);
+  drawHurtEdge(); drawSlowVignette(); drawTracker(now);
   if(G.paused&&!G.over&&$('#s-settings').hidden){ ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(0,0,ui.vw,ui.vh); }
 }
 function drawStars(cam){ ctx.fillStyle='#2a2d3a'; for(let i=0;i<70;i++){ const x=((hash2(i,1,9)*ui.vw*2-cam.x*0.05)%ui.vw+ui.vw)%ui.vw, y=((hash2(i,2,9)*ui.vh*2-cam.y*0.05)%ui.vh+ui.vh)%ui.vh; ctx.fillRect(x|0,y|0,1+(i%3===0),1); } }
@@ -156,7 +157,7 @@ function drawUnit(u){
   const bob = u.moving ? (Math.floor(u.anim*8)%2) : 0;
   const lunge = u.lunge>0 ? u.face*4 : 0;
   drawShadow(u.x,u.y+3,u.r*0.95,u.r*0.42);
-  const x=Math.round(u.x-w/2+lunge+(u.molt>0?rand(-2,2):0)), y=u.def.seed?Math.round(u.y+3-TENTACLES.lift*s/2-7*s-bob*s/2):Math.round(u.y-h+4-bob*s/2);   /* a Seedling floats on its tentacles */
+  const air=u.leap?leapAir(u):0, x=Math.round(u.x-w/2+lunge+(u.molt>0?rand(-2,2):0)), y=-Math.round(air)+(u.def.seed?Math.round(u.y+3-TENTACLES.lift*s/2-7*s-bob*s/2):Math.round(u.y-h+4-bob*s/2));   /* a Seedling floats on its tentacles; a leaping Scuttler is up in the air (LEAP) */
   const now=performance.now(), risen=u.vet&&u.vet.risen;
   if(u.leader) drawAura(u,now); if(risen) drawRisenGlow(u,now); if(u.crew){ drawTaint(u,now); drawTaintRing(u,now); drawVeil(u,now); }
   const hov=isHovered(u);
@@ -168,6 +169,7 @@ function drawUnit(u){
   if(risen){ const z=risenSprite(sp); ctx.drawImage(u.face>0?z.img:z.flip,x,y,w,h); } else ctx.drawImage(u.face>0?sp.img:sp.flip,x,y,w,h);
   if(vl) ctx.globalAlpha=1;
   if(u.def.seed) seedTentacles(u,x,y,s,w,true);
+  if(u.leap) drawLeapClaws(u,x,y,w,h);   /* its claws open at the top of the leap */
   if(u.crew) drawTaintVeins(u,x,y,w,h,sp);   /* Rogue: the strain shows through */
   if(hov){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.35+0.15*Math.sin(now/120); ctx.drawImage(u.face>0?sp.img:sp.flip,x,y,w,h); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; }
   if(u.flash>0){ ctx.globalAlpha=(u.def.scale||2)>=3?0.25:0.8; ctx.drawImage(u.face>0?sp.flash:sp.flashFlip,x,y,w,h); ctx.globalAlpha=1; }
@@ -177,7 +179,7 @@ function drawUnit(u){
   if(u.stance==='attack'&&G.sel.includes(u)){ ctx.fillStyle='#ff5a4f'; ctx.fillRect(Math.round(u.x)-3,y-6,6,2); }
   if(u.quiet&&G.sel.includes(u)){ ctx.fillStyle='#9fd3ff'; ctx.fillRect(Math.round(u.x)-3,y-10,6,2); }   /* hold fire */
   if(u.vet&&u.vet.hero){ const yy=Math.round(u.y-(SPR[u.def.sprite].h*(u.def.scale||2))-12); ctx.fillStyle='#000'; ctx.fillRect(Math.round(u.x)-3,yy-1,7,7); ctx.fillStyle='#ffd23f'; ctx.fillRect(Math.round(u.x)-1,yy,3,5); ctx.fillRect(Math.round(u.x)-2,yy+1,5,3); }
-  drawIdle(u,w,h,now); if(u.chargeT>0) drawSpitCharge(u,now); if(u.burnT>0) drawBurning(u,now); if(u.acidT>0) drawAcidOn(u,now); if(u.eatT>0) drawAcidEat(u,now); if(u.glintT>0&&u.vet&&u.vet.rank>0) drawGlint(u,y);
+  drawIdle(u,w,h,now); if(u.chargeT>0) drawSpitCharge(u,now); if(u.burnT>0) drawBurning(u,now); if(u.acidT>0) drawAcidOn(u,now); if(u.eatT>0) drawAcidEat(u,now); if(u.glintT>0&&u.vet&&u.vet.rank>0) drawGlint(u,y); if(u.promoT>0) drawPromoAt(u.x,y-20,u);   /* a promotion: chevrons rise over him (PROMO) */
   if(u.suppressT>0 && isVisible(u)){ ctx.fillStyle='rgba(159,211,255,.85)'; for(let k=0;k<2;k++){ const yy=Math.round(u.y-30+k*4); ctx.fillRect(Math.round(u.x)-3,yy,2,2); ctx.fillRect(Math.round(u.x)+1,yy,2,2); ctx.fillRect(Math.round(u.x)-1,yy+2,2,2); } }
 }
 /* the crashed Osprey in 2D: its sprite holds the dropship at 1 px per art pixel turned by -0.32, so it is drawn at the 2D dropship's scale
@@ -227,6 +229,7 @@ function drawFx(){
       case 'helmet': drawHelmet(f); break; case 'screech': drawScreech(f); break; case 'topple': drawTopple(f); break; case 'shaftspit': drawShaftSpit(f); break; case 'bulge': drawBulge(f); break; case 'mlight': drawMuzzleLight(f); break; case 'order': drawOrderMark(f); break; case 'devil': drawDevil(f); break; case 'debris': drawDebris(f); break;
       case 'shock': drawShock(f); break; case 'nade': drawNade(f); break; case 'nsmoke': drawNadeSmoke(f); break; case 'stomp': drawStomp(f); break; case 'landring': drawLandRing(f); break;
       case 'text': ctx.font='10px Silkscreen, monospace'; ctx.textAlign='center'; ctx.fillStyle='#000'; ctx.fillText(f.txt,f.x+1,f.y-(1-a)*18+1); ctx.fillStyle=f.col; ctx.fillText(f.txt,f.x,f.y-(1-a)*18); break;
+      default: drawFx4(f);   /* the fourth round (25c-animations4.js) */
     } }
 }
 function placementSpot(){

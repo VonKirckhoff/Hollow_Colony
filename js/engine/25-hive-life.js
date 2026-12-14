@@ -30,9 +30,9 @@ function updateCreep(dt){
         const r=R*(0.78+0.4*creepNoise(x,y)), d=Math.hypot(x+.5-cx,y+.5-cy), v=d<r-1?1:d<r?r-d:0; if(v>T[k]) T[k]=v; } }
     let any=false; const cv=G.creepCv, c2=cv.getContext('2d'), img=c2.createImageData(W,H), px=img.data;
     for(let k=0;k<W*H;k++){ const t=T[k]; let c=C[k];
-      if(first) c=t; else if(c<t) c=Math.min(t,c+CREEP.rise*step); else if(c>t) c=Math.max(t,c-CREEP.fade*step);
+      if(first) c=t; else if(c<t) c=Math.min(t,c+CREEP.rise*step); else if(c>t){ const w=G.withers&&G.withers.length?witherAt(k%W,(k/W)|0):null; if(w==null) c=Math.max(t,c-CREEP.fade*step); else if(w>0) c=Math.max(t,c-WITHER.fade*step); }   /* round a dead hive it withers in a wave from the edge in (WITHER, 25c-animations4.js) */
       C[k]=c; if(c<=0.01||!G.seen[k]) continue; any=true; const o=k*4;
-      if(c>t+0.01){ px[o]=74; px[o+1]=64; px[o+2]=70; } else { px[o]=96; px[o+1]=40+Math.round(26*c); px[o+2]=112; }   /* dying creep turns grey */
+      if(c>t+0.01){ px[o]=92; px[o+1]=74; px[o+2]=54; }   /* dying creep withers brown (Dec 2026; was grey) */ else { px[o]=96; px[o+1]=40+Math.round(26*c); px[o+2]=112; }   /* dying creep turns grey */
       px[o+3]=Math.round(150*Math.min(1,c*1.4)); }
     c2.putImageData(img,0,0); G.creepAny=any; G.creepReady=true; }
   /* the Mycelium heals on it */
@@ -288,11 +288,12 @@ function moundBurst(c,u){ u.emergeAt=G.time; addDecal(c.x,c.y,17,'rgba(70,40,90,
    it shrieks (green rings) and the last of its brood scuttles away from it (only a picture: they are not units).
    Then it caves in (HIVE_DEATH.fall seconds): it flattens and darkens, dirt flies, and smoke plumes keep rising until
    the end. A picture in G.fx (k:'hivedeath'), drawn by drawHiveDeath (in 3D by v3HiveDeaths); the hive itself is already gone. */
-const HIVE_DEATH = { scream:1.8, fall:0.6, time:3.4, rings:3, brood:7, smoke:12 };
+const HIVE_DEATH = { scream:2.6, beat:0.8, fall:0.8, time:4.4, rings:3, brood:7, smoke:12 };   /* beat: the last seconds of the scream are one slow, heavy heartbeat (Dec 2026) */
 function hiveDeath(h){ const D=HIVE_DEATH;
-  G.fx.push({k:'hivedeath',x:h.x,y:h.y,t:D.time,max:D.time,seed:h.id*7.3,ph:h.id*0.37,id:h.id});
+  G.fx.push({k:'hivedeath',x:h.x,y:h.y,t:D.time,max:D.time,seed:h.id*7.3,ph:h.id*0.37,id:h.id}); hiveWither(h);   /* its veins go dark, its hypha withers (25c-animations4.js) */
   SFX.play('hivescream',h.x,h.y); }   /* its own sound (02-sound.js), heard farther than others */
 function hiveDeathTick(f){ const tt=f.max-f.t;   /* the sound of the cave-in, once */
+  if(!f.beatHeard&&HIVE_DEATH.beat>0&&tt>=HIVE_DEATH.scream-HIVE_DEATH.beat){ f.beatHeard=true; SFX.play('heartbeat',f.x,f.y); }   /* its last heartbeat */
   if(!f.fell&&tt>=HIVE_DEATH.scream){ f.fell=true; SFX.play('squelch',f.x,f.y); SFX.play('boom',f.x,f.y); SFX.play('crumble',f.x,f.y);
     for(let i=0;i<14;i++) G.fx.push({k:'ember',x:f.x+rand(-30,30),y:f.y+rand(-10,14),vx:rand(-70,70),vy:rand(-110,-30),t:rand(.5,1),max:1,col:pick(['#5a4632','#d3c3a6','#24182c','#4fae22'])}); } }
 const hdRnd=s=>{ s=Math.sin(s*127.1)*43758.5453; return s-Math.floor(s); };
@@ -304,10 +305,12 @@ function drawHiveDeath(f){ const D=HIVE_DEATH, tt=f.max-f.t, P=PALETTE, S=2;
   const fall=Math.min(1,Math.max(0,(tt-D.scream)/D.fall));
   if(fall<1||tt<D.scream+D.fall+0.2){
     if(!hdCan){ hdCan=document.createElement('canvas'); hdCan.width=hdCan.height=48; hdCtx=hdCan.getContext('2d'); }
-    hdCtx.globalCompositeOperation='source-over'; hdCtx.clearRect(0,0,48,48); hdCtx.drawImage(hiveFrame(f.ph+tt*(tt<D.scream?3:0.5)),0,0);   /* the heart races */
+    const b0=D.scream-(D.beat||0), beat=D.beat>0&&tt>=b0&&tt<D.scream?Math.sin(Math.PI*(tt-b0)/D.beat):0, inBeat=D.beat>0&&tt>=b0&&tt<D.scream;   /* the last, heavy heartbeat */
+    hdCtx.globalCompositeOperation='source-over'; hdCtx.clearRect(0,0,48,48); hdCtx.drawImage(hiveFrame(f.ph+(inBeat?b0*3:tt*(tt<D.scream?3:0.5))),0,0);   /* the heart races, then stops for its last beat */
     const dark=Math.min(0.75,tt/D.scream*0.25+fall*0.55); if(dark>0){ hdCtx.globalCompositeOperation='source-atop'; hdCtx.fillStyle=`rgba(10,11,16,${dark})`; hdCtx.fillRect(0,0,48,48); }
-    const sh=tt<D.scream?Math.min(5,tt*2.8):0, k=Math.floor(tt*30), jx=(hdRnd(f.seed+k)-0.5)*sh, jy=(hdRnd(f.seed+k+50)-0.5)*sh*0.5;
-    const sx=(1+0.2*fall)*(tt<D.scream?1+0.04*Math.sin(tt*30):1), sy=(1-0.8*fall)*(tt<D.scream?1+0.06*Math.sin(tt*30):1), W=48*S;
+    if(beat>0){ hdCtx.globalCompositeOperation='source-atop'; hdCtx.fillStyle=`rgba(180,255,120,${0.35*beat})`; hdCtx.fillRect(0,0,48,48); }
+    const sh=tt<b0?Math.min(5,tt*2.8):0, k=Math.floor(tt*30), jx=(hdRnd(f.seed+k)-0.5)*sh, jy=(hdRnd(f.seed+k+50)-0.5)*sh*0.5;
+    const sx=(1+0.2*fall)*(tt<b0?1+0.04*Math.sin(tt*30):1+0.14*beat), sy=(1-0.8*fall)*(tt<b0?1+0.06*Math.sin(tt*30):1+0.18*beat), W=48*S;
     ctx.save(); ctx.translate(Math.round(f.x+jx),Math.round(f.y-W/2-4+38*S+jy)); ctx.scale(sx,sy); ctx.drawImage(hdCan,-W/2,-38*S,W,W); ctx.restore(); }   /* it caves in onto the foot of the bulb (row 38) */
   else { ctx.fillStyle='rgba(10,11,16,.7)'; ctx.beginPath(); ctx.ellipse(f.x,f.y+20,30,8,0,0,Math.PI*2); ctx.fill(); }
   /* the shriek: green rings */

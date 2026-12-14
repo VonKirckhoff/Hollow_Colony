@@ -12,7 +12,7 @@ const FIRE = { burn:3, dps:6, radius:0.75, ignite:3, igniteDps:6, max:40, merge:
 /* burn: seconds a patch burns · dps: damage per second to the Mycelium standing in it · radius: tiles · ignite: seconds a Swarm unit keeps
    burning after it leaves the fire · igniteDps: damage per second while it burns · max: patches at once · merge: a new flame within this many tiles
    of a patch feeds that patch (it burns longer and grows up to `grow` times its radius) */
-const ANIM = { prints:80, printLife:7, casings:40, casingLife:5, melt:1.8, glint:1.4, meteorEvery:35, bruteShake:0.05, acid:2.2, flyover:true,
+const ANIM = { prints:80, printLife:7, casings:60, casingLife:14, melt:1.8, glint:1.4, meteorEvery:35, bruteShake:0.05, acid:2.2, flyover:true,
   spitCharge:0.5, emerge:1, idle:true, strays:0.25, dragLife:25, hurtEdge:60, lamps:true, lampRange:5, lampGlow:0.1, muzzleLight:true, orderMark:true, unfold:1.2, devilEvery:45, devilDust:7, devilReach:22, glints:true, lowGravity:45 };
 /* spitCharge: seconds a Spitter's throat swells before the acid leaves (you can step aside; 0 = at once) · emerge: seconds the ground bulges
    before a burrowing wave breaks out (0 = at once) · hurtEdge: damage within about a second that makes the screen edge glow red on the side of
@@ -36,7 +36,7 @@ function groundFire(x,y,src){ G.fires=G.fires||[]; const R=FIRE.radius*TILE;
   if(near){ near.t=Math.max(near.t,FIRE.burn); near.max=Math.max(near.max,near.t); near.r=Math.min(R*FIRE.grow,near.r+1); if(src) near.src=src; return; }
   G.fires.push({x,y,r:R,t:FIRE.burn,max:FIRE.burn,seed:Math.random()*100,src});
   if(G.fires.length>FIRE.max) G.fires.shift();
-  addDecal(x,y,R*0.8,'rgba(20,16,12,.45)'); }
+  addDecal(x,y,R*0.8,'rgba(20,16,12,.45)'); scorchHypha(x,y); }   /* on the hypha it scorches it black (SCORCH, 25c-animations4.js) */
 function fireSrc(f){ return f.src&&!f.src.dead?f.src:{faction:'corps',dead:true}; }
 function updateFires(dt){ const F=G.fires||(G.fires=[]);
   for(const f of F){ f.t-=dt; if(f.t<=0) continue;
@@ -60,10 +60,12 @@ function drawBurning(u,now){ const sp=SPR[u.sprite||u.def.sprite], h=sp.h*(u.def
 /* ---- shell casings (Gunners and Sentry Guns) ---- */
 function ejectCasing(u){ if(!animOnScreen(u.x,u.y)) return; const n=G.fx.reduce((a,f)=>a+(f.k==='casing'),0); if(n>=ANIM.casings) return;
   const face=u.kind==='building'?(Math.cos(u.angle||0)>=0?1:-1):u.face||1;
-  G.fx.push({k:'casing',x:u.x-face*3,y:u.y-10,vx:-face*rand(30,70),vy:rand(-110,-70),gy:u.y+rand(2,7),t:ANIM.casingLife,max:ANIM.casingLife,spin:0}); }
-function casingTick(f,dt){ if(f.y>=f.gy&&f.vy>0){ f.y=f.gy; f.vy*=-0.35; f.vx*=0.5; if(Math.abs(f.vy)<12){ f.vy=0; f.vx=0; f.rest=true; } } if(f.rest){ f.vy=0; f.vx=0; f.y=f.gy; } f.spin+=dt*20*(f.rest?0:1); }
+  G.fx.push({k:'casing',x:u.x-face*3,y:u.y-10,vx:-face*rand(30,70),vy:rand(-110,-70),gy:u.y+rand(2,7),t:ANIM.casingLife,max:ANIM.casingLife,spin:0,seed:Math.random()*99}); }
+function casingTick(f,dt){ if(f.y>=f.gy&&f.vy>0){ f.y=f.gy; f.vy*=-0.35; f.vx*=0.5; if(Math.abs(f.vy)<12){ f.vy=0; f.vx=0; f.rest=true; } } if(f.rest){ f.vy=0; f.vx=0; f.y=f.gy; } f.spin+=dt*9*(f.rest?0:1); }   /* it tumbles slowly in the low gravity (MOON_FX.casingGravity in 15-main-update.js) */
 function drawCasing(f){ const a=Math.min(1,f.t/1.2); ctx.globalAlpha=a; ctx.fillStyle=f.rest?'#a58a2a':'#f2c230'; const up=Math.floor(f.spin)%2;
-  ctx.fillRect(Math.round(f.x),Math.round(f.y),up?1:3,up?3:1); ctx.globalAlpha=1; }
+  ctx.fillRect(Math.round(f.x),Math.round(f.y),up?1:3,up?3:1);
+  if(f.rest&&casingGlint(f)){ ctx.fillStyle='rgba(255,245,210,.95)'; ctx.fillRect(Math.round(f.x)+1,Math.round(f.y)-1,1,3); ctx.fillRect(Math.round(f.x),Math.round(f.y),3,1); }   /* lying in the dust it catches the light now and then (MOON_FX.glint) */
+  ctx.globalAlpha=1; }
 
 /* ---- a Swarm unit melts into its acid ---- */
 function meltFx(e){ if(!animOnScreen(e.x,e.y)||!isVisible(e)) return;
@@ -197,9 +199,10 @@ function drawSentryBarrel(b,x,y,w,h){ const u=b.unfoldT>0?1-b.unfoldT/ANIM.unfol
   if(u<1){ const l=Math.round(u*6); ctx.fillStyle='#0a0b10'; ctx.fillRect(Math.round(b.x)-8-l,Math.round(b.y)+8,3,3); ctx.fillRect(Math.round(b.x)+5+l,Math.round(b.y)+8,3,3); ctx.fillStyle='#5d6f83'; ctx.fillRect(Math.round(b.x)-6-l,Math.round(b.y)+8,l+1,1); ctx.fillRect(Math.round(b.x)+5,Math.round(b.y)+8,l+1,1); }
   else { ctx.fillStyle='#0a0b10'; ctx.fillRect(Math.round(b.x)-14,Math.round(b.y)+8,3,3); ctx.fillRect(Math.round(b.x)+11,Math.round(b.y)+8,3,3); }   /* the feet, folded out */
   ctx.strokeStyle='#0a0b10'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(a)*L,cy+Math.sin(a)*L); ctx.stroke();
-  ctx.strokeStyle='#a3b4c6'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(a)*(L-1),cy+Math.sin(a)*(L-1)); ctx.stroke();
+  const ht=b.heat||0, [hr,hg,hb]=heatCol(ht); ctx.strokeStyle=ht>0.05?`rgb(${hr},${hg},${hb})`:'#a3b4c6'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(a)*(L-1),cy+Math.sin(a)*(L-1)); ctx.stroke();   /* it glows as it heats up */
+  if(ht>0.4){ const ex=cx+Math.cos(a)*L*0.7, ey=cy+Math.sin(a)*L*0.7; ctx.globalCompositeOperation='lighter'; ctx.fillStyle=`rgba(255,${Math.round(90+120*ht)},50,${(ht-0.4)*0.6})`; ctx.beginPath(); ctx.arc(ex,ey,4+5*ht,0,Math.PI*2); ctx.fill(); ctx.globalCompositeOperation='source-over'; }
   ctx.fillStyle='#0a0b10'; ctx.fillRect(Math.round(cx)-4,Math.round(cy)-4,8,8); ctx.fillStyle='#5d6f83'; ctx.fillRect(Math.round(cx)-3,Math.round(cy)-3,6,6); }
-function sentryFired(b){ b.recoil=0.08; if(animOnScreen(b.x,b.y)&&Math.random()<0.5){ const a=b.angle||0; G.fx.push({k:'dust',x:b.x+Math.cos(a)*14,y:b.y-1+Math.sin(a)*14,vx:Math.cos(a)*8,vy:-14,t:0.9,max:0.9,r0:1,r1:5,col:'#9a9aa5'}); } ejectCasing(b); }
+function sentryFired(b){ b.recoil=0.08; sentryHeat(b);   /* the barrel heats up (SENTRY_HEAT, 25c-animations4.js) */ if(animOnScreen(b.x,b.y)&&Math.random()<0.5){ const a=b.angle||0; G.fx.push({k:'dust',x:b.x+Math.cos(a)*14,y:b.y-1+Math.sin(a)*14,vx:Math.cos(a)*8,vy:-14,t:0.9,max:0.9,r0:1,r1:5,col:'#9a9aa5'}); } ejectCasing(b); }
 
 /* ---- the creep: light runs out from the nest through it, and it creeps forward where it grows ---- */
 function drawCreepLife(now,vx0,vy0,vx1,vy1){ if(!G.creep||!G.creepAny) return; const m=G.map, W=m.w;
@@ -283,7 +286,7 @@ function drawRadar(b,now){ if(!b.built) return;
   if(b.type==='hq'){ const a=now/1000*1.6, cx=b.x-2, cy=b.y-4, ex=cx+Math.cos(a)*17, ey=cy+Math.sin(a)*11;   /* the radar dish sweeps round */
     ctx.strokeStyle='#2c323e'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(ex,ey); ctx.stroke();
     ctx.fillStyle='#5fe3b0'; ctx.fillRect(Math.round(ex)-1,Math.round(ey)-1,3,3); ctx.fillStyle='#0a0b10'; ctx.fillRect(Math.round(cx)-2,Math.round(cy)-2,5,5); }
-  else if(b.type==='relay'){ for(let w=0;w<2;w++){ const s=(now/1000*0.7+w*0.5+b.id*0.13)%1; ctx.strokeStyle=`rgba(255,179,71,${(1-s)*0.8})`; ctx.lineWidth=1; ctx.beginPath(); ctx.ellipse(b.x,b.y-18,4+s*26,2+s*13,0,0,Math.PI*2); ctx.stroke(); } } }
+  else if(b.type==='relay'){ drawRelayLamp(b,now);   /* its red lamp blinks (RELAY_FX) */ for(let w=0;w<2;w++){ const s=(now/1000*0.7+w*0.5+b.id*0.13)%1; ctx.strokeStyle=`rgba(255,179,71,${(1-s)*0.8})`; ctx.lineWidth=1; ctx.beginPath(); ctx.ellipse(b.x,b.y-18,4+s*26,2+s*13,0,0,Math.PI*2); ctx.stroke(); } } }
 function sentryUnfolds(b){ if(b.type==='sentry'&&ANIM.unfold>0) b.unfoldT=ANIM.unfold; }
 
 /* ---- surroundings ---- */
@@ -303,11 +306,18 @@ function drawGlints(now,vx0,vy0,vx1,vy1){ if(!ANIM.glints) return; const m=G.map
     const g=1-Math.abs(s-0.05)/0.05, px=x*TILE+4+n*(TILE-8), py=y*TILE+4+creepNoise(y,x)*(TILE-8); ctx.fillStyle=`rgba(240,250,255,${g})`; ctx.fillRect(Math.round(px)-1,Math.round(py),3,1); ctx.fillRect(Math.round(px),Math.round(py)-1,1,3);
     if(g>0.6){ ctx.fillRect(Math.round(px)-3,Math.round(py),1,1); ctx.fillRect(Math.round(px)+3,Math.round(py),1,1); } } }
 /* debris in low gravity: it rises, hangs, and comes down slowly; then lies a while */
-function debrisBurst(x,y,n,cols,sp=110){ if(!animOnScreen(x,y)) return; for(let i=0;i<n;i++){ const a=-rand(0.15,Math.PI-0.15);
-    G.fx.push({k:'debris',x:x+rand(-6,6),y:y-2,vx:Math.cos(a)*rand(0.3,1)*sp,vy:Math.sin(a)*rand(0.5,1)*sp,gy:y+rand(-6,10),t:rand(2.6,4),max:4,col:pick(cols),rest:false}); }
-  G.fx.push({k:'dust',x,y:y-4,vx:0,vy:-4,t:3.4,max:3.4,r0:6,r1:26,col:'#8a8a90'}); }
-function debrisTick(f,dt){ if(f.rest) return; f.x+=f.vx*dt; f.y+=f.vy*dt; f.vy+=ANIM.lowGravity*dt; f.vx*=0.995; if(f.y>=f.gy&&f.vy>0){ f.y=f.gy; f.rest=true; } }
-function drawDebris(f){ ctx.globalAlpha=Math.min(1,f.t/0.8); ctx.fillStyle=f.col; ctx.fillRect(Math.round(f.x),Math.round(f.y),2,2); ctx.globalAlpha=1; }
+/* Dec 2026 (moon physics, MOON_FX in 25c-animations4.js): every piece has its spot on the ground (x, y) and a height h, so it flies
+   the same arc in 2D and 3D; no air: no drag, clean parabolas with a faint trail, and the fine dust stays low as a haze */
+function debrisBurst(x,y,n,cols,sp=110){ if(!animOnScreen(x,y)) return; const g=Math.max(5,ANIM.lowGravity);
+  for(let i=0;i<n;i++){ const a=rand(0,Math.PI*2), v=rand(0.25,1)*sp*0.55, vh=rand(0.45,1)*sp*0.85, fly=2*vh/g;
+    G.fx.push({k:'debris',x:x+rand(-6,6),y:y+rand(-3,3),vx:Math.cos(a)*v,vy:Math.sin(a)*v*0.6,h:2,vh,t:fly+rand(1.5,3),max:fly+3,col:pick(cols),rest:false,tr:[]}); }
+  moonHaze(x,y,Math.max(18,sp*0.22)); }
+function debrisTick(f,dt){ if(f.rest) return; if(f.h==null){ f.rest=true; return; }   /* (an old one without a height) */
+  f.x+=f.vx*dt; f.y+=f.vy*dt; f.h+=f.vh*dt; f.vh-=ANIM.lowGravity*dt; if(f.h<=0){ f.h=0; f.rest=true; f.tr=null; return; }
+  if(MOON_FX.trails&&f.tr){ f.tr.push(f.x,f.y,f.h); if(f.tr.length>MOON_FX.trail*3) f.tr.splice(0,3); } }
+function drawDebris(f){ const a=Math.min(1,f.t/0.8), h=f.h||0;
+  if(f.tr&&f.tr.length>5&&h>0){ ctx.strokeStyle=`rgba(226,206,172,${0.22*a})`; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(f.tr[0],f.tr[1]-f.tr[2]); for(let i=3;i<f.tr.length;i+=3) ctx.lineTo(f.tr[i],f.tr[i+1]-f.tr[i+2]); ctx.stroke(); }
+  ctx.globalAlpha=a; if(h>1){ ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(Math.round(f.x),Math.round(f.y+1),2,1); } ctx.fillStyle=f.col; ctx.fillRect(Math.round(f.x),Math.round(f.y-h),2,2); ctx.globalAlpha=1; }
 
 /* ---- third round ---- */
 /* idle: a soldier who has nothing to do looks round now and then and checks his weapon; the Mycelium sniffs the air */
@@ -333,9 +343,8 @@ function drawGrenade(s,t){ const {gx,gy,x,y}=nadePos(s,t), sh=1-Math.sin(t*Math.
 function nadeTrail(s,dt){ s.trailT=(s.trailT||0)-dt; if(s.trailT>0) return; s.trailT=NADE.trail; const t=Math.min(1,s.t/s.dur), p=nadePos(s,t);
   G.fx.push({k:'nsmoke',x:p.gx,y:p.gy,h:Math.sin(t*Math.PI),t:0.5,max:0.5}); }   /* h: how high up its arc (0..1); 2D and 3D each scale it to their own arc */
 function drawNadeSmoke(f){ const a=f.t/f.max; ctx.globalAlpha=a*0.45; ctx.fillStyle='#9a9aa2'; ctx.beginPath(); ctx.arc(f.x,f.y-f.h*NADE.arc,1.5+(1-a)*3,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; }
-/* the blast: a white flash, a fireball, a shock ring over the ground, smoke that rises and sparks */
-function nadeBlast(x,y,r){ G.fx.push({k:'nade',x,y,r,t:0.6,max:0.6});
-  for(let i=0;i<6;i++){ const a=Math.random()*Math.PI*2, d=rand(0,r*0.5); G.fx.push({k:'dust',x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,vx:Math.cos(a)*12,vy:Math.sin(a)*8-6,lift:rand(0.8,1.6),t:rand(1.2,1.8),max:1.8,r0:5,r1:12,col:'#3a3a40'}); } }
+/* the blast: a white flash, a fireball, a shock ring over the ground, the low dust haze (no smoke: no air) */
+function nadeBlast(x,y,r){ G.fx.push({k:'nade',x,y,r,t:0.6,max:0.6}); moonHaze(x,y,r*0.9); hitstop(x,y,0.6); }   /* Dec 2026: no smoke rising (no air on the moon): the dust stays low as a haze (MOON_FX) */
 function drawNade(f){ const a=f.t/f.max, k=1-a;
   ctx.globalCompositeOperation='lighter';
   if(k<0.25){ const q=1-k/0.25; ctx.fillStyle=`rgba(255,250,225,${q})`; ctx.beginPath(); ctx.arc(f.x,f.y-4,f.r*0.55*(0.6+k*2),0,Math.PI*2); ctx.fill(); }   /* the white flash */
@@ -389,12 +398,21 @@ function drawDrags(){ for(const d of G.drags||[]){ if(!animOnScreen(d.x1,d.y1)) 
     ctx.moveTo(d.x1,d.y1); ctx.lineTo(d.x2,d.y2); ctx.moveTo(d.x1,d.y1+3); ctx.lineTo(d.x2,d.y2+3); ctx.stroke(); if(d.blood){ ctx.fillStyle=`rgba(120,24,24,${a*1.4})`; ctx.fillRect(Math.round(d.x2),Math.round(d.y2+1),2,2); } } }
 /* a shaft about to spit a wave: dust pours out and claws show at the rim */
 function drawShaftSpit(f){ if(!animSeen(f.x,f.y)) return; const k=1-f.t/f.max;
+  { const b=Math.min(1,k*1.6)*(0.75+0.25*Math.sin(k*40)), R=34+8*k;   /* the ground round it bulges and cracks before the Brood comes out (SHAFT_FX) */
+    const g1=ctx.createRadialGradient(f.x-12,f.y-10,3,f.x,f.y,R); g1.addColorStop(0,`rgba(255,255,255,${0.16*b})`); g1.addColorStop(1,'rgba(255,255,255,0)'); ctx.fillStyle=g1; ctx.beginPath(); ctx.ellipse(f.x,f.y,R,R*0.7,0,0,Math.PI*2); ctx.fill();
+    const g2=ctx.createRadialGradient(f.x+12,f.y+10,3,f.x+5,f.y+5,R); g2.addColorStop(0,`rgba(0,0,0,${0.22*b})`); g2.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=g2; ctx.beginPath(); ctx.ellipse(f.x+5,f.y+5,R,R*0.7,0,0,Math.PI*2); ctx.fill();
+    const cr=Math.max(0,Math.min(1,(k-0.35)/0.5)); if(cr>0&&SHAFT_FX.cracks>0){ ctx.strokeStyle='rgba(16,12,18,.85)'; ctx.lineWidth=1; ctx.beginPath();
+      for(let i=0;i<SHAFT_FX.cracks;i++){ let a=i/SHAFT_FX.cracks*Math.PI*2+animRnd(f.seed+i)*0.5, x=f.x+Math.cos(a)*14, y=f.y+Math.sin(a)*10; ctx.moveTo(x,y); const L=(14+animRnd(f.seed+i*3)*18)*cr;
+        for(let s=0;s<L;s+=4){ a+=(animRnd(f.seed+i*7+s)-0.5)*0.9; x+=Math.cos(a)*4; y+=Math.sin(a)*3; ctx.lineTo(x,y); } } ctx.stroke(); }
+    if(Math.floor(k*16)%2){ ctx.fillStyle='#8a7a6a'; for(let i=0;i<4;i++){ const a=animRnd(f.seed+i+Math.floor(k*16))*Math.PI*2, d=18+animRnd(f.seed+i*5)*16; ctx.fillRect(Math.round(f.x+Math.cos(a)*d),Math.round(f.y+Math.sin(a)*d*0.7-2*b),2,2); } } }
   for(let i=0;i<8;i++){ const s=(k*2.4+animRnd(f.seed+i))%1; ctx.fillStyle=`rgba(138,122,106,${0.6-s*0.6})`; ctx.beginPath(); ctx.arc(f.x-10+animRnd(f.seed+i*3)*20,f.y+2+s*16,1+s*4,0,Math.PI*2); ctx.fill(); }
   if(k>0.5){ ctx.fillStyle='#0a0b10'; for(const [dx,dy] of [[-7,2],[-6,4],[6,2],[5,4],[-2,1],[2,1]]) ctx.fillRect(Math.round(f.x+dx*(1+k*0.3)),Math.round(f.y+dy),2,2); } }
 
 /* knocked down by the Matron: he lies on the ground, stars circling over him */
 function drawStunned(u,sp,w,h,now){ drawShadow(u.x,u.y+2,u.r*1.3,u.r*0.45);
-  ctx.save(); ctx.translate(Math.round(u.x),Math.round(u.y-4)); ctx.rotate((u.face>0?-1:1)*Math.PI/2*(u.fallT>0?1-u.fallT/0.4:1)); ctx.drawImage(u.face>0?sp.img:sp.flip,-w/2,-h/2,w,h); ctx.restore();
+  const kn=u.knock, lie=kn?knockLie(u):(u.fallT>0?1-u.fallT/0.4:1), air=kn?knockAir(u):0;   /* knocked flying by a Brute's charge (BRUTE_CHARGE, 25c-animations4.js): in the air, lying, getting up */
+  ctx.save(); ctx.translate(Math.round(u.x),Math.round(u.y-4-air-(1-lie)*(h/2-4))); ctx.rotate((u.face>0?-1:1)*Math.PI/2*lie); ctx.drawImage(u.face>0?sp.img:sp.flip,-w/2,-h/2,w,h); ctx.restore();
+  if(kn&&(kn.k<1||lie<1)) return;
   for(let i=0;i<3;i++){ const a=now/220+i*2.1; ctx.fillStyle='#ffd23f'; ctx.fillRect(Math.round(u.x+Math.cos(a)*9),Math.round(u.y-22+Math.sin(a)*3),2,2); } }
 /* the Matron's screech: rings running out over the soldiers it dazes */
 function drawScreech(f){ const k=1-f.t/f.max; for(let w=0;w<3;w++){ const q=k-w*0.15; if(q<0||q>1) continue; ctx.strokeStyle=`rgba(195,139,255,${(1-q)*0.8})`; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(f.x,f.y,q*f.R,q*f.R*0.7,0,0,Math.PI*2); ctx.stroke(); } }
@@ -409,4 +427,4 @@ function updateAnims(dt){
   for(const d of G.drags||[]) d.t-=dt; if(G.drags&&G.drags.length&&G.drags[0].t<=0) G.drags=G.drags.filter(d=>d.t>0);
   for(const f of G.fx){ if(f.k==='topple') toppleTick(f); if(f.k==='casing'||f.k==='helmet') casingTick(f,dt); else if(f.k==='meteor') meteorFx(f); else if(f.k==='debris') debrisTick(f,dt); }
   if(G.hurtAcc) G.hurtAcc*=Math.exp(-dt*1.6);
-  meteorTick(dt); devilTick(dt); devilDustTick(dt); updateFires(dt); }
+  meteorTick(dt); devilTick(dt); devilDustTick(dt); updateFires(dt); updateAnims4(dt); }   /* the fourth round (25c-animations4.js) */

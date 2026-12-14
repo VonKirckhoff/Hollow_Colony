@@ -16,6 +16,7 @@ const LIGHT_SET = [
   { k:'shadows', label:'3D shadows',         tip:'Shadows of rock, buildings and units. Off is lighter on a slow computer.',          check:true,               def:true },
   { k:'shots',   label:'3D opening and closing shot', tip:'When a mission starts, the camera first stands low and shows the horizon, the Earth and the Milky Way, then tilts down; when it ends, it tilts back up. A click or a key skips it.', check:true, def:true },
   { k:'scenery', label:'3D landscape round the map', tip:'The moon beyond the edge of the map, its landmarks, the dust haze and the dust drifting over the ground. Off is lighter on a slow computer.', check:true, def:true },
+  { k:'shake',   label:'Camera shake', tip:'How hard the screen shakes at explosions and heavy blows.', choice:[['off','Off'],['light','Light'],['strong','Strong']], def:'light' },
   { k:'cursors', label:'Faction cursors', tip:'Each faction its own mouse pointer that changes with what lies under it (attack, repair, heal …), a ping where you click and an eclipse pointer in the menus. Off: the browser\'s own pointer.', check:true, def:true }
 ];
 const lightSet = Object.assign(Object.fromEntries(LIGHT_SET.map(o=>[o.k,o.def])), store.get('hc-light',{}));
@@ -26,13 +27,15 @@ if((lightSet.ver||1)<2){ for(const k of ['sun','ambient','seen','dark','lamp','g
 if((lightSet.ver||1)<3){ lightSet.dark=LIGHT_SET.find(o=>o.k==='dark').def; lightSet.ver=LIGHT_VER; store.set('hc-light',lightSet); }
 function applyLight(){ const L=lightSet, V=VIEW3D;
   V.sun=L.sun; V.ambient=L.ambient; V.seenLift=L.seen; V.seenAdd=L.seen*0.18; V.darkSeenAdd=L.seen*0.8;   /* Dec 2026: what you see in the dark lighter (was 0.4) */
-  V.darkAmbient=L.dark; V.darkSun=L.dark*0.55; V.lamp=L.lamp; V.beam=L.beam; V.genLight=L.gen; V.shadows=!!L.shadows; SCENERY3D.on=L.scenery!==false; SKY3D.on=L.shots!==false; CURSOR.on=L.cursors!==false;
+  V.darkAmbient=L.dark; V.darkSun=L.dark*0.55; V.lamp=L.lamp; V.beam=L.beam; V.genLight=L.gen; V.shadows=!!L.shadows; SCENERY3D.on=L.scenery!==false; SKY3D.on=L.shots!==false; CURSOR.on=L.cursors!==false; ui.shake=SHAKE[L.shake]!=null?L.shake:'light';
   ui.fogDark=L.fog;
   const f=Math.abs(L.bright-1)<0.001?'':`brightness(${L.bright})`; cv.style.filter=f; if(V3.r) V3.r.domElement.style.filter=f; }
 function buildLightSettings(){ const box=$('#set-light'); if(!box) return; box.innerHTML='';
   for(const o of LIGHT_SET){ const row=document.createElement('label'); row.className='set-row'; row.dataset.tip=o.label+'|'+o.tip;
     const name=document.createElement('span'); name.textContent=o.label; row.appendChild(name);
-    if(o.check){ const c=document.createElement('input'); c.type='checkbox'; c.checked=!!lightSet[o.k]; c.id='set-'+o.k;
+    if(o.choice){ const c=document.createElement('select'); c.id='set-'+o.k; c.setAttribute('aria-label',o.label); for(const [v,t] of o.choice){ const op=document.createElement('option'); op.value=v; op.textContent=t; c.appendChild(op); } c.value=lightSet[o.k];
+      c.addEventListener('change',()=>{ lightSet[o.k]=c.value; store.set('hc-light',lightSet); applyLight(); }); row.appendChild(c); }
+    else if(o.check){ const c=document.createElement('input'); c.type='checkbox'; c.checked=!!lightSet[o.k]; c.id='set-'+o.k;
       c.addEventListener('change',()=>{ lightSet[o.k]=c.checked; store.set('hc-light',lightSet); applyLight(); }); row.appendChild(c); }
     else { const r=document.createElement('input'), v=document.createElement('b'); r.type='range'; r.min=o.min; r.max=o.max; r.step=o.step; r.value=lightSet[o.k]; r.id='set-'+o.k; r.setAttribute('aria-label',o.label);
       const show=()=>{ v.textContent=Math.round(lightSet[o.k]/(o.def||1)*100)+'%'; }; show();

@@ -56,7 +56,7 @@ function eggWakes(c){ c.dead=true; unmarkRelic(c); const tx=Math.floor(c.x/TILE)
   say('Alert','The ancient egg has woken. A new hive is growing where it lay.','alert'); G.objDirty=true; }
 /* drawing: an item glints now and then; an egg shows who is holding it */
 function drawRelic(c,now){
-  if(c.site) return drawSite(c,now);
+  if(c.site) return drawRelicSite(c,now);   /* (renamed Dec 2026: it overrode the scaffolding drawSite of 25b, so a building under construction threw in 2D) */
   if(c.egg){ const a=ARTC[relicArt(relicDef(c.relic))], s=2; ctx.drawImage(a,Math.round(c.x-a.width),Math.round(c.y-a.height*s+6),a.width*s,a.height*s);
     const pulse=0.5+0.5*Math.sin(now/1000*Math.PI*2/ (c.hatch>0?0.5:4));
     ctx.globalCompositeOperation='lighter'; ctx.fillStyle=`rgba(255,180,60,${0.08+0.12*pulse})`; ctx.beginPath(); ctx.ellipse(c.x,c.y-8,16,20,0,0,Math.PI*2); ctx.fill(); ctx.globalCompositeOperation='source-over';
@@ -191,7 +191,7 @@ function siteSprite(site){ if(SITE_SPR[site]) return SITE_SPR[site]; const S=REL
     for(let i=0;i<30;i++) px(i%3?'#b8b2a4':'#a8a294',[[3+Math.floor(hash2(i,3,78)*(L-6)),y0+2+Math.floor(hash2(i,4,78)*(w-4))]]);   /* dust settled on it */
   }
   return SITE_SPR[site]=c; }
-function drawSite(c,now){ const spr=siteSprite(c.site), S=RELIC_SITE[c.site], k=TILE/16, T=now/1000, oy=c.site==='evac'?6:2;
+function drawRelicSite(c,now){ const spr=siteSprite(c.site), S=RELIC_SITE[c.site], k=TILE/16, T=now/1000, oy=c.site==='evac'?6:2;
   const since=c.foundAt!=null&&G.time!=null?G.time-c.foundAt:-1, bob=c.site==='lrv'&&since>=0&&since<3?Math.exp(-since*1.6)*Math.abs(Math.sin(since*9))*2:0;   /* the old rover rocks on its wire wheels when it is found */
   ctx.save(); ctx.translate(Math.round(c.x),Math.round(c.y+bob)); ctx.rotate(c.face);
   ctx.fillStyle='rgba(0,0,0,.3)'; ctx.fillRect(-S.len*TILE/2+3,-S.wid*TILE/2+4,S.len*TILE,S.wid*TILE);   /* its shadow */

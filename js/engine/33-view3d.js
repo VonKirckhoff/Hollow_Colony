@@ -289,7 +289,7 @@ function v3Size(){ const w=ui.vw, h=Math.max(100,ui.vh-ui.hudH); if(V3.w!==w||V3
 function v3Reset(){ if(V3.g) V3.scene.remove(V3.g); V3.g=new THREE.Group(); V3.scene.add(V3.g); V3.objs.clear(); V3.forG=G; V3.mapId=G.map.id;
   V3.fxPool.length=V3.shotPool.length=V3.ringPool.length=V3.pingPool.length=0; V3.smoke=[]; V3.sparks=[]; V3.bits=[]; V3.meteors=new Map(); if(typeof v3ImpClear==='function') v3ImpClear(); V3.devils=new Map(); V3.ambT=null; V3.ships=new Map(); V3.myc=null; for(const g of (V3.dying||new Map()).values()) for(const m of g.userData.own) m.dispose(); V3.dying=new Map(); V3.eyeOf=new Map();
   V3.fxg=new THREE.Group(); V3.g.add(V3.fxg); V3.fxg.add(V3.tracers); V3.fxg.add(V3.ghost); v3BuildTerrain(); v3SceneryBuild(); }   /* the moon round the map: 33d-view3d-scenery.js */
-function v3Camera(dt){ const V=VIEW3D, tx=(G.cam.x+ui.vw/2)/TILE, tz=(G.cam.y+(ui.vh-ui.hudH)/2)/TILE, ty=Math.max(0,v3H(tx,tz)), sh=(G.shake||0)*0.3;
+function v3Camera(dt){ const V=VIEW3D, tx=(G.cam.x+ui.vw/2)/TILE, tz=(G.cam.y+(ui.vh-ui.hudH)/2)/TILE, ty=Math.max(0,v3H(tx,tz)), sh=shakeAmt()*0.3;
   let d=V3.yaw*Math.PI/180-(V3.yawR||0); d=Math.atan2(Math.sin(d),Math.cos(d)); V3.yawR=(V3.yawR||0)+d*Math.min(1,dt*8);
   V.pitch=clamp(V.pitch,V.minPitch,V.maxPitch); const p=V.pitch*Math.PI/180, hd=V.dist*Math.cos(p), a=V3.yawR;
   if(V3.cam.fov!==V.fov){ V3.cam.fov=V.fov; V3.cam.updateProjectionMatrix(); }
@@ -338,7 +338,8 @@ function v3Pose(e,g,T){ const U=g.userData, x=e.x/TILE, z=e.y/TILE; let y=v3H(x,
     if(U.weld) U.weld.visible=!!(e.order&&/repair|build/.test(e.order.type))&&Math.random()<0.7;
     if(U.grazer) v3PoseGrazer(e,U,T,mv); else if(U.husk) v3PoseHusk(e,g,U,T,mv,fight); else if(U.matron) y+=v3PoseMatron(e,g,U,T,mv,fight,ph); else if(U.centi) v3PoseCentipede(e,U,T,mv,fight,ph);
     if((mv||gait)&&!U.centi) y+=Math.abs(gait?Math.cos(ph):Math.sin(ph))*(gait?GAIT3D.bob*wk:0.025);   /* natural gait: highest when the legs pass each other */   /* the centipede glides, its legs do the work */
-    if(e.downed){ g.rotation.x=-Math.PI/2*0.92; y+=0.12; } else if(e.stunT>0) g.rotation.z=Math.sin(T*9)*0.25;
+    if(e.downed){ g.rotation.x=-Math.PI/2*0.92; y+=0.12; } else if(e.knock){ const lie=knockLie(e); g.rotation.order='YXZ'; g.rotation.set(-Math.PI/2*0.9*lie,U.yaw,0); y+=0.12*lie; }   /* knocked flying by a Brute (BRUTE_CHARGE): in the air, lying, getting up */ else if(e.stunT>0) g.rotation.z=Math.sin(T*9)*0.25;
+    if(e.leap){ const k=e.leap.k; g.rotation.x=(k-0.5)*0.9; } y+=v3Lift4(e);   /* a leaping Scuttler (LEAP): nose up, then down onto its prey */
     const lg=e.lunge>0?0.15:0; g.position.set(x+Math.sin(U.yaw)*lg,y,z+Math.cos(U.yaw)*lg);
     const s0=U.s0||(U.s0=g.scale.x), fl=e.flash>0?1.06:1; if(U.fl!==fl){ U.fl=fl; g.scale.setScalar(s0*fl); } return; }
   if(U.fallen){ v3PoseFallen(e,g,T,x,z); if(e.spored||e.claim>0||U.turn) v3BodyTurn(e,g,T); if(e.pulling||U.pull) v3BodyPull(e,g,T); return; }

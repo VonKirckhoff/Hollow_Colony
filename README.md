@@ -228,13 +228,13 @@ Bovenaan zie je **Salvage**, **Supply**, **Troops** (aantal eigen eenheden op he
 ### Animaties (enkel om naar te kijken)
 Alles in js/engine/25b-animations.js, de getallen in `ANIM` (dev panel, tab *Effects*):
 - **Maanstof en voetsporen:** soldaten laten voetsporen achter (niet op plating of schimmel) die na 7 s vervagen, en bij elke stap een wolkje stof dat traag blijft hangen.
-- **Hulzen:** Gunners en Sentry Guns werpen hulzen uit die op de grond stuiteren en 5 s blijven liggen (hoogstens 40).
+- **Hulzen:** Gunners en Sentry Guns werpen hulzen uit die traag door de lage zwaartekracht tuimelen, op de grond stuiteren en 14 s blijven liggen, af en toe glinsterend in het licht (hoogstens 60; dec 2026, zie *Vierde ronde*).
 - **Sentry Gun:** de loop draait mee met zijn doelwit, slaat terug bij elk schot en rookt.
 - **Brood sterft:** een Brood-eenheid kruipt ineen en smelt in haar zuurplas, met belletjes en wat rook.
 - **Brute:** bij elke stap een stofwolk, een ring van zijn stamp, en het beeld trilt licht (`bruteShake`, 0 = uit).
 - **Zuur op pantser:** een soldaat die zuur krijgt (Spitter of zuurplons), sist nog 2 s: groene druppels en rook.
 - **Medic:** boven een neergevallen soldaat loopt een hartlijn, plat tot een Medic bij hem is; als hij opstaat, een elektrische schok.
-- **Promotie:** een gouden glinstering loopt over het nieuwe rangteken.
+- **Promotie:** een gouden glinstering loopt over het nieuwe rangteken, en de rangstrepen stijgen boven zijn hoofd op (dec 2026, `PROMO`).
 - **Bouwen:** een gebouw in aanbouw staat in de steigers en rijst uit de grond, met lasvonken zolang de Engineer werkt.
 - **Schade aan gebouwen:** onder 75% barsten, onder 50% vonken en rook, onder 25% vuur.
 - **Schimmel:** licht loopt van het nest naar buiten door de schimmel, en waar ze groeit, tasten ranken vooruit.
@@ -249,11 +249,11 @@ Alles in js/engine/25b-animations.js, de getallen in `ANIM` (dev panel, tab *Eff
 - **Helmlampen** (alleen in het donker, Blackout): elke soldaat heeft een lichtkegel waar hij kijkt (waar hij loopt, of naar zijn doelwit). Wat in de kegel ligt, zie je tot 5 tegels verder dan je korte zicht in het donker Het licht is zacht (`lampGlow`, 0,1) en kegels die overlappen, tellen niet op: een hele squad geeft niet meer licht dan één soldaat (`lamps`, `lampRange`, `lampGlow`).
 - **Mondingsvuur:** elk schot licht de grond rond de loop even op, in het donker veel sterker (`muzzleLight`).
 - **Bevelmarkering:** waar je je squad naartoe stuurt, verschijnt een rimpel met vier pijltjes, rood bij een aanvalsbevel (`orderMark`).
-- **Radar en antennes:** de radarschotel van de Command Post draait; een Relay Tower zendt ringen uit.
+- **Radar en antennes:** de radarschotel van de Command Post draait; een Relay Tower zendt ringen uit en heeft een knipperend rood lampje (dec 2026).
 - **Sentry klapt open:** een Sentry Gun die net gebouwd of neergezet is, klapt in 1,2 s zijn pootjes uit en schuift zijn loop naar buiten (`unfold`).
 - **Stofduiveltje:** ongeveer om de 45 s draait er een kleine wervelwind over het regoliet in beeld (`devilEvery`). In 3D is het een echte trechter van draaiend, streperig stof (smal onderaan, breed bovenaan, de top zwiept en loopt achter), met een stofkraag aan de voet en gruis dat omhoog gezogen en bovenaan weggeslingerd wordt; hij groeit aan en zakt weer in (`AMBIENT3D`, devil…). Gaat hij over units (of lijken), dan waait er stof van hen op, in 2D en 3D (`devilDust`, `devilReach`).
 - **Glinsteringen:** kristallen (`*`) en ijs (`~`) die je ziet, glinsteren af en toe (`glints`).
-- **Lage zwaartekracht:** het puin van granaten, seismische ladingen en meteorieten vliegt hoog, blijft lang hangen en valt traag terug (`lowGravity`, de gewone val is 180), met een stofwolk die lang blijft.
+- **Lage zwaartekracht:** het puin van granaten, seismische ladingen en meteorieten vliegt hoog, blijft lang hangen en valt traag terug (`lowGravity`, de gewone val is 180). Sinds dec 2026 heeft elk stukje een hoogte (dezelfde boog in 2D en 3D) en een vaag spoor, en blijft het fijne stof laag als een waas hangen (zie *Vierde ronde*).
 - **Wachten:** een soldaat die niets te doen heeft, kijkt af en toe om of bekijkt zijn geweer (een glinstering); Brood die stilstaat, snuffelt (`idle`).
 - **Granaat** (nov 2026 duidelijker, `NADE`): groter, olijfgroen met een knipperend rood lichtje en een dun rookspoor; een rode stippelring (in 3D een rode ring op de grond) toont waar hij neerkomt, zijn schaduw ook. De ontploffing: een witte flits, een vuurbal die wat opstijgt, een schokring over de grond, rook die opstijgt, vonken en een roetvlek; het beeld schudt kort. In 3D is hij een grote olijfgroene bal die rood knippert.
 - **Verdwaalde kogels:** bij een kwart van de schoten vliegt er een kogel voorbij die stof opwaait of splinters uit de rots slaat. Enkel beeld: elk schot raakt nog altijd (`strays`).
@@ -265,6 +265,26 @@ Alles in js/engine/25b-animations.js, de getallen in `ANIM` (dev panel, tab *Eff
 - **Schacht spuwt een golf:** voor een golf uit een mijnschacht klimt, spuwt de schacht 1 s stof en zie je klauwen aan de rand (`emerge`). Zolang ze in de schacht zitten, kan niemand ze raken.
 - **Dropship vertrekt:** bij het opstijgen een stofring.
 - **Dropship:** voor hij landt, vliegt hij eerst hoog over (zijn schaduw veegt over de grond, je hoort de motoren); bij de landing een stofring.
+
+### Vierde ronde animaties (dec 2026)
+Von koos ze uit een pagina met voorstellen. Alles in js/engine/25c-animations4.js (3D in `v3Anim4`, opgeroepen vanuit 33c, en twee kleine haakjes in 33-view3d.js), alle getallen in het dev panel (tab *Effects*). Test: `tools/tests/anims4.py` (moet eindigen op `ALL OK`).
+- **Ontploffing zonder rookwolk** (`MOON_FX`): op de maan is er geen lucht, dus geen rookpaddenstoel meer bij een granaat. Het puin vliegt in zuivere, trage bogen met een vaag spoor, en het fijne stof blijft lang als een lage waas over de grond hangen.
+- **Hulzen tuimelen lang** (`MOON_FX.casingGravity`, `ANIM.casingLife` 14 s): ze vallen trager en blijven liggen, met af en toe een glinstering (`glint`).
+- **Stofring van de dropship** (`MOON_FX.ring…`): bij landen en opstijgen blazen de stuwraketten een ring van stof over de grond; wie dicht bij het platform staat, verdwijnt er even in (`ringOver`).
+- **Brute chargeert** (`BRUTE_CHARGE`, verandert het spel): op een soldaat 1,5 tot 6 tegels verder stormt hij 1,8× zo snel af, met een stofspoor. Zijn klap slingert het doelwit en de soldaten binnen 1,3 tegel weg (rots houdt ze tegen): ze vliegen, komen neer, liggen 1,1 s versuft (sterren) en kruipen recht. Een schokgolf, een hitstop en een schok in het beeld. Om de 9 s per Brute.
+- **Spitter** (`SPIT_FX`): van zijn zuur vallen onderweg druppels, en waar het neerkomt borrelt even een groen plasje (enkel om naar te kijken).
+- **Scuttler springt** (`LEAP`, verandert het spel): op een soldaat 1,2 tot 3,4 tegels verder springt hij in een boog (de weg moet vrij zijn), slaat bovenaan zijn vangarmen open en slaat toe bij de landing (groene klauwveeg). Om de 5 s.
+- **Sentry Gun loopt heet** (`SENTRY_HEAT`, verandert het spel): de loop gloeit van rood naar oranjewit naarmate hij langer vuurt. Na ongeveer 9 s aan één stuk is hij te heet: hij stopt 1,4 s en blaast stoom af (met een sis).
+- **Pyro schroeit de hypha** (`SCORCH`): waar zijn vlam op de hypha valt, wordt ze zwart, de draden krullen op en gloeien even na. Na 5 s groeit ze vanaf de rand terug (weg na 16 s). Enkel beeld.
+- **Sporenwolk van de Sporebag** (`SPORE_CLOUD`): na het barsten blijft een trage sporenwolk hangen met lichtende stipjes (de zuurplas doet de schade, zoals vroeger).
+- **Hive sterft, episch** (`HIVE_DEATH.beat`, `WITHER`): de schreeuw duurt nu 2,6 s. De aders doven van buiten naar binnen, de laatste 0,8 s is één trage, zware hartslag (de resterende aders lichten op), dan zakt de knol in (0,8 s). Daarna trekt de hypha zich in een golf terug naar de hive (3,2 s) en verdort ze bruin (dat verandert het spel licht: de hypha is sneller weg dan vroeger).
+- **Brood Shaft** (`SHAFT_FX`): vlak voor het Brood uit een schacht komt, bolt de grond eromheen op, springen er steentjes, scheurt ze open en komt er bij het uitbreken een puf stof en steentjes uit.
+- **Relay Tower** (`RELAY_FX`): een knipperend rood lampje bovenop; bij een oproep van een drop stuurt de toren amberkleurige pulsen omhoog en knippert er hoog in de lucht een lichtje terug.
+- **Rankjes** (`CREEPER`): aan de rand van de hypha kruipen af en toe nieuwe rankjes naar buiten, met vertakkingen, lichtpulsen en een gloeiend puntje; na 9 s vergaan ze.
+- **Hitstop** (`HITSTOP`): bij een zware klap (een Brute, een ontploffing) staat het spel 0,12 s stil, zodat de treffer zwaarder aanvoelt.
+- **Schudden** (`SHAKE`, *Settings → Camera shake*: Off / Light / Strong, standaard Light = 45% van het oude schudden).
+- **Slow motion** (`SLOWMO`): als de Matron sterft of de laatste hive van een Corps-missie valt, loopt het spel 2,4 s op een kwart van de snelheid en worden de randen van het beeld donker. Eén keer per missie.
+- **Promotie** (`PROMO`): de rangstrepen lichten één voor één op en stijgen klein boven het hoofd van de soldaat op, met een ring.
 
 ### Bovenbalk
 Midden in de bovenbalk staan het **nummer en de titel van de missie** (*2. The Graft*; een training of skirmish heeft geen nummer) en klein daarnaast de **moeilijkheidsgraad** (*Easy*, *Normal*, *Hard*). De moeilijkheidsgraad blijft altijd zichtbaar, ook met een timer en op een smal scherm, zodat je op een video van het spel altijd ziet op welke moeilijkheid gespeeld wordt; een lange titel wordt eerder ingekort (…). Hover voor de campagne en het missienummer voluit.
@@ -831,7 +851,7 @@ Druk tijdens een missie op **F9** (of de toets links van 1: `²` op AZERTY, `` `
 - **Live:** wat er nu gebeurt (tijd, moeilijkheid, hives, golf en wanneer de volgende komt, hoeveel Brood rondloopt tegenover het maximum, troepen, de grootte van de volgende golf). Je kan salvage, biomassa, fakkels en de tijd tot de volgende golf meteen aanpassen. Knoppen: *Wave now*, *Reveal map* (aan/uit: blijft de hele missie aan), *Heal everyone*, **Max XP** (elke soldaat op de kaart en in reserve die er nog niet zit, krijgt de hoogste XP: 60, Captain, voor je eigen soldaat, 40, Lieutenant, voor de anderen; wie al meer heeft, houdt dat), **XP to 0** (iedereen terug naar 0 XP, Private), *Kill all roaming Brood*, *Win mission*, *Lose mission*. Dit geldt enkel voor het lopende spel (maar win je de missie, dan gaan de soldaten met die XP naar het rooster).
 - **Mission:** de instellingen van deze missie (start-salvage, fakkels, Landing Zone, sentry-limiet, en alles van de Brood: biomassa, ritme, bewakers, aggro, golven, `maxAlive`, `growWaves`, `max`, wanneer Spitters en Brutes mogen komen). Leeg = de standaardwaarde van het spel. Bewaarde waarden gelden enkel voor die missie.
 - **Difficulty:** `DIFFICULTY` (Easy, Normal, Hard voor de Lunar Corps-campagne) en `SWARM_DIFF` (voor de Brood-campagne).
-- **Effects:** `FIRE` (de brandende grond van de Pyro) en `ANIM` (de animaties).
+- **Effects:** `FIRE` (de brandende grond van de Pyro), `ANIM` (de animaties) en de vierde ronde (`MOON_FX`, `BRUTE_CHARGE`, `LEAP`, `SPIT_FX`, `SENTRY_HEAT`, `SCORCH`, `SPORE_CLOUD`, `WITHER`, `SHAFT_FX`, `RELAY_FX`, `CREEPER`, `HITSTOP`, `SHAKE`, `SLOWMO`, `PROMO`).
 - **Brood:** `WAVES`, `HIVE_DEFENCE`, `TACTICS`, `CREEP`, `HUSK`, `EGG`, `MOLT`, `SWARM_PLAY`, `AVATAR`.
 - **Squad:** `SQUAD`, `FORMATION`, `AURA`, `RISEN`, `VET_XP`.
 - **Units:** kies een eenheid of gebouw en pas levenspunten, snelheid, bereik, schade, kosten … aan. Levenspunten veranderen ook voor wie al op de kaart staat; de rest geldt voor nieuwe eenheden.
@@ -894,6 +914,7 @@ js/engine/                      SECTION 2 — ENGINE, in genummerde blokken
                                 (19b-formations.js: tactische formaties en marcheren als één geheel)
                                 (25-hive-life.js: schimmel rond hives, lichamen omvormen, Husks)
                                 (25b-animations.js: brandende grond van de Pyro en de extra animaties)
+                                (25c-animations4.js: de vierde ronde animaties, dec 2026)
                                 (26-brood-command.js: spelen als de Swarm, de Lunar Corps als computer)
                                 (27-training.js: één wezen besturen van spore tot hive)
                                 (31-rogue.js: Rogue Strain, de Osprey-bemanning, DNA, taint, de loyale Corps)

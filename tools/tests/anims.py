@@ -35,7 +35,7 @@ with sync_playwright() as p:
     shot('melt',J(pg,"()=>P0.x"),J(pg,"()=>P0.y+60"),200,140)
     # 3. gunner casings, sentry barrel
     r=J(pg,"""()=>{ const G=__hc.G, g=makeUnit('gunner','corps',P0.x-80,P0.y+120), d=makeUnit('drone','swarm',P0.x+40,P0.y+120); d.hp=d.maxHp=9999;
-      const s=makeBuilding('sentry','corps',Math.floor((P0.x-20)/TILE),Math.floor((P0.y+160)/TILE),true); for(let i=0;i<8;i++){ fire(g,d); fire(s,d); } for(let i=0;i<90;i++) __hc.update(1/30);
+      const s=makeBuilding('sentry','corps',Math.floor((P0.x-20)/TILE),Math.floor((P0.y+160)/TILE),true); for(let i=0;i<8;i++){ fire(g,d); fire(s,d); } for(let i=0;i<150;i++) __hc.update(1/30);   /* Dec 2026: casings tumble longer in the low gravity (MOON_FX) */
       return [G.fx.filter(f=>f.k==='casing').length, G.fx.filter(f=>f.k==='casing'&&f.rest).length, +(s.angle||0).toFixed(2)]; }""")
     check('casings', r[0]>=8 and r[1]>=1, r)
     shot('casings',J(pg,"()=>P0.x-20"),J(pg,"()=>P0.y+130"))

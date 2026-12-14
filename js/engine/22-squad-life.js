@@ -98,6 +98,7 @@ function bloaterBurst(e){ const B=e.def.burst; for(const u of G.ents){ if(u.dead
     if(Math.hypot(u.x-e.x,u.y-e.y)<B.radius*TILE) damage(u,B.damage,{faction:'swarm',dead:true,acid:true}); }
   G.pools.push({x:e.x,y:e.y+3,r:SQUAD.acid.poolR*2,t:SQUAD.acid.pool*1.5,max:SQUAD.acid.pool*1.5,seed:Math.random()*10});
   G.fx.push({k:'boom',x:e.x,y:e.y,t:0.5,max:0.5,r:B.radius*TILE,col:'#a6ff4a'}); for(let i=0;i<16;i++) G.fx.push({k:'spark',x:e.x,y:e.y-6,vx:rand(-120,120),vy:rand(-140,10),t:0.6,max:0.6,col:'#a6ff4a'});
+  sporeCloud(e.x,e.y,B.radius*TILE);   /* its spores hang as a slow cloud with glowing motes (SPORE_CLOUD, only to look at) */
   if(isVisible(e)) SFX.play('splat',e.x,e.y); }
 function updatePools(dt){
   const A=SQUAD.acid;
@@ -366,7 +367,7 @@ function pickupTick(b,s,dt){ const h=s.hull, who=s.name||'Dropship Icarus', F=ra
 function pickupLeave(b,s,why){ if(s.hull){ s.hull.dead=true; s.hull=null; } s.left=why||'done'; b.shipLeft=s.left;
   for(const u of G.ents) if(!u.dead&&u.boarding===b) u.boarding=null;
   if(why==='hull') say(s.name||'Dropship Icarus','Hull breach! I am pulling out!','alert'); else if(why==='time') say(s.name||'Dropship Icarus','Out of time. Lifting off!','alert');
-  s.phase='takeoff'; s.t=3; s.out=rand(-2.6,-0.5); SFX.play('engine',b.x,b.y); dustPuff(b.x,b.y,14); G.fx.push({k:'landring',x:b.x,y:b.y+6,t:0.9,max:0.9}); }
+  s.phase='takeoff'; s.t=3; s.out=rand(-2.6,-0.5); SFX.play('engine',b.x,b.y); dustPuff(b.x,b.y,14); dustRing(b.x,b.y); G.fx.push({k:'landring',x:b.x,y:b.y+6,t:0.9,max:0.9}); }
 /* Where the dropship of a pad is right now and how it looks: one pose per ship in the air or on the ground (the 2D and the 3D view both draw from this).
    Arrival (flight.t 5→0): it comes in on a curve, banking, landing lights sweeping the ground; near the pad the engines turn down and the legs fold out.
    On the ground: legs out, ramp down while it unloads (or waits for a pickup), engines idle.

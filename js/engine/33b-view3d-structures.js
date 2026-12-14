@@ -1047,12 +1047,13 @@ function v3HiveDeathPose(f,g,T){ const D=HIVE_DEATH, tt=f.max-f.t, U=g.userData,
   g.position.set(x,gy,z);
   const scream=tt<D.scream, fall=clamp((tt-D.scream)/Math.max(0.01,D.fall),0,1), hv=U.hive;
   hv.visible=tt<D.scream+D.fall+0.2;
-  if(hv.visible){ const sh=scream?Math.min(5,tt*2.8):0, k=Math.floor(tt*30);   /* shaking harder and harder, as in 2D (pixels → tiles) */
+  const b0=D.scream-(D.beat||0), beat=D.beat>0&&tt>=b0&&scream?Math.sin(Math.PI*(tt-b0)/D.beat):0, race=tt<b0;   /* the last, heavy heartbeat (Dec 2026) */
+  if(hv.visible){ const sh=race?Math.min(5,tt*2.8):0, k=Math.floor(tt*30);   /* shaking harder and harder, as in 2D (pixels → tiles) */
     hv.position.set((hdRnd(f.seed+k)-0.5)*sh*0.035,0,(hdRnd(f.seed+k+50)-0.5)*sh*0.035);
-    const wob=scream?Math.sin(tt*30):0, wide=(1+0.2*fall)*(1+0.04*wob); hv.scale.set(wide,(1-0.8*fall)*(1+0.06*wob),wide);
+    const wob=race?Math.sin(tt*30):0, wide=(1+0.2*fall)*(1+0.04*wob+0.14*beat); hv.scale.set(wide,(1-0.8*fall)*(1+0.06*wob+0.18*beat),wide);
     const dark=Math.min(0.75,tt/D.scream*0.25+fall*0.55); for(const c of U.cols){ c.m.color.copy(c.c).lerp(V3_DARK,dark); if(c.s) c.m.specular.copy(c.s).multiplyScalar(Math.max(0,1-dark*1.8)); }   /* no wet shine left on a dead hive */
     if(hv.userData.eye) v3EyePanic(hv.userData.eye,tt,scream);   /* the cells flee the eye */
-    if(U.heart) U.heart.scale.setScalar(0.3*(scream?1+0.5*Math.pow(Math.max(0,Math.sin(tt*24)),2)+tt*0.15:1-0.6*fall)); }   /* the heart races, then gives out */
+    if(U.heart) U.heart.scale.setScalar(0.3*(race?1+0.5*Math.pow(Math.max(0,Math.sin(tt*24)),2)+tt*0.15:scream?1+0.15*b0+0.9*beat:1-0.6*fall)); }   /* the heart races, then gives out */
   U.scar.visible=tt>=D.scream; if(U.scar.visible){ const r=0.7+0.6*fall; U.scar.scale.set(r*1.3,1,r); U.scar.material.opacity=0.7*Math.min(1,f.t/0.4); }
   U.rings.forEach((r,w)=>{ const t=tt-w*0.5; r.visible=scream&&t>=0&&t<=0.8; if(!r.visible) return; const R=(16+t*130)/TILE; r.scale.set(R,1,R); r.position.y=0.3+t*0.4; r.material.opacity=1-t/0.8; });
   U.brood.forEach((c,n)=>{ const t=tt-0.3-n*0.18; c.visible=t>=0&&t<=2.6; if(!c.visible) return;

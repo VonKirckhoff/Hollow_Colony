@@ -727,6 +727,7 @@ body.as-swarm #r-salvage{color:#a6ff4a;}
 .set-row b{font-family:var(--f-display);font-weight:400;font-size:12px;color:var(--corps);text-align:right;font-variant-numeric:tabular-nums;}
 .set-row input[type=range]{width:100%;accent-color:var(--corps);cursor:var(--hc-hand,pointer);}
 .set-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--corps);justify-self:start;}
+.set-row select{justify-self:start;min-width:110px;background:rgba(17,19,26,.9);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:3px 6px;font:inherit;font-size:13px;cursor:var(--hc-hand,pointer);}
 .set-col .tb-btn{justify-self:start;}
 .set-col .set-row .tb-btn{grid-column:2 / 4;min-width:110px;}
 .set-row.tb-vol{display:grid;padding:0;}

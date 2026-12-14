@@ -36,6 +36,7 @@ function updateUnit(u,dt){
   if(u.downed){ downedThink(u,dt); return; }
   if(u.emergeT>0) return;   /* still under the bulging ground (a burrowing wave) */
   if(u.stunT>0){ u.stunT-=dt; return; }   /* knocked down: he lies dazed a moment */
+  if(u.leap){ leapTick(u,dt); return; }   /* a Scuttler in mid-leap (LEAP, 25c-animations4.js) */
   if(u.dazeT>0) u.dazeT-=dt;
   if(u.dodgeT>0&&dodgeThink(u,dt)){ u.cd-=dt; return; }   /* springing out of a grenade's way (NADE_AI) */
   if(u.feral>0){ u.cd-=dt; u.moving=false; u.anim+=dt; u.flash=Math.max(0,u.flash-dt); u.lunge=Math.max(0,(u.lunge||0)-dt); u.beam=null; feralThink(u,dt); return; }   /* Rogue: feral, out of your control */   /* down: immobile, bleeding out, waiting for a Medic */
@@ -92,6 +93,7 @@ function engage(u,dt,hold){
   const t=u.target, d=u.def;
   const reach=(d.range+(u.rangeBonus||0))*TILE + u.r*0.5 + (t.kind==='building'&&t.size&&!t.def.noBlock?u.r+4:0), dd=gapTo(u,t);
   if(Math.abs(t.x-u.x)>2) u.face=t.x>=u.x?1:-1;
+  chargeThink(u,t,dd,reach,dt); if(leapThink(u,t,dd)) return;   /* a Brute charges, a Scuttler leaps (25c-animations4.js) */
   if(dd<=reach&&fireBlocked(u,t)){   /* rock or a membrane in the way: go round for a clear shot (an order of yours), otherwise look for another target */
     if(hold||!(u.order&&u.order.type==='attack')){ u.target=null; return; } goTo(u,t.x,t.y,dt,0.5); return; }
   if(dd<=reach&&t.def.boss&&u.faction!==G.side&&u.faction!=='swarm'){   /* the computer's soldiers keep off a boss (the Matron, the Heir): never right next to her (KEEP_OFF) */

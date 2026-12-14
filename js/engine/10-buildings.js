@@ -26,7 +26,7 @@ function updateBuilding(b,dt){
     if(b.flight.t<5 && !b.flight.heard){ b.flight.heard=true; SFX.play('engine',b.x,b.y); }
     if(b.flight.t<1.6 && Math.random()<dt*30) dustPuff(b.x,b.y,1);
     if(b.flight.t<=0){ const cargo=b.flight.cargo, rally=b.flight.rally||b.rally, otype=b.flight.rally?'amove':'move', pickup=b.flight.pickup, wait=b.flight.wait, sname=b.flight.name, ang=b.flight.ang; b.flight=null; if(rally!==b.rally) b.rallyN=0;
-      b.ship={ phase:pickup?'parked':'ground', t:2.6, ang }; b.shipLeft=null; if(pickup){ b.ship.wait=wait; b.ship.name=sname; pickupLand(b,b.ship); } dustPuff(b.x,b.y,22); G.fx.push({k:'landring',x:b.x,y:b.y+6,t:0.8,max:0.8}); SFX.play('land',b.x,b.y);
+      b.ship={ phase:pickup?'parked':'ground', t:2.6, ang }; b.shipLeft=null; if(pickup){ b.ship.wait=wait; b.ship.name=sname; pickupLand(b,b.ship); } dustPuff(b.x,b.y,22); dustRing(b.x,b.y); G.fx.push({k:'landring',x:b.x,y:b.y+6,t:0.8,max:0.8}); SFX.play('land',b.x,b.y);   /* dustRing: the thrusters blow a ring of dust out (MOON_FX) */
       for(const type of cargo){ if(!UNITS[type]){ dropSupply(b,type); continue; }   /* a folded-up structure (a Sentry Gun): set down on the pad for an Engineer */ const u=spawnNearBuilding(type,'corps',b,rally); if(!u) continue; fromReserve(u); G.stats.trained++;
         if(rally){ const n=(b.rallyN=(b.rallyN||0)+1), a=n*2.4, r=n===1?0:12+4*Math.sqrt(n), rx=rally.x+Math.cos(a)*r, ry=rally.y+Math.sin(a)*r; u.order={type:otype,x:walkableP(rx,ry)?rx:rally.x,y:walkableP(rx,ry)?ry:rally.y}; setPath(u,u.order.x,u.order.y); } else u.home={x:u.x,y:u.y}; }
       const men=cargo.filter(t=>UNITS[t]).length; if(men){ SFX.play('complete'); say('Dropship Icarus',`${men} reinforcement${men>1?'s':''} on the ground.`,'sys'); } G.selDirty=true; } }
@@ -81,7 +81,7 @@ function updateCharge(b,dt){
     if(e.faction!=='corps') damage(e,d.blastDamage,{faction:'corps',dead:true});
     else if(o.own&&e.kind==='unit') damage(e,o.own*(1-0.5*r/R),{faction:'none',dead:true});   /* your own soldiers: full near the charge, half at the rim */ }
   for(let i=0;i<60;i++) G.fx.push({k:'ember',x:b.x+rand(-20,20),y:b.y+rand(-20,20),vx:rand(-220,220),vy:rand(-260,40),t:rand(.6,1.4),max:1.4,col:pick(['#ff8a2a','#ffd23f','#ffffff','#8a8f9c'])});
-  G.fx.push({k:'boom',x:b.x,y:b.y,t:0.9,max:0.9,r:R}); addDecal(b.x,b.y,R*0.7,'rgba(10,10,12,.7)'); SFX.play('boom',b.x,b.y); G.shake=Math.max(G.shake||0,0.8); debrisBurst(b.x,b.y,30,['#8a7a6a','#5a4632','#b3a58f','#3a3c43'],170);   /* rock hangs in the air a long time */
+  G.fx.push({k:'boom',x:b.x,y:b.y,t:0.9,max:0.9,r:R}); addDecal(b.x,b.y,R*0.7,'rgba(10,10,12,.7)'); SFX.play('boom',b.x,b.y); G.shake=Math.max(G.shake||0,0.8); hitstop(b.x,b.y,1.2); debrisBurst(b.x,b.y,30,['#8a7a6a','#5a4632','#b3a58f','#3a3c43'],170);   /* rock hangs in the air a long time */
   if(o.opens) blowWall(o.opens);
   if(G.charges&&G.charges[b.tag]) G.charges[b.tag].state='blown';
 }

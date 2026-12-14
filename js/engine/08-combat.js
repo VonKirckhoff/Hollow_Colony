@@ -68,6 +68,7 @@ function fire(u,t){ u.firedAt=G.time;   /* a shield that strikes lets its hiders
     G.shots.push({k:'acid',sx:mx,sy:my,tx:t.x+rand(-6,6),ty:t.y+rand(-6,6),t:-ch,dur:dd/230+0.15,src:u,dmg:d.damage*dm,splash:(d.splash||0.6)*TILE,faction:u.faction});
   } else {
     damage(t,d.damage*dm,u); u.lunge=0.12; if(u.def.heavyTurn) u.hd=Math.atan2(t.x-u.x,t.y-u.y); if(u.faction==='swarm') clawed(t,u);   /* claws on metal */
+    if(u.type==='brute'&&t.kind==='unit'){ if(u.chargeOn) chargeImpact(u,t); else hitstop(t.x,t.y); }   /* a Brute's blow: a charge knocks them flying (BRUTE_CHARGE), every blow a hitstop */
     G.fx.push({k:'slash',x:t.x,y:t.y-8,t:0.16,max:0.16,face:u.face});
   }
 }
@@ -116,7 +117,7 @@ function kill(e,src){
   if(e.kind==='building'){ if(e.type==='relay'&&e.built) toppleFx(e);   /* its mast collapses into the box */
     if(!e.def.noBlock) setBlock(e,0);
     const big=e.size*TILE;
-    if(e.type==='hive') hiveDeath(e);   /* the last scream: it shakes and shrieks, its brood flees, then it caves in under smoke */
+    if(e.type==='hive'){ hiveDeath(e); slowmoKill(e); }   /* the last hive of a mission: slow motion (SLOWMO) */   /* the last scream: it shakes and shrieks, its brood flees, then it caves in under smoke */
     else { if(e.type!=='cocoon') SFX.play('boom',e.x,e.y); else SFX.play('squelch',e.x,e.y);
       for(let i=0;i<(e.size*10);i++) G.fx.push({k:'ember',x:e.x+rand(-big/3,big/3),y:e.y+rand(-big/3,big/3),vx:rand(-60,60),vy:rand(-90,-10),t:rand(.4,1),max:1,col:e.faction==='swarm'?'#a6ff4a':pick(['#ff8a2a','#ffd23f','#ffffff'])});
       if(e.type!=='relay'||!e.built) G.fx.push({k:'boom',x:e.x,y:e.y,t:0.5,max:0.5,r:big*0.8}); }   /* a tower collapses instead (toppleFx) */
@@ -127,7 +128,7 @@ function kill(e,src){
     if(e.type==='hive' && src && src.faction==='corps') gainXP(src,VET_XP.hive);
     if(e.faction===G.side){ G.stats.lost++; G.stats.assets=(G.stats.assets||0)+1; }   /* a building of yours: towers, sentries, barricades, charges */
     if(e.type==='cocoon' && src && src.faction==='corps') G.fx.push({k:'text',x:e.x,y:e.y-14,t:1,max:1,txt:'PURGED',col:'#a6ff4a'});
-  } else {
+  } else { if(e.def.boss) slowmoKill(e);   /* the Matron dies: slow motion (SLOWMO) */
     const col = e.faction==='swarm' ? 'rgba(90,190,30,.6)' : e.faction==='wild' ? 'rgba(150,120,80,.55)' : 'rgba(120,24,24,.6)';
     addDecal(e.x,e.y,e.r*1.1,col);
     if(e.faction==='corps'||isVisible(e)) SFX.play(e.faction==='swarm'?'squelch':'death',e.x,e.y);

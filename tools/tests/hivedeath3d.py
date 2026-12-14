@@ -29,7 +29,8 @@ with sync_playwright() as p:
             heart:U.heart?+U.heart.scale.x.toFixed(3):0, rings:U.rings.filter(r=>r.visible).length, ringR:+Math.max(0,...U.rings.filter(r=>r.visible).map(r=>r.scale.x)).toFixed(2),
             brood:U.brood.filter(c=>c.visible).length, far:+Math.max(0,...U.brood.filter(c=>c.visible).map(c=>Math.hypot(c.position.x,c.position.z))).toFixed(2), scar:U.scar.visible,
             smoke:V3.fxPool.filter(s=>s.visible&&s.material.blending===THREE.NormalBlending).length }; }"""%tt)
-    a=at(0.1); s=at(1.5); f1=at(2.35); f2=at(2.7); e=at(3.3)
+    D=J(pg,'()=>[HIVE_DEATH.scream,HIVE_DEATH.fall]'); sc,fl=D   # Dec 2026: a longer scream with a last heartbeat (HIVE_DEATH.beat)
+    a=at(0.1); s=at(1.5); f1=at(round(sc+fl*0.94,2)); f2=at(round(sc+fl+0.3,2)); e=at(round(sc+fl+0.9,2))
     print(a); print(s); print(f1); print(f2); print(e)
     check('screaming: shakes harder over time', a['jit']<=s['jit'] and s['jit']>0.02, (a['jit'],s['jit']))
     check('screaming: rings fly out and grow', a['rings']>=1 and s['rings']>=0 and at(0.6)['ringR']>a['ringR'], '')
