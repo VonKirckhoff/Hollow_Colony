@@ -2,6 +2,17 @@
 /* ---------- 2q. HUD ---------- */
 /* the objectives panel (Nov 2026): only open objectives stay in the list; a done or failed one shows struck through for linger seconds, then goes, so the list never needs scrolling */
 const OBJ_HUD={ linger:3 };
+/* Dec 2026: a reached objective shows in a band at the top of the screen (proposal 17B): it opens from the middle, OBJECTIVE COMPLETE in
+   Michroma between two amber lines with the objective below, and closes again; several queue up. Real time, also in 3D.
+   time: seconds one band shows · gap: seconds between two · optional: also for optional objectives */
+const OBJ_BAND={ on:true, time:3.4, gap:0.35, optional:true };
+const obBand={ q:[], busy:false, t:0 };
+function objBand(o){ if(!OBJ_BAND.on||!o||(o.optional&&!OBJ_BAND.optional)||!document.getElementById('obj-band')) return; obBand.q.push(String(o.text).replace(/\s*\(\d+\s*\/\s*\d+\)\s*$/,''));   /* without a counter like (0/2) */ if(!obBand.busy) obBandNext(); }
+function obBandNext(){ const el=$('#obj-band'), txt=obBand.q.shift(); clearTimeout(obBand.t); if(txt==null){ obBand.busy=false; el.hidden=true; el.classList.remove('show'); return; }
+  obBand.busy=true; el.querySelector('.ob-s').innerHTML=txt; el.style.setProperty('--ob-time',OBJ_BAND.time+'s'); el.classList.toggle('low',!$('#bossbar').hidden);
+  el.hidden=false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  obBand.t=setTimeout(()=>{ el.classList.remove('show'); el.hidden=true; obBand.t=setTimeout(obBandNext,OBJ_BAND.gap*1000); },OBJ_BAND.time*1000); }
+function objBandReset(){ obBand.q=[]; obBand.busy=false; clearTimeout(obBand.t); const el=document.getElementById('obj-band'); if(el){ el.hidden=true; el.classList.remove('show'); } }
 const fmtTime=s=>{ s=Math.max(0,Math.floor(s)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
 function hudTick(){
   if(!G) return;

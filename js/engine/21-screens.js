@@ -321,7 +321,7 @@ function skirmishMission(mapId){
 }
 let lastMission=null;
 function startMission(m,opts){
-  lastMission=m; newGame(m,diffFor(m)); ui.mode='game'; ui.placing=null; ui.amove=false; cv.classList.remove('amove');
+  lastMission=m; objBandReset(); newGame(m,diffFor(m)); ui.mode='game'; ui.placing=null; ui.amove=false; cv.classList.remove('amove');
   show(null); const bt=$('#boot'); if(bt) bt.hidden=true; $('#hud').hidden=false; $('#tooltip').hidden=true; resize(); sizeMinimap();
   const cp=ptWorld(m.start.camera||'P'); centerOn(cp.x,cp.y);
   G.selDirty=true; G.objDirty=true; $('#btn-speed').textContent='1×'; setupSideHud(); ui.burrow=false; ui.rallyPick=false; missionTag();

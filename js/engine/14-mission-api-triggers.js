@@ -6,7 +6,7 @@ function makeApi(){
     get time(){ return G.time; }, get vars(){ return G.vars; },
     say:(who,text)=>say(who,text),
     addObjective(id,text,optional){ if(!objective(id)){ G.objectives.push({id,text,optional,state:'active'}); G.objDirty=true; say('Objective',text,'sys'); } },
-    complete(id){ const o=objective(id); if(o&&o.state==='active'){ o.state='done'; o.endAt=G.time; G.objDirty=true; } },
+    complete(id){ const o=objective(id); if(o&&o.state==='active'){ o.state='done'; o.endAt=G.time; G.objDirty=true; objBand(o); } },   /* the band at the top of the screen (OBJ_BAND, 18-hud.js) */
     fail(id){ const o=objective(id); if(o&&o.state==='active'){ o.state='failed'; o.endAt=G.time; G.objDirty=true; } },
     setText(id,text){ const o=objective(id); if(o&&o.text!==text){ o.text=text; G.objDirty=true; } },
     isDone:id=>objective(id)?.state==='done',

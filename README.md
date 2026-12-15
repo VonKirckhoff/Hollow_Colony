@@ -284,6 +284,7 @@ Von koos ze uit een pagina met voorstellen. Alles in js/engine/25c-animations4.j
 - **Hitstop** (`HITSTOP`): bij een zware klap (een Brute, een ontploffing) staat het spel 0,12 s stil, zodat de treffer zwaarder aanvoelt.
 - **Schudden** (`SHAKE`, *Settings → Camera shake*: Off / Light / Strong, standaard Light = 45% van het oude schudden).
 - **Slow motion** (`SLOWMO`): als de Matron sterft of de laatste hive van een Corps-missie valt, loopt het spel 2,4 s op een kwart van de snelheid en worden de randen van het beeld donker. Eén keer per missie.
+- **Doel gehaald** (`OBJ_BAND`, 18-hud.js, voorstel 17B): een gehaald doel verschijnt bovenaan in beeld in een strakke band: OBJECTIVE COMPLETE in Michroma tussen twee amberkleurige lijnen, met het doel eronder (zonder teller zoals (0/2)). De band schuift open vanuit het midden, blijft 3,4 s en schuift weer dicht. Staat de balk van een eindbaas er, dan komt de band eronder. Meerdere doelen tegelijk komen na elkaar; een nieuwe missie wist de rij. Test: `objband.py`.
 - **Promotie** (`PROMO`): de rangstrepen lichten één voor één op en stijgen klein boven het hoofd van de soldaat op, met een ring.
 
 ### Bovenbalk
