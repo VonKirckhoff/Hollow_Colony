@@ -749,6 +749,8 @@ const DEV_HELP = {
   'FAUNA|fleeTime':'Seconds a grazer flees before it calms down and grazes again.',
   'FAUNA|fleeSpeed':'Speed of a fleeing grazer (× its normal speed).',
   'FAUNA|herd':'Grazers within this many tiles of a hit one run with it.',
+  'FAUNA|cry':'Seconds between the bellows of one hit grazer (it bellows when hit, a longer one when it falls).',
+  'FAUNA|answer':'A grazer within this many tiles of a bellowing one answers it, quieter.',
   'SCREEN|on':'1 = a group of the Mycelium\'s Brood with a Brute, Husk or Sporebag walks with the weaker ones hidden behind it (0 = off).',
   'SCREEN|behind':'Tiles behind the shield the knot of weaker creatures walks.',
   'SCREEN|spit':'Tiles behind the shield the Spitters walk.',

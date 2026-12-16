@@ -84,6 +84,7 @@ function damage(t,amt,src){
     if(sh.length){ const s=pick(sh), part=amt*t.def.shieldShare; damage(s,part,src); amt-=part; } }
   t.calm=0; t.hitAt=G.time;
   if(t.faction==='wild'&&src&&src.x!=null) t.scareFrom={x:src.x,y:src.y};   /* a grazer bolts away from what hit it (FAUNA in 09-unit-behaviour.js) */
+  if(t.type==='grazer'&&amt>0) grazerCry(t);   /* and bellows */
   const armor=t.armor!=null?t.armor:t.def.armor; if(armor) amt*=1-armor;   /* t.armor: per mission (mission.tough) */
   if(t.hitMul&&src&&src.faction==='corps') amt*=t.hitMul;   /* t.hitMul: a mission makes the Corps hit harder on this one (The Matron's Call: incendiary rounds, mcPace) */
   amt=coverDamage(t,amt,src);
@@ -131,7 +132,7 @@ function kill(e,src){
   } else { if(e.def.boss) slowmoKill(e);   /* the Matron dies: slow motion (SLOWMO) */
     const col = e.faction==='swarm' ? 'rgba(90,190,30,.6)' : e.faction==='wild' ? 'rgba(150,120,80,.55)' : 'rgba(120,24,24,.6)';
     addDecal(e.x,e.y,e.r*1.1,col);
-    if(e.faction==='corps'||isVisible(e)) SFX.play(e.faction==='swarm'?'squelch':'death',e.x,e.y);
+    if(e.faction==='corps'||isVisible(e)) SFX.play(e.faction==='swarm'?'squelch':e.type==='grazer'?'grazerDie':'death',e.x,e.y);
     for(let i=0;i<8;i++) G.fx.push({k:'spark',x:e.x,y:e.y-6,vx:rand(-70,70),vy:rand(-90,10),t:0.45,max:0.45,col:e.faction==='swarm'?'#a6ff4a':'#d23a3a'});
     if(e.faction===G.side){ G.stats.lost++; G.stats.soldiers=(G.stats.soldiers||0)+1; }
     rogueKill(e,src);   /* Rogue: samples, the loyal Corps, a fallen crew member (31-rogue.js) */
@@ -146,7 +147,7 @@ function kill(e,src){
     if(e.order && e.order.type==='build' && !e.order.site && !e.order.deploy) G.salvage+=BUILDINGS[e.order.btype].cost;
     if(e.faction==='corps' && e.def.bio && src && src.def && src.def.boss && src.def.feedHeal && !src.dead){ src.hp=Math.min(src.maxHp,src.hp+src.def.feedHeal*src.maxHp); if(typeof bossAnim==='function') bossAnim(src,'eat'); G.fx.push({k:'text',x:src.x,y:src.y-80,t:1.2,max:1.2,txt:'FEEDS',col:'#a6ff4a'}); }   /* what she kills, she eats: it heals her */
     if((e.faction==='corps'||e.faction==='loyal') && e.def.bio && !e.noBody && !(e.vet&&e.vet.risen) && !(src&&src.def&&src.def.boss) && walkableP(e.x,e.y)) makeBody(e);   /* the Mycelium can claim it later */
-    else if(e.faction==='wild' && e.def.bio && src && src.faction==='swarm' && !(src.def&&src.def.boss) && walkableP(e.x,e.y)) makeBody(e,true);   /* fauna: the Mycelium drags the carcass home, the hive turns it into a Bloater (also a grazer your own creature in The Graft kills) */
+    else if(e.faction==='wild' && e.def.bio && !(src&&src.def&&src.def.boss) && walkableP(e.x,e.y)) makeBody(e,true);   /* fauna: whoever killed it (Dec 2026: the Corps too), the carcass lies until a Pyro burns it or the Mycelium drags it home and the hive turns it into a Bloater */
     else if(e.faction!=='corps' && e.def.bio && src && src.faction==='swarm' && !(src.def&&src.def.boss) && walkableP(e.x,e.y) && creepAt(e.x,e.y)>0.3){   /* nothing hatches off the creep */
       const c=makeBuilding('cocoon','swarm',Math.floor(e.x/TILE),Math.floor(e.y/TILE),true); c.x=e.x; c.y=e.y; c.r=9;
       c.hatchT=BUILDINGS.cocoon.hatch; c.hatchType=e.faction==='wild'?'bloater':(e.def.supply||1)>=2?'drone':'crawler'; G.swarm.biomass+=12; G.stats.cocoons++;   /* fauna becomes a Bloater */

@@ -25,6 +25,19 @@ const SFX=(()=>{
       o.type='sawtooth'; o.detune.value=det; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(f2,t+dur);
       l.frequency.value=5.5+det/7; lg.gain.value=f*0.04; l.connect(lg).connect(o.frequency);
       o.connect(flt); o.start(t); l.start(t); o.stop(t+dur+0.05); l.stop(t+dur+0.05); } }
+  /* a beast's throat (Dec 2026, the grazer's "short bellow", Von's pick B): detuned saws through a resonant low-pass that opens and closes.
+     o.f / o.open: [fraction of dur, Hz]; o.p: pitch factor (every grazer sounds a little different); o.breath: breath noise under it */
+  function voice(o){ const t=ac.currentTime+(o.delay||0), dur=o.dur, p=o.p||1, flt=ac.createBiquadFilter(), g=ac.createGain();
+    flt.type='lowpass'; flt.Q.value=o.q||5; flt.frequency.setValueAtTime(o.open[0][1],t); for(const [k,f] of o.open.slice(1)) flt.frequency.linearRampToValueAtTime(f,t+k*dur);
+    const att=o.att||0.07; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(o.vol,t+att); g.gain.setValueAtTime(o.vol,t+Math.max(att,dur*(o.hold||0.65))); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    flt.connect(g).connect(bus||master);
+    for(const det of [0,9]){ const osc=ac.createOscillator(); osc.type='sawtooth'; osc.detune.value=det;
+      osc.frequency.setValueAtTime(o.f[0][1]*p,t); for(const [k,f] of o.f.slice(1)) osc.frequency.exponentialRampToValueAtTime(f*p,t+k*dur);
+      osc.connect(flt); osc.start(t); osc.stop(t+dur+0.05); }
+    if(o.breath) noise(dur*0.9,o.breathHz||650,'bandpass',1.2,o.breath,o.delay||0,undefined,0.06); }
+  /* the grazer: a snort and a short, startled bellow; die = the longer bellow sinking away; delay = later (a herd mate answering) */
+  function bellow(v,die,delay=0,p=0.92+Math.random()*0.16){ if(!delay) noise(0.09,1100,'bandpass',1.5,0.16*v,0,500);
+    voice({ delay:delay+0.07, dur:die?0.95:0.42, p, f:[[0,150],[0.3,168],[1,die?70:110]], open:[[0,320],[0.25,1300],[1,die?220:420]], q:4, vol:0.26*v, att:0.03, hold:die?0.4:0.55, breath:0.04*v, breathHz:900 }); }
   function heartbeat(vol,delay){ for(const [d,k] of [[0,1],[0.22,0.72]]){ tone(62,38,0.18,'sine',vol*k,delay+d); noise(0.08,180,'lowpass',1,vol*k*0.4,delay+d); } }
   /* toll/beatsAt/beat: seconds between the three tolls, when the heart starts, between heartbeats.
      The zombie sounds go through their own bus: louder than the other effects (they play over the Requiem and the intercom voice)
@@ -41,6 +54,10 @@ const SFX=(()=>{
     /* zombie mode switched on: the bell tolls three times, a pause after each, then three heartbeats; switched off: one toll and a groan sinking back */
     zombieOn: [9,   ()=>onBus(()=>{ for(let i=0;i<3;i++) bell(150,0.3,i*ZOMBIE.toll); for(let i=0;i<3;i++) heartbeat(0.7,ZOMBIE.beatsAt+i*ZOMBIE.beat); })],
     zombieOff:[3,   ()=>onBus(()=>{ bell(150,0.32); groan(68,52,2.2,0.16,0.7,600); })],
+    /* lunar fauna (Dec 2026): a hit grazer bellows (FAUNA.cry s apart per grazer), one that falls gives a longer bellow, and the herd answers, quieter */
+    grazerHit: [0.25,v=>bellow(0.8*v,false)],
+    grazerDie: [0.2, v=>bellow(0.8*v,true)],
+    grazerHerd:[1.5, v=>{ const n=1+(Math.random()<0.5?1:0); for(let i=0;i<n;i++) bellow((0.35+Math.random()*0.15)*0.8*v,false,0.55+i*0.45+Math.random()*0.25,0.88+Math.random()*0.25); }],
     rifle:   [0.06,v=>{ noise(0.07,2400,'bandpass',0.8,0.5*v); tone(160,60,0.06,'triangle',0.25*v); }],
     gunner:  [0.07,v=>{ noise(0.045,1500,'bandpass',1,0.4*v); tone(110,50,0.04,'square',0.1*v); }],
     sentry:  [0.1, v=>{ noise(0.06,3200,'bandpass',1.2,0.35*v); tone(300,120,0.05,'square',0.07*v); }],

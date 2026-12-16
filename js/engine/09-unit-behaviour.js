@@ -1,7 +1,10 @@
 'use strict';
 /* ---------- 2h. unit behaviour ---------- */
 /* lunar fauna: a grazer that is hit bolts away from what hit it, and the grazers near it run with it */
-const FAUNA = { flee:3.5, fleeTime:2.5, fleeSpeed:2.2, herd:3 };   /* tiles it runs, seconds, × speed, tiles the herd panics with it (flee 0 = they stand still) */
+const FAUNA = { flee:3.5, fleeTime:2.5, fleeSpeed:2.2, herd:3, cry:1.2, answer:6 };   /* tiles it runs, seconds, × speed, tiles the herd panics with it (flee 0 = they stand still) · cry = seconds between one grazer's bellows when hit · answer = tiles within which another grazer answers it */
+/* a hit grazer bellows (the short bellow, Dec 2026), at most every FAUNA.cry s, and a grazer near it answers */
+function grazerCry(t){ if(G.time<(t.cryAt||0)) return; t.cryAt=G.time+FAUNA.cry; if(!isVisible(t)) return;
+  SFX.play('grazerHit',t.x,t.y); if(G.ents.some(e=>e!==t&&!e.dead&&e.kind==='unit'&&e.type==='grazer'&&dist(e,t)<FAUNA.answer*TILE)) SFX.play('grazerHerd',t.x,t.y); }
 /* NADE_AI (Nov 2026): the Brood minds grenades. dodge: a creature inside the circle where a grenade will land springs out of it
    (fast ones make it, slow ones often not) · margin = tiles past the blast's edge it aims for · spread: near a soldier who can throw
    grenades the brood keeps apart, so a throw is seldom worth it · reach = tiles beyond his throw where they start to mind him ·
