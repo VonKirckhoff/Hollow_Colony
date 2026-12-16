@@ -64,6 +64,8 @@ function smartCommand(wx,wy){ if(G.side==='swarm'){ swarmRight(wx,wy); return; }
   const t=entityAt(wx,wy,e=>e.kind!=='crate');
   if(t && t.faction!=='corps' && t.faction!=='none'){ if(!attackInFormation(units,t,'amove')) engageTarget(units,t);
     SFX.play('attack'); startFollow(); G.pings.push({x:t.x,y:t.y,t:2.4,col:'#ff5a4f'}); return; }
+  const cb=cremateOn()&&units.some(isCremator)?bodyAt(wx,wy):null;   /* a body under the click (even with a soldier standing on it) */
+  if(cb){ cremateOrder(units,cb,!!ui.shift); const rest=units.filter(u=>!isCremator(u)); if(rest.length){ leaveFormation(rest); moveGroup(rest,wx,wy,'move'); } return; }   /* Cremate: the Pyros burn it, the rest go and stand by it */
   if(t && t.faction==='corps' && t.kind==='building' && t.def.portable && t.built && t.hp>=t.maxHp && units.some(u=>u.def.builder&&!u.carry)){ packSentry(t); const rest=units.filter(u=>!u.def.builder); if(rest.length) moveGroup(rest,wx,wy,'move'); return; }
   if(t && t.faction==='corps' && t.kind==='building' && (t.hp<t.maxHp||!t.built)){ const eng=units.filter(u=>u.def.builder);
     if(eng.length){ for(const u of eng){ u.order={type:'repair',target:t}; u.path=null; u.goal=null; } const rest=units.filter(u=>!u.def.builder); if(rest.length) moveGroup(rest,wx,wy,'move'); return; } }

@@ -18,6 +18,7 @@ function makeApi(){
     has:type=>G.ents.filter(e=>!e.dead&&e.faction==='corps'&&e.type===type&&(e.kind!=='building'||e.built)).length,
     hives:()=>hives().length,
     stat:name=>G.stats[name]||0,
+    cremateOrder(){ G.cremateOrder=true; G.selDirty=true; },   /* Containment Order 1: a mission with cremateLater opens Cremate (K) from here (22-squad-life.js) */
     reveal(at,radius=4,seconds=6){ const p=ptWorld(at); if(p) G.reveals.push({x:p.x,y:p.y,r:radius,until:G.time+seconds}); },
     ping(at){ const p=ptWorld(at); if(p) G.pings.push({x:p.x,y:p.y,t:0,col:'#ffb347'}); },
     marker(id,at,label){ const p=ptWorld(at); if(!p) return; G.markers=G.markers.filter(m=>m.id!==id); G.markers.push({id,x:p.x,y:p.y,label}); },

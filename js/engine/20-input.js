@@ -6,7 +6,7 @@ $('#hud').addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   if(G&&afterDefeat()&&(ui.mode==='game'||ui.mode==='end')){ stopFollow(); ui.pan={x:e.clientX,y:e.clientY,cam:{...G.cam}}; cv.setPointerCapture(e.pointerId); e.preventDefault(); return; }   /* watching after a defeat: any drag pans the camera */
   if(ui.mode!=='game'||!G||G.over) return; cv.setPointerCapture(e.pointerId);
-  const w=toWorld(e.clientX,e.clientY);
+  const w=toWorld(e.clientX,e.clientY); ui.shift=e.shiftKey;   /* Shift on a right-click: add to a Pyro's Cremate list (smartCommand) */
   if(e.pointerType==='touch'){ ui.drag={x0:e.clientX,y0:e.clientY,x1:e.clientX,y1:e.clientY,touch:true,cam:{...G.cam}}; return; }
   if(e.button===1){ ui.pan={x:e.clientX,y:e.clientY,cam:{...G.cam}}; e.preventDefault(); return; }
   if(e.button===2&&(ui.burrow||ui.rallyPick)){ ui.burrow=false; ui.rallyPick=false; cv.classList.remove('amove'); G.selDirty=true; return; }
@@ -14,6 +14,8 @@ cv.addEventListener('pointerdown',e=>{
   if(e.button===2){ if(ui.picking){ ui.picking=null; cv.classList.remove('amove'); G.selDirty=true; return; } if(ui.placing){ ui.placing=null; G.selDirty=true; return; } if(ui.amove){ ui.amove=false; cv.classList.remove('amove'); G.selDirty=true; return; } if(G.side==='corps'&&canFace()){ ui.rdrag={x0:e.clientX,y0:e.clientY,x1:e.clientX,y1:e.clientY,wx:w.x,wy:w.y}; return; } smartCommand(w.x,w.y); return; }
   if(e.button===0){
     if(ui.placing){ tryPlace(e.shiftKey); return; }
+    if(ui.picking==='cremate'){ const b=bodyAt(w.x,w.y); if(!e.shiftKey||!b){ ui.picking=null; cv.classList.remove('amove'); } G.selDirty=true;   /* Shift keeps picking: one body after another */
+      if(b) cremateOrder(myUnits(),b,e.shiftKey); else toast('Click a body: a fallen soldier or a carcass.'); return; }
     if(ui.picking){ const s=entityAt(w.x,w.y,x=>x.faction==='corps'&&x.kind==='building'&&x.def.portable&&x.built); ui.picking=null; cv.classList.remove('amove'); G.selDirty=true;
       if(s) packSentry(s); else toast('Click one of your Sentry Guns.'); return; }
     if(ui.flare){ throwFlare(w.x,w.y); return; }
@@ -46,7 +48,7 @@ window.addEventListener('pointermove',e=>{
 document.addEventListener('pointerleave',()=>{ ui.mouse.inWin=false; });
 window.addEventListener('blur',()=>{ ui.mouse.inWin=false; ui.keys={}; });
 window.addEventListener('pointerup',e=>{
-  mmDrag=false; if(ui.pan){ ui.pan=null; return; }
+  mmDrag=false; if(ui.pan){ ui.pan=null; return; } ui.shift=e.shiftKey;
   if(ui.rdrag){ const r=ui.rdrag; ui.rdrag=null; if(!G||ui.mode!=='game') return;
     if(Math.hypot(r.x1-r.x0,r.y1-r.y0)>18) moveFacing(r.wx,r.wy,Math.atan2(r.y1-r.y0,r.x1-r.x0)); else smartCommand(r.wx,r.wy); return; }
   const d=ui.drag; ui.drag=null; if(!d||!G||ui.mode!=='game') return;

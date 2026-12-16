@@ -112,6 +112,8 @@ function cmdButtons(){
       out.push({row:'Build',key:d.key,img:ARTURL[d.art],cost:buildMaxOf(bt)===Infinity?d.cost:`${buildsSpent(bt)}/${buildMaxOf(bt)}`,off:G.salvage<d.cost||atLimit(bt)||atBuildMax(bt)||waitsFirst(bt),tip:`${d.name}|${d.desc} Cost ${d.cost}.${lim(bt)}${waitsFirst(bt)?' '+waitsFirstMsg(bt):''}`,act:()=>startPlacing(bt)}); }
       if(free.length) out.push({row:'Sentry',key:'U',glyph:'⇪',active:ui.picking==='pack',off:!G.ents.some(e=>e.type==='sentry'&&e.built&&!e.dead&&e.faction==='corps'),tip:'Pack up sentry|Then click one of your Sentry Guns. The Engineer folds it up and carries it, but walks slower. Right-clicking an undamaged sentry does the same.',
         act:()=>{ ui.picking='pack'; ui.placing=null; ui.amove=false; cv.classList.add('amove'); G.selDirty=true; }}); }
+    if(cremateOn()&&units.some(isCremator)) out.push({row:'Orders',key:'K',glyph:'♨',active:ui.picking==='cremate',tip:'Cremate|Then click a body: a fallen soldier or a carcass. The Pyro walks up to it and burns it, so the Mycelium\'s Brood cannot turn it into a Husk. Right-clicking a body with a Pyro selected does the same. Hold Shift to give him several bodies one after another. He never does it by himself.',
+      act:()=>{ ui.picking=ui.picking==='cremate'?null:'cremate'; ui.placing=null; ui.amove=false; cv.classList.toggle('amove',!!ui.picking); G.selDirty=true; }});
     rogueButtons(units,out);   /* Rogue: the Medic's stabilizer */
     return out; }
   if(blds.length){ const b=blds[0];

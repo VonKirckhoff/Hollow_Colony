@@ -536,6 +536,31 @@ function makeBody(e,fauna){ const B=SQUAD.body;
   G.ents.push({ id:NEXT_ID++, kind:'body', type:'body', faction:'none', def:{ name:fauna?'Grazer carcass':'Fallen soldier' }, x:e.x, y:e.y, r:8, t:B.time, claim:0, burn:0, carrier:null,
     sprite:e.sprite||e.def.sprite, face:e.face||1, supply:e.def.supply||1, name:e.vet?e.vet.name:null, fauna:fauna||undefined,
     look:fauna?undefined:{ type:e.type||Object.keys(UNITS).find(k=>UNITS[k]===e.def)||'trooper', osp:e.faction==='osprey'||!!e.crew } }); }   /* look: how the 3D view dresses the body (33-view3d.js) */
+/* ---- Cremate (Dec 2026) ----
+   Your own Pyro never burns a body by himself any more: only on an order (select a Pyro, press K or right-click a body).
+   Dust Landing (mission.cremateLater) starts without it: nobody knows yet that the dead turn. Containment Order 1
+   (g.cremateOrder()) opens it once the Mycelium's Brood takes one of ours home; every later mission has it from the start.
+   Rogue Strain has no Cremate: the Osprey crew does not burn its own. A flame or burning ground can still burn a body by accident.
+   The computer's Corps (when you play the Mycelium) burns bodies by itself, as before. */
+function cremateOn(){ return !!G&&G.side==='corps'&&!G.mission.rogue&&(!G.mission.cremateLater||!!G.cremateOrder); }
+function isCremator(u){ return u.kind==='unit'&&!u.dead&&!u.downed&&u.faction==='corps'&&u.def.attack==='flame'&&!u.crew; }
+function cremateBy(u,b){ return !!(u.order&&u.order.type==='cremate'&&u.order.target===b); }
+function isBody(e){ return !!e&&!e.dead&&e.kind==='body'; }
+/* the body under the mouse (entityAt skips bodies): a seen one within a few pixels of the click */
+function bodyAt(wx,wy){ let best=null, bd=Infinity; for(const b of G.ents){ if(!isBody(b)||b.hidden) continue;
+    if(!G.seen[Math.floor(b.y/TILE)*G.map.w+Math.floor(b.x/TILE)]) continue; const d=Math.hypot(wx-b.x,wy-b.y); if(d<=b.r+10&&d<bd){ bd=d; best=b; } } return best; }
+/* order: every selected Pyro gets a body; Shift adds it to their list instead */
+function cremateOrder(units,b,queue){ if(!cremateOn()||!isBody(b)) return false; const py=units.filter(isCremator); if(!py.length) return false;
+  py.sort((a,c)=>dist(a,b)-dist(c,b));
+  for(const u of py){ if(queue&&u.order&&u.order.type==='cremate'){ u.cremQ=(u.cremQ||[]).filter(isBody); if(u.order.target!==b&&!u.cremQ.includes(b)) u.cremQ.push(b); }
+    else { u.cremQ=[]; leaveFormation([u]); u.order={type:'cremate',target:b}; u.target=null; u.path=null; u.goal=null; } }
+  SFX.play('ack'); G.pings.push({x:b.x,y:b.y,t:2.2,col:'#ff8a2a'}); return true; }
+/* the Pyro on a Cremate order: walk up to the body (it may be carried off), stand and burn it (updateBodies does the burning); shoots back meanwhile */
+function cremateThink(u,dt){ const o=u.order, b=o.target;
+  if(!isBody(b)){ u.cremQ=(u.cremQ||[]).filter(isBody); const n=u.cremQ.shift(); if(n){ u.order={type:'cremate',target:n}; u.path=null; return; } u.order=null; u.home={x:u.x,y:u.y}; u.path=null; return; }
+  snapFire(u,dt); const reach=(u.def.range+(u.rangeBonus||0))*TILE;
+  if(Math.hypot(u.x-b.x,u.y-b.y)>reach){ goTo(u,b.x,b.y,dt); return; }
+  u.path=null; u.moving=false; if(Math.abs(b.x-u.x)>2) u.face=b.x>u.x?1:-1; }
 function burnBody(b){ if(b.dead) return; dropBody(b); b.dead=true; addDecal(b.x,b.y,10,'rgba(20,16,12,.7)');
   for(let i=0;i<10;i++) G.fx.push({k:'ember',x:b.x+rand(-8,8),y:b.y+rand(-4,4),vx:rand(-30,30),vy:rand(-70,-20),t:rand(.5,1),max:1,col:pick(['#ff8a2a','#ffd23f','#8a8f9c'])});
   G.fx.push({k:'text',x:b.x,y:b.y-14,t:1,max:1,txt:'CREMATED',col:'#ffb347'}); }
@@ -591,7 +616,7 @@ function updateBodies(dt){ const B=SQUAD.body;
     /* a body no longer rots away: it stays until the Mycelium takes it home or a Pyro burns it */
     if(b.home&&b.home.dead) b.home=null;   /* its hive is gone: it is just a body again */
     b.guarded=G.ents.some(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.faction==='corps'&&!e.def.escort&&Math.hypot(e.x-b.x,e.y-b.y)<B.guard*TILE);
-    const pyro=b.hidden?null:G.ents.find(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.faction==='corps'&&e.def.attack==='flame'&&!e.target&&Math.hypot(e.x-b.x,e.y-b.y)<(e.def.range+(e.rangeBonus||0)+0.5)*TILE);
+    const pyro=b.hidden?null:G.ents.find(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.faction==='corps'&&e.def.attack==='flame'&&(cremateBy(e,b)||(G.side!=='corps'&&!e.target))&&Math.hypot(e.x-b.x,e.y-b.y)<(e.def.range+(e.rangeBonus||0)+0.5)*TILE);   /* your own Pyro only on an order (Cremate, K); the computer's Corps (playing the Mycelium) burns by itself */
     if(pyro){ b.burn+=dt/B.burn; pyro.face=b.x>=pyro.x?1:-1; if(Math.random()<dt*12){ const a=Math.atan2(b.y-pyro.y,b.x-pyro.x); G.fx.push({k:'flame',x:pyro.x+pyro.face*12,y:pyro.y-8,vx:Math.cos(a)*160,vy:Math.sin(a)*160,t:0.3,max:0.3}); SFX.play('flame',pyro.x,pyro.y); }
       if(b.burn>=1){ burnBody(b); continue; } }
     /* at home on the hypha: the hive spits spores on it, then the threads crawl over it and pull it under (25-hive-life.js) */

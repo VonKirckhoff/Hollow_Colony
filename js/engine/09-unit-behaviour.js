@@ -53,6 +53,7 @@ function updateUnit(u,dt){
       const b=nearestOf(u,e=>e.kind==='building'&&!e.def.noBlock&&e.faction===u.faction&&(e.hp<e.maxHp||(e.kind==='building'&&!e.built))&&!(e.ntSite&&!e.built)&&!(u.spread&&G.ents.some(o=>o!==u&&!o.dead&&o.def&&o.def.builder&&o.order&&o.order.target===e))&&dist(u,e)<d.autoRepair*TILE);   /* a spread-out Engineer (Needle and Thread) never works on what another one is on */   /* a site Needle and Thread's garrison rebuilds: only through ntRebuild (it stops under fire) */
       if(b){ u.order={type:'repair',target:b,auto:true}; u.target=null; u.path=null; u.goal=null; } } }
   if(d.builder && u.order && (u.order.type==='build'||u.order.type==='repair'||u.order.type==='pack')){ builderThink(u,dt); return; }
+  if(u.order && u.order.type==='cremate'){ cremateThink(u,dt); return; }   /* a Pyro on a Cremate order (22-squad-life.js) */
   let o=u.order;
   if(o && o.type==='attack' && !validTarget(u,o.target,true)){ u.order=o=null; u.target=null; }
   const explicit = !!(o && o.type==='attack');

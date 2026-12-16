@@ -36,6 +36,7 @@ Player-facing names changed, code ids did not: Scuttler = type `drone`, Sporebag
 ## Tests
 - Every test that starts a campaign mission lifts the campaign's difficulty cap right after the page loads (`pg.evaluate("()=>{ diffCap=()=>null; }")`, Dec 2026): a fresh browser has no wins, so the cap would quietly play every mission after the first on Easy. Only that cap: `devUnlock` would also open Rogue Strain and the locked missions. `diffcap.py` keeps the cap (it tests it). A new test needs the same line.
 - Playwright with the preinstalled Chromium; scripts in `tools/tests/` (they load `file:///home/claude/hollow_colony/index.html` and drive the game through `__hc` and the globals).
+  - `cremate.py` (Dec 2026): your own Pyro burns a body only on an order (Cremate, K / right-click a body, Shift queues), Dust Landing's Containment Order 1 opens it, none in Rogue Strain, the computer's Corps still burns by itself, a flame next to a body still burns it, save/load (must end with `ALL OK`).
   - `splittest2.py`: corps regression (must end with `('DIFF', None)`).
   - `trainc2.py corps|swarm`: plays both trainings to the end (skipping steps).
   - `save.py`: save, reload, continue, compare state.

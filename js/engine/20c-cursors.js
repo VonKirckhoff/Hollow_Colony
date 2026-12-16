@@ -112,6 +112,7 @@ function cursorKind(){
     if(us.some(u=>!u.avatar&&!u.def.seed&&!u.haul)&&curBody(wx,wy)) return 'drag';
     return 'point'; }
   if(ui.placing){ const s=placementSpot(); return s.ok?'point':'no'; }
+  if(ui.picking==='cremate') return bodyAt(wx,wy)?'attack':'no';
   if(ui.picking){ const s=entityAt(wx,wy,x=>x.faction==='corps'&&x.kind==='building'&&x.def.portable&&x.built); return s?'pack':'no'; }
   if(ui.flare) return 'flare';
   const units=myUnits();
@@ -119,8 +120,9 @@ function cursorKind(){
   if(ui.amove) return t&&t.faction!=='corps'&&t.faction!=='none'?(curReach(units,t)?'attack':'far'):'attack';
   if(!units.length){ if(G.sel.some(e=>e.kind==='building'&&e.faction==='corps'&&(e.def.trains||e.def.reinforce))) return 'move'; return 'point'; }
   if(typeof exitAt==='function'&&exitAt(wx,wy)) return 'move';
+  if(t&&t.faction!=='corps'&&t.faction!=='none') return curReach(units,t)?'attack':'far';
+  if(cremateOn()&&units.some(isCremator)&&bodyAt(wx,wy)) return 'attack';   /* Cremate: a body under the mouse */
   if(!t) return 'point';
-  if(t.faction!=='corps'&&t.faction!=='none') return curReach(units,t)?'attack':'far';
   if(t.kind==='building'&&t.faction==='corps'){ const eng=units.some(u=>u.def.builder&&!u.carry);
     if(t.def.portable&&t.built&&t.hp>=t.maxHp&&eng) return 'pack';
     if((t.hp<t.maxHp||!t.built)&&units.some(u=>u.def.builder)) return 'repair'; }

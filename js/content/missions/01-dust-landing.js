@@ -65,6 +65,7 @@ function dustShaftWave(g,shaft,budget){
 MISSIONS.push(
   {
     id:'dust-landing', title:'Dust Landing', map:'canyons',
+    cremateLater:true,   /* Dec 2026: no Cremate (K) until Containment Order 1 below: nobody knows yet that the dead turn (22-squad-life.js) */
     summary:'A recon squad investigates the silent Kappa Station.',
     briefing:[
       'Kappa Station stopped transmitting thirty hours ago. Its last data burst held a single word: <i>inside</i>.',
@@ -110,6 +111,10 @@ MISSIONS.push(
           g.addObjective('ambush','Survive the ambush'); } },
       { when:g=>g.vars.ambush && g.time>g.vars.ambushAt+12, do:g=>g.say('Sgt. Kessler','They came out of an old mine shaft in the east wall. That hole goes deep. Keep an eye on it.') },
       { when:g=>g.stat('cocoons')>0, do:g=>g.say('Sgt. Kessler','They are cocooning our dead! Burn the cocoons before they hatch!') },
+      /* Containment Order 1 (Dec 2026): the first time the Brood takes one of ours home, Tycho orders the fallen burnt. From here on a Pyro cremates a body, but only on your order */
+      { when:g=>!G.cremateOrder&&(g.stat('fed')>0||g.stat('cocoons')>0), do:g=>{ g.cremateOrder();
+          g.say('Cmdr. Varga','Tycho Command. Containment Order 1 is in force: none of our fallen is left to them. Pyro, burn our dead. That is an order.','alert');
+          toast('Containment Order 1: select a Pyro and press K (Cremate), then click a body. Or right-click a body with a Pyro selected.',true); } },
 
       // 2. the Relay Tower (Nov 2026): no tower, no dropship. The Engineer builds it on the station's relay pad with salvage from the crates
       { when:g=>g.vars.ambush && g.alive(g.vars.ambush)===0, do:g=>{
