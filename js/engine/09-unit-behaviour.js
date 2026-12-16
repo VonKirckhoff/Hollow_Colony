@@ -384,6 +384,9 @@ function repairSpot(u,b,o,reach,dt){ o.spotT=(o.spotT||0)-dt; if(o.spot&&o.spotT
 
 /* the spot of your biggest group (for the Matron's burrowing) */
 function bossCluster(us){ let best=null, bn=-1; for(const e of us){ const n=us.filter(o=>Math.hypot(o.x-e.x,o.y-e.y)<2*TILE).length; if(n>bn){ bn=n; best=e; } } return best; }
-/* thrown back by the Matron breaking out: up to 1.5 tiles away from her (not into rock), then dazed on the ground */
-function bossKnock(e,u,t){ const a=Math.atan2(e.y-u.y,e.x-u.x); for(let s=1.5;s>0;s-=0.25){ const x=e.x+Math.cos(a)*s*TILE, y=e.y+Math.sin(a)*s*TILE; if(walkableP(x,y)){ e.x=x; e.y=y; break; } }
-  e.stunT=t; e.path=null; e.target=null; soldierFalls(e); }
+/* thrown back by the Matron breaking out: he flies up to 1.5 tiles away from her (not into rock), lands on his back, lies dazed
+   and gets up again, the same knock-back as a Brute's charge (u.knock, knockTick/knockLie in 25c-animations4.js; Dec 2026) */
+function bossKnock(e,u,t){ const d=UNITS.broodmother, a=Math.atan2(e.y-u.y,e.x-u.x); let x1=e.x, y1=e.y;
+  for(let q=1;q<=8;q++){ const x=e.x+Math.cos(a)*1.5*TILE*q/8, y=e.y+Math.sin(a)*1.5*TILE*q/8; if(!walkableP(x,y)) break; x1=x; y1=y; }
+  const fly=Math.max(0.05,d.burrowFly??0.6);
+  e.knock={x0:e.x,y0:e.y,x1,y1,k:0,fly,lift:d.burrowLift??28}; e.stunT=fly+t; e.path=null; e.target=null; e.goal=null; e.face=Math.cos(a)>=0?-1:1; soldierFalls(e); }

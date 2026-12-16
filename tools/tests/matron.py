@@ -33,6 +33,13 @@ with sync_playwright() as p:
       const cx=us.reduce((a,u)=>a+u.x,0)/6, cy=us.reduce((a,u)=>a+u.y,0)/6;
       return [S.phase, burrowed, out?Math.round(Math.hypot(out[0]-cx,out[1]-cy)/TILE*10)/10:null, rain, G.pools.length>pools0]; }""")
     check('burrows under the squad, acid rain', r[1] and r[2] is not None and r[2]<3 and r[3]>=1 and r[4], r)
+    # breaking out throws the survivors back like a Brute's charge: in the air, on their back, dazed, back up (Dec 2026)
+    r=J(pg,"""()=>{ const G=__hc.G, M=_M, S=M.bossState; for(const e of G.ents) if(e.kind==='unit'&&e.faction==='corps') e.dead=true; S.burrow=null; S.retreat=null;
+      const t=makeUnit('trooper','corps',M.x+M.r+TILE,M.y); t.hp=t.maxHp=99999; t.order={type:'hold'}; const x0=t.x, y0=t.y; bossKnock(t,M,UNITS.broodmother.burrowDaze);
+      const k=!!t.knock, st0=t.stunT; let air=0, lay=false, sway=false;
+      for(let i=0;i<30*4;i++){ M.speedMul=0; __hc.update(1/30); if(t.knock){ air=Math.max(air,knockAir(t)); if(t.knock.k>=1&&knockLie(t)>=1) lay=true; } else if(t.stunT>0) sway=true; if(!t.knock&&!(t.stunT>0)) break; }
+      return [k, Math.round(st0*10)/10, Math.round(air), lay, Math.round(Math.hypot(t.x-x0,t.y-y0)/TILE*10)/10, !t.knock&&!(t.stunT>0), sway]; }""")
+    check('breaking out throws them flying, they lie and get up (no swaying)', r[0] and r[2]>=20 and r[3] and r[4]>=1 and r[5] and not r[6], r)
     r=J(pg,"""()=>{ const G=__hc.G, M=_M; M.hp=M.maxHp*0.2; for(let i=0;i<30;i++) __hc.update(1/30); const sh=G.ents.filter(e=>!e.dead&&e.shieldOf===M);
       for(const s of sh){ s.hp=s.maxHp=5000; s.x=M.x+M.r+10; s.y=M.y; } const h0=M.hp, s0=sh.reduce((a,s)=>a+s.hp,0); const g=makeUnit('trooper','corps',M.x-200,M.y); damage(M,100,g);
       return [sh.length, Math.round(h0-M.hp), Math.round(s0-sh.reduce((a,s)=>a+s.hp,0))]; }""")

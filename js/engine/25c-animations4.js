@@ -80,7 +80,7 @@ function chargeImpact(u,t){ const C=BRUTE_CHARGE; u.chargeOn=null; u.dashMul=1; 
   if(animOnScreen(t.x,t.y)&&isVisible(u)){ G.fx.push({k:'shockring',x:t.x,y:t.y+2,t:0.5,max:0.5,r:R*1.5}); SFX.play('crack',t.x,t.y);
     G.shake=Math.max(G.shake||0,0.5); hitstop(t.x,t.y,1.5); debrisBurst(t.x,t.y,6,['#8a7a6a','#b3a58f','#5a4632'],60); } }
 /* a soldier knocked flying: in the air for knock.fly s, then he lies dazed (stunT) and gets up */
-function knockAir(u){ const K=u.knock; return K&&K.k<1?Math.sin(Math.PI*K.k)*BRUTE_CHARGE.lift:0; }
+function knockAir(u){ const K=u.knock; return K&&K.k<1?Math.sin(Math.PI*K.k)*(K.lift??BRUTE_CHARGE.lift):0; }
 function knockLie(u){ const K=u.knock; if(!K) return 0; if(K.k<1) return Math.min(1,K.k*1.4); const up=BRUTE_CHARGE.getUp; return up>0&&u.stunT<up?Math.max(0,u.stunT/up):1; }
 function knockTick(u,dt){ const K=u.knock; if(u.dead||u.downed){ u.knock=null; return; }
   if(K.k<1){ K.k=Math.min(1,K.k+dt/K.fly); const e=a4Out(K.k); u.x=K.x0+(K.x1-K.x0)*e; u.y=K.y0+(K.y1-K.y0)*e;
