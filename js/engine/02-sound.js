@@ -60,7 +60,7 @@ const SFX=(()=>{
     grazerHerd:[1.5, v=>{ const n=1+(Math.random()<0.5?1:0); for(let i=0;i<n;i++) bellow((0.35+Math.random()*0.15)*0.8*v,false,0.55+i*0.45+Math.random()*0.25,0.88+Math.random()*0.25); }],
     rifle:   [0.06,v=>{ noise(0.07,2400,'bandpass',0.8,0.5*v); tone(160,60,0.06,'triangle',0.25*v); }],
     gunner:  [0.07,v=>{ noise(0.045,1500,'bandpass',1,0.4*v); tone(110,50,0.04,'square',0.1*v); }],
-    sentry:  [0.1, v=>{ noise(0.06,3200,'bandpass',1.2,0.35*v); tone(300,120,0.05,'square',0.07*v); }],
+    sentry:  [0.07,v=>{ noise(0.06,3200,'bandpass',1.2,0.35*v); tone(300,120,0.05,'square',0.07*v); }],
     flame:   [0.2, v=>{ noise(0.28,1100,'lowpass',0.6,0.3*v,0,350); }],
     spit:    [0.12,v=>{ tone(520,140,0.18,'sine',0.22*v); noise(0.12,700,'lowpass',1,0.18*v); }],
     splat:   [0.1, v=>{ noise(0.18,600,'lowpass',2,0.3*v,0,150); }],

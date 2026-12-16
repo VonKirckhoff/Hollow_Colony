@@ -83,7 +83,7 @@ const BUILDINGS = {
   relay:     { name:'Relay Tower', faction:'corps', size:2, hp:420, sight:6, supply:4, income:1.2,
                cost:120, buildTime:18, key:'R', needsSite:true, art:'relay',
                desc:'Build on a relay pad. Produces salvage and adds 4 supply.' },
-  sentry:    { name:'Sentry Gun', faction:'corps', size:1, hp:240, sight:7, range:6, damage:6, cooldown:0.4,
+  sentry:    { name:'Sentry Gun', faction:'corps', size:1, hp:240, sight:7, range:6, damage:1.35, cooldown:0.09,
                attack:'bullet', cost:100, buildTime:14, key:'T', art:'sentry', deployTime:3, portable:true,
                desc:'Automated gun turret. Range 6. An Engineer can fold it up and carry it elsewhere.' },
   barricade: { name:'Barricade', faction:'corps', size:1, hp:380, sight:2, cost:30, buildTime:5, key:'B', art:'barricade',

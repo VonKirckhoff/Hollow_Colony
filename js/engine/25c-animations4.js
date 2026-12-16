@@ -32,7 +32,7 @@ const LEAP = { on:true, min:1.2, max:3.4, every:5, time:0.5, height:28 };
 /* on: Scuttlers leap · min, max: at a soldier this many tiles away (gap) · every: seconds before its next leap · time: seconds in the
    air · height: how high (px) */
 const SPIT_FX = { drip:0.07, puddle:3.2 };   /* drip: seconds between two drops falling off a Spitter's acid in flight · puddle: seconds the bubbling puddle lasts (only to look at) */
-const SENTRY_HEAT = { on:true, perShot:0.085, decay:0.1, cool:1.4 };
+const SENTRY_HEAT = { on:true, perShot:0.019, decay:0.1, cool:1.4 };
 /* on: a Sentry Gun heats up · perShot: heat per shot (1 = too hot) · decay: heat lost per second while it waits · cool: seconds it must
    stop and blow off steam when it is too hot */
 const SCORCH = { life:16, hold:5, r:0.9, max:40 };   /* scorched hypha: life = seconds until it has grown back · hold: seconds it stays black before it grows back from the edge · r: size (tiles) · max: patches at once */
