@@ -100,7 +100,8 @@ function render(now){
   // status labels of mission objects (generators, charges)
   ctx.font='10px Silkscreen, monospace'; ctx.textAlign='center';
   for(const e of G.ents){ if(e.dead||!e.status||!inView(e)) continue; if(e.faction!==G.side&&!isVisible(e)) continue;
-    const y=e.kind==='building'?e.y+e.size*TILE/2+14:e.y-34; ctx.fillStyle='#000'; ctx.fillText(e.status.txt,e.x+1,y+1); ctx.fillStyle=e.status.col; ctx.fillText(e.status.txt,e.x,y); }
+    const z=e.status.size||10, y=(e.kind==='building'?e.y+e.size*TILE/2+14:e.y-34)+(z-10); ctx.font=z+'px Silkscreen, monospace'; ctx.fillStyle='#000'; ctx.fillText(e.status.txt,e.x+1,y+1); ctx.fillStyle=e.status.col; ctx.fillText(e.status.txt,e.x,y); }
+  ctx.font='10px Silkscreen, monospace';
   drawBarks();
   for(const p of G.pings){ const r=10+p.t*28; ctx.strokeStyle=p.col; ctx.globalAlpha=Math.max(0,1-p.t/3); ctx.lineWidth=2; ctx.strokeRect(p.x-r,p.y-r,r*2,r*2); ctx.globalAlpha=1; }
   drawFlyover(now); drawShips(now);

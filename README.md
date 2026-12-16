@@ -463,7 +463,7 @@ De Brood wil Dr. Maas boven alles (`SWARM_VIP` in js/engine/08-combat.js): in ee
 - Boven elke generator staat ONLINE of OFFLINE met het percentage. Instelbaar in `BUILDINGS.generator`: `hp`, `startHp`, `failAt`, `light`.
 
 ### Seismische ladingen en instortingen (missie 7)
-- Een **ladingplek** (rood-zwart kader) maak je met `g.chargeSite(punt, tag)`. Een Engineer die er **stil op staat**, maakt de lading scherp in 20 seconden (ARMING %). Loopt hij weg, dan blijft de voortgang staan (tenzij de plek `reset:true` heeft, zoals de breaching charge in Dust Landing: dan begint hij opnieuw).
+- Een **ladingplek** (rood-zwart kader) maak je met `g.chargeSite(punt, tag)`. Een Engineer die er **stil op staat**, maakt de lading scherp in 20 seconden (ARMING %, in grote letters, net als het aftellen van de lont daarna: `CHARGE_LABEL.size`, 16 px). Loopt hij weg, dan blijft de voortgang staan (tenzij de plek `reset:true` heeft, zoals de breaching charge in Dust Landing: dan begint hij opnieuw).
 - De **lading** zelf (320 hp) ontploft na 75 seconden. Boven de lading telt de tijd af. Engineers kunnen ze repareren. Wordt ze vernietigd, dan komt de plek terug en moet je opnieuw beginnen.
 - De ontploffing doet 450 schade aan alle vijanden binnen 4,5 tegels en laat het beeld schudden.
 - `g.bury(punt, straal)` laat de grond **instorten**: hives bij dat punt sterven en er komt puin (onbegaanbaar) op de grond, behalve onder soldaten. Wie daardoor afgesneden raakt van het startpunt, wordt automatisch uitgegraven naar de dichtstbijzijnde open grond.

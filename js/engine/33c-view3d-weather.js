@@ -311,7 +311,7 @@ function v3Overlay(now){
       ctx.fillStyle='#000'; ctx.beginPath(); ctx.moveTo(x-10,b-2); ctx.lineTo(x+10,b-2); ctx.lineTo(x,b+12); ctx.fill();
       ctx.fillStyle='#ffd23f'; ctx.beginPath(); ctx.moveTo(x-8,b); ctx.lineTo(x+8,b); ctx.lineTo(x,b+9); ctx.fill(); }
     if(G.sel.includes(e)){ if(e.order&&e.order.type==='hold'){ ctx.fillStyle='#ffb347'; ctx.fillRect(Math.round(p.x)-3,p.y+6,6,2); } if(e.stance==='attack'){ ctx.fillStyle='#ff5a4f'; ctx.fillRect(Math.round(p.x)-3,p.y+6,6,2); } if(e.quiet){ ctx.fillStyle='#9fd3ff'; ctx.fillRect(Math.round(p.x)-3,p.y+9,6,2); } } }
-  for(const e of G.ents){ if(e.dead||!e.status) continue; const g=V3.objs.get(e); if(!g||!g.visible) continue; const p=v3Screen(e.x,e.y,(g.userData.top||1)+0.7); if(p.ok) label(e.status.txt,e.status.col,p); }
+  for(const e of G.ents){ if(e.dead||!e.status) continue; const g=V3.objs.get(e); if(!g||!g.visible) continue; const p=v3Screen(e.x,e.y,(g.userData.top||1)+0.7); if(!p.ok) continue; const z=e.status.size||10; ctx.font=z+'px Silkscreen, monospace'; label(e.status.txt,e.status.col,p); ctx.font='10px Silkscreen, monospace'; }
   for(const e of G.ents){ if(e.dead||!e.label||!e.def||!e.def.capture) continue; const p=v3Screen(e.x,e.y,0); if(p.ok) label(e.label.toUpperCase(),'#ffe2a8',{x:p.x,y:p.y+30}); }
   for(const f of G.fx){ if(f.k!=='text') continue; const a=Math.max(0,f.t/f.max), p=v3Screen(f.x,f.y,1+(1-a)*0.6); if(p.ok) label(f.txt,f.col,p); }
   /* barks: speech bubbles over the soldier's head */

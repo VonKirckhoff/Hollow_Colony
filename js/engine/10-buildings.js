@@ -56,6 +56,8 @@ function updateGenerator(b,dt){
 /* Seismic charges: an Engineer standing still on a site arms a charge; the charge must survive its fuse.
    b.opt (from g.chargeSite(at,tag,opt), Dust Landing's breaching charge): arm/fuse seconds, blast radius, reset (a hit or a step off starts the arming over),
    own (damage to your own soldiers in the blast, with a red ring while the fuse burns), opens (the wall tag it blows away), name (what the barks call it). */
+/* label size (px) of a charge being armed and of its fuse countdown; other status labels stay 10 px */
+const CHARGE_LABEL={ size:16 };
 function chargeOpt(b){ return b.opt||{}; }
 function updateChargeSite(b,dt){
   const o=chargeOpt(b), armTime=o.arm||b.def.armTime;
@@ -66,7 +68,7 @@ function updateChargeSite(b,dt){
   else if(b.arm>0){ if(C && C.state==='arming') C.state='site';
     if(o.reset){ b.arm=0; G.fx.push({k:'text',x:b.x,y:b.y-20,t:1.2,max:1.2,txt:'INTERRUPTED',col:'#ff5a4f'}); if(C) C.resets=(C.resets||0)+1;
       if(G.time>(b.resetSaid||-99)){ b.resetSaid=G.time+8; say('Engineer',`Lost the ${o.name||'charge'}! I have to start over.`,'alert'); } } }
-  b.status={ txt: b.arm>0 ? `ARMING ${Math.floor(b.arm*100)}%` : (o.label||'CHARGE SITE'), col:'#ff9a3c' };
+  b.status={ txt: b.arm>0 ? `ARMING ${Math.floor(b.arm*100)}%` : (o.label||'CHARGE SITE'), col:'#ff9a3c', size: b.arm>0?CHARGE_LABEL.size:0 };   /* arming: a big label, easy to read */
   if(b.arm>=1){ b.dead=true; const c=makeBuilding('charge','corps',b.tx,b.ty,true); c.tag=b.tag; c.opt=b.opt; c.fuse=o.fuse||c.def.fuse; G.stats.built--;
     if(o.own){ c.ring={ x:c.x, y:c.y, r:(o.blast||c.def.blast)*TILE, col:'#ff5a4f', label:'BLAST', fill:0.12, blink:120, charge:c.tag }; (G.rings=G.rings||[]).push(c.ring); }
     if(C){ C.state='armed'; C.charge=c; } SFX.play('ack',b.x,b.y);
@@ -74,7 +76,7 @@ function updateChargeSite(b,dt){
 }
 function chargeRingOff(c){ if(G.rings&&c.ring){ const i=G.rings.findIndex(z=>z.charge===c.tag); if(i>=0) G.rings.splice(i,1); } c.ring=null; }
 function updateCharge(b,dt){
-  b.fuse-=dt; b.status={ txt:`${Math.ceil(b.fuse)}`, col: b.fuse<10 && Math.floor(b.fuse*4)%2 ? '#ffffff' : '#ff5a4f' };
+  b.fuse-=dt; b.status={ txt:`${Math.ceil(b.fuse)}`, col: b.fuse<10 && Math.floor(b.fuse*4)%2 ? '#ffffff' : '#ff5a4f', size:CHARGE_LABEL.size };
   if(b.fuse>0) return;
   const d=b.def, o=chargeOpt(b), R=(o.blast||d.blast)*TILE; b.blown=true; b.dead=true; setBlock(b,0); chargeRingOff(b);
   for(const e of G.ents){ if(e.dead||e.kind==='crate'||e.invuln||(e.def&&e.def.scenery)) continue; const r=Math.hypot(e.x-b.x,e.y-b.y); if(r>=R) continue;
