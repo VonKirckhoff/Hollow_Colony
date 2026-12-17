@@ -4,7 +4,10 @@ const TILE_DEF = {
   '.':{walk:1,mm:'#454852'}, ',':{walk:1,mm:'#55524d'}, 'o':{walk:1,mm:'#3d4049'}, 'O':{walk:1,mm:'#3a3d46'}, '@':{walk:1,mm:'#373a43'}, '~':{walk:1,mm:'#7fa1b0'},
   '=':{walk:1,mm:'#59616f'}, '#':{walk:0,mm:'#1d1e25'}, '^':{walk:0,mm:'#141419'}, '*':{walk:0,mm:'#5c4a96'},
   ')':{walk:0,mm:'#8a8c95'}, '_':{walk:1,mm:'#33353d'}, ':':{walk:1,mm:'#6a6a70'},
-  '&':{walk:1,mm:'#6e6c72'}, '%':{walk:0,mm:'#a9a6a0'}
+  '&':{walk:1,mm:'#6e6c72'}, '%':{walk:0,mm:'#a9a6a0'},
+  /* structures (Dec 2026, js/content/maps/_structures.js): plain regolith underneath; X walks only where it hangs high (structWalk) */
+  'L':{walk:0,mm:'#8b6a45'}, 'H':{walk:1,mm:'#6e6450'}, 'X':{walk:0,mm:'#7a4a36'}, 'M':{walk:0,mm:'#a8865c'}, 'Z':{walk:0,mm:'#8b6a45'},
+  'V':{walk:0,mm:'#8a96a2'}, 'K':{walk:0,mm:'#8a8478'}
 };
 const MAP_CACHE={};
 /* Custom maps added in Skirmish → Load map code (made with the Map Editor). Stored in this browser. */
@@ -34,14 +37,17 @@ function loadMap(id){
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const raw=rows[y][x]||'#'; if(TILE_DEF[raw]) continue; const cnt={};
     for(let j=-1;j<=1;j++) for(let k=-1;k<=1;k++){ const c=(rows[y+j]||'')[x+k]; if(c==='&'||c==='_') cnt[c]=(cnt[c]||0)+1; }
     for(const c of ['&','_']) if((cnt[c]||0)>=3){ m.tiles[y*w+x]=c; m.walk[y*w+x]=1; } }
+  for(let i=0;i<w*h;i++) if(m.tiles[i]==='X') m.walk[i]=structWalk((X,Y)=>tileAt(m,X,Y),i%w,Math.floor(i/w));   /* a broken stretch of pipe hangs as high as its neighbours */
+  m.struct=m.tiles.some(c=>STRUCT_CH[c])?structLayout((X,Y)=>tileAt(m,X,Y),w,h):null;   /* pipes, manifolds and walls: the shapes, for the 2D picture and the 3D models */
   m.height=new Int8Array(m.w*m.h); for(let i=0;i<m.w*m.h;i++){ const c=m.tiles[i]; m.height[i]= c==='&'||c==='%' ? 1 : c==='_' ? -1 : 0; }
-  m.ground=renderGround(m); m.mini=renderMini(m); watchGround(m);
+  m.ground=renderGround(m); m.ground2d=renderGround2d(m); m.mini=renderMini(m); watchGround(m);
   MAP_CACHE[id]=m; return m;
 }
 /* The GPU can reset (a driver hiccup, too little video memory: 'WebGL context lost'). Chrome keeps the big ground canvas on the GPU,
    so it comes back empty and the map turns black. Paint it again into the same canvas (every reference stays valid). */
 function watchGround(m){ m.ground.addEventListener('contextrestored',()=>refreshGround(m)); }
 function refreshGround(m){ const f=renderGround(m), x=m.ground.getContext('2d'); x.clearRect(0,0,m.ground.width,m.ground.height); x.drawImage(f,0,0);
+  if(m.ground2d&&m.ground2d!==m.ground){ const y2=m.ground2d.getContext('2d'); y2.clearRect(0,0,m.ground2d.width,m.ground2d.height); y2.drawImage(m.ground,0,0); if(m.struct) structPaint(y2,m.struct); }
   const n=renderMini(m), y=m.mini.getContext('2d'); y.clearRect(0,0,m.mini.width,m.mini.height); y.drawImage(n,0,0);
   if(typeof v3GroundChanged==='function') v3GroundChanged(m); }
 function refreshAllGrounds(){ for(const m of Object.values(MAP_CACHE)) refreshGround(m); }
@@ -104,6 +110,8 @@ function renderGround(m){
     x.fillStyle='#4a5366'; x.fillRect(X+12,Y+12,8,8); x.fillStyle=PALETTE.y; x.fillRect(X+15,Y+10,2,12); x.fillRect(X+10,Y+15,12,2); }
   return c;
 }
+/* the 2D map's ground with the structures painted on (the 3D view keeps the bare ground: it builds the structures as models, 33g) */
+function renderGround2d(m){ if(!m.struct) return m.ground; const [c,x]=pxCtx(m.ground.width,m.ground.height); x.drawImage(m.ground,0,0); structPaint(x,m.struct); return c; }
 function renderMini(m){ const [c,x]=pxCtx(m.w,m.h,true);
   for(let y=0;y<m.h;y++) for(let X=0;X<m.w;X++){ x.fillStyle=TILE_DEF[m.tiles[y*m.w+X]].mm; x.fillRect(X,y,1,1); }
   x.fillStyle='#c79a3a'; for(const s of m.sites) x.fillRect(s.x,s.y,2,2); return c; }

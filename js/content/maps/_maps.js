@@ -8,6 +8,8 @@
      R  relay pad (top-left of a 2×2 tower)            S  salvage crate
      W  grazer herd   P Q  player start points
      0-9  named waypoints for mission scripts          a-n (no o)  hive sites
+     L  low pipe run   H  high pipe run   X  broken pipe run   M  Pressure Manifold (2×2)   Z  Ruptured Main (3×1)
+     V  hab wall panel   K  concrete ruin wall      (structures, Dec 2026: see _structures.js; they join their neighbours by themselves)
    One file per map in this folder: MAPS.<key> = { name, desc, layout:[…] }.
    Add a new map: save the file here (the Map Editor can export it) and add its <script> line to index.html. */
 const MAPS = {};

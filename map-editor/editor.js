@@ -22,7 +22,15 @@ const TERRAIN = [
   { ch:'_', name:'Crater floor',  key:'',  walk:1 },
   { ch:':', name:'Ramp',          key:'',  walk:1 },
   { ch:'&', name:'Plateau',       key:'',  walk:1 },
-  { ch:'%', name:'Cliff',         key:'',  walk:0 }
+  { ch:'%', name:'Cliff',         key:'',  walk:0 },
+  /* structures (Dec 2026, ../js/content/maps/_structures.js): they join their neighbours by themselves */
+  { ch:'L', name:'Low pipe run',   key:'', walk:0, st:true, tip:'Blocks the way, gives cover; bullets and sight pass over it' },
+  { ch:'H', name:'High pipe run',  key:'', walk:1, st:true, tip:'On trestles: walk under it, no cover' },
+  { ch:'X', name:'Broken pipe',    key:'', walk:0, st:true, tip:'Takes the height of its neighbours (high only between high pipes)' },
+  { ch:'M', name:'Manifold 2×2',   key:'', walk:0, st:true, tip:'Draw all four tiles; runs that end against it get a coupling' },
+  { ch:'Z', name:'Ruptured main',  key:'', walk:0, st:true, tip:'Draw three tiles in a row (lying or standing)' },
+  { ch:'V', name:'Hab wall panel', key:'', walk:0, st:true, tip:'Blocks the way, bullets and sight; gives cover' },
+  { ch:'K', name:'Concrete wall',  key:'', walk:0, st:true, tip:'Blocks the way, bullets and sight; gives cover' }
 ];
 const MARKERS = [
   { ch:'P', name:'Player start', unique:true },
@@ -33,7 +41,7 @@ const MARKERS = [
   { ch:'#num', name:'Waypoint 0–9' },
   { ch:'#hive', name:'Hive site a–n' }
 ];
-const BLOCK=new Set(['#','^','*',')','%']);
+const BLOCK=new Set(['#','^','*',')','%','L','X','M','Z','V','K']);   /* X: counted as blocking here (it only walks between high pipes) */
 const TOOLS=[ {id:'brush',glyph:'✎',name:'Brush',key:'B'}, {id:'rect',glyph:'▭',name:'Rectangle',key:'U'}, {id:'fill',glyph:'◧',name:'Fill',key:'F'},
               {id:'pick',glyph:'⊙',name:'Pick',key:'I'}, {id:'crater',glyph:'◎',name:'Crater',key:'C'}, {id:'plateau',glyph:'⬢',name:'Plateau',key:'L'} ];
 const $=s=>document.querySelector(s);
@@ -64,7 +72,7 @@ function texture(ch,variant){
   x.putImageData(img,0,0); return c;
 }
 const TEX={}; for(const t of TERRAIN){ TEX[t.ch]=[0,1,2,3].map(v=>texture(t.ch,v)); }
-const MM_COL={'.':'#454852',',':'#55524d','o':'#3d4049','O':'#3a3d46','@':'#373a43','~':'#7fa1b0','=':'#59616f','#':'#1d1e25','^':'#141419','*':'#5c4a96',')':'#8a8c95','_':'#33353d',':':'#6a6a70','&':'#6e6c72','%':'#a9a6a0'};
+const MM_COL={'L':'#8b6a45','H':'#6e6450','X':'#7a4a36','M':'#a8865c','Z':'#8b6a45','V':'#8a96a2','K':'#8a8478','.':'#454852',',':'#55524d','o':'#3d4049','O':'#3a3d46','@':'#373a43','~':'#7fa1b0','=':'#59616f','#':'#1d1e25','^':'#141419','*':'#5c4a96',')':'#8a8c95','_':'#33353d',':':'#6a6a70','&':'#6e6c72','%':'#a9a6a0'};
 
 /* ---------- state ---------- */
 const S={ g:[], w:0, h:0, key:'mymap', name:'New map', desc:'', zoom:16, ox:0, oy:0, tool:'brush', paint:'.', brush:1, radius:5, ramps:['S'],
@@ -110,6 +118,7 @@ function groundCanvas(){ if(GROUND&&GROUND.w===S.w&&GROUND.h===S.h&&!GROUND.dirt
   for(let y=0;y<S.h;y++) for(let X=0;X<S.w;X++) x.drawImage(TEX[tileOf(X,y)][(hash2(X,y,5)*4)|0],X*16,y*16);
   const spots=craterSpots((X,Y)=>S.g[Y][X],S.w,S.h);
   if(spots.length){ const img=x.getImageData(0,0,c.width,c.height); craterPaint(img.data,c.width,c.height,16,tileOf,spots); x.putImageData(img,0,0); }
+  if(S.g.some(r=>r.some(ch=>STRUCT_CH[ch]))) structPaint(x,structLayout((X,Y)=>S.g[Y][X],S.w,S.h));   /* pipes and walls, as the game paints them */
   GROUND={ c, w:S.w, h:S.h, dirty:false }; return c; }
 function draw(){
   if(!S.w) return; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.imageSmoothingEnabled=false;
@@ -271,12 +280,15 @@ function redo(){ const s=S.redo.pop(); if(!s) return; S.undo.push({g:snapshot(),
 
 /* ---------- palette ---------- */
 function swatch(ch){ const c=document.createElement('canvas'); c.width=c.height=16; const x=c.getContext('2d');
+  if(STRUCT_CH[ch]){ /* a little sample of the structure, painted as on the map */ const rows=ch==='M'?['....','.MM.','.MM.','....']:ch==='Z'?['.....','.ZZZ.','.....']:ch==='X'?['.....','.LXL.','.....']:['.....','.'+ch+ch+ch+'.','.....'];
+    const W=rows[0].length, H=rows.length, [b,y]=[document.createElement('canvas'),null]; b.width=W*16; b.height=H*16; const bx=b.getContext('2d'); bx.fillStyle='#454852'; bx.fillRect(0,0,b.width,b.height);
+    structPaint(bx,structLayout((X,Y)=>rows[Y][X],W,H)); const k=ch==='M'?16:16; x.imageSmoothingEnabled=false; x.drawImage(b,8,4,b.width-16,b.height-8,0,0,16,16); return c.toDataURL(); }
   if(TEX[ch]) x.drawImage(TEX[ch][0],0,0); else { x.fillStyle='#454852'; x.fillRect(0,0,16,16); x.fillStyle= ch==='P'?'#ffb347': ch==='Q'?'#ffd38a': ch==='#hive'?'#7a5a8e': ch==='R'?'#f2c230': ch==='S'?'#4f5766': ch==='W'?'#d3c3a6':'#dde1ea'; x.beginPath(); x.arc(8,8,6,0,Math.PI*2); x.fill(); }
   return c.toDataURL(); }
 function renderPalette(){
-  const mk=(list,el)=>{ $(el).innerHTML=list.map(t=>`<button type="button" class="tile ${S.paint===t.ch?'on':''}" data-paint="${t.ch}" title="${t.name}"><canvas data-sw="${t.ch}"></canvas><span>${t.name}</span><kbd>${t.key||(t.ch.length===1?t.ch:'')}</kbd></button>`).join('');
+  const mk=(list,el)=>{ $(el).innerHTML=list.map(t=>`<button type="button" class="tile ${S.paint===t.ch?'on':''}" data-paint="${t.ch}" title="${t.tip||t.name}"><canvas data-sw="${t.ch}"></canvas><span>${t.name}</span><kbd>${t.key||(t.ch.length===1?t.ch:'')}</kbd></button>`).join('');
     $(el).querySelectorAll('[data-sw]').forEach(c=>{ const img=new Image(); img.onload=()=>{ c.width=16; c.height=16; c.getContext('2d').drawImage(img,0,0); }; img.src=swatch(c.dataset.sw); }); };
-  mk(TERRAIN,'#pal-terrain'); mk(MARKERS,'#pal-markers');
+  mk(TERRAIN.filter(t=>!t.st),'#pal-terrain'); mk(TERRAIN.filter(t=>t.st),'#pal-struct'); mk(MARKERS,'#pal-markers');
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-paint]'); if(!b) return; S.paint=b.dataset.paint; renderPalette(); if(['pick','crater','plateau','fill','rect'].includes(S.tool)&&isMarker(currentPaint())) setTool('brush'); else if(['pick','crater','plateau'].includes(S.tool)) setTool('brush'); });
 $('#m-num').innerHTML=[...'0123456789'].map(c=>`<option>${c}</option>`).join('');

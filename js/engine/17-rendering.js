@@ -32,7 +32,7 @@ function render(now){
   const sh=shakeAmt()*10, cam={x:Math.round(G.cam.x+(sh?rand(-sh,sh):0)),y:Math.round(G.cam.y+(sh?rand(-sh,sh):0))}, m=G.map;
   drawStars(cam);
   const Z=zoom2(); ctx.save(); ctx.scale(Z,Z);   /* the map at the chosen camera height */
-  ctx.drawImage(m.ground,0,0,m.ground.width,m.ground.height,-cam.x,-cam.y,m.w*TILE,m.h*TILE);
+  const gr=m.ground2d||m.ground; ctx.drawImage(gr,0,0,gr.width,gr.height,-cam.x,-cam.y,m.w*TILE,m.h*TILE);   /* with the pipes and walls painted on (03-maps.js) */
   ctx.save(); ctx.translate(-cam.x,-cam.y);
   const vx0=cam.x-64, vy0=cam.y-64, vx1=cam.x+viewW()+64, vy1=cam.y+viewH()+64;
   const inView=e=>{ const q=e.type==='wreck'?200:0; return e.x>vx0-q&&e.x<vx1+q&&e.y>vy0-q&&e.y<vy1+q; };   /* the wreck is big (drawWreck2D) */
