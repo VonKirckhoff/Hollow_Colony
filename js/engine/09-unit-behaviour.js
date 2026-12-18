@@ -36,6 +36,7 @@ function dodgeThink(u,dt){ u.dodgeT-=dt; const p=u.dodgeP; if(!p||u.dodgeT<=0){ 
 function updateUnit(u,dt){
   const d=u.def;
   if(u.aboard) return;   /* gone up the ramp of a waiting dropship (pickupTick in 22-squad-life.js) */
+  petReset(u,dt);   /* 09b-pets.js */
   if(u.downed){ downedThink(u,dt); return; }
   if(u.emergeT>0) return;   /* still under the bulging ground (a burrowing wave) */
   if(u.stunT>0){ u.stunT-=dt; return; }   /* knocked down: he lies dazed a moment */
@@ -50,6 +51,7 @@ function updateUnit(u,dt){
   if(d.escort){ escortThink(u,dt); return; }
   if(d.boss) bossThink(u,dt);
   if(u.faction==='swarm'){ swarmThink(u,dt); if(u.screen&&screenThink(u,dt)) return; if(spitKeep(u,dt)) return; }   /* behind its shield; a Spitter out of the close fight (12b-brood-screen.js) */
+  if(u.order&&u.order.type==='pet'){ petThink(u,dt); return; }   /* petting a grazer (09b-pets.js) */
   if(d.heal){ medicThink(u,dt); return; }
   if(d.builder && (!u.order||u.order.type==='hold')){ u.repScan=(u.repScan||0)-dt;   /* Engineers keep looking after structures, also when defensive */ if(u.repScan<=0){ u.repScan=0.5;
       // Idle engineers repair damaged structures (and finish construction sites) nearby on their own.
@@ -239,6 +241,7 @@ function wildThink(u,dt){
   u.flash=Math.max(0,u.flash-dt);
   if(u.scareFrom){ const f=u.scareFrom; u.scareFrom=null; if(FAUNA.flee>0&&wildFlee(u,f)) for(const o of G.ents) if(o!==u&&!o.dead&&o.faction==='wild'&&o.kind==='unit'&&!(o.fleeT>0)&&dist(o,u)<FAUNA.herd*TILE) wildFlee(o,f); }
   if(u.fleeT>0){ u.fleeT-=dt; if(u.fleeT<=0||!u.order){ u.fleeT=0; u.speedMul=1; } }
+  if(petLife(u,dt)) return;   /* being petted, or somebody's pet (09b-pets.js) */
   if(u.order){ if(stepMove(u,dt)) u.order=null; return; }
   u.wait=(u.wait||rand(2,6))-dt;
   if(u.wait<=0){ u.wait=rand(4,9); const h=u.home||{x:u.x,y:u.y}; const a=rand(0,Math.PI*2), r=rand(0.5,3)*TILE; u.order={type:'move',x:h.x+Math.cos(a)*r,y:h.y+Math.sin(a)*r}; setPath(u,u.order.x,u.order.y); }

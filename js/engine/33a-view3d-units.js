@@ -27,6 +27,48 @@ function v3SoldierGeo(){ if(GEO.sTorso) return;
   v3Lathe('sCoat',[[0.16,0],[0.15,0.08],[0.135,0.2],[0.14,0.3],[0.145,0.36],[0.1,0.39],[0.04,0.4]]);   /* the scientist's lab coat */
   v3Shell('sChest',0.158,0.142,0.15,2.3,16); v3Shell('sAbs',0.135,0.128,0.05,2,14); v3Shell('sThigh',0.07,0.06,0.15,2,10); v3Shell('sShin',0.054,0.045,0.13,2.2,10);
   GEO.sVisor=new THREE.SphereGeometry(1,16,6,Math.PI/2-0.95,1.9,Math.PI/2-0.38,0.52); GEO.sCollar=new THREE.TorusGeometry(0.075,0.018,6,16); }
+/* ---------- petting a grazer (Dec 2026, 09b-pets.js) ----------
+   v3PetSoldier: the weapon swings round to his back (PET3D.back: how far behind him, per role), he leans in, the hand nearest her head
+   strokes her neck (strokeAt), the other rests on her shoulder; both arms reach with a simple two-bone solve. All eased by e.petK.
+   v3PetGrazer: e.petK = she closes her eyes, droops her ears, leans into the hand, chews, wags and thumps a hind leg; e.callT = she looks
+   at him coming; e.begging = she stands looking up at him; e.hop = frolicking. Returns how high she is off the ground. */
+const PET3D={ lean:0.2, hopUp:0.2, hopRate:9, back:{ trooper:-0.225, gunner:-0.34, pyro:-0.31, medic:-0.27, engineer:-0.28 } };
+const petEase=k=>{ k=clamp(k,0,1); return k*k*(3-2*k); };
+function v3Reach(arm,w,k){ const A=0.18, B=0.2, p=arm.parent.worldToLocal(w.clone()).sub(arm.position), d=clamp(p.length(),0.12,A+B-0.004), b=Math.PI-Math.acos((A*A+B*B-d*d)/(2*A*B));
+  const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,-A-B*Math.cos(b),B*Math.sin(b)).normalize(),p.normalize()); arm.quaternion.slerp(q,k); arm.userData.el.rotation.x=-1.25*(1-k)-b*k; }
+function v3PetSoldier(e,g,U,T){ const P=U.petRest||(U.petRest={ arms:U.arms.map(a=>[a.rotation.y,a.rotation.z]), gp:U.gun&&U.gun.position.clone(), gr:U.gun&&U.gun.rotation.clone() });
+  U.arms.forEach((a,i)=>{ a.rotation.set(a.rotation.x,P.arms[i][0],P.arms[i][1]); if(U.petOn) a.rotation.x=a.userData.base||0; if(a.userData.el) a.userData.el.rotation.x=-1.25; });
+  if(U.gun){ U.gun.position.copy(P.gp); U.gun.rotation.copy(P.gr); }
+  const k0=e.petK||0; U.petOn=k0>0; if(!U.petOn) return;
+  const sl=petEase(k0*1.6), k=petEase((k0-0.35)/0.65);
+  if(U.gun){ U.gun.position.set(P.gp.x+(0.04-P.gp.x)*sl+Math.sin(sl*Math.PI)*0.22,P.gp.y+(0.72-P.gp.y)*sl,P.gp.z+((PET3D.back[e.type]??-0.26)-P.gp.z)*sl); U.gun.rotation.set(-sl*Math.PI/2,sl*0.55,0); }
+  const c=e.order&&e.order.type==='pet'?e.order.target:U.petCow; U.petCow=c; const cg=c&&!c.dead&&V3.objs.get(c); if(!cg||k<=0) return;
+  g.rotation.order='YXZ'; g.rotation.x=PET3D.lean*k; g.updateMatrixWorld(true); cg.updateMatrixWorld(true); if(dist(e,c)>1.4*TILE) return;
+  const C=cg.userData, s=cg.worldToLocal(g.position.clone()).x<0?-1:1, st=strokeAt(T), i=g.worldToLocal(C.head.getWorldPosition(new THREE.Vector3())).x<0?0:1;
+  v3Reach(U.arms[i],C.neck.localToWorld(new THREE.Vector3(s*(0.1+st.lift*0.063),0.045+st.lift*0.035,0.28-0.21*st.st)),k);
+  v3Reach(U.arms[1-i],C.torso.localToWorld(new THREE.Vector3(s*0.2,0.2,0)),k); }
+/* the flare in her mouth: a red stick with a burning tip; its tip in the world (33c puts the glow there), or null when nobody carries it */
+function v3PetStick(e,U){ const on=!!(e.pet&&e.pet.flare&&e.pet.flare.by===e); if(on&&!U.stick){ const s=grp(0,-0.075,0.235); s.add(rotZ(cyl(mat('#b8322a'),0.016,0.26,0.016,0,0,0),Math.PI/2)); const t=ball(glow('#fff2d0'),0.024,0.024,0.024,0.145,0,0); s.add(t); s.userData.tip=t; U.head.add(s); U.stick=s; } if(U.stick) U.stick.visible=on; }
+function v3PetMouth(f){ const c=flareHolder(f), g=c&&V3.objs.get(c), s=g&&g.userData.stick; return s&&s.visible?s.userData.tip.getWorldPosition(new THREE.Vector3()):null; }
+function v3PetGrazer(e,g,U,T,mv){ v3PetStick(e,U); const ease=(n,w,r)=>U[n]=(U[n]||0)+(w-(U[n]||0))*r, joy=petEase(e.petK||0), look=ease('pLook',(e.callT>0&&!(e.petT>0))?1:0,0.08), beg=ease('pBeg',e.begging?1:0,0.1), bow=ease('pBow',e.bow?1:0,0.2), hop=ease('pHop',e.hop?1:0,0.2);
+  if(joy+look+beg+hop+bow<0.01){ if(U.petOn){ U.petOn=false; U.neck.rotation.y=0; U.head.rotation.z=0; U.torso.rotation.z=0; U.tail.rotation.x=0; if(U.lids) U.lids.forEach(m=>m.visible=false); U.legs[2].userData.knee.rotation.x=0; U.legs[3].userData.knee.rotation.x=0; } return 0; }
+  U.petOn=true; const mix=(a,b,k)=>a+(b-a)*k, sw=Math.sin(T*2.1), by=e.petBy; let s=U.petSide||1; if(by&&joy>0){ const q=V3.objs.get(by); if(q) s=U.petSide=g.worldToLocal(q.position.clone()).x<0?-1:1; }
+  const N=U.neck.rotation, H=U.head.rotation, up=Math.max(look,beg);
+  N.x=mix(mix(N.x,-0.85,up),-0.5+sw*0.05,joy); H.x=mix(mix(H.x,beg>look?0.35:0.55,up),0.12+sw*0.07,joy);
+  N.y=s*joy*(0.2+sw*0.04); H.y=mix(H.y,0,Math.max(up,joy))+s*joy*0.1; H.z=-s*joy*(0.26+sw*0.06)+beg*Math.sin(T*1.6)*0.22;
+  if(joy>0.05) U.jaw.rotation.x=joy*Math.max(0,Math.sin(T*4.2))*0.22;
+  U.ears.forEach((r,i)=>{ const o=-Math.sign(r.userData.bz); r.rotation.z=r.userData.bz+o*(up*0.7*(1-joy)-joy*(0.55+0.12*Math.sin(T*3+i))+hop*Math.sin(T*PET3D.hopRate*2+i)*0.5); });
+  const happy=Math.max(joy,beg*0.8,hop); U.tail.rotation.y=Math.sin(T*(hop>0.5?11:6.5))*0.75*happy; U.tail.rotation.x=0.35*happy+0.5*hop;
+  U.torso.rotation.z=-s*joy*(0.07+sw*0.015);   /* into the hand */
+  const L=U.legs[s<0?2:3], th=joy*petEase(Math.sin(T*0.9+e.id)*3-1); if(joy>0.02){ L.rotation.x=(L.userData.bx||0)+th*(-0.25+Math.sin(T*24)*0.16); L.userData.knee.rotation.x=th*0.5; }   /* now and then a hind leg thumps along */
+  if(joy>0.5&&!U.lids){ U.lids=[]; const eyes=U.head.children.filter(o=>o.isMesh&&Math.abs(Math.abs(o.position.x)-0.085)<0.001&&Math.abs(o.position.z-0.09)<0.001);
+    for(const o of eyes){ const m=new THREE.Mesh(o.geometry,mat('#96693a')), l=new THREE.Mesh(o.geometry,mat('#2e2218')), x=Math.sign(o.position.x); m.position.copy(o.position); m.position.x+=x*0.006; m.scale.copy(o.scale).multiplyScalar(1.2); l.position.copy(m.position); l.position.y-=0.012; l.position.x+=x*0.004; l.scale.set(o.scale.x*1.24,0.006,o.scale.z*1.24); U.head.add(m,l); U.lids.push(m,l); } }
+  if(U.lids) U.lids.forEach(m=>m.visible=joy>0.6);
+  if(bow>0.02){ N.x=mix(N.x,0.6,bow); H.x=mix(H.x,0.75,bow); }   /* head down: taking the flare, or laying it at his feet */
+  if(hop<0.02) return 0; const p=T*PET3D.hopRate+e.id, a=Math.abs(Math.sin(p)), c=Math.cos(p)*Math.sign(Math.sin(p)||1);   /* bounding: nose up off the ground, nose down landing, the legs tucked at the top */
+  U.torso.rotation.x=-c*0.2*hop; N.x=mix(N.x,-0.75-c*0.1,hop);
+  U.legs.forEach((l,i)=>{ l.rotation.x=mix(l.rotation.x,(l.userData.bx||0)+(i<2?-1:1)*(0.15+0.5*a)*(mv?1:0.6),hop); l.userData.knee.rotation.x=mix(l.userData.knee.rotation.x,a*0.9,hop); });
+  return a*PET3D.hopUp*hop; }
 function v3Soldier(e){
   const t=e.type, osp=e.faction==='osprey'||!!e.crew, rz=!osp&&!!(e.vet&&e.vet.risen), P=osp?SKIN.osprey:rz?SKIN.risen:SKIN.corps, g=new THREE.Group(), U=g.userData;
   v3SoldierGeo(); const DS={ side:THREE.DoubleSide }, sci=t==='scientist';
@@ -697,7 +739,7 @@ function v3PoseMatron(e,g,U,T,mv,fight,ph){
 function v3PoseGrazer(e,U,T,mv){
   const flee=e.fleeT>0;
   if(U.alertT==null||T>U.alertT){ U.alertT=T+0.4; U.alert=G.ents.some(o=>!o.dead&&o.kind==='unit'&&o.faction!=='wild'&&o.faction!=='none'&&Math.abs(o.x-e.x)<5*TILE&&Math.abs(o.y-e.y)<5*TILE); }
-  const up=flee||U.alert, graze=!up&&!mv&&Math.sin(T*0.3+e.id*1.7)>-0.3, nw=up?-0.95:graze?0.55:-0.6, hw=graze?1.0:0.6;
+  const up=flee||(U.alert&&!(e.pet&&e.pet.mode==='graze')), graze=!up&&!mv&&Math.sin(T*0.3+e.id*1.7)>-0.3, nw=up?-0.95:graze?0.55:-0.6, hw=graze?1.0:0.6;
   U.neck.rotation.x+=(nw-U.neck.rotation.x)*0.06; U.head.rotation.x+=(hw-U.head.rotation.x)*0.06;
   U.jaw.rotation.x=graze&&U.neck.rotation.x>0.3?Math.max(0,Math.sin(T*7+e.id))*0.35:0;
   U.ears.forEach((r,i)=>{ const s=-Math.sign(r.userData.bz), tw=Math.sin(T*1.3+e.id*3+i*2)>0.97?0.5:0; r.rotation.z=r.userData.bz+s*((up?0.7:0)+tw); });

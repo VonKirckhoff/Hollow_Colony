@@ -59,7 +59,7 @@ function separate(){
       const a=grid.get((cx+ox)+','+(cy+oy)); if(!a) continue;
       for(const v of a){ if(v.id<=u.id) continue; if(u.ghostT>0||v.ghostT>0) continue; const dx=v.x-u.x, dy=v.y-u.y, d=Math.hypot(dx,dy)||0.01, min=(u.r+v.r)*0.95+(u.faction==='swarm'&&v.faction==='swarm'?BROOD_SPACE.gap:0);
         if(d<min){ let nx=dx/d, ny=dy/d; if(d<1){ const a=((u.id*7919+v.id*104729)%628)/100; nx=Math.cos(a); ny=Math.sin(a); }
-          const push=Math.max(1,(min-d)*0.35), px=nx*push, py=ny*push; moveBy(u,-px,-py); moveBy(v,px,py); } }
+          const push=Math.max(1,(min-d)*0.35), px=nx*push, py=ny*push; if(!petSoft(v,u)) moveBy(u,-px,-py); if(!petSoft(u,v)) moveBy(v,px,py); } }
     }
     if(!walkableP(u.x,u.y)){ const t=nearestWalkable(Math.floor(u.x/TILE),Math.floor(u.y/TILE)); if(t){ u.x+=((t.x+.5)*TILE-u.x)*0.3; u.y+=((t.y+.5)*TILE-u.y)*0.3; } }
   }

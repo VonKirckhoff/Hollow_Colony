@@ -306,6 +306,7 @@ function v3Pose(e,g,T){ const U=g.userData, x=e.x/TILE, z=e.y/TILE; let y=v3H(x,
   if(e.kind==='unit'&&U.brute) return v3PoseBrute(e,g,U,T,x,y,z);
   if(e.kind==='unit'){ const dx=e.x-U.px, dy=e.y-U.py, tg=e.target&&!e.target.dead?e.target:null, fight=!!tg&&Math.hypot(tg.x-e.x,tg.y-e.y)<(e.def.range||1.5)*TILE+40;
     if(fight) U.want=Math.atan2(tg.x-e.x,tg.y-e.y); else if(Math.hypot(dx,dy)>0.4) U.want=Math.atan2(dx,dy);
+    if(e.lookHd!=null) U.want=e.lookHd;   /* petting, or looking up at her friend (09b-pets.js) */
     if(U.want!=null){ let d=U.want-U.yaw; d=Math.atan2(Math.sin(d),Math.cos(d)); U.yaw+=d*0.25; }
     U.px=e.x; U.py=e.y; g.rotation.order='XYZ'; g.rotation.set(0,U.yaw,0);
     const mv=e.moving&&!e.downed, gait=U.soldier&&!U.risen&&GAIT3D.on, rate=e.def.speed>80?14:10; let ph=T*rate+e.id, wk=mv?1:0, amp=1;
@@ -336,11 +337,12 @@ function v3Pose(e,g,T){ const U=g.userData, x=e.x/TILE, z=e.y/TILE; let y=v3H(x,
         b.rotation.set(Math.atan2(b.position.y,1.4/s-b.position.z),0,0); for(const c of b.children){ c.scale.z=len; c.material.opacity=0.26*a*c.userData.op; } }
       U.lampHalo.visible=on&&VIEW3D.beam>0; if(on) U.lampHalo.material.opacity=Math.min(1,0.9*VIEW3D.beam*Math.min(1.5,VIEW3D.lamp)); }
     if(U.weld) U.weld.visible=!!(e.order&&/repair|build/.test(e.order.type))&&Math.random()<0.7;
-    if(U.grazer) v3PoseGrazer(e,U,T,mv); else if(U.husk) v3PoseHusk(e,g,U,T,mv,fight); else if(U.matron) y+=v3PoseMatron(e,g,U,T,mv,fight,ph); else if(U.centi) v3PoseCentipede(e,U,T,mv,fight,ph);
+    if(U.grazer){ v3PoseGrazer(e,U,T,mv); y+=v3PetGrazer(e,g,U,T,mv); } else if(U.husk) v3PoseHusk(e,g,U,T,mv,fight); else if(U.matron) y+=v3PoseMatron(e,g,U,T,mv,fight,ph); else if(U.centi) v3PoseCentipede(e,U,T,mv,fight,ph);
     if((mv||gait)&&!U.centi) y+=Math.abs(gait?Math.cos(ph):Math.sin(ph))*(gait?GAIT3D.bob*wk:0.025);   /* natural gait: highest when the legs pass each other */   /* the centipede glides, its legs do the work */
     if(e.downed){ g.rotation.x=-Math.PI/2*0.92; y+=0.12; } else if(e.knock){ const lie=knockLie(e); g.rotation.order='YXZ'; g.rotation.set(-Math.PI/2*0.9*lie,U.yaw,0); y+=0.12*lie; }   /* knocked flying by a Brute (BRUTE_CHARGE): in the air, lying, getting up */ else if(e.stunT>0) g.rotation.z=Math.sin(T*9)*0.25;
     if(e.leap){ const k=e.leap.k; g.rotation.x=(k-0.5)*0.9; } y+=v3Lift4(e);   /* a leaping Scuttler (LEAP): nose up, then down onto its prey */
     const lg=e.lunge>0?0.15:0; g.position.set(x+Math.sin(U.yaw)*lg,y,z+Math.cos(U.yaw)*lg);
+    if(U.soldier&&(e.petK>0||U.petOn)) v3PetSoldier(e,g,U,T);   /* petting a grazer (33a) */
     const s0=U.s0||(U.s0=g.scale.x), fl=e.flash>0?1.06:1; if(U.fl!==fl){ U.fl=fl; g.scale.setScalar(s0*fl); } return; }
   if(U.fallen){ v3PoseFallen(e,g,T,x,z); if(e.spored||e.claim>0||U.turn) v3BodyTurn(e,g,T); if(e.pulling||U.pull) v3BodyPull(e,g,T); return; }
   if(e.kind!=='building'&&U.bob) y+=0.05+Math.sin(T*3+e.id)*0.04;

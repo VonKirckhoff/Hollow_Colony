@@ -61,6 +61,7 @@ window.addEventListener('pointerup',e=>{
   } else {
     const w=toWorld(d.x1,d.y1); const hit=entityAt(w.x,w.y,e=>e.kind!=='crate');
     if(!hit){ if(!d.shift) selectEntities([],false); return; }
+    if(d.shift&&isGrazer(hit)&&petOrder(myUnits(),hit)) return;   /* Shift + click on a grazer: pet her (09b-pets.js) */
     const now=performance.now();
     if(hit.faction===G.side && ui.lastClick.id===hit.id && now-ui.lastClick.t<350){
       const same=G.ents.filter(e=>!e.dead&&e.faction===G.side&&e.type===hit.type&&e.x>G.cam.x&&e.x<G.cam.x+viewW()&&e.y>G.cam.y&&e.y<G.cam.y+viewH()); selectEntities(same,d.shift);

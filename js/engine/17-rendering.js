@@ -159,7 +159,7 @@ function drawUnit(u){
   const bob = u.moving ? (Math.floor(u.anim*8)%2) : 0;
   const lunge = u.lunge>0 ? u.face*4 : 0;
   drawShadow(u.x,u.y+3,u.r*0.95,u.r*0.42);
-  const air=u.leap?leapAir(u):0, x=Math.round(u.x-w/2+lunge+(u.molt>0?rand(-2,2):0)), y=-Math.round(air)+(u.def.seed?Math.round(u.y+3-TENTACLES.lift*s/2-7*s-bob*s/2):Math.round(u.y-h+4-bob*s/2));   /* a Seedling floats on its tentacles; a leaping Scuttler is up in the air (LEAP) */
+  const air=u.leap?leapAir(u):u.hop?petLift(u):0, x=Math.round(u.x-w/2+lunge+(u.molt>0?rand(-2,2):0)), y=-Math.round(air)+(u.def.seed?Math.round(u.y+3-TENTACLES.lift*s/2-7*s-bob*s/2):Math.round(u.y-h+4-bob*s/2));   /* a Seedling floats on its tentacles; a leaping Scuttler is up in the air (LEAP) */
   const now=performance.now(), risen=u.vet&&u.vet.risen;
   if(u.leader) drawAura(u,now); if(risen) drawRisenGlow(u,now); if(u.crew){ drawTaint(u,now); drawTaintRing(u,now); drawVeil(u,now); }
   const hov=isHovered(u);
@@ -171,6 +171,8 @@ function drawUnit(u){
   if(risen){ const z=risenSprite(sp); ctx.drawImage(u.face>0?z.img:z.flip,x,y,w,h); } else ctx.drawImage(u.face>0?sp.img:sp.flip,x,y,w,h);
   if(vl) ctx.globalAlpha=1;
   if(u.def.seed) seedTentacles(u,x,y,s,w,true);
+  if(u.pet&&u.pet.flare&&u.pet.flare.by===u) drawPetFlare(u,x,y,w,h);
+  if(u.petK>0) drawPetHand(u,x,y,w,h);   /* petting (09b-pets.js) */
   if(u.leap) drawLeapClaws(u,x,y,w,h);   /* its claws open at the top of the leap */
   if(u.crew) drawTaintVeins(u,x,y,w,h,sp);   /* Rogue: the strain shows through */
   if(hov){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.35+0.15*Math.sin(now/120); ctx.drawImage(u.face>0?sp.img:sp.flip,x,y,w,h); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; }

@@ -57,6 +57,7 @@ function curShape(f,kind){ const F=CUR_FAC[f]||CUR_FAC.corps, c=F.c, d=F.d, a=F.
     case 'flare': return [curLine('M16 3 V9 M16 23 V29 M3 16 H9 M23 16 H29 M7 7 L11 11 M25 7 L21 11 M7 25 L11 21 M25 25 L21 21',c,2)+`<circle cx="16" cy="16" r="3.5" fill="${c}" stroke="#000"/>`,16,16];
     case 'drag': return [curLine('M18 3 V17 C18 26 7 26 7 18',c,2.8)+curLine('M4 20 L7 17 L10 20',a,2.2)+`<circle cx="18" cy="4" r="2.4" fill="${a}" stroke="${d}"/>`,7,18];
     case 'burrow': return [curLine('M16 2 V12 M11 7 L16 12 L21 7',c,2.6)+curLine('M5 18 H27 M9 23 H23 M13 28 H19',a,2),16,18];
+    case 'pet': return [`<path d="M9 29 C5 24 3 20 3 17 C3 15 6 15 7 17 L9 20 V7 C9 4.6 12.4 4.6 12.4 7 V14 V4.6 C12.4 2.2 16 2.2 16 4.6 V14 V5.6 C16 3.2 19.6 3.2 19.6 5.6 V15 V8.6 C19.6 6.4 23 6.4 23 8.6 V20 C23 25 21 27 20 29 Z" fill="${c}" stroke="${d}" stroke-width="1.5" stroke-linejoin="round"/>`,14,14];   /* an open hand: Shift over a grazer */
     case 'no': return [`<circle cx="16" cy="16" r="11" fill="none" stroke="#000" stroke-width="5"/><circle cx="16" cy="16" r="11" fill="none" stroke="${CUR_NO}" stroke-width="3"/>`+curLine('M8 8 L24 24',CUR_NO,3),16,16];
   }
   if(kind&&kind.startsWith('edge')){ const r=+kind.slice(4);   /* edge0 = right, then every 45° clockwise */
@@ -120,6 +121,7 @@ function cursorKind(){
   if(ui.amove) return t&&t.faction!=='corps'&&t.faction!=='none'?(curReach(units,t)?'attack':'far'):'attack';
   if(!units.length){ if(G.sel.some(e=>e.kind==='building'&&e.faction==='corps'&&(e.def.trains||e.def.reinforce))) return 'move'; return 'point'; }
   if(typeof exitAt==='function'&&exitAt(wx,wy)) return 'move';
+  if(CUR.shift&&isGrazer(t)&&units.some(canPet)) return 'pet';   /* Shift held over a grazer (09b-pets.js) */
   if(t&&t.faction!=='corps'&&t.faction!=='none') return curReach(units,t)?'attack':'far';
   if(cremateOn()&&units.some(isCremator)&&bodyAt(wx,wy)) return 'attack';   /* Cremate: a body under the mouse */
   if(!t) return 'point';
@@ -139,7 +141,8 @@ function curTaint(){ if(!G||!G.mission.rogue) return 0; let us=G.sel.filter(u=>!
 /* ---------- the effects canvas ---------- */
 const cfx=document.createElement('canvas'); cfx.id='cursor-fx'; cfx.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1;';
 cv.parentNode.insertBefore(cfx,cv.nextSibling); const cfxCtx=cfx.getContext('2d');
-window.addEventListener('pointermove',e=>{ CUR.overGame=e.target===cv; },{passive:true});
+window.addEventListener('pointermove',e=>{ CUR.overGame=e.target===cv; CUR.shift=e.shiftKey; },{passive:true});
+for(const k of ['keydown','keyup']) window.addEventListener(k,e=>{ CUR.shift=e.shiftKey; }); window.addEventListener('blur',()=>{ CUR.shift=false; });
 document.addEventListener('pointerleave',()=>{ CUR.overGame=false; });
 cv.addEventListener('pointerdown',e=>{ if(!CURSOR.on||!G||ui.mode!=='game'||G.over||e.pointerType==='touch') return;
   CUR.pings.push({x:e.clientX,y:e.clientY,t:0,f:CUR.fac,kind:e.button===2||CUR.kind==='attack'||CUR.kind==='far'?'order':'select',hot:CUR.kind==='attack'}); });

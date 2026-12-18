@@ -148,6 +148,7 @@ function throwFlare(wx,wy){
   if(!G.flares) return; const P=flarePlan(wx,wy); if(!P) return; const u=P.u;
   G.flares--; u.face=P.x>u.x?1:-1; SFX.play('flare',u.x,u.y); bark(u,'flare');
   G.flareList.push({x:P.x,y:P.y,sx:u.x,sy:u.y,u:u.id,fly:-SQUAD.flare.strike,dur:P.dur,apex:P.apex,t:SQUAD.flare.time});
+  petFetch(u,G.flareList[G.flareList.length-1]);   /* his pet grazer fetches it (09b-pets.js) */
 }
 /* where a flare is at flight time q (seconds): ground spot x,y and height h in tiles; q<0 = still in the hand */
 function flareAir(f,q){ const F=SQUAD.flare;
@@ -172,7 +173,7 @@ function drawFlares(now){
     ctx.globalCompositeOperation='lighter';
     const g=ctx.createRadialGradient(L.x,L.y,4,L.x,L.y,R); g.addColorStop(0,`rgba(255,90,70,${0.32*fade*fl})`); g.addColorStop(0.45,`rgba(255,80,60,${0.10*fade*fl})`); g.addColorStop(1,'rgba(255,60,40,0)');
     ctx.fillStyle=g; ctx.fillRect(L.x-R,L.y-R,R*2,R*2); ctx.globalCompositeOperation='source-over';
-    if(!flareLit(f)) continue;   /* in the hand and in the air it is drawn over the fog (drawFlaresAir) */
+    if(!flareLit(f)||flareHolder(f)) continue;   /* (in a grazer's mouth: drawPetFlare) in the hand and in the air it is drawn over the fog (drawFlaresAir) */
     ctx.fillStyle='#3a1512'; ctx.fillRect(Math.round(f.x)-3,Math.round(f.y)-1,6,3); ctx.fillStyle=`rgba(255,${200+Math.floor(Math.random()*55)},180,${fade})`; ctx.fillRect(Math.round(f.x)-1,Math.round(f.y)-3,3,3);
   }
 }

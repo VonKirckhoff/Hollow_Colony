@@ -38,6 +38,11 @@ const SFX=(()=>{
   /* the grazer: a snort and a short, startled bellow; die = the longer bellow sinking away; delay = later (a herd mate answering) */
   function bellow(v,die,delay=0,p=0.92+Math.random()*0.16){ if(!delay) noise(0.09,1100,'bandpass',1.5,0.16*v,0,500);
     voice({ delay:delay+0.07, dur:die?0.95:0.42, p, f:[[0,150],[0.3,168],[1,die?70:110]], open:[[0,320],[0.25,1300],[1,die?220:420]], q:4, vol:0.26*v, att:0.03, hold:die?0.4:0.55, breath:0.04*v, breathHz:900 }); }
+  /* a petted grazer (Dec 2026, 09b-pets.js): a soft, low, contented moo with the mouth half shut; PET.mooType 0 = one long moo, 1 = a humming "mm-moo", 2 = a purr that sinks away */
+  function purrMoo(v,k,p=0.94+Math.random()*0.12){
+    if(k===1){ voice({ dur:0.45, p, f:[[0,92],[1,98]], open:[[0,190],[1,230]], q:2, vol:0.2*v, att:0.12, hold:0.6 }); voice({ delay:0.38, dur:1.15, p, f:[[0,98],[0.3,112],[1,84]], open:[[0,230],[0.35,460],[1,200]], q:2.5, vol:0.24*v, att:0.16, hold:0.5, breath:0.012*v, breathHz:500 }); }
+    else if(k===2){ for(let i=0;i<7;i++) voice({ delay:i*0.16, dur:0.2, p, f:[[0,78-i*1.5],[1,72-i*1.5]], open:[[0,260],[0.5,360-i*18],[1,220]], q:1.6, vol:(0.2-i*0.016)*v, att:0.05, hold:0.4 }); }
+    else voice({ dur:1.5, p, f:[[0,88],[0.3,106],[0.6,102],[1,76]], open:[[0,200],[0.35,430],[0.7,380],[1,180]], q:2.5, vol:0.25*v, att:0.22, hold:0.45, breath:0.012*v, breathHz:500 }); }
   function heartbeat(vol,delay){ for(const [d,k] of [[0,1],[0.22,0.72]]){ tone(62,38,0.18,'sine',vol*k,delay+d); noise(0.08,180,'lowpass',1,vol*k*0.4,delay+d); } }
   /* toll/beatsAt/beat: seconds between the three tolls, when the heart starts, between heartbeats.
      The zombie sounds go through their own bus: louder than the other effects (they play over the Requiem and the intercom voice)
@@ -57,6 +62,8 @@ const SFX=(()=>{
     /* lunar fauna (Dec 2026): a hit grazer bellows (FAUNA.cry s apart per grazer), one that falls gives a longer bellow, and the herd answers, quieter */
     grazerHit: [0.25,v=>bellow(0.8*v,false)],
     grazerDie: [0.2, v=>bellow(0.8*v,true)],
+    grazerPurr:[0.8, v=>purrMoo(v,typeof PET!=='undefined'?PET.mooType:0)],
+    grazerAsk: [0.8, v=>voice({ dur:0.6, p:1.0+Math.random()*0.12, f:[[0,104],[1,138]], open:[[0,220],[0.6,480],[1,300]], q:2.5, vol:0.15*v, att:0.1, hold:0.5 })],   /* a short, rising "hm?": she hopes for another stroke */
     grazerHerd:[1.5, v=>{ const n=1+(Math.random()<0.5?1:0); for(let i=0;i<n;i++) bellow((0.35+Math.random()*0.15)*0.8*v,false,0.55+i*0.45+Math.random()*0.25,0.88+Math.random()*0.25); }],
     rifle:   [0.06,v=>{ noise(0.07,2400,'bandpass',0.8,0.5*v); tone(160,60,0.06,'triangle',0.25*v); }],
     gunner:  [0.07,v=>{ noise(0.045,1500,'bandpass',1,0.4*v); tone(110,50,0.04,'square',0.1*v); }],
