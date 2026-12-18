@@ -133,6 +133,7 @@ function endGame(win,text){
   if(win && G.mission.id!=='skirmish' && !G.demo){   /* a training you only watched does not count */ G.prevBest=resultOf(G.mission.id)?{...resultOf(G.mission.id)}:null;
     const rogueWas=typeof rogueUnlocked==='function'&&rogueUnlocked(); G.flawless=flawlessRun(); recordWin(G.mission.id,G.diffKey,Math.round(G.time),G.flawless); G.flawlessWon=G.flawless?checkFlawless():[]; G.grandWon=checkGrand(); G.swarmWon=G.mission.side==='swarm'?checkSwarmTrophies():[]; G.rogueOpened=!rogueWas&&typeof rogueUnlocked==='function'&&rogueUnlocked();   /* the last Corps mission on Normal+ opens Rogue Strain */
     if(G.mission.rogue) G.rogueWon=(G.rogueWon||[]).concat(checkRogueTrophies()); }   /* the difficulty trophies need this win recorded first */
+  if(win && G.mission.id==='skirmish') G.skirmishWon=skirmishWin();   /* best win per map and the Skirmish trophies (21e) */
   ui.placing=null; ui.amove=false;
   setTimeout(()=>{ if(G&&G.over) showEnd(); },1800);
 }

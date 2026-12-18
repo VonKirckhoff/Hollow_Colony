@@ -111,13 +111,14 @@ function tPlaque(cls,won,name,line,f,tip){ return `<div class="plaque ${cls} ${w
 const attrQ=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
 function tBig(cls,won,name,what,line,f,tip){ return `<div class="plaque big ${cls} ${won?'won':''}" data-tip="${attrQ(name+'|'+(tip||what))}">${CUP_SVG}<b>${name}</b><i class="what">${what}</i><i>${line}</i>${!won&&f!=null?`<span class="tbar"><span style="width:${Math.round(Math.min(1,f)*100)}%"></span></span>`:''}</div>`; }
 const tDate=w=>new Date(w.at||w).toLocaleDateString();
-/* the Trophy wall in tabs: Lunar Corps, Swarm, Rogue Strain, Relics. The text on the left follows the tab; the count covers the whole wall. */
+/* the Trophy wall in tabs: Lunar Corps, Swarm, Rogue Strain, Relics, Skirmish (21e-skirmish-trophies.js). The text on the left follows the tab; the count covers the whole wall. */
 let trophTab='corps';
 const TROPH_TABS=[
   { id:'corps', name:'Lunar Corps', text:'One trophy for every difficulty, for your own soldier (a Trooper). To earn one, your soldier must win every campaign mission in order, from mission 1, walking out of each one alive. A mission where your soldier falls does not count: play it again. The Flawless row: win any campaign mission without losing a single soldier, one trophy per difficulty. Hollow Light, the grand trophy, takes every one of them. A win on Hard also counts for Normal and Easy.' },
   { id:'swarm', name:'The Mycelium', text:'Three trophies for the Mycelium campaign, one per difficulty: win every Mycelium mission on it. A win on Hard also counts for Normal and Easy, so each mission only needs its hardest win.' },
   { id:'rogue', name:'Rogue Strain', text:'The Osprey crew went rogue. Three trophies for winning every Rogue job on a difficulty (a win on Hard also counts for Normal and Easy), one for how the story ends, two for how far you take the strain, and one for walking among them unseen.' },
-  { id:'relics', name:'Relics', text:'Hidden in the Lunar Corps campaign: relics of the old colony and ancient eggs. Take every relic, and every egg before the Mycelium\'s Brood wakes it. Read what you found in Intel, tabs Relics and Ancient Eggs.' } ];
+  { id:'relics', name:'Relics', text:'Hidden in the Lunar Corps campaign: relics of the old colony and ancient eggs. Take every relic, and every egg before the Mycelium\'s Brood wakes it. Read what you found in Intel, tabs Relics and Ancient Eggs.' },
+  { id:'skirmish', name:'Skirmish', text:'Every battlefield keeps your best win: the highest difficulty, and your fastest time on it. Three trophies for winning them all on a difficulty (a win on Hard also counts for Normal and Easy), and four for how you win. Maps from the Map Editor do not count.' } ];
 function trophyTabs(){ const T=trophies(), hero=heroOf(), gs=grandStatus(), rs=relicStatus(), out={};
   const has=(list,k)=>list.filter(c=>T[k(c)]&&(!Array.isArray(T[k(c)])||T[k(c)].length)).length;
   /* Lunar Corps: your own soldier's row (always a Trooper), Flawless and Hollow Light */
@@ -142,6 +143,7 @@ function trophyTabs(){ const T=trophies(), hero=heroOf(), gs=grandStatus(), rs=r
   out.relics={ html:`<div class="tgrid two">${[['item','Archivist','Every hidden relic of the campaign'],['egg','Egg Hunter','Every ancient egg, taken before the Mycelium\'s Brood woke it']].map(([k,name,what])=>{ const r=rs[k];
       return tBig('relic',!!r.at,name,what,r.at?tDate(r.at):`${r.have} / ${r.need} found`,r.have/Math.max(1,r.need)); }).join('')}</div>`,
     have:(rs.item.at?1:0)+(rs.egg.at?1:0), need:2 };
+  out.skirmish=skirmishTab();
   return out; }
 function buildTrophies(){
   checkGrand(); checkSwarmTrophies(); checkRogueTrophies(); const hero=heroOf(), tabs=trophyTabs();
@@ -152,9 +154,10 @@ function buildTrophies(){
     :`<span>No soldier of your own yet. Name one on the campaign screen to start a trophy run.</span> <span class="tcount">${earned} / ${total} trophies</span>`;
   $('#troph-tabs').innerHTML=TROPH_TABS.map(t=>`<button type="button" role="tab" class="${t.id}" data-ttab="${t.id}" aria-selected="${t.id===trophTab}">${FACTION_MARK[t.id]?factionMark(t.id,'tab'):''}${t.name} <small>${tabs[t.id].have}/${tabs[t.id].need}</small></button>`).join('');
   $('#trophy-wall').className='trophies tab-'+trophTab; $('#trophy-wall').innerHTML=tabs[trophTab].html;
+  document.querySelectorAll('#trophy-wall [data-skprev]').forEach(c=>skPreview(c,c.dataset.skprev));
 }
 /* Intel from the Trophy wall: every trophy tab opens its own Intel tab (Back there returns here) */
-const TROPH_INTEL={ corps:'corps', swarm:'swarm', rogue:'rogue', relics:'relics' };
+const TROPH_INTEL={ corps:'corps', swarm:'swarm', rogue:'rogue', relics:'relics', skirmish:'swarm' };
 $('#troph-intel').addEventListener('click',()=>{ intelTab=TROPH_INTEL[trophTab]||'corps'; goMenu('intel'); });
 $('#troph-tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-ttab]'); if(!b) return; trophTab=b.dataset.ttab; buildTrophies(); $(`[data-ttab="${trophTab}"]`).focus(); });
 $('#troph-tabs').addEventListener('keydown',e=>{ if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft') return; const i=TROPH_TABS.findIndex(t=>t.id===trophTab), n=TROPH_TABS.length;
@@ -295,9 +298,8 @@ function syncDiff(){ document.querySelectorAll('.diff-seg').forEach(seg=>{
     note.hidden=!(c&&L.length); if(c&&L.length) note.textContent=`${L.join(' and ')} ${L.length>1?'open':'opens'} once ${c.prev.title} is won on ${L.length>1?'that difficulty':L[0]}.`; } }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-diff]'); if(!b||b.disabled) return; ui.diff=b.dataset.diff; store.set('hc-diff',ui.diff); syncDiff(); });
 function buildSkirmish(){
-  $('#map-list').innerHTML=Object.entries(MAPS).map(([id,m])=>`<button type="button" class="mapcard ${id===ui.skMap?'on':''}" data-map="${id}"><canvas data-prev="${id}"></canvas>${m.custom?'<span class="tag">CUSTOM</span>':''}<span class="mt">${m.name}</span><span class="ms">${m.desc}</span>${m.custom?`<span class="del" data-delmap="${id}">Remove</span>`:''}</button>`).join('');
-  document.querySelectorAll('[data-prev]').forEach(c=>{ const m=loadMap(c.dataset.prev); c.width=m.w*3; c.height=m.h*3; const x=c.getContext('2d'); x.imageSmoothingEnabled=false; x.drawImage(m.mini,0,0,c.width,c.height);
-    for(const k in m.points){ if(/[a-n]/.test(k)){ const p=m.points[k][0]; x.fillStyle='#a6ff4a'; x.fillRect(p.x*3-3,p.y*3-3,7,7); } } const P=m.points.P[0]; x.fillStyle='#ffb347'; x.fillRect(P.x*3-3,P.y*3-3,7,7); });
+  $('#map-list').innerHTML=Object.entries(MAPS).map(([id,m])=>`<button type="button" class="mapcard ${id===ui.skMap?'on':''}" data-map="${id}"><canvas data-prev="${id}"></canvas>${m.custom?'<span class="tag">CUSTOM</span>':''}<span class="skbest">${skPips(skirmishBest(id))}<span>${skLine(skirmishBest(id))}</span></span><span class="mt">${m.name}</span><span class="ms">${m.desc}</span>${m.custom?`<span class="del" data-delmap="${id}">Remove</span>`:''}</button>`).join('');
+  document.querySelectorAll('[data-prev]').forEach(c=>skPreview(c,c.dataset.prev));
 }
 $('#btn-loadmap').addEventListener('click',()=>{ $('#loadmap').hidden=false; $('#mapcode').value=''; $('#mapcode').focus(); });
 $('#mapcode-cancel').addEventListener('click',()=>{ $('#loadmap').hidden=true; });
@@ -365,6 +367,7 @@ function showEnd(){
   const ev=$('#e-vets'); const rr=G.rosterResult, promoted=(rr&&rr.promoted)||[], hero=heroOf();
   const fallenAll=(rr&&(rr.fallenAll||rr.fallen))||[];
   if(o.win && m.rogue){ ev.hidden=false; ev.innerHTML=rogueEndHtml(); }
+  else if(o.win && G.skirmishWon){ ev.hidden=false; ev.innerHTML=skirmishEndHtml(G.skirmishWon); }
   else if(o.win && m.id!=='skirmish' && m.side!=='swarm' && (promoted.length||(rr&&(rr.joined.length||fallenAll.length))||(o.win&&heroOf()))){ ev.hidden=false;
     const star=n=>hero&&hero.name===n?'<span class="vstar">★</span> ':'';
     // one row per rank, highest first; names alphabetical within a rank

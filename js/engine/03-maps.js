@@ -18,8 +18,9 @@ function addCustomMap(text){
   if(!m.layout.some(r=>r.includes('P'))) return 'The map has no player start P.';
   const key='custom-'+String(m.key||'map').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,24);
   const all=store.get('hc-custom-maps',{}); all[key]={ name:String(m.name||'Custom map').slice(0,40), desc:String(m.desc||'Made with the Map Editor.').slice(0,140), layout:m.layout };
+  if(!MAPS[key]||MAPS[key].layout.join()!==m.layout.join()) skirmishForget(key);   /* another layout: its best win starts over */
   store.set('hc-custom-maps',all); MAPS[key]={...all[key],custom:true}; delete MAP_CACHE[key]; return key; }
-function removeCustomMap(key){ const all=store.get('hc-custom-maps',{}); delete all[key]; store.set('hc-custom-maps',all); delete MAPS[key]; delete MAP_CACHE[key]; }
+function removeCustomMap(key){ const all=store.get('hc-custom-maps',{}); delete all[key]; store.set('hc-custom-maps',all); skirmishForget(key); delete MAPS[key]; delete MAP_CACHE[key]; }
 function loadMap(id){
   if(MAP_CACHE[id]) return MAP_CACHE[id];
   const def=MAPS[id], rows=def.layout, h=rows.length, w=Math.max(...rows.map(r=>r.length));

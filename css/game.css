@@ -697,6 +697,16 @@ body.as-swarm #r-salvage{color:#a6ff4a;}
 @media (max-width:640px){ .tgrid.three,.tgrid.four{grid-template-columns:repeat(2,minmax(0,1fr));} }
 .tab-swarm,.tab-relics{align-content:center !important;}
 
+/* Trophy wall, tab Skirmish (Dec 2026): a card per battlefield with your best win; the same line stands on the map list */
+.skbest{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px;font-size:11px;color:#8a8270;} .pips{letter-spacing:2px;color:#ffd23f;} .pips i{font-style:normal;color:#3d3f48;}
+.mapcard{gap:3px;padding:8px;align-content:start;} .mapcard .skbest{line-height:1.15;}
+.skmap{display:grid;gap:3px;min-width:0;padding:6px;border:1px solid rgba(255,255,255,.05);background:linear-gradient(#211d17,#191611);}
+.skmap canvas{width:100%;height:clamp(40px,8.4vh,74px);object-fit:cover;image-rendering:pixelated;filter:grayscale(1) brightness(.45);}
+.skmap b{font-family:var(--f-display);font-weight:400;font-size:11px;color:#8a8270;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.skmap.won{border-color:rgba(255,210,63,.45);} .skmap.won canvas{filter:none;} .skmap.won b{color:#fff3c9;} .skmap.won .skbest{color:#c9b98a;}
+.tab-skirmish .tgrid .plaque.big{min-height:clamp(84px,13.5vh,120px);padding:6px 8px;}
+@media (max-width:1099px){ .tab-skirmish .plaque.big i{font-size:10px;} .skmap .skbest{font-size:10px;} .skmap canvas{height:40px;} .tab-skirmish .tgrid .plaque.big{min-height:78px;padding:4px 6px;gap:1px;} .tab-skirmish .tgrid .plaque.big svg{width:20px;height:20px;} .tab-skirmish .tgrid{margin-top:2px;gap:6px;} .tab-skirmish .tsub{margin-top:4px;} }
+
 /* dev unlock (² on the campaign screen): the progress line turns amber */
 #s-campaign.dev-open #camp-progress{color:#ffb347;}
 

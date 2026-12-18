@@ -3,6 +3,7 @@
    Keys: "ROOT|path". For DIFFICULTY and SWARM_DIFF the level is left out ("DIFFICULTY|hp"), for UNITS and BUILDINGS the type ("UNITS|hp"),
    for mission settings "M|path". Distances are in tiles (32 px) unless it says px; times in seconds. */
 const DEV_HELP = {
+  'SKIRMISH_TROPHY|fast':'Skirmish trophy Lightning: win on Normal or Hard within this many seconds of the mission clock.',
   /* difficulty */
   'DIFFICULTY|hp':'Health of every Mycelium creature, × (1 = as written in UNITS).',
   'DIFFICULTY|dmg':'Damage every Mycelium creature does, ×.',
