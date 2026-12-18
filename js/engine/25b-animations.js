@@ -423,7 +423,7 @@ function updateAnims(dt){
   for(const u of G.ents){ if(u.dead) continue;
     if(u.kind==='unit'){ if(u.moving&&!u.downed) stepAnims(u); if(u.acidT>0) u.acidT-=dt; if(u.eatT>0) u.eatT-=dt; if(u.glintT>0) u.glintT-=dt; if(u.chargeT>0) u.chargeT-=dt; if(u.fallT>0) u.fallT-=dt;
       if(u.emergeT>0) emergeTick(u,dt); if(u.faction==='corps'){ headingTick(u); if(u.def.bio) idleTick(u,dt); } }
-    else if(u.kind==='building'){ if(u.recoil>0) u.recoil-=dt; if(u.weldT>0) u.weldT-=dt; if(u.unfoldT>0) u.unfoldT-=dt; damageSmoke(u,dt); } }
+    else if(u.kind==='building'){ if(u.recoil>0) u.recoil-=dt; if(u.weldT>0) u.weldT-=dt; if(u.unfoldT>0) u.unfoldT-=dt; if(u.packing&&u.packAt!=null&&G.time-u.packAt>0.3) u.packing=0; damageSmoke(u,dt); } }   /* packing: the Engineer was called away, it stands as it was */
   for(const d of G.drags||[]) d.t-=dt; if(G.drags&&G.drags.length&&G.drags[0].t<=0) G.drags=G.drags.filter(d=>d.t>0);
   for(const f of G.fx){ if(f.k==='topple') toppleTick(f); if(f.k==='casing'||f.k==='helmet') casingTick(f,dt); else if(f.k==='meteor') meteorFx(f); else if(f.k==='debris') debrisTick(f,dt); }
   if(G.hurtAcc) G.hurtAcc*=Math.exp(-dt*1.6);

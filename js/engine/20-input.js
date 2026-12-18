@@ -16,8 +16,10 @@ cv.addEventListener('pointerdown',e=>{
     if(ui.placing){ tryPlace(e.shiftKey); return; }
     if(ui.picking==='cremate'){ const b=bodyAt(w.x,w.y); if(!e.shiftKey||!b){ ui.picking=null; cv.classList.remove('amove'); } G.selDirty=true;   /* Shift keeps picking: one body after another */
       if(b) cremateOrder(myUnits(),b,e.shiftKey); else toast('Click a body: a fallen soldier or a carcass.'); return; }
-    if(ui.picking){ const s=entityAt(w.x,w.y,x=>x.faction==='corps'&&x.kind==='building'&&x.def.portable&&x.built); ui.picking=null; cv.classList.remove('amove'); G.selDirty=true;
-      if(s) packSentry(s); else toast('Click one of your Sentry Guns.'); return; }
+    if(ui.picking==='dismantle'){ const b=dismantlableAt(w.x,w.y); if(!e.shiftKey||!b){ ui.picking=null; cv.classList.remove('amove'); } G.selDirty=true;   /* Shift keeps picking: one Barricade after another */
+      if(b) dismantleOrder(myUnits(),b,e.shiftKey); else toast('Click one of your Barricades.'); return; }
+    if(ui.picking){ const s=packableAt(w.x,w.y); ui.picking=null; cv.classList.remove('amove'); G.selDirty=true;
+      if(s) packSentry(s); else toast('Click one of your Sentry Guns or Barricades.'); return; }
     if(ui.flare){ throwFlare(w.x,w.y); return; }
     if(ui.burrow){ burrowAt(w.x,w.y); return; }
     if(ui.rallyPick){ ui.rallyPick=false; cv.classList.remove('amove'); setRallyOrTeam(w.x,w.y); return; }

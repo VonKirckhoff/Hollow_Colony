@@ -7,13 +7,13 @@
      attack  an enemy under it with fighters selected, or attack mode (A): in the faction colour when one of them can already reach it,
              grey when they are all still out of range
      move    gathering point (G), a building's rally point, a Rogue way out
-     repair  a damaged or unbuilt building of yours with an Engineer selected
+     repair  a damaged or unbuilt building of yours with an Engineer selected, or Dismantle (G) over a Barricade
      heal    a wounded or downed soldier of yours with a Medic selected
-     pack    pack-up mode (U) over a Sentry Gun, or right-clicking an undamaged one with an Engineer
+     pack    pack-up mode (U) over a Sentry Gun or Barricade, or right-clicking an undamaged Sentry Gun with an Engineer
      flare   throwing a flare
      drag    playing the Mycelium: a body in the field with brood selected (right-click: the nearest one drags it home)
      burrow  the Mycelium's Burrow (B)
-     no      not allowed here (a building that does not fit, pack-up mode over anything but a Sentry Gun)
+     no      not allowed here (a building that does not fit, pack-up mode over anything but a Sentry Gun or Barricade)
    At the screen edge (edge scrolling) the pointer becomes an arrow the way the camera goes, over the top bar too.
    The pointer itself is a normal CSS cursor (no lag); what moves is drawn on its own canvas (#cursor-fx) on top of the battlefield:
    a ping where you click (amber brackets that snap shut, a puff of spores, a red glitch ring), the Mycelium's claw pulsing,
@@ -114,7 +114,8 @@ function cursorKind(){
     return 'point'; }
   if(ui.placing){ const s=placementSpot(); return s.ok?'point':'no'; }
   if(ui.picking==='cremate') return bodyAt(wx,wy)?'attack':'no';
-  if(ui.picking){ const s=entityAt(wx,wy,x=>x.faction==='corps'&&x.kind==='building'&&x.def.portable&&x.built); return s?'pack':'no'; }
+  if(ui.picking==='dismantle') return dismantlableAt(wx,wy)?'repair':'no';   /* the wrench: he takes it apart */
+  if(ui.picking) return packableAt(wx,wy)?'pack':'no';
   if(ui.flare) return 'flare';
   const units=myUnits();
   const t=entityAt(wx,wy,e=>e.kind!=='crate');
@@ -126,7 +127,7 @@ function cursorKind(){
   if(cremateOn()&&units.some(isCremator)&&bodyAt(wx,wy)) return 'attack';   /* Cremate: a body under the mouse */
   if(!t) return 'point';
   if(t.kind==='building'&&t.faction==='corps'){ const eng=units.some(u=>u.def.builder&&!u.carry);
-    if(t.def.portable&&t.built&&t.hp>=t.maxHp&&eng) return 'pack';
+    if(t.type==='sentry'&&t.built&&t.hp>=t.maxHp&&eng) return 'pack';
     if((t.hp<t.maxHp||!t.built)&&units.some(u=>u.def.builder)) return 'repair'; }
   if(t.kind==='unit'&&t.faction==='corps'&&(t.downed||t.hp<t.maxHp)&&units.some(u=>u.def.heal&&u!==t)) return 'heal';
   return 'point'; }

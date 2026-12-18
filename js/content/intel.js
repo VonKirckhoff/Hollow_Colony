@@ -22,7 +22,7 @@ const INTEL_NOTES = {
   hq:       'Trains every soldier type. Lose it and most missions are lost.',
   relay:    'Steady salvage income. Only on relay pads, and the Mycelium\'s Brood likes to hit them.',
   sentry:   'Outranges every Mycelium unit. An Engineer can fold it up (U) and set it up somewhere else.',
-  barricade:'Cheap. Blocks a corridor so the Mycelium\'s Brood has to chew through it first.',
+  barricade:'Cheap. Blocks a corridor so the Mycelium\'s Brood has to chew through it first. An Engineer can fold it up and set it down elsewhere, or take it apart for part of its cost.',
   lz:       'Order replacements here. The dropship cannot be shot, but the soldiers it brings can.',
   charge:   'Mission object: armed by an Engineer, then it has to survive its fuse.',
   generator:'Mission object: an Engineer repairs it to full to bring it online. It goes down when badly damaged.',

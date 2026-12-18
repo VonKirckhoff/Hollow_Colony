@@ -1,9 +1,12 @@
 'use strict';
 /* Training (Lunar Corps): Boot Camp in Kappa Basin. Every button and order, step by step.
    Camera → selecting → moving → control groups → formations → stances → attacking → flares → the Engineer
-   (Relay Tower, Sentry Gun, Barricade, repair, pack and deploy) → the Landing Zone (it only works once a Relay Tower stands)
+   (Relay Tower, Sentry Gun, Barricade, repair, pack and deploy, move and dismantle a Barricade) → the Landing Zone (it only works once a Relay Tower stands)
    (rally point first, then the order) → a Medic patching up a downed soldier → a Pyro burning a mound (a body pulled under) → every top-bar button → a training hive.
    Press N to skip a step. The card does not pause the game; ◀ ▶ on it page back through earlier tips, and Practice again redoes one. */
+/* the Barricade steps need one standing: if it was lost, or the building step was skipped, one is set down near the squad */
+function tutBarricade(){ if(tut.built('barricade').length) return; const u=tut.corpsUnits().find(x=>x.def.builder)||tut.corpsUnits()[0]; if(!u) return;
+  const t=freeTilesNear(Math.floor(u.x/TILE)+2,Math.floor(u.y/TILE),12).find(p=>canPlace('barricade',p.x,p.y,true)&&!G.ents.some(e=>!e.dead&&e.kind==='unit'&&Math.hypot(e.x-(p.x+.5)*TILE,e.y-(p.y+.5)*TILE)<TILE)); if(t) makeBuilding('barricade','corps',t.x,t.y,true); }
 TRAINING.corps = {
   id:'training-corps', training:true, title:'Boot Camp', map:'kappa',
   summary:'Every order and every button, one step at a time. Also handy to try things out.',
@@ -63,7 +66,11 @@ TRAINING.corps = {
       { say:'Something just chewed on your sentry. An idle Engineer repairs nearby structures on his own; you can also right-click a damaged one with him selected.', obj:'Repair the Sentry Gun',
         setup:g=>{ const s=tut.built('sentry')[0]; if(s){ s.hp=s.maxHp*0.4; s.flash=0.3; g.vars.rep=s; } }, done:g=>!g.vars.rep||g.vars.rep.dead||g.vars.rep.hp>=g.vars.rep.maxHp*0.98 },
       { keys:['U','D'], say:'A sentry can move. Select the Engineer, press [U] and click the sentry: he folds it up and carries it. Then press [D] and click where it should stand.', obj:'Pack up the sentry (U) and deploy it again (D)',
-        setup:g=>{ g.vars.packed=false; }, done:g=>{ if(tut.corpsUnits().some(u=>u.carry)) g.vars.packed=true; return g.vars.packed&&!tut.corpsUnits().some(u=>u.carry)&&tut.built('sentry').length>=1; } },
+        setup:g=>{ g.vars.packed=false; }, done:g=>{ const c=tut.corpsUnits().some(u=>u.carry&&u.carry.type==='sentry'); if(c) g.vars.packed=true; return g.vars.packed&&!c&&tut.built('sentry').length>=1; } },
+      { keys:['U','D'], say:'A Barricade moves the same way: [U] and click it, then [D] and click its new spot. It costs nothing and keeps its damage. He carries one thing at a time.', obj:'Pack up a Barricade (U) and set it down again (D)',
+        setup:g=>{ g.vars.packed=false; tutBarricade(); }, done:g=>{ const c=tut.corpsUnits().some(u=>u.carry&&u.carry.type==='barricade'); if(c) g.vars.packed=true; return g.vars.packed&&!c&&tut.built('barricade').length>=1; } },
+      { keys:['G'], say:'Done with a Barricade? Press [G] and click it: the Engineer takes it apart and you get half its cost back, less when it is damaged. Hold [Shift] while you click to give him several in a row.', obj:'Dismantle a Barricade (G + click)',
+        setup:g=>{ g.vars.dis0=(G.uiUse||{}).dismantle||0; tutBarricade(); }, done:g=>((G.uiUse||{}).dismantle||0)>g.vars.dis0 },
       { say:'With the Relay Tower up, the Landing Zone works. First tell it where new troops should go: click the Landing Zone to select it, then [Right-click] the marked spot. That is its rally point; a green line shows it while the Landing Zone is selected.', obj:'Set the Landing Zone rally point (select it, right-click the marker)',
         hl:['#selection'], mark:{x:12,y:27}, markLabel:'Rally here',
         setup:g=>{ const lz=G.ents.find(e=>e.type==='lz'); if(lz){ lz.noOrders=false; lz.rally=null; g.marker('lzm',{x:lz.tx+1,y:lz.ty+1},'Landing Zone'); } G.selDirty=true; },

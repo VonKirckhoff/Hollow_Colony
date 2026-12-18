@@ -82,11 +82,14 @@ function renderSelection(){
 }
 /* Select all (Orders row, always there, also with nothing selected): every unit of yours on the map, e.g. to put them all in one formation. Ctrl+A. */
 function selAllBtn(){ return {row:'Orders',key:'^A',glyph:'⊞',tip:'Select all|Selects every unit of yours on the whole map, so you can put them all in one formation at once. Press again: the camera jumps to them. Key Ctrl+A.',act:selectAllUnits}; }
+function deployName(t){ return 'Deploy '+BUILDINGS[t].name; }
 function cmdButtons(){
   if(G.side==='swarm'){ const o=swarmButtons(); if(!ui.placing) o.push(selAllBtn()); return o; }
   const {units,blds}=primaryGroup(); const out=[];
-  if(ui.placing){ const pd=BUILDINGS[ui.placing.type], pk=ui.placing.deploy?'D':pd.key;   /* the building being placed stays on the card, lit, so a pressed R still shows on its button */
-    if(pd) out.push({row:'Placing',key:pk,img:ARTURL[ui.placing.deploy?'sentry':pd.art],active:true,fid:(ui.placing.deploy?'Sentry':'Build')+'|'+pk+'|',tip:`${ui.placing.deploy?'Deploy sentry':pd.name}|Click a free spot on the map to place it. Right-click or Esc cancels.`,act:()=>{}});
+  const loads=[...new Set(units.filter(u=>u.def.builder&&u.carry).map(u=>u.carry.type))].sort((a,b)=>(b==='sentry')-(a==='sentry'));   /* what the selected Engineers carry, a Sentry Gun first */
+  if(ui.placing){ const other=ui.placing.deploy?loads.find(t=>t!==ui.placing.type):null;   /* D again: the other load */
+    const pd=BUILDINGS[ui.placing.type], pk=ui.placing.deploy?'D':pd.key;   /* the building being placed stays on the card, lit, so a pressed R still shows on its button */
+    if(pd) out.push({row:'Placing',key:pk,img:ARTURL[pd.art],active:true,fid:(ui.placing.deploy?'Carry':'Build')+'|'+pk+'|',tip:`${ui.placing.deploy?deployName(ui.placing.type):pd.name}|Click a free spot on the map to place it. Right-click or Esc cancels.${other?` Press D again for the ${BUILDINGS[other].name}.`:''}`,act:()=>{ if(other) startPlacing(other,true); }});
     out.push({row:'Placing',key:'Esc',glyph:'✕',tip:'Cancel|Stop placing the building.',act:()=>{ui.placing=null;G.selDirty=true;}}); return out; }
   if(!units.length) out.push(selAllBtn());
   if(units.length){
@@ -105,13 +108,16 @@ function cmdButtons(){
       out.push({row:'Formation',key:'E',glyph:'↔',cost:all?gapName(cur)[0]:'',off:!all,tip:`Spacing${all?': '+gapName(cur):''}|Switches between normal, wide and tight. Wide is good against spit and blasts, tight in narrow tunnels.${all?'':' Pick a formation first.'}`,act:cmdGap}); }
     const eng=units.filter(u=>u.def.builder);
     const lim=t=>(limitOf(t)===Infinity?'':` (${fielded(t)}/${limitOf(t)} in the field)`)+(buildMaxOf(t)===Infinity?'':` ${buildsSpent(t)}/${buildMaxOf(t)} built this mission; a lost one is not replaced.`);
-    if(eng.some(e=>e.carry)) out.push({row:'Sentry',key:'D',img:ARTURL.sentry,off:atLimit('sentry'),cost:limitOf('sentry')===Infinity?0:`${fielded('sentry')}/${limitOf('sentry')}`,tip:`Deploy sentry|Set up the carried Sentry Gun. Takes 3 seconds and keeps its damage.${lim('sentry')}`,act:()=>startPlacing('sentry',true)});
+    for(const t of loads){ const d=BUILDINGS[t]; out.push({row:'Carry',key:'D',img:ARTURL[d.art],off:atLimit(t),cost:limitOf(t)===Infinity?0:`${fielded(t)}/${limitOf(t)}`,tip:`${deployName(t)}|Set up the carried ${d.name}. Takes ${d.deployTime} seconds and keeps its damage.${lim(t)}`,act:()=>startPlacing(t,true)}); }
     const free=eng.filter(e=>!e.carry);
     /* an Engineer carrying a folded sentry still builds (Dec 2026): the Build row shows for every Engineer, only packing needs free hands */
     if(eng.length){ for(const bt of eng[0].def.builds){ const d=BUILDINGS[bt]; if(noBuild(bt)) continue;   /* this mission flies it in instead (mission.noBuild) */
       out.push({row:'Build',key:d.key,img:ARTURL[d.art],cost:buildMaxOf(bt)===Infinity?d.cost:`${buildsSpent(bt)}/${buildMaxOf(bt)}`,off:G.salvage<d.cost||atLimit(bt)||atBuildMax(bt)||waitsFirst(bt),tip:`${d.name}|${d.desc} Cost ${d.cost}.${lim(bt)}${waitsFirst(bt)?' '+waitsFirstMsg(bt):''}`,act:()=>startPlacing(bt)}); }
-      if(free.length) out.push({row:'Sentry',key:'U',glyph:'⇪',active:ui.picking==='pack',off:!G.ents.some(e=>e.type==='sentry'&&e.built&&!e.dead&&e.faction==='corps'),tip:'Pack up sentry|Then click one of your Sentry Guns. The Engineer folds it up and carries it, but walks slower. Right-clicking an undamaged sentry does the same.',
-        act:()=>{ ui.picking='pack'; ui.placing=null; ui.amove=false; cv.classList.add('amove'); G.selDirty=true; }}); }
+      const mine=f=>G.ents.some(e=>!e.dead&&e.kind==='building'&&e.built&&e.faction==='corps'&&f(e.def));
+      if(free.length) out.push({row:'Carry',key:'U',glyph:'⇪',active:ui.picking==='pack',off:!mine(d=>d.portable),tip:'Pack up|Then click one of your Sentry Guns or Barricades. The Engineer folds it up and carries it, but walks slower. One at a time. Right-clicking an undamaged Sentry Gun does the same.',
+        act:()=>{ ui.picking='pack'; ui.placing=null; ui.amove=false; cv.classList.add('amove'); G.selDirty=true; }});
+      const bd=BUILDINGS.barricade; out.push({row:'Carry',key:'G',glyph:'⚒',active:ui.picking==='dismantle',off:!mine(d=>d.salvageBack>0),tip:`Dismantle|Then click one of your Barricades. The Engineer takes it apart and you get up to ${Math.floor(bd.cost*bd.salvageBack)} salvage back, less when it is damaged. Hold Shift to give him several one after another.`,
+        act:()=>{ ui.picking=ui.picking==='dismantle'?null:'dismantle'; ui.placing=null; ui.amove=false; cv.classList.toggle('amove',!!ui.picking); G.selDirty=true; }}); }
     if(cremateOn()&&units.some(isCremator)) out.push({row:'Orders',key:'K',glyph:'♨',active:ui.picking==='cremate',tip:'Cremate|Then click a body: a fallen soldier or a carcass. The Pyro walks up to it and burns it, so the Mycelium\'s Brood cannot turn it into a Husk. Right-clicking a body with a Pyro selected does the same. Hold Shift to give him several bodies one after another. He never does it by himself.',
       act:()=>{ ui.picking=ui.picking==='cremate'?null:'cremate'; ui.placing=null; ui.amove=false; cv.classList.toggle('amove',!!ui.picking); G.selDirty=true; }});
     rogueButtons(units,out);   /* Rogue: the Medic's stabilizer */
@@ -135,7 +141,7 @@ function groupChips(sel){ const ks=Object.keys(G.groups||{}).sort(), out=[];
   return out.length?`<div class="gchips"><span class="lbl">Groups</span>${out.join('')}</div>`:''; }
 function unitTitle(e){ return e.vet ? `${RANKS[e.vet.rank].abbr} ${e.vet.name}${e.vet.risen?' (risen)':''} · ${e.def.name}` : e.stageName ? `${e.stageName} (turning into a Husk)` : e.def.name; }
 function rankBadge(e){ return e.vet&&e.vet.rank>0 ? `<span class="rank">${RANKS[e.vet.rank].mark}</span>` : ''; }
-const CMD_ROWS=['Brood','Batch','Orders','Formation','Build','Sentry','Train','Dropship','Placing'];
+const CMD_ROWS=['Brood','Batch','Orders','Formation','Build','Carry','Train','Dropship','Placing'];
 function renderCmdCard(){ CMDS=cmdButtons();
   const hl=G.tutHL&&G.tutHL.keys;
   const btn=(c,i)=>`<button type="button" class="cmd ${c.off?'off':''} ${c.active?'active':''} ${hl&&hl.includes(String(c.key).toLowerCase())?'tut-hl':''}" data-cmd="${i}" data-key="${c.key||''}" data-tip="${c.tip}">${c.img?`<img alt="" src="${c.img}">`:`<span class="glyph">${c.glyph}</span>`}<span class="key">${c.key}</span>${c.cost?`<span class="cost">${c.cost}</span>`:''}</button>`;

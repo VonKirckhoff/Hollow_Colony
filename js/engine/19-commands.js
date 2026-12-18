@@ -67,14 +67,30 @@ function smartCommand(wx,wy){ if(G.side==='swarm'){ swarmRight(wx,wy); return; }
     SFX.play('attack'); startFollow(); G.pings.push({x:t.x,y:t.y,t:2.4,col:'#ff5a4f'}); return; }
   const cb=cremateOn()&&units.some(isCremator)?bodyAt(wx,wy):null;   /* a body under the click (even with a soldier standing on it) */
   if(cb){ cremateOrder(units,cb,!!ui.shift); const rest=units.filter(u=>!isCremator(u)); if(rest.length){ leaveFormation(rest); moveGroup(rest,wx,wy,'move'); } return; }   /* Cremate: the Pyros burn it, the rest go and stand by it */
-  if(t && t.faction==='corps' && t.kind==='building' && t.def.portable && t.built && t.hp>=t.maxHp && units.some(u=>u.def.builder&&!u.carry)){ packSentry(t); const rest=units.filter(u=>!u.def.builder); if(rest.length) moveGroup(rest,wx,wy,'move'); return; }
+  if(t && t.faction==='corps' && t.kind==='building' && t.type==='sentry' && t.built && t.hp>=t.maxHp && units.some(u=>u.def.builder&&!u.carry)){ packSentry(t); const rest=units.filter(u=>!u.def.builder); if(rest.length) moveGroup(rest,wx,wy,'move'); return; }
   if(t && t.faction==='corps' && t.kind==='building' && (t.hp<t.maxHp||!t.built)){ const eng=units.filter(u=>u.def.builder);
     if(eng.length){ for(const u of eng){ u.order={type:'repair',target:t}; u.path=null; u.goal=null; } const rest=units.filter(u=>!u.def.builder); if(rest.length) moveGroup(rest,wx,wy,'move'); return; } }
   leaveFormation(units); moveGroup(units,wx,wy,'move'); SFX.play('ack'); startFollow();
   if(ANIM.orderMark) orderMark(wx,wy,false); else G.pings.push({x:wx,y:wy,t:2.5,col:'#5fe3b0'});
 }
+/* what an Engineer can fold up (U) and what he can take apart (G): your own finished structures under the mouse */
+function packableAt(wx,wy){ return entityAt(wx,wy,x=>x.faction==='corps'&&x.kind==='building'&&x.def.portable&&x.built); }
+function dismantlableAt(wx,wy){ return entityAt(wx,wy,x=>x.faction==='corps'&&x.kind==='building'&&x.def.salvageBack>0&&x.built); }
+/* an Engineer pulled off a build he had not started yet: the salvage for it comes back */
+function refundBuild(u){ const o=u.order; if(o&&o.type==='build'&&!o.site&&!o.deploy) G.salvage+=BUILDINGS[o.btype].cost; }
+/* busy folding, setting down or taking apart: another Engineer goes first */
+function handsBusy(u){ const o=u.order; return !!o&&(o.type==='pack'||o.type==='dismantle'||!!o.deploy); }
+/* Dismantle (Dec 2026): one Engineer takes a Barricade apart for salvageBack × its cost × its health. With Shift it goes on the list
+   (u.disQ) of the Engineer with the shortest one, so a whole row is one round of clicks. No loss on the end screen: nothing was destroyed. */
+function dismantleOrder(units,b,queue){ const eng=units.filter(u=>u.def.builder); if(!eng.length||!b) return false;
+  const load=u=>u.order&&u.order.type==='dismantle'?1+(u.disQ||[]).filter(alive).length:0;
+  SFX.play('ack'); G.pings.push({x:b.x,y:b.y,t:2.2,col:'#ffb347'});
+  if(queue&&eng.some(u=>load(u)&&(u.order.target===b||(u.disQ||[]).includes(b)))) return true;   /* already on a list */
+  eng.sort((a,c)=>(queue?load(a)-load(c):handsBusy(a)-handsBusy(c))||dist(a,b)-dist(c,b)); const u=eng[0];
+  if(queue&&load(u)){ u.disQ=(u.disQ||[]).filter(alive); u.disQ.push(b); return true; }
+  refundBuild(u); u.disQ=[]; u.order={type:'dismantle',target:b}; u.target=null; u.path=null; u.goal=null; return true; }
 function packSentry(s){ const eng=myUnits().filter(u=>u.def.builder&&!u.carry); if(!eng.length) return;
-  eng.sort((a,b)=>dist(a,s)-dist(b,s)); const u=eng[0]; u.order={type:'pack',target:s}; u.target=null; u.path=null; u.goal=null; SFX.play('ack'); G.pings.push({x:s.x,y:s.y,t:2.2,col:'#ffb347'}); }
+  eng.sort((a,b)=>(handsBusy(a)-handsBusy(b))||dist(a,s)-dist(b,s)); const u=eng[0]; refundBuild(u); u.order={type:'pack',target:s}; u.target=null; u.path=null; u.goal=null; SFX.play('ack'); G.pings.push({x:s.x,y:s.y,t:2.2,col:'#ffb347'}); }
 /* Group moves without a formation keep the squad's current shape: every unit keeps its offset from the group centre,
    and the whole group marches at the pace of its slowest member. A group that is spread out
    too far is pulled together into a tidy block first.

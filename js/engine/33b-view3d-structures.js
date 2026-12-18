@@ -351,6 +351,18 @@ function v3Barricade(e){ const g=new THREE.Group(), U=g.userData, S=0.98, Hb=0.6
     g.add(box(iron,0.07,Hb+0.04,0.07,cx,0.06+Hb/2+0.01,cz));
     for(const y of [0.2,0.45,0.66]){ g.add(part(GEO.ball,bolt,0.026,0.026,0.018,cx,y,sz*(S/2+0.012))); g.add(part(GEO.ball,bolt,0.018,0.026,0.026,sx*(S/2+0.012),y,cz)); } }
   U.top=Hb+0.1; return g; }
+/* ---------- what an Engineer carries on his back (Dec 2026): the Barricade as a folded plate, or the Sentry Gun folded up ----------
+   Built when he picks it up, gone when he sets it down. As in 2D, where the small picture hangs on his back. */
+const LOAD3D = { size:0.46, thick:0.15, back:-0.33, y:0.44, gun:0.5, gunY:0.3 };
+function v3Load(e,g,U){ const t=e.carry?e.carry.type:null; if(U.loadT===t) return;
+  if(U.load){ g.remove(U.load); const own=U.load.userData.own||[]; for(const o of own) o.dispose(); if(U.own) U.own=U.own.filter(o=>!own.includes(o)); U.load=null; }
+  U.loadT=t; if(!t) return; const L=LOAD3D, h=grp(0,0,0); let own=[];
+  if(t==='sentry'){ const f={ id:e.id, type:'sentry', built:true, hp:1, maxHp:1, packing:0.999, angle:-Math.PI/2 }, s=v3Sentry(f); v3PoseSentry(f,s.userData,0); for(const l of s.userData.legs){ l.h.rotation.x=-0.1; l.f.rotation.x=0.1; } s.userData.hub.position.y=s.userData.L; s.userData.S.children[0].visible=false;   s.scale.setScalar(L.gun);   /* the legs hang together under it, no box on the ground */
+     s.position.set(0,L.gunY,L.back-0.08); own=s.userData.own||[]; h.add(s); }
+  else { const b=v3Barricade({ id:e.id }); b.scale.set(L.size,L.size,L.thick); b.position.set(0,L.y,L.back); h.add(b);
+    for(const k of [-1,1]) h.add(box(mat('#15171b'),0.035,0.03,0.3,k*0.11,L.y+0.3,-0.16)); }   /* two straps over his shoulders */
+  h.userData.own=own; if(own.length) (U.own||(U.own=[])).push(...own);
+  h.traverse(o=>{ if(o.isMesh) o.receiveShadow=true; if(e.faction===G.side) o.layers.set(1); }); U.load=h; g.add(h); }
 /* ---------- the hive: the root bulb of 2D, in 3D (Nov 2026) ----------
    A folded bulb with a wet shine (folds twist a little as they climb) on a foot of thick, twisting roots that sink into the mycel,
    each with a rootlet. Green sap runs along the roots towards the bulb. A curled sprout sways on top with a glowing bud; small

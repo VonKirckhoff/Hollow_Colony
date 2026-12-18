@@ -206,11 +206,11 @@ function drawBuilding(b,now){
     ctx.drawImage(a2,Math.round(b.x-w2*p/2+jx),Math.round(b.y-h2*p+6),Math.round(w2*p),Math.round(h2*p)); if(b.husk) drawHuskCracks(b); }
   else if(b.type==='wreck'){ drawWreck2D(b,art); }   /* Dec 2026: as big as the 3D wreck and the 2D/3D dropship, on the same heading */
   else if(!b.built) drawSite(b,art,x,y,w,h,now);   /* scaffolding: it rises from the ground */
-  else { ctx.drawImage(art,x,y,w,h); if(b.type==='sentry') drawSentryBarrel(b,x,y,w,h); }
+  else { const pk=b.type!=='sentry'&&b.packing>0?Math.min(1,b.packing)*0.7:0; ctx.drawImage(art,x,y+Math.round(h*pk),w,Math.round(h*(1-pk))); /* a Barricade sinks as it is folded up or taken apart */ if(b.type==='sentry') drawSentryBarrel(b,x,y,w,h); }
   drawRadar(b,now); if(b.def.generator) drawGenerator(b,now); drawScratches(b); drawDamage(b,now);   /* cracks, sparks and fire as a structure gets hurt */
   if(b.flash>0){ ctx.globalAlpha=0.35; ctx.fillStyle='#fff'; ctx.fillRect(b.x-b.r,b.y-b.r,b.r*2,b.r*2); ctx.globalAlpha=1; }
   if(!b.built){ ctx.strokeStyle='rgba(255,179,71,.8)'; ctx.setLineDash([6,4]); ctx.strokeRect(b.tx*TILE+1,b.ty*TILE+1,b.size*TILE-2,b.size*TILE-2); ctx.setLineDash([]); return; }
-  if(b.type==='sentry' && b.packing && b.packing<1 && !b.dead){ ctx.fillStyle='#000'; ctx.fillRect(b.x-12,b.y+14,24,4); ctx.fillStyle='#ffb347'; ctx.fillRect(b.x-11,b.y+15,Math.round(22*b.packing),2); }
+  if(b.def.portable && b.packing && b.packing<1 && !b.dead){ ctx.fillStyle='#000'; ctx.fillRect(b.x-12,b.y+14,24,4); ctx.fillStyle='#ffb347'; ctx.fillRect(b.x-11,b.y+15,Math.round(22*b.packing),2); }
   if(b.type==='sentry'){ const a=b.angle||0; ctx.strokeStyle='#0a0b10'; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(b.x,b.y-4); ctx.lineTo(b.x+Math.cos(a)*15,b.y-4+Math.sin(a)*15); ctx.stroke(); ctx.strokeStyle='#4f5766'; ctx.lineWidth=3; ctx.stroke(); }
   if(b.type==='hq'){ if(Math.floor(now/600)%2){ ctx.fillStyle='#ff5a4f'; ctx.fillRect(x+38*s,y+2*s,4,4); } if(b.queue.length){ ctx.fillStyle='#ffb347'; ctx.fillRect(x+15*s,y+26*s,Math.round(18*s*(b.prodT/UNITS[b.queue[0]].buildTime)),4); } }
   if(b.type==='relay'){ if(Math.floor(now/800+b.id)%2){ ctx.fillStyle='#ffb347'; ctx.fillRect(b.x-2,y+4*s-2,4,4); } }

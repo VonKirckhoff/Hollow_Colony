@@ -57,7 +57,7 @@ function updateUnit(u,dt){
       // Idle engineers repair damaged structures (and finish construction sites) nearby on their own.
       const b=nearestOf(u,e=>e.kind==='building'&&!e.def.noBlock&&e.faction===u.faction&&(e.hp<e.maxHp||(e.kind==='building'&&!e.built))&&!(e.ntSite&&!e.built)&&!(u.spread&&G.ents.some(o=>o!==u&&!o.dead&&o.def&&o.def.builder&&o.order&&o.order.target===e))&&dist(u,e)<d.autoRepair*TILE);   /* a spread-out Engineer (Needle and Thread) never works on what another one is on */   /* a site Needle and Thread's garrison rebuilds: only through ntRebuild (it stops under fire) */
       if(b){ u.order={type:'repair',target:b,auto:true}; u.target=null; u.path=null; u.goal=null; } } }
-  if(d.builder && u.order && (u.order.type==='build'||u.order.type==='repair'||u.order.type==='pack')){ builderThink(u,dt); return; }
+  if(d.builder && u.order && (u.order.type==='build'||u.order.type==='repair'||u.order.type==='pack'||u.order.type==='dismantle')){ builderThink(u,dt); return; }
   if(u.order && u.order.type==='cremate'){ cremateThink(u,dt); return; }   /* a Pyro on a Cremate order (22-squad-life.js) */
   let o=u.order;
   if(o && o.type==='attack' && !validTarget(u,o.target,true)){ u.order=o=null; u.target=null; }
@@ -320,15 +320,25 @@ function medicSpread(u,t,inRange,dt){ const gap=u.spread*TILE, others=G.ents.fil
   const p=u.spreadP; if(Math.hypot(u.x-p.x,u.y-p.y)>6){ const near=()=>others.reduce((m,e)=>Math.min(m,Math.hypot(e.x-u.x,e.y-u.y)),Infinity), d0=near(), ox=u.x, oy=u.y; goTo(u,p.x,p.y,dt,0.5);
     const d1=near(); if(d1<MEDIC_SPREAD.guard*TILE&&d1<d0){ u.x=ox; u.y=oy; } }   /* a step that brings him within a grenade of another Medic: he waits for the other to get clear */
   else u.path=null; }
+/* the next Barricade on his list, or done: back into his place in the formation */
+function dismantleNext(u){ u.disQ=(u.disQ||[]).filter(alive); const n=u.disQ.shift(); u.path=null; if(n){ u.order={type:'dismantle',target:n}; return; } u.order=null; u.home={x:u.x,y:u.y}; rejoinFormation(u); }
 function builderThink(u,dt){
   const o=u.order, d=u.def;
   if(d.damage) snapFire(u,dt);   /* keeps building, repairing or packing, but shoots back at anything in range */
   if(o.type==='pack'){ // fold up a portable turret and carry it
     const s=o.target; if(!alive(s)||!s.built||!s.def.portable||u.carry){ u.order=null; return; }
     if(dist(u,s)>s.size*TILE/2+u.r+18){ goTo(u,s.x,s.y,dt); return; }
-    u.path=null; if(Math.abs(s.x-u.x)>2) u.face=s.x>u.x?1:-1; o.t=(o.t||0)+dt; s.packing=o.t/d.packTime;
+    u.path=null; if(Math.abs(s.x-u.x)>2) u.face=s.x>u.x?1:-1; o.t=(o.t||0)+dt; s.packing=o.t/d.packTime; s.packAt=G.time;
     SFX.play('wrench',s.x,s.y); if(Math.random()<dt*8) G.fx.push({k:'spark',x:s.x+rand(-8,8),y:s.y+rand(-8,8),vx:rand(-50,50),vy:rand(-70,-10),t:0.3,max:0.3,col:'#ffe2a8'});
     if(o.t>=d.packTime){ u.carry={type:s.type,hp:s.hp}; s.dead=true; setBlock(s,0); if(G.sel.includes(s)) G.sel=G.sel.filter(x=>x!==s); SFX.play('ready'); u.order=null; u.home={x:u.x,y:u.y}; G.selDirty=true; }
+    return; }
+  if(o.type==='dismantle'){ // take a Barricade apart for part of its cost (dismantleOrder in 19-commands.js)
+    const s=o.target; if(!alive(s)||!s.built){ dismantleNext(u); return; }
+    if(dist(u,s)>s.size*TILE/2+u.r+18){ goTo(u,s.x,s.y,dt); return; }
+    u.path=null; if(Math.abs(s.x-u.x)>2) u.face=s.x>u.x?1:-1; o.t=(o.t||0)+dt; s.packing=o.t/d.dismantleTime; s.packAt=G.time;
+    SFX.play('wrench',s.x,s.y); if(Math.random()<dt*8) G.fx.push({k:'spark',x:s.x+rand(-8,8),y:s.y+rand(-8,8),vx:rand(-50,50),vy:rand(-70,-10),t:0.3,max:0.3,col:'#ffe2a8'});
+    if(o.t>=d.dismantleTime){ const back=Math.floor(s.def.cost*s.def.salvageBack*s.hp/s.maxHp); G.salvage+=back; s.dead=true; setBlock(s,0); if(G.sel.includes(s)) G.sel=G.sel.filter(x=>x!==s); SFX.play('pickup');
+      if(back>0) G.fx.push({k:'text',x:s.x,y:s.y-10,t:1.2,max:1.2,txt:'+'+back,col:'#ffb347'}); G.selDirty=true; uiUsed('dismantle'); dismantleNext(u); }
     return; }
   if(o.type==='build' && !o.site){
     const bd=BUILDINGS[o.btype], cx=(o.tx+bd.size/2)*TILE, cy=(o.ty+bd.size/2)*TILE;

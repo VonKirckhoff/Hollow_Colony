@@ -118,7 +118,7 @@ CASES=[
 ('carrying a Sentry Gun he can still build the tower (Dec 2026)','''const G=start(); ok(build(true),'tower up'); G.salvage=100; const e=eng(); tp(e,40,35); ok(sentryAt(39,37)==='ordered','sentry ordered'); ok(guardUp(),'guard up');
   const sg=G.ents.find(x=>!x.dead&&x.type==='sentry'); e.order={type:'pack',target:sg}; for(let i=0;i<20&&!e.carry;i++){ calm(); step(0.5); } ok(!!e.carry,'he carries the Sentry Gun');
   kill(relay(),null); step(1); G.salvage=150; selectEntities([e]); const bs=cmdButtons(); const rb=bs.find(b=>b.row==='Build'&&/Relay Tower/.test(b.tip));
-  ok(!!rb&&!rb.off,'the Relay Tower button shows and is usable ('+bs.filter(b=>b.row==='Build').map(b=>b.tip.split('|')[0]).join(',')+')'); ok(bs.some(b=>b.row==='Sentry'&&b.key==='D'),'Deploy sentry still there'); ok(!bs.some(b=>b.key==='U'),'no Pack up with full hands');
+  ok(!!rb&&!rb.off,'the Relay Tower button shows and is usable ('+bs.filter(b=>b.row==='Build').map(b=>b.tip.split('|')[0]).join(',')+')'); ok(bs.some(b=>b.row==='Carry'&&b.key==='D'),'Deploy sentry still there'); ok(!bs.some(b=>b.key==='U'),'no Pack up with full hands');
   startPlacing('relay'); ok(ui.placing&&ui.placing.type==='relay','placing the tower'); ui.mouse.wx=36.5*TILE; ui.mouse.wy=34.5*TILE; const s0=G.salvage; tryPlace(false); ok(G.salvage<s0&&e.order&&e.order.btype==='relay','he takes the order');
   for(let i=0;i<60&&!(relay()&&relay().built);i++){ calm(); step(1); } ok(relay()&&relay().built,'the tower stands again'); ok(e.carry&&e.carry.type==='sentry','and he still carries the Sentry Gun');'''),
 ('save and load with the kit carried','''const G=start(); build(); const k=landed(); const e=eng(); tp(e,k.x/TILE-0.5,k.y/TILE-0.5); step(4); ok(e.kit&&site(),'carried, site up');
