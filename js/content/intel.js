@@ -6,6 +6,7 @@
 const INTEL_TABS = [
   { id:'corps',  name:'Lunar Corps', units:['trooper','gunner','pyro','medic','engineer','scientist'] },
   { id:'struct', name:'Structures',  buildings:['hq','relay','sentry','barricade','lz','uplink','generator','chargesite','charge','medtent','terminal','door','wreck','rubble'], extras:['dropship','relaypad','salvage','stabcase'] },
+  { id:'infra',  name:'Infrastructure', extras:['piperun','manifold','rupturedmain','tanks','habwall','concwall'] },   /* Kappa Station's pipes, tanks and walls (Dec 2026): part of the map, no buildings (maps/_structures.js) */
   { id:'swarm',  name:'Mycelium',       units:['crawler','drone','spitter','brute','seedling','bloater','husk','broodmother'], buildings:['hive','cocoon','membrane','shaft'], extras:['heart'] },
   { id:'other',  name:'Other',       units:['grazer'], extras:['raiders'] },
   { id:'rogue',  name:'Rogue Strain', rogue:true },   /* the Osprey crew, strains and taint (31-rogue.js); always shown; until the Rogue campaign is open it holds only a lock, no entries */
@@ -47,6 +48,8 @@ const INTEL_NOTES = {
   membrane: 'Organic wall that seals tunnels. Has to be burned or shot through.',
   grazer:   'Harmless lunar fauna. The Mycelium\'s Brood kills it and drags the carcass home to a hive, where it becomes a Sporebag.'
 };
+/* what a piece of the station (a map character of maps/_structures.js) does on the field, read from the game's own rules */
+const infraStats=(ch,size)=>[['Size',size],['On foot',structWalk(()=>ch,0,0)?'walk under it':'blocks the way'],['Bullets, sight',FIRE_BLOCK[ch]?'stopped':'pass over it'],['Cover','−'+Math.round((1-SQUAD.cover.factor)*100)+'% ranged damage']];
 /* entries that are no unit or building of their own. stats: [label, value]; a function is called when the card is shown */
 const INTEL_EXTRA = {
   dropship:{ name:'Dropship Icarus', role:'Transport · LC-71', faction:'corps',
@@ -63,6 +66,26 @@ const INTEL_EXTRA = {
     desc:'A cold case of Dr. Maas\'s stabilizer, one in front of each tent of the Kappa field hospital.',
     note:'The raiders want them: one of them only has to stand at a case for a moment and it is gone. Keep a soldier between the cases and the dark.',
     stats:()=>{ const m=MISSIONS.find(x=>x.id==='night-shift'); return [['Taken in',((m&&m.job.nsGrab)||2.5)+' s'],['Cases','3']]; } },
+  /* Infrastructure: their pictures come from INFRA_PIC (21b-intel-anim.js) */
+  piperun:{ name:'Pipe Run', role:'Kappa Station · pipework', faction:'none', tags:['Cannot be destroyed'],
+    desc:'Three lines side by side: the rusty main, an insulated coolant line and a thin yellow gas line. Low runs lie knee-high on concrete saddles, high runs cross overhead on steel trestles. Where a stretch has torn away, the ends still leak.',
+    note:'Your squad walks under a high run, and so does the Mycelium\'s Brood. A low run stops both: shoot over it while they go round.',
+    stats:()=>[['Low run','blocks the way'],['High run','walk under it'],['Bullets, sight','pass over it'],['Cover','low run only, −'+Math.round((1-SQUAD.cover.factor)*100)+'%']] },
+  manifold:{ name:'Pressure Manifold', role:'Kappa Station · pipework', faction:'none', tags:['Cannot be destroyed'],
+    desc:'The junction that shared out pressure between the station\'s lines. A run that ends here is bolted on with its own feed coupling. One gauge still trembles, the other is cracked and stuck in the red.',
+    note:'Good cover for two or three soldiers, and they can still fire over it.', stats:()=>infraStats('M','2×2') },
+  rupturedmain:{ name:'Ruptured Main', role:'Kappa Station · pipework', faction:'none', tags:['Cannot be destroyed'],
+    desc:'A main that snapped under pressure. The torn end is bent upward and crusted with ice, the piece that broke off lies beside it in the dust. Every few seconds it still coughs up a burst of vapour.',
+    note:'The vapour is harmless. The pipe itself is cover in the open, where there is little else.', stats:()=>infraStats('Z','3×1') },
+  tanks:{ name:'Twin Bullet Tanks', role:'Kappa Station · gas storage', faction:'none', tags:['Cannot be destroyed'],
+    desc:'Two pressure vessels of nitrogen, N2 · A and N2 · B, on concrete saddles with a walkway on top. Some are still whole. On others one tank has split open and rolled off its saddles, and the second leaks a thick, cold mist.',
+    note:'Taller than a soldier: nobody sees or shoots through them, so look round the corner before you walk round it. They do not explode, and the mist does no harm.', stats:()=>infraStats('G','2×2') },
+  habwall:{ name:'Hab Wall Panel', role:'Kappa Station · wall', faction:'none', tags:['Cannot be destroyed'],
+    desc:'Riveted steel panels from the living quarters, some with a broken window or a faded stencil. They join into corners and crossings. Where a wall was torn off, the last panel ends in jagged steps.',
+    note:'Stops bullets and sight, windows included. The same goes for the enemy: what waits behind it shows itself late.', stats:()=>infraStats('V','1×1 a panel') },
+  concwall:{ name:'Concrete Wall', role:'Kappa Station · wall', faction:'none', tags:['Cannot be destroyed'],
+    desc:'Walls of pressed regolith, crumbled along the top, with bent rebar sticking out. They stand on their own or run on into the steel panels.',
+    note:'Lower than a steel panel, but it still stops bullets and sight. A corner covers a squad from two sides.', stats:()=>infraStats('K','1×1 a stretch') },
   heart:{ name:'Her Seed', role:'Mission object · The Seed Wakes', faction:'swarm',
     desc:'A knot as big as a man, ripped out of the Matron\'s roots when the Osprey crew bled her, days before Dust killed her. Under its hard rind the core still pulses, and its sap carries the strain at its strongest. It slept in a freezer case until it went home to her lair and rooted there.',
     note:'In The Matron, Dust finds only its split husk. In Rogue job 8 the Heir grows out of it and leaves it behind when she flees: stand one of the crew on it and Devreese puts it in your blood (Ascension) before Dust comes down.',

@@ -296,6 +296,7 @@ h2.h{margin:0;font-family:var(--f-display);font-weight:400;font-size:clamp(24px,
 /* ---------- intel ---------- */
 .intel-tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);}
 .intel-tabs button{background:transparent;border:1px solid transparent;border-bottom:0;padding:8px 14px;font-family:var(--f-display);font-size:11px;letter-spacing:.1em;color:var(--dim);cursor:var(--hc-hand,pointer);margin-bottom:-1px;}
+@media (max-width:1199px){ #intel-tabs{gap:3px;} #intel-tabs button{padding:8px 9px;letter-spacing:.04em;} }   /* eight tabs on one row at 1024 wide */
 .intel-tabs button[aria-selected="true"]{background:rgba(17,19,26,.9);border-color:var(--line);color:var(--corps);}
 .intel-tabs button:hover,.intel-tabs button:focus-visible{color:var(--ink);outline:none;}
 .intel-tabs button.swarm[aria-selected="true"]{color:var(--swarm);}

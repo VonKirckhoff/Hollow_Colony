@@ -203,13 +203,16 @@ function structSprite(k){ if(STRUCT_SPR[k]) return STRUCT_SPR[k]; const c=docume
     R(37,17,9,4,'#0a0b10'); R(38,18,7,2,'#8b6a45'); R(36,16,2,6,'#0a0b10'); R(36,17,1,4,'#5d6f83'); R(28,21,3,1,'#7ff6ff'); R(22,21,2,1,'#cfefff'); }
   return STRUCT_SPR[k]=c; }
 
+/* 2D: the vapour over one leak l (tiles) at clock t (seconds), T pixels a tile; also used by Intel (21b) */
+function structVapour2D(ctx,l,t,T){ const V=STRUCT.vapour2d, f=T/32, big=(l.big?2.5:1)*f, n=Math.round(V.puffs*(l.big?2:1)), bx=l.x*T, by=l.z*T-l.h*STRUCT.lift*T/16, seed=Math.floor(l.x)*7.1+Math.floor(l.z)*3.3;
+  for(let i=0;i<n;i++){ const k=((t/V.every)+i/n+seed)%1, sway=Math.sin(k*5+i*1.7+seed)*6*big;
+    const x=bx+sway+k*10*big, y=by-k*34*big, r=V.size*big*(0.35+k*0.9), a=(l.big?0.55:0.4)*Math.sin(Math.PI*Math.min(1,k*1.3));
+    ctx.fillStyle=`rgba(223,238,245,${a.toFixed(3)})`; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); }
+  if(l.big){ const a=0.18+0.06*Math.sin(t*1.3+seed); ctx.fillStyle=`rgba(210,232,242,${a.toFixed(3)})`; ctx.beginPath(); ctx.ellipse(bx-6*f,l.z*T+10*f,T*0.9,T*0.35,0,0,7); ctx.fill(); } }
+/* how bright the manifold's warning lamp is (0–1) at clock t: the same stutter in 3D and in Intel */
+const structLamp=t=>{ const ph=((t%3.1)+3.1)%3.1; return ph<0.12||(ph>0.3&&ph<0.42)?1:ph>2.4&&ph<2.47?0.6:0; };
 /* 2D: vapour over the leaks (broken stretches, Ruptured Mains, and thick clouds over torn gas tanks), drawn every frame over the ground
    where the map has been seen; ctx is in world pixels (TILE a tile). */
-function structFx2D(ctx,m,now,T){ const L=m.struct; if(!L) return; const V=STRUCT.vapour2d, t=now/1000;
+function structFx2D(ctx,m,now,T){ const L=m.struct; if(!L) return; const t=now/1000;
   for(const p of L.pipes) if(p.leak&&!p._lk){ p._lk=1; L.leaks.push({x:p.leak.x,z:p.leak.z,h:p.leak.y}); }
-  for(const l of L.leaks){ const tx=Math.floor(l.x), ty=Math.floor(l.z); if(!G.seen[ty*m.w+tx]) continue;
-    const big=l.big?2.5:1, n=Math.round(V.puffs*(l.big?2:1)), bx=l.x*T, by=l.z*T-l.h*STRUCT.lift*T/16, seed=tx*7.1+ty*3.3;
-    for(let i=0;i<n;i++){ const k=((t/V.every)+i/n+seed)%1, sway=Math.sin(k*5+i*1.7+seed)*6*big;
-      const x=bx+sway+k*10*big, y=by-k*34*big, r=V.size*big*(0.35+k*0.9), a=(l.big?0.55:0.4)*Math.sin(Math.PI*Math.min(1,k*1.3));
-      ctx.fillStyle=`rgba(223,238,245,${a.toFixed(3)})`; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); }
-    if(l.big){ const a=0.18+0.06*Math.sin(t*1.3+seed); ctx.fillStyle=`rgba(210,232,242,${a.toFixed(3)})`; ctx.beginPath(); ctx.ellipse(bx-6,l.z*T+10,T*0.9,T*0.35,0,0,7); ctx.fill(); } } }
+  for(const l of L.leaks) if(G.seen[Math.floor(l.z)*m.w+Math.floor(l.x)]) structVapour2D(ctx,l,t,T); }

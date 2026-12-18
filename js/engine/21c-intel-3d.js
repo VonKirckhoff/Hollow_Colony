@@ -34,7 +34,7 @@ function ia3Init(){ if(IA3.ok||IA3.failed) return IA3.ok;
 /* ---------- the little world the model is posed in ---------- */
 function ia3G(){ if(IA3.G) return IA3.G; const W=64;
   return IA3.G={ ents:[], fx:[], rings:[], mission:{ dark:false }, side:'corps', map:{ w:W, h:W, id:'intel3d' }, block:new Uint8Array(W*W), vis:new Uint8Array(W*W).fill(1), seen:new Uint8Array(W*W).fill(1),
-    creep:null, time:0, cam:{ x:0, y:0 }, shake:0, stats:{} }; }
+    creep:null, swarm:{ cfg:{} }, time:0, cam:{ x:0, y:0 }, shake:0, stats:{} }; }
 function ia3Swap(t){ const g=ia3G(); g.time=t; g.fx.length=0; const u=V3.u, s={ G, hv:V3.hv, fd:V3.fogData, smoke:V3.smoke, sparks:V3.sparks, bits:V3.bits,
     fog:u.fog.value, sz:u.size.value.clone(), lift:u.lift.value.clone(), time:u.time.value, out:u.out.value.z, ml:u.mlift.value };
   G=g; V3.hv=null; V3.fogData=null; V3.smoke=[]; V3.sparks=[]; V3.bits=[]; u.fog.value=IA3.fogTex; u.size.value.set(1,1); u.lift.value.set(0,0); u.time.value=t; u.out.value.z=0; u.mlift.value=0; return s; }   /* out: no blending into the land outside the map (33d) */
@@ -187,7 +187,25 @@ function ia3ShipPose(M,t){ const P=iaShipAt(t), S=M.ship, U=S.userData, k=SHIP.s
     if(P.manA<1) G2.g.position.y-=(1-P.manA)*1.2; } }
 const ia3Top=(M,f=1)=>ia3V(IA3_X,M.h*f,IA3_Z);
 function ia3Smoke(x,y,z,t,n,K,col='#4a4d55',rise=28,sp=0.35){ for(let i=0;i<n;i++){ const q=(t*sp+i/n)%1; ia3Ball(x+Math.sin(q*4+i)*4*K,y+q*rise*K,z+Math.cos(q*3+i)*2*K,(2+q*5)*K,col,0.5*(1-q)); } }
+/* Infrastructure: the piece of map of INFRA_PIC (21b), built by the 3D view's own v3KitBuild in the little world (G is ia3G here) */
+function ia3Infra(M,key){ const S=infraPiece(key,false), D=INFRA_PIC[key], old={ kit:V3.kit, g:V3.g }; let g=null; G.map.struct=S.L; V3.g={ add(o){ g=o; } };
+  try{ v3KitBuild(); M.kit=V3.kit; } finally{ V3.kit=old.kit; V3.g=old.g; delete G.map.struct; }
+  g.position.set(IA3_X-S.mx,0,IA3_Z-S.mz); M.root.add(g); M.g=g; const b=ia3Box(g), asp=IA_CARD.bigW/IA_CARD.bigH;
+  /* as big as fits: look at the points of the model through the card's camera, slide to their middle and step back until they all fit */
+  const pts=[], v=ia3V(0,0,0); g.updateMatrixWorld(true); g.traverse(o=>{ if(!o.isMesh) return; const p=o.geometry.attributes.position, n=Math.max(1,Math.floor(p.count/400)); for(let i=0;i<p.count;i+=n) pts.push(ia3V(p.getX(i),p.getY(i),p.getZ(i)).applyMatrix4(o.matrixWorld)); });
+  if(D.man!=null) for(const z of [-1.4,1.4]) for(const y of [0,1.2]) pts.push(ia3V(g.position.x+INFRA_PAD+D.man-0.3,y,IA3_Z+z));   /* and the Trooper on his walk */
+  M.V=16; M.cy=b.max.y*0.45; M.cx=(b.min.x+b.max.x)/2-IA3_X; M.cz=(b.min.z+b.max.z)/2-IA3_Z;
+  for(let k=0;k<40;k++){ ia3Camera(M,asp); IA3.cam.updateMatrixWorld(true); let x0=9,x1=-9,y0=9,y1=-9; for(const p of pts){ v.copy(p).project(IA3.cam); x0=Math.min(x0,v.x); x1=Math.max(x1,v.x); y0=Math.min(y0,v.y); y1=Math.max(y1,v.y); }
+    const sx=(x0+x1)/2*M.V/2*asp, sy=(y0+y1)/2*M.V/2, over=Math.max(x1-x0,y1-y0)/1.84; M.cx+=sx*Math.cos(INTEL3D.yaw)*0.7; M.cz-=sx*Math.sin(INTEL3D.yaw)*0.7; M.cy+=sy*0.7; if(Math.abs(over-1)<0.01&&Math.abs(sx)+Math.abs(sy)<0.02) break; M.V*=clamp(over,0.6,1.8); }
+  M.off=g.position; if(D.man!=null){ M.man={ e:ia3Unit('trooper') }; M.man.g=ia3Add(M,M.man.e); M.man.x=g.position.x+INFRA_PAD+D.man; } M.box=b; }
+function ia3InfraPose(M,t){ const D=INFRA_PIC[M.key]; v3KitAnim(M.kit,t);
+  if(M.man){ const w=infraWalk(t), e=M.man.e, U=M.man.g.userData; e.moving=w.moving; e.x=M.man.x*TILE; e.y=(IA3_Z+w.z)*TILE; U.px=e.x; U.py=e.y-w.dir; if(!w.moving) U.want=U.yaw=w.dir>0?0:Math.PI; v3Pose(e,M.man.g,t); }
+  for(const a of M.kit.anim){ const on=structLamp(t+a.seed); if(on){ const p=a.lamp.getWorldPosition(ia3V(0,0,0)); ia3Glow(p.x,p.y,p.z,0.5,'#ff3a2a',0.8*on); } }
+  M.kit.leaks.forEach((l,j)=>{ const n=l.big?9:7, hush=l.burst?0.45+0.55*Math.max(0,Math.sin(t*1.5+j)):1; for(let i=0;i<n;i++){ const q=(t*(l.big?0.3:0.38)+i/n+j*0.3)%1, r=l.big?1:0.5;
+    ia3Ball(M.off.x+l.x+(l.dx*0.25+Math.sin(q*4+i*1.7)*0.12)*r*(0.4+q),l.y+q*(l.big?1.1:0.75),M.off.z+l.z+(l.dz*0.25+Math.cos(q*3+i)*0.1)*r*(0.4+q),(0.06+q*0.2)*(l.big?1.5:0.9),'#dfeef5',0.3*hush*Math.sin(Math.PI*Math.min(1,q*1.2+0.1))); } });
+  if(D.dust){ const b=M.box; for(let i=0;i<14;i++){ const q=(t*(0.12+0.1*iaHash(i,2))+iaHash(i,1))%1; ia3Ball(b.min.x-0.4+q*(b.max.x-b.min.x+0.8),0.1+iaHash(i,3)*1.1+Math.sin(t+i)*0.06,b.min.z-0.2+iaHash(i,5)*(b.max.z-b.min.z+0.8),0.014+0.014*iaHash(i,4),'#b9ab90',0.7*Math.sin(Math.PI*q)); } } }
 const IA3_HOOKS = {
+  ...Object.fromEntries(Object.keys(INFRA_PIC).map(k=>[k,{ make:M=>ia3Infra(M,k), pose:ia3InfraPose }])),
   hq:{ make(M){ M.e=ia3Build('hq'); M.g=ia3Add(M,M.e); M.V=4.2; M.cy=0.9; const n=BUILDINGS.hq.size||3, h=(n-1)/2, A=mat('#454a58'), B=mat('#3c404d');   /* its own tiles under it, as in 2D */
       for(let i=0;i<n;i++) for(let j=0;j<n;j++){ const t=part(GEO.box,(i+j)%2?B:A,0.94,0.04,0.94,IA3_X+i-h,0.02,IA3_Z+j-h); t.castShadow=false; t.receiveShadow=true; M.root.add(t); } },
     pose:ia3PoseStill },

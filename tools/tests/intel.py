@@ -13,6 +13,12 @@ with sync_playwright() as p:
           const S=INTEL_TABS.find(t=>t.id==='struct'), W=INTEL_TABS.find(t=>t.id==='swarm'), O=INTEL_TABS.find(t=>t.id==='other');
           for(const k of ['medtent','terminal','uplink','chargesite','door','wreck','rubble']) ok(S.buildings.includes(k),'Structures: '+k);
           for(const k of ['relaypad','salvage','stabcase']) ok(S.extras.includes(k)&&INTEL_EXTRA[k],'Structures: '+k);
+          { const I=INTEL_TABS.find(t=>t.id==='infra'), txt=k=>{ intelTab='infra'; intelSel.infra=I.extras.indexOf(k); buildIntel(); return document.querySelector('#intel-grid').textContent; };
+            ok(I&&['piperun','manifold','rupturedmain','tanks','habwall','concwall'].every(k=>I.extras.includes(k)&&INTEL_EXTRA[k]&&INFRA_PIC[k]),'Infrastructure: six entries, each with its piece of map');
+            ok(/pass over it/.test(txt('manifold'))&&['tanks','habwall','concwall'].every(k=>/stopped/.test(txt(k))),'Infrastructure: bullets and sight as in FIRE_BLOCK');
+            ok(/walk under it/.test(txt('piperun'))&&['manifold','rupturedmain','tanks','habwall','concwall'].every(k=>/blocks the way/.test(txt(k))),'Infrastructure: only the high run can be walked under');
+            ok(infraPiece('piperun').leaks.length===1&&infraPiece('tanks').L.silos.length===2&&infraPiece('tanks').L.silos.filter(s=>s.dmg).length===1,'Infrastructure: a torn pipe that leaks, a whole and a torn pair of tanks');
+            const t0=document.querySelector('#intel-tabs').offsetHeight; ok(t0<45,'the eight tabs stand on one row ('+t0+' px)'); }
           ok(W.buildings.includes('shaft')&&W.extras.includes('heart'),'Swarm: Brood Shaft and Her Seed'); ok(O.extras.includes('raiders'),'Other: the raiders');
           ok(ROGUE_INTEL.some(x=>x.id==='choirpod'),'Rogue Strain: the Choir Pod');
           { const keep=devUnlock; devUnlock=false; intelTab='rogue'; buildIntel(); const g=document.querySelector('#intel-grid').textContent;

@@ -250,12 +250,42 @@ function iaUnit(c,t,key){ const P=iaPlan(key); if(!P) return; const S=iaAt(P,t),
   if(hk&&!hidden){ const n=soldier?6:5; for(let i=0;i<n;i++){ const a=iaHash(i,Math.floor(S.s*2))*Math.PI*2, r=(1-hk)*7+1; iaDot(c,x+face*w*0.2+Math.cos(a)*r,my+Math.sin(a)*r*0.7,soldier?(i%2?'#ffd23f':'#e2463a'):'#9dff4a'); } }
   if(burst){ for(let i=0;i<7;i++){ const a=i/7*Math.PI*2, r=3+burst*14; c.globalAlpha=0.55*(1-burst); c.fillStyle='rgba(150,230,60,1)'; c.beginPath(); c.arc(x+Math.cos(a)*r,y-6+Math.sin(a)*r*0.5,2+burst*4,0,Math.PI*2); c.fill(); } c.globalAlpha=1; }
   if(dig&&S.st==='burrow'&&S.s<1.4||S.st==='rise'&&dig>0){ for(let i=0;i<6;i++){ const q=(t*2+i/6)%1; c.globalAlpha=0.6*(1-q); iaDot(c,x-14+iaHash(i,5)*28,y-1-q*8,'#8a7d68',2); } c.globalAlpha=1; } }
+/* ---------- Infrastructure (Dec 2026): the station's pipes, tanks and walls ----------
+   A small piece of map per entry, in the characters of maps/_structures.js: laid out by structLayout and painted by structPaint, as on a
+   real map, so a change there shows here too; 21c builds the same piece in 3D. icon: a smaller piece for the list. at: shifts the piece, because the window and the stencil on a panel depend on its tile. */
+const INFRA_PIC = {
+  piperun:     { map:['HHHHLLXL'], icon:['HLX'], man:1.5 },   /* man: a Trooper walks under the high run, at this tile */
+  manifold:    { map:['LMML','.MM.'], icon:['MM','MM'] },
+  rupturedmain:{ map:['ZZZ'], icon:['ZZZ'] },
+  tanks:       { map:['GG.UU','GG.UU'], icon:['UU','UU'] },
+  habwall:     { map:['VVVVV','....V','....V'], icon:['VVV','..V'], dust:true, at:[7,8] },
+  concwall:    { map:['KKKKK','....K','....K'], icon:['KKK','..K'], dust:true }
+};
+const INFRA_PAD=2, INFRA_DONE={};   /* open ground round the piece: the edge of a layout counts as rock */
+function infraPiece(key,icon){ const id=key+(icon?'|i':''); if(INFRA_DONE[id]) return INFRA_DONE[id]; const D=INFRA_PIC[key], rows=icon?D.icon:D.map, P=INFRA_PAD, [ax,ay]=D.at||[0,0], w=rows[0].length+P*2+ax, h=rows.length+P*2+ay;
+  const L=structLayout((x,y)=>(rows[y-P-ay]||'')[x-P-ax]||'.',w,h), leaks=L.leaks.concat(L.pipes.filter(p=>p.leak).map(p=>({x:p.leak.x,z:p.leak.z,h:p.leak.y})));
+  const cv=document.createElement('canvas'); cv.width=w*16; cv.height=h*16; const x=cv.getContext('2d',{ willReadFrequently:true }); x.imageSmoothingEnabled=false; structPaint(x,L,16);
+  const d=x.getImageData(0,0,cv.width,cv.height).data; let x0=1e9,y0=1e9,x1=0,y1=0; for(let j=0;j<cv.height;j++) for(let i=0;i<cv.width;i++) if(d[(j*cv.width+i)*4+3]>40){ x0=Math.min(x0,i); x1=Math.max(x1,i+1); y0=Math.min(y0,j); y1=Math.max(y1,j+1); }
+  return INFRA_DONE[id]={ L, leaks, cv, w, h, x0, y0, x1, y1, mx:w/2+ax/2, mz:h/2+ay/2 }; }
+/* where the Trooper is on his walk under the high run: z in tiles from the run's middle, dir +1 = coming towards you */
+function infraWalk(t){ const cy=iaCyc(t,7), there=cy.s<3.5, q=(cy.s%3.5)/3.5, go=Math.min(1,q/0.8); return { z:(there?1:-1)*(go*2-1)*1.3, dir:there?1:-1, moving:q<0.8 }; }
+function iaInfra(c,t,key){ const D=INFRA_PIC[key], cw=c.canvas.width, ch=c.canvas.height, icon=cw<=ch, S=infraPiece(key,icon), H=IA_BOX/(c.canvas._zoom||1), W=H*cw/ch, man=!icon&&D.man;
+  const bw=S.x1-S.x0, top=S.y0-(man?12:S.leaks.length&&!icon?(key==='tanks'?22:8):0), bh=S.y1+(man?14:0)-top, k=Math.min(W*0.9/bw,H*0.86/bh), tile=16;
+  c.save(); c.translate(24,28); c.scale(k,k); c.translate(-(S.x0+S.x1)/2,-(top+bh/2));
+  const soldier=w=>{ const X=(INFRA_PAD+D.man)*tile, y=(INFRA_PAD+0.5+w.z)*tile+6, sp=SPR.trooper, bob=w.moving?Math.abs(Math.sin(t*9)):0; iaShadow(c,X,y,5); c.drawImage(sp.img,X-sp.w/2,y-sp.h-bob,sp.w,sp.h); }, M=man?infraWalk(t):null;
+  if(M&&M.z<0.35) soldier(M); c.drawImage(S.cv,0,0); if(M&&M.z>=0.35) soldier(M);
+  if(key==='manifold'){ const m=S.L.manifolds[0], X=m.x*tile, Y=m.y*tile, on=structLamp(t); c.fillStyle=on?'#ff3a2a':'#4a1511'; c.fillRect(X+27,Y+22,3,2); if(on) iaGlow(c,X+28.5,Y+23,7,'rgba(255,60,40,.7)');
+    c.fillStyle='#e8e4d6'; c.fillRect(X+5,Y+3,4,4); c.strokeStyle='#0a0b10'; c.lineWidth=0.8; const a=-0.6+0.5*Math.sin(t*0.7)+0.12*Math.sin(t*17); c.beginPath(); c.moveTo(X+7,Y+5.6); c.lineTo(X+7+Math.sin(a)*2.4,Y+5.6-Math.cos(a)*2.4); c.stroke(); }
+  c.globalAlpha=0.6; for(const l of S.leaks) structVapour2D(c,l,t,tile); c.globalAlpha=1;
+  if(D.dust) for(let i=0;i<14;i++){ const q=(t*(0.12+0.1*iaHash(i,2))+iaHash(i,1))%1; c.globalAlpha=0.7*Math.sin(Math.PI*q); iaDot(c,S.x0-8+q*(bw+16),S.y0+iaHash(i,3)*(S.y1-S.y0)+Math.sin(t+i)*2,i%3?'#8a7d68':'#b9ab90',i%4?1:2); }
+  c.globalAlpha=1; c.restore(); }
 /* which scene for which key */
 const INTEL_SCENES = {
   hq:iaHq, relay:iaRelay, sentry:iaSentry, barricade:iaBarricade, lz:iaLz, dropship:iaDropship, uplink:iaUplink, generator:iaGenerator, chargesite:iaChargeSite, charge:iaCharge,
   medtent:iaTent, terminal:iaTerminal, door:iaDoor, wreck:iaWreck, rubble:iaRubble,
   hive:iaHive, egg:iaEgg, cocoon:(c,t)=>iaPulse(c,t,'mound',{ amp:0.1*Math.max(0,Math.sin(t*4.5))**4+0.02, speed:4.5, fit:26 }), membrane:iaMembrane, shaft:iaShaft, choirpod:iaChoir, mortar:iaMortar,
-  relaypad:iaPad, salvage:iaCrate, stabcase:iaCase, heart:iaHeart, raiders:iaRaiders, veil:iaVeil, taint:iaTaint
+  relaypad:iaPad, salvage:iaCrate, stabcase:iaCase, heart:iaHeart, raiders:iaRaiders, veil:iaVeil, taint:iaTaint,
+  ...Object.fromEntries(Object.keys(INFRA_PIC).map(k=>[k,(c,t)=>iaInfra(c,t,k)]))
 };   /* every unit (and the Osprey crew, crew_<type>) plays the loop of states instead: iaUnit */
 function intelScene(key){ if(iaPlan(key)) return (c,t)=>iaUnit(c,t,key); if(INTEL_SCENES[key]) return INTEL_SCENES[key];
   if(/^vial:/.test(key)){ const col=key.slice(5); return (c,t)=>iaVial(c,t,col); }
@@ -263,7 +293,7 @@ function intelScene(key){ if(iaPlan(key)) return (c,t)=>iaUnit(c,t,key); if(INTE
   return (c,t)=>iaBob(c,t,key); }
 /* put a canvas in every picture with a data-anim key (Intel calls this after it builds its list and card) */
 /* the big card's pictures: wider than high, so a unit can walk; the dropship, the Landing Zone and the wreck get more room (21c adds the 3D one) */
-const IA_CARD={ w:120, h:80, zoom:1.25, bigW:260, bigH:140, big:['wreck','lz','dropship','hq','art:relic:lrv','art:relic:evac'], bigZoom:{ wreck:1.3, lz:1.1, dropship:0.85, hq:1, 'art:relic:lrv':1.35, 'art:relic:evac':1.35 } };
+const IA_CARD={ w:120, h:80, zoom:1.25, bigW:260, bigH:140, big:['wreck','lz','dropship','hq','art:relic:lrv','art:relic:evac',...Object.keys(INFRA_PIC)], bigZoom:{ ...Object.fromEntries(Object.keys(INFRA_PIC).map(k=>[k,1])), wreck:1.3, lz:1.1, dropship:0.85, hq:1, 'art:relic:lrv':1.35, 'art:relic:evac':1.35 } };
 function intelAnimMount(root){ (root||document).querySelectorAll('#s-intel .pic[data-anim]').forEach(p=>{ if(p.querySelector('canvas.ianim')) return;
   const key=p.dataset.anim, list=!!p.closest('.ili'), card=!!p.closest('.intel-detail'), dual=card&&typeof ia3Ok==='function'&&ia3Ok(key), big=dual&&IA_CARD.big.includes(key);
   const W=list?24:card?(dual?(big?IA_CARD.bigW:IA_CARD.w):80):46, H=list?24:card?(dual?(big?IA_CARD.bigH:IA_CARD.h):80):46, dpr=Math.min(2,window.devicePixelRatio||1);   /* the size of the picture it replaces (css: .ili .pic img, .icard .pic img) */
