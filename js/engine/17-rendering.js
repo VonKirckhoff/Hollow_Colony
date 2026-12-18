@@ -36,6 +36,7 @@ function render(now){
   ctx.save(); ctx.translate(-cam.x,-cam.y);
   const vx0=cam.x-64, vy0=cam.y-64, vx1=cam.x+viewW()+64, vy1=cam.y+viewH()+64;
   const inView=e=>{ const q=e.type==='wreck'?200:0; return e.x>vx0-q&&e.x<vx1+q&&e.y>vy0-q&&e.y<vy1+q; };   /* the wreck is big (drawWreck2D) */
+  if(m.struct) structFx2D(ctx,m,now,TILE);   /* vapour over broken pipes and torn gas tanks (_structures.js) */
   drawCreep(now,vx0,vy0,vx1,vy1); drawCreepLife(now,vx0,vy0,vx1,vy1);   /* the living carpet around the hives */
   drawAnim4Ground();   /* scorched hypha, acid puddles, a dead hive's veins, creeping tendrils, shock rings (25c-animations4.js) */
   // decals

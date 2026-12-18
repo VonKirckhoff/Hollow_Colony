@@ -6,6 +6,7 @@
    Nothing here is an entity: it cannot be clicked, targeted or destroyed. */
 const STRUCT3D = {
   vapour:1,        /* vapour puffs a second from each leak (broken stretch, Ruptured Main) while it is in sight; 0 = none */
+  tank:{ rate:5, size:0.9, alpha:0.5, burst:10, near:16 },   /* a torn gas tank (U): puffs a second per leak, their size, how thick, how many in a burst (every 2–5 s); only within near tiles of the view's middle (the 3D effect sprites are shared) */
   bands:0.28,      /* spacing of the clamp rings on the insulated line (tiles) */
   rivets:1         /* rivets on the hab wall panels (0 = off: lighter on a slow computer) */
 };
@@ -175,9 +176,15 @@ function v3KitTick(now,dt){ const K=V3.kit; if(!K) return; const T=now/1000;
   for(const a of K.anim){ const ph=(T+a.seed)%3.1, on=ph<0.12||(ph>0.3&&ph<0.42)?1:ph>2.4&&ph<2.47?0.6:0; a.lm.color.setRGB(0.15+0.85*on,0.04+0.2*on,0.03+0.15*on);
     a.g1.rotation.z=0.3*Math.sin(T*0.7+a.seed)+0.06*Math.sin(T*17)+0.04*Math.sin(T*23); a.g2.rotation.z=-1.95+0.015*Math.sin(T*31); }
   if(!STRUCT3D.vapour||!V3.smoke) return;
-  for(const l of K.leaks){ if(!G.seen[Math.floor(l.z)*G.map.w+Math.floor(l.x)]) continue;
-    if(l.burst){ l.next=(l.next??rand(1,4))-dt; if(l.next<0){ l.next=rand(2.5,6); for(let i=0;i<10;i++) V3.smoke.push({x:l.x+rand(-0.05,0.05),y:l.y+v3HBase(l.x,l.z),z:l.z+rand(-0.05,0.05),t:i*0.05,sz:rand(0.15,0.3),col:'#dfeef5',a:0.5,rise:0.3,life:rand(2,3)}); } }
-    l.acc+=dt*STRUCT3D.vapour*2; while(l.acc>=1){ l.acc--; V3.smoke.push({x:l.x+l.dx*0.05,y:l.y+v3HBase(l.x,l.z),z:l.z+l.dz*0.05,t:0,sz:rand(0.12,0.2),col:'#dfeef5',a:0.4,rise:0.22,life:rand(2.5,3.5)}); } } }
+  const vc=viewCenter(), cx=vc.x/TILE, cz=vc.y/TILE;
+  for(const l of K.leaks){ if(!G.seen[Math.floor(l.z)*G.map.w+Math.floor(l.x)]) continue; const TK=STRUCT3D.tank, g0=v3HBase(l.x,l.z); if(Math.hypot(l.x-cx,l.z-cz)>TK.near) continue;
+    if(l.big){ /* a torn gas tank: a thick cold plume, bursts, and a mist that creeps along the ground */
+      if(l.burst){ l.next=(l.next??rand(0.5,2))-dt; if(l.next<0){ l.next=rand(2,5); for(let i=0;i<TK.burst;i++) V3.smoke.push({x:l.x+rand(-0.15,0.15),y:l.y+g0,z:l.z+rand(-0.15,0.15),t:i*0.04,sz:TK.size*rand(0.9,1.6),col:pick(['#e6f2f8','#d4e6ee','#f2f8fb']),a:TK.alpha,rise:rand(2,3),life:rand(3,4.5)}); } }
+      l.acc+=dt*TK.rate*STRUCT3D.vapour; while(l.acc>=1){ l.acc--; V3.smoke.push({x:l.x+l.dx*0.1+rand(-0.2,0.2),y:l.y+g0,z:l.z+l.dz*0.1+rand(-0.2,0.2),t:0,sz:TK.size*rand(0.7,1.2),col:pick(['#e6f2f8','#d4e6ee']),a:TK.alpha*0.85,rise:rand(1.6,2.6),life:rand(3,4.5)});
+        if(Math.random()<0.4) V3.smoke.push({x:l.x+rand(-0.6,0.6),y:g0+0.1,z:l.z+rand(-0.6,0.6),t:0,sz:TK.size*rand(1.2,1.8),col:'#dbe9f0',a:TK.alpha*0.6,rise:0.05,life:rand(3.5,5)}); }
+      continue; }
+    if(l.burst){ l.next=(l.next??rand(1,4))-dt; if(l.next<0){ l.next=rand(2.5,6); for(let i=0;i<10;i++) V3.smoke.push({x:l.x+rand(-0.05,0.05),y:l.y+g0,z:l.z+rand(-0.05,0.05),t:i*0.05,sz:rand(0.22,0.4),col:'#dfeef5',a:0.5,rise:0.4,life:rand(2,3)}); } }
+    l.acc+=dt*STRUCT3D.vapour*2.5; while(l.acc>=1){ l.acc--; V3.smoke.push({x:l.x+l.dx*0.05,y:l.y+g0,z:l.z+l.dz*0.05,t:0,sz:rand(0.18,0.3),col:'#dfeef5',a:0.45,rise:0.3,life:rand(2.5,3.5)}); } } }
 
 /* ---- the Twin Bullet Tanks (G, U): built as ordinary meshes in a scratch group, then baked into the bag ---- */
 function k3Bake(B,root){ root.updateMatrixWorld(true); root.traverse(o=>{ if(!o.isMesh) return; const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
@@ -205,7 +212,7 @@ function k3Tanks(B,M,sl){ const root=new THREE.Group(); root.position.set(sl.x+1
     return t; };
   tank(-0.45,dmg); tank(0.45,false);
   if(dmg){ for(let i=0;i<18;i++){ const a=hash2(sl.x,i,1)*6.28, x=(hash2(sl.y,i,2)-0.5)*1.2, o=ms(new THREE.TetrahedronGeometry(0.02+hash2(i,sl.x,3)*0.025),M.ice,x,cy+Math.sin(a)*0.34,0.45+Math.cos(a)*0.34); o.rotation.set(a,a,0); }
-    const X=sl.x+1, Z=sl.y+1; V3.kit.leaks.push({x:X+0.35,y:cy+0.5,z:Z+0.45,dx:0,dz:0,acc:0},{x:X+0.1,y:cy+0.05,z:Z-0.3,dx:0.3,dz:-0.6,acc:0,burst:true}); }
+    const X=sl.x+1, Z=sl.y+1; V3.kit.leaks.push({x:X+0.35,y:cy+0.5,z:Z+0.45,dx:0,dz:0,acc:0,big:true},{x:X+0.1,y:cy+0.05,z:Z-0.3,dx:0.3,dz:-0.6,acc:0,burst:true,big:true}); }
   /* the header between the tanks, with valves */ cx_(root,M.rust,0.07,1.3,0,0.3,0,12); for(const x of [-0.35,0.35]){ cy_(root,M.rust,0.05,0.2,x,0.4,0,8); wheel(root,x,0.95,0,0.07); cy_(root,M.steel,0.015,0.4,x,0.72,0,6); }
   /* the walkway on top, sagging when the north tank rolled */ const cw=new THREE.Group(); root.add(cw); if(dmg){ cw.rotation.x=0.28; cw.position.y=-0.15; }
   bx(cw,M.steelD,1.4,0.03,0.26,0,cy+r+0.12,0); for(const s of [-1,1]){ bx(cw,M.steel,1.4,0.015,0.015,0,cy+r+0.45,s*0.13); for(let x=-0.65;x<=0.66;x+=0.32) bx(cw,M.steel,0.015,0.33,0.015,x,cy+r+0.29,s*0.13); }

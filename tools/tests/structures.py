@@ -15,16 +15,16 @@ with sync_playwright() as p:
     J(pg,"()=>{ localStorage.removeItem('hc-view3d'); const L=JSON.parse(localStorage.getItem('hc-light')||'{}'); L.shots=false; localStorage.setItem('hc-light',JSON.stringify(L)); SKY3D.on=false; startMission(MISSIONS.find(m=>m.id==='dust-landing')); }")
     pg.wait_for_timeout(300); pg.keyboard.press('Escape'); pg.wait_for_timeout(200); J(pg,"()=>{ if(ui.mode==='pause') pause(false); }")
     # the tiles
-    r=J(pg,"""()=>{ const m=__hc.G.map, t=(x,y)=>m.tiles[y*m.w+x], w=(x,y)=>m.walk[y*m.w+x]; return { L:[t(26,31),w(26,31)], H:[t(40,31),w(40,31)], X:[t(24,31),w(24,31)], M:[t(29,31),w(29,31)], Z:[t(21,31),w(21,31)], V:[t(7,33),w(7,33)], K:[t(40,45),w(40,45)], G:[t(32,33),w(32,33)], Hx:[t(73,31),w(73,31)], Le:[t(78,33),w(78,33)] }; }""")
+    r=J(pg,"""()=>{ const m=__hc.G.map, t=(x,y)=>m.tiles[y*m.w+x], w=(x,y)=>m.walk[y*m.w+x]; return { L:[t(26,31),w(26,31)], H:[t(40,31),w(40,31)], X:[t(24,31),w(24,31)], M:[t(29,31),w(29,31)], Z:[t(21,31),w(21,31)], V:[t(7,33),w(7,33)], K:[t(40,45),w(40,45)], G:[t(33,33),w(33,33)], U:[t(30,33),w(30,33)], Hx:[t(73,31),w(73,31)], Le:[t(78,33),w(78,33)] }; }""")
     check('low run blocks the way', r['L']==['L',0], r['L']); check('high run can be walked under', r['H']==['H',1] and r['Hx']==['H',1], r)
     check('the broken stretch between low pipes is low (blocks)', r['X']==['X',0], r['X']); check('manifold and Ruptured Main block', r['M']==['M',0] and r['Z']==['Z',0], r)
-    check('walls block', r['V']==['V',0] and r['K']==['K',0], r); check('the gas tanks block', r['G']==['G',0], r)
+    check('walls block', r['V']==['V',0] and r['K']==['K',0], r); check('the gas tanks block', r['G']==['G',0] and r['U']==['U',0], r)
     r=J(pg,"""()=>{ const m=__hc.G.map, L=m.struct, cnt=re=>m.tiles.filter(c=>re.test(c)).length; return { pipes:L.pipes.length+L.jboxes.length, tiles:cnt(/[LHX]/), man:L.manifolds.length, ports:L.manifolds[0]&&L.manifolds[0].ports.map(p=>[p.vx,p.vz,+p.h.toFixed(2)]), mains:L.mains.length, zt:cnt(/Z/), walls:L.walls.length, wt:cnt(/[VK]/),
       rock:L.pipes.filter(p=>p.rock).length, jb:L.jboxes.length, broken:L.pipes.filter(p=>p.broken).length, xt:cnt(/X/), leaks:L.pipes.filter(p=>p.leak).length, silos:L.silos.map(q=>[q.x,q.y,q.dmg,q.ports.length]) }; }""")
     check('every pipe tile laid out', r['pipes']==r['tiles'], r); check('one manifold with its two low runs', r['man']==1 and sorted(r['ports'] or [])==[[-1,0,0.34],[1,0,0.34]], r)
     check('Ruptured Mains (3 tiles each)', r['mains']*3==r['zt'], r); check('every wall tile', r['walls']==r['wt'], r)
     check('runs go into the rock', r['rock']>=3, r); check('T junctions get a box', r['jb']>=2, r); check('broken stretches leak', r['broken']==r['xt'] and r['leaks']==r['xt'], r)
-    check('the gas tanks south of the manifold, fed by the branch', r['silos']==[[32,33,False,1]], r)
+    check('the gas tanks south of the manifold, intact and torn, each fed', r['silos']==[[30,33,True,1],[33,33,False,1]], r)
     # a line keeps its colour through every joint: at each edge two pipe tiles share, the main of one meets the main of the other;
     # and the lines going straight through a junction box keep their side
     r=J(pg,"""()=>{ const L=__hc.G.map.struct, ends={}, bad=[], key=q=>(Math.round(q[0]*20))+','+(Math.round(q[2]*20));

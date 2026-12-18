@@ -21,7 +21,8 @@
 const STRUCT = {
   low:0.34, high:1.62,   /* pipe heights in tiles (a soldier is about 1.17 tiles tall) */
   lift:7,                /* 2D: pixels a thing is drawn higher per tile of height (16 px a tile) */
-  walls:{ panel:1.6, concrete:1.05 }   /* wall heights (tiles); the concrete top wanders round its height */
+  walls:{ panel:1.6, concrete:1.05 },   /* wall heights (tiles); the concrete top wanders round its height */
+  vapour2d:{ puffs:5, every:2.6, size:9 }   /* 2D: the vapour over leaks (structFx2D): puffs per leak at a time, seconds a puff lives, its size in px (×2.5 over torn gas tanks) */
 };
 const STRUCT_CH = { L:1, H:1, X:1, M:1, Z:1, V:1, K:1, G:1, U:1 };
 /* the lines keep their side through every bend, as real pipework does: a line you follow never changes colour at a joint.
@@ -37,7 +38,7 @@ function structWalk(get,x,y){ const c=get(x,y); if(c==='H') return 1; if(c!=='X'
 
 function structLayout(get,w,h){
   const at=(x,y)=>(x<0||y<0||x>=w||y>=h)?'#':get(x,y), DV=STRUCT_DV, OPP=STRUCT_OPP, DIRS=STRUCT_DIRS;
-  const L={ pipes:[], jboxes:[], ports:[], manifolds:[], mains:[], walls:[] };
+  const L={ pipes:[], jboxes:[], ports:[], manifolds:[], mains:[], walls:[], leaks:[] };
   const nb=(x,y,d)=>at(x+DV[d][0],y+DV[d][1]);
   const sameT=(a,b)=>a===b||a==='X'||b==='X';
   const axOf=(x,y)=>{ const ax=new Set(DIRS.filter(d=>structPipe(nb(x,y,d))&&sameT(at(x,y),nb(x,y,d))).map(d=>DV[d][0]?'h':'v')); return ax.size===1?[...ax][0]:null; };
@@ -116,11 +117,11 @@ function structLayout(get,w,h){
   const seenG=new Set(); L.silos=[];
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const c=at(x,y); if((c==='G'||c==='U')&&!seenG.has(x+','+y)){ for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]]) seenG.add((x+a)+','+(y+b));
     const S={x,y,dmg:c==='U',ports:[]}; for(const p of L.ports) if(p.x>=x&&p.x<=x+1&&p.y>=y&&p.y<=y+1){ const v=DV[p.side]; S.ports.push({x:p.px+0.5-v[0]*0.5, z:p.py+0.5-v[1]*0.5, vx:v[0], vz:v[1], h:p.h}); }
-    L.silos.push(S); } }
+    L.silos.push(S); if(S.dmg) L.leaks.push({x:x+1.35,z:y+1.45,h:1.1,big:true},{x:x+1.1,z:y+0.7,h:0.65,big:true}); } }
   /* ruptured mains */
   const seenZ=new Set();
   for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(at(x,y)==='Z'&&!seenZ.has(x+','+y)){ const vert=at(x,y+1)==='Z'&&at(x+1,y)!=='Z';
-    for(let i=0;i<3;i++) seenZ.add(vert?x+','+(y+i):(x+i)+','+y); L.mains.push({x,y,vert}); }
+    for(let i=0;i<3;i++) seenZ.add(vert?x+','+(y+i):(x+i)+','+y); L.mains.push({x,y,vert}); L.leaks.push(vert?{x:x+0.5,z:y+1.3,h:0.5}:{x:x+1.7,z:y+0.5,h:0.5}); }
   /* walls: per tile, the pieces that stand on it (boxes in plan with a height) */
   const wconn=(x,y)=>DIRS.filter(d=>structWallCh(nb(x,y,d)));
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const c=at(x,y); if(!structWallCh(c)) continue;
@@ -201,3 +202,14 @@ function structSprite(k){ if(STRUCT_SPR[k]) return STRUCT_SPR[k]; const c=docume
     R(33,6,2,2,'#1a120c'); R(34,8,2,2,'#7ff6ff'); R(32,5,2,1,'#cfefff'); R(36,9,1,2,'#7ff6ff'); R(31,10,1,2,'#cfefff');
     R(37,17,9,4,'#0a0b10'); R(38,18,7,2,'#8b6a45'); R(36,16,2,6,'#0a0b10'); R(36,17,1,4,'#5d6f83'); R(28,21,3,1,'#7ff6ff'); R(22,21,2,1,'#cfefff'); }
   return STRUCT_SPR[k]=c; }
+
+/* 2D: vapour over the leaks (broken stretches, Ruptured Mains, and thick clouds over torn gas tanks), drawn every frame over the ground
+   where the map has been seen; ctx is in world pixels (TILE a tile). */
+function structFx2D(ctx,m,now,T){ const L=m.struct; if(!L) return; const V=STRUCT.vapour2d, t=now/1000;
+  for(const p of L.pipes) if(p.leak&&!p._lk){ p._lk=1; L.leaks.push({x:p.leak.x,z:p.leak.z,h:p.leak.y}); }
+  for(const l of L.leaks){ const tx=Math.floor(l.x), ty=Math.floor(l.z); if(!G.seen[ty*m.w+tx]) continue;
+    const big=l.big?2.5:1, n=Math.round(V.puffs*(l.big?2:1)), bx=l.x*T, by=l.z*T-l.h*STRUCT.lift*T/16, seed=tx*7.1+ty*3.3;
+    for(let i=0;i<n;i++){ const k=((t/V.every)+i/n+seed)%1, sway=Math.sin(k*5+i*1.7+seed)*6*big;
+      const x=bx+sway+k*10*big, y=by-k*34*big, r=V.size*big*(0.35+k*0.9), a=(l.big?0.55:0.4)*Math.sin(Math.PI*Math.min(1,k*1.3));
+      ctx.fillStyle=`rgba(223,238,245,${a.toFixed(3)})`; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); }
+    if(l.big){ const a=0.18+0.06*Math.sin(t*1.3+seed); ctx.fillStyle=`rgba(210,232,242,${a.toFixed(3)})`; ctx.beginPath(); ctx.ellipse(bx-6,l.z*T+10,T*0.9,T*0.35,0,0,7); ctx.fill(); } } }
