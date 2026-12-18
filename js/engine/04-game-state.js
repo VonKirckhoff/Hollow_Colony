@@ -21,7 +21,7 @@ const ui={ mode:'menu', mouse:{x:0,y:0,wx:0,wy:0,inWin:false}, drag:null, pan:nu
 let NEXT_ID=1;
 
 function newGame(mission, diffKey){
-  const map=loadMap(mission.map);
+  const map=loadMap(mission.map); mapUnmend(map);   /* what was mended in the last game is broken again */
   const N=map.w*map.h;
   const asSwarm=mission.side==='swarm';
   G={ mission, map, side:asSwarm?'swarm':'corps', diff:asSwarm?DIFFICULTY.normal:(DIFFICULTY[diffKey]||DIFFICULTY.normal), corpsDiff:asSwarm?(SWARM_DIFF[diffKey]||SWARM_DIFF.normal):null, diffKey, ents:[], fx:[], shots:[], decals:[], time:0, speed:1,

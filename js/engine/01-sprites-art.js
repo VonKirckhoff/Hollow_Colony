@@ -138,6 +138,9 @@ const ART = {
   chargesite(){ const [c,x]=pxCtx(16,16); const P=PALETTE;
     for(let i=0;i<8;i++){ x.fillStyle=i%2?P.k:P.r; x.fillRect(i*2,0,2,2); x.fillRect(i*2,14,2,2); x.fillRect(0,i*2,2,2); x.fillRect(14,i*2,2,2); }
     x.fillStyle=P.r; x.fillRect(7,4,2,8); x.fillRect(4,7,8,2); return c; },
+  mendsite(){ const [c,x]=pxCtx(16,16); const P=PALETTE;   /* a wrench on a hazard frame */
+    for(let i=0;i<8;i++){ x.fillStyle=i%2?P.k:P.y; x.fillRect(i*2,0,2,2); x.fillRect(i*2,14,2,2); x.fillRect(0,i*2,2,2); x.fillRect(14,i*2,2,2); }
+    x.fillStyle='#b9c2cc'; for(let i=0;i<6;i++) x.fillRect(4+i,10-i,2,2); x.fillRect(9,3,2,2); x.fillRect(11,5,2,2); return c; },
   charge(){ const [c,x]=pxCtx(16,16); const P=PALETTE;
     x.fillStyle=P.k; x.fillRect(3,4,10,11); x.fillStyle=P.O; x.fillRect(4,5,8,9); x.fillStyle=P.o; x.fillRect(4,5,8,2);
     x.fillStyle=P.k; x.fillRect(5,9,6,3); x.fillStyle=P.r; x.fillRect(6,10,4,1); x.fillStyle=P.k; x.fillRect(7,1,2,4); x.fillStyle=P.r; x.fillRect(7,0,2,2); return c; },

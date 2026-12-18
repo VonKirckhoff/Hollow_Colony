@@ -47,6 +47,14 @@ function makeApi(){
     charge:tag=>(G.charges&&G.charges[tag])?G.charges[tag].state:null,
     chargeResets:tag=>(G.charges&&G.charges[tag]&&G.charges[tag].resets)||0,
     chargeFuse:tag=>{ const c=G.ents.find(e=>!e.dead&&e.type==='charge'&&e.tag===tag); return c?Math.ceil(c.fuse):null; },
+    /* Mend sites (Dec 2026): mendSite(tag, [x,y,w,h], ch[, {name,sec}]) marks a broken piece of the map (pipes, tanks) an Engineer can mend on your order (right-click);
+       whole, its tiles become ch. mended(tag) is null, 'site', 'busy' (begun) or 'done'. pipesOk(): the manifold's lamp turns green. */
+    mendSite(tag,box,ch,opt={}){ const sz=box[2]===2&&box[3]===2?2:1, b=makeBuilding('mendsite','corps',box[0]+(sz===2?0:box[2]>>1),box[1]+(sz===2?0:box[3]>>1),true); G.stats.built--;
+      b.size=sz; b.x=(b.tx+sz/2)*TILE; b.y=(b.ty+sz/2)*TILE; b.tag=tag; b.box=box; b.ch=ch; b.invuln=true; b.maxHp=UNITS.engineer.repair*(opt.sec||MEND.sec); b.hp=0; (G.mends=G.mends||{})[tag]='site'; return b; },
+    mended:tag=>(G.mends&&G.mends[tag])||null,
+    mendOff(tag){ for(const e of G.ents) if(e.type==='mendsite'&&e.tag===tag) e.dead=true; },
+    pipesOk(){ G.pipesOk=true; structRefresh(G.map,true); },
+    flarePack(at,n){ const p=ptWorld(at); if(p) dropFlares(p.x,p.y,n); },
     /* Generators: online() = how many run right now; generatorAt(at) = the generator on that point. */
     online:()=>G.ents.filter(e=>!e.dead&&e.def&&e.def.generator&&e.powered).length,
     generatorAt(at){ const p=ptWorld(at); if(!p) return null; return G.ents.find(e=>!e.dead&&e.def&&e.def.generator&&Math.hypot(e.x-p.x,e.y-p.y)<TILE*2)||null; },

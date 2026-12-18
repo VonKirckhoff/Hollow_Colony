@@ -25,6 +25,11 @@ with sync_playwright() as p:
     check('Ruptured Mains (3 tiles each)', r['mains']*3==r['zt'], r); check('every wall tile', r['walls']==r['wt'], r)
     check('runs go into the rock', r['rock']>=3, r); check('T junctions get a box', r['jb']>=2, r); check('broken stretches leak', r['broken']==r['xt'] and r['leaks']==r['xt'], r)
     check('the gas tanks south of the manifold, intact and torn, each fed', r['silos']==[[30,33,True,1],[33,33,False,1]], r)
+    # a run with an apparatus at both ends gets a coupling at each (Dec 2026); every tile still laid out once
+    r=J(pg,"""()=>{ const out={}; for(const [k,rows] of Object.entries({ one:['GGLUU','GG.UU'], long:['MMLLLGG','MM...GG'], bend:['MML..','MML..','..LGG','...GG'], high:['GGHHMM','GG..MM'], ramp:['GGLHHLMM','GG....MM'], broken:['GGLXLUU','GG...UU'], loop:['LLL','L.L','LLL'], ring:['MMLL','MM.L','...L','GG.L','GGLL'] })){
+      const w=rows.reduce((n,q)=>Math.max(n,q.length),0)+4, L=structLayout((x,y)=>(rows[y-2]||'')[x-2]||'.',w,rows.length+4), ports=[...L.manifolds,...L.silos].map(q=>q.ports.length).sort();
+      const tiles=rows.join('').replace(/[^LHX]/g,'').length, laid=L.pipes.length+L.jboxes.length, uniq=new Set(L.pipes.concat(L.jboxes).map(p=>p.x+','+p.y)).size; out[k]=[ports.join(),tiles===laid&&uniq===laid]; } return out; }""")
+    check('a run between two apparatuses has a coupling at both ends', all(r[k]==['1,1',True] for k in ('one','long','high','ramp','broken','ring')) and r['bend'][1] and r['loop']==['',True], r)
     # a line keeps its colour through every joint: at each edge two pipe tiles share, the main of one meets the main of the other;
     # and the lines going straight through a junction box keep their side
     r=J(pg,"""()=>{ const L=__hc.G.map.struct, ends={}, bad=[], key=q=>(Math.round(q[0]*20))+','+(Math.round(q[2]*20));

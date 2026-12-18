@@ -106,6 +106,10 @@ function structLayout(get,w,h){
     if(c.length===0){ visit(x,y,'W','E',endKind(x,y,'W'),endKind(x,y,'E'),signOf([1,0])); continue; }
     if(c.length===1){ const d=c[0], port=portCh(nb(x,y,d)), sg=signOf(DV[d]); visit(x,y,OPP[d],d,endKind(x,y,OPP[d]),port?'port':'join',sg);
       if(port){ L.ports.push({x:x+DV[d][0],y:y+DV[d][1],side:OPP[d],h:tH(x,y),px:x,py:y}); edges.add(ek(x,y,d)); } else walk(x,y,d,sg); } }
+  /* a run with an apparatus at both ends (manifold to tanks, tank to tank): it starts at one of them, so both get their coupling (Dec 2026) */
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ if(!structPipe(at(x,y))||done.has(x+','+y)) continue; const c=conn(x,y), d=c.length===2&&c.find(e=>portCh(nb(x,y,e))); if(!d) continue;
+    const out=c.find(e=>e!==d), far=portCh(nb(x,y,out)), sg=signOf([-DV[d][0],-DV[d][1]]), port=e=>{ L.ports.push({x:x+DV[e][0],y:y+DV[e][1],side:OPP[e],h:tH(x,y),px:x,py:y}); edges.add(ek(x,y,e)); };
+    visit(x,y,d,out,'port',far?'port':'join',sg); port(d); if(far) port(out); else walk(x,y,out,sg); }
   for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(structPipe(at(x,y))&&!done.has(x+','+y)){ const c=conn(x,y); if(c.length!==2) continue; const sg=signOf([-DV[c[0]][0],-DV[c[0]][1]]); visit(x,y,c[0],c[1],'join','join',sg); edges.add(ek(x,y,c[0])); walk(x,y,c[1],sg); }   /* closed loops */
   /* manifolds (2×2: the top-left of each block of M) and their couplings */
   const seenM=new Set();
@@ -169,7 +173,7 @@ function structPaint(x,L,T=16){ const LF=STRUCT.lift, P=(px,pz,h)=>[px*T,pz*T-h*
       for(const c of p.caps){ const [px,py]=P(c.pt[0],c.pt[2],c.pt[1]); x.fillStyle=c.torn?'#1a120c':'#8e969e'; x.beginPath(); x.arc(px,py,c.r*T*1.1,0,7); x.fill(); if(c.torn&&c.r>0.13){ x.fillStyle='#cfefff'; x.fillRect(px-1,py-2,2,1); } } }
     else if(it.j){ const j=it.j; for(const l of j.stubs) lane(l); const [px,py]=P(j.x+0.5,j.y+0.5,j.h); x.fillStyle='#0a0b10'; x.fillRect(px-6,py-6,12,12); x.fillStyle='#55626e'; x.fillRect(px-5,py-5,10,10); x.fillStyle='#e2463a'; x.fillRect(px-2,py-8,4,2); }
     else if(it.m){ const m=it.m; for(const pt of m.ports){ const [px,py]=P(pt.x-pt.vx*0.15,pt.z-pt.vz*0.15,pt.h+0.26), side=pt.vx!==0; x.fillStyle='#0a0b10'; x.fillRect(px-(side?3:7),py-(side?7:3),side?6:14,side?14:6); x.fillStyle='#55626e'; x.fillRect(px-(side?2:6),py-(side?6:2),side?4:12,side?12:4); }
-      x.drawImage(structSprite('manifold'),m.x*T,m.y*T); }
+      x.drawImage(structSprite('manifold'),m.x*T,m.y*T); if(L.ok){ x.fillStyle='#5fe38a'; x.fillRect(m.x*T+27,m.y*T+22,3,2); } }   /* every break mended: the lamp is green */
     else if(it.g){ const g=it.g; for(const pt of g.ports){ const [px,py]=P(pt.x-pt.vx*0.12,pt.z-pt.vz*0.12,pt.h+0.25), side=pt.vx!==0; x.fillStyle='#0a0b10'; x.fillRect(px-(side?3:6),py-(side?6:3),side?6:12,side?12:6); x.fillStyle='#55626e'; x.fillRect(px-(side?2:5),py-(side?5:2),side?4:10,side?10:4); x.fillStyle='#a8322b'; x.fillRect(px-1,py-(side?8:5),2,2); }
       x.drawImage(structSprite(g.dmg?'tanksU':'tanks'),g.x*T,g.y*T); }
     else if(it.mn){ const m=it.mn, s=structSprite('main'); if(m.vert){ x.save(); x.translate((m.x+0.5)*T,(m.y+1.5)*T); x.rotate(Math.PI/2); x.drawImage(s,-24,-16); x.restore(); } else x.drawImage(s,m.x*T,(m.y+1)*T-s.height); }

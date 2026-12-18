@@ -18,11 +18,13 @@ HEAD='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{
     G.vars.ambushAt=null; G.vars.ambush=[]; step(1); return G; },
   build=(open)=>{ const G=__hc.G, e=eng(); G.salvage=Math.max(G.salvage,120); G.salvage-=120; e.order={type:'build',btype:'relay',tx:36,ty:34}; e.path=null;
     for(let i=0;i<60&&!(relay()&&relay().built);i++){ calm(); step(1); } const up=relay()&&relay().built;
-    if(up&&!open&&!G.vars.guarded){ step(0.5); G.vars.guarded=true; G.api.complete('guard'); }   /* the tower's Sentry Gun (Dec 2026) is tested in its own cases */
+    G.vars.tanksOk=true;   /* the torn gas tanks (Dec 2026): mend.py */
+    if(up&&!open&&!G.vars.guarded){ step(0.5); G.vars.guarded=true; G.vars.tanksOk=true; G.api.complete('guard'); }   /* the tower's Sentry Gun (Dec 2026) is tested in its own cases */
     return up; },
   sentryAt=(tx,ty)=>{ const G=__hc.G, e=eng(); selectEntities([e]); startPlacing('sentry'); if(!ui.placing) return 'no placing'; ui.mouse.wx=(tx+.5)*TILE; ui.mouse.wy=(ty+.5)*TILE; const s0=G.salvage; tryPlace(false); ui.placing=null; return G.salvage<s0?'ordered':'refused'; },
   guardUp=()=>{ for(let i=0;i<40&&!__hc.G.vars.guarded;i++){ calm(); step(1); } return __hc.G.vars.guarded; },
-  landed=()=>{ for(let i=0;i<70&&!kit();i++){ calm(); step(1); } return kit(); }; try{ '''
+  piped=()=>{ const G=__hc.G; G.mends=G.mends||{}; for(const p of DUST_PIPES) G.mends['pipe-'+p.id]='done'; for(const e of G.ents) if(e.type==='mendsite') e.dead=true; step(1); },   /* the gas main (Dec 2026) is tested in mend.py */
+  landed=()=>{ for(let i=0;i<70&&!kit();i++){ calm(); step(1); } const first=eng(); for(const u of corps()) if(u.type==='engineer'&&u!==first) u.dead=true;   /* the second Engineer of the first drop (Dec 2026) is out of these cases */ return kit(); }; try{ '''
 TAIL=''' }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }'''
 CASES=[
 ('the squad and the pad','''__hc.startMission(MISSIONS.find(m=>m.id==='dust-landing')); const G=__hc.G; step(0.5); const c=t=>corps().filter(u=>u.type===t).length;
@@ -33,7 +35,7 @@ CASES=[
   step(10); const o=G.objectives.find(o=>o.id==='relay'); ok(/salvage \\d+\\/120/.test(o.text),'it shows the salvage ('+o.text+')');
   ok(G.msgs.some(m=>/press R/.test(m.text||m.t||'')),'Kessler explains how to build it'); step(40); ok(!lz().flight&&!lz().ship&&!G.vars.drop1,'no drop without a tower');'''),
 ('the tower brings the first drop and the kit','''const G=start(); ok(build(),'the Engineer builds the tower'); step(1); ok(G.vars.drop1&&lz().flight,'the drop is on its way');
-  const cargo=lz().flight.cargo.slice().sort().join(','); ok(cargo==='pyro,trooper,trooper,trooper','three Troopers and a Pyro, no Engineer ('+cargo+')'); ok(G.objectives.find(o=>o.id==='relay').state==='done','tower objective done');
+  const cargo=lz().flight.cargo.slice().sort().join(','); ok(cargo==='engineer,pyro,trooper,trooper,trooper','three Troopers, a Pyro and a second Engineer ('+cargo+')'); ok(G.objectives.find(o=>o.id==='relay').state==='done','tower objective done');
   ok(!site(),'no Breach point yet'); const k=landed(); ok(!!k,'the kit lies by the pad'); ok(G.objectives.some(o=>o.id==='kit'&&o.state==='active'),'objective: pick up the kit');
   const tr=corps().find(u=>u.type==='trooper'); tp(tr,k.x/TILE-0.5,k.y/TILE-0.5); step(2); ok(kit()&&!tr.kit,'a Trooper leaves it lying');
   tp(tr,44,33); const e=eng(); tp(e,k.x/TILE-0.5,k.y/TILE-0.5); step(1); ok(!kit()&&e.kit&&e.kit.tag==='breach','the Engineer takes it'); step(3);
@@ -67,13 +69,13 @@ CASES=[
 ('nothing left to pay with: spare parts','''const G=start(); for(const c of G.ents) if(c.kind==='crate'&&c.value) c.dead=true; G.salvage=30; step(1); ok(G.salvage>=120,'the station makes up the rest ('+G.salvage+')');
   ok(G.msgs.some(m=>/spare parts/.test(m.text||m.t||'')),'Kessler says so');'''),
 ('the pickup needs the tower: rebuild it first','''const G=start(); build(); landed(); G.vars.second=true; G.vars.open=true; const r=relay(); kill(r,null); step(1);
-  for(const h of G.ents) if(!h.dead&&h.type==='hive') kill(h,null); step(2); ok(G.vars.homeward&&!G.vars.extract,'nests ash, tower down: no pickup yet');
+  for(const h of G.ents) if(!h.dead&&h.type==='hive') kill(h,null); step(2); piped(); ok(G.vars.homeward&&!G.vars.extract,'nests ash, tower down: no pickup yet');
   ok(G.objectives.some(o=>o.id==='rerelay'&&o.state==='active'),'objective: rebuild the tower'); ok(!lz().flight&&!lz().ship,'no ship on her way'); step(20); ok(!G.vars.extract,'still none');
   ok(build(),'a new tower'); step(1); ok(G.vars.extract&&lz().flight&&lz().flight.pickup,'then the Icarus comes for the pickup'); ok(G.timer&&Math.round(G.timer.end-G.time)>=55,'in about 60 s');'''),
-('tower standing: the pickup comes at once','''const G=start(); build(); landed(); G.vars.second=true; G.vars.open=true; for(const h of G.ents) if(!h.dead&&h.type==='hive') kill(h,null); step(2);
+('tower standing: the pickup comes at once','''const G=start(); build(); landed(); G.vars.second=true; G.vars.open=true; for(const h of G.ents) if(!h.dead&&h.type==='hive') kill(h,null); step(2); piped();
   ok(G.vars.extract&&!G.objectives.some(o=>o.id==='rerelay'),'no rebuild needed, the ship is called');'''),
 ('no tower, no Engineer: a flare on the pad brings the pickup (Dec 2026)','''const G=start(); build(); landed(); G.vars.second=true; G.vars.open=true; G.vars.breach=true; G.charges={breach:{state:'blown'}}; kill(relay(),null); step(1); const e=eng(); e.invuln=false; e.dead=true; step(1);
-  for(const h of G.ents) if(!h.dead&&h.type==='hive') kill(h,null); step(2); ok(!G.over,'not lost'); ok(G.vars.homeward&&!G.vars.extract&&!G.vars.blind,'no ship yet, no blind approach');
+  for(const h of G.ents) if(!h.dead&&h.type==='hive') kill(h,null); step(2); piped(); ok(!G.over,'not lost'); ok(G.vars.homeward&&!G.vars.extract&&!G.vars.blind,'no ship yet, no blind approach');
   const o=G.objectives.find(o=>o.id==='rerelay'); ok(o&&o.state==='active'&&/flare/.test(o.text),'objective: a flare on the pad ('+(o&&o.text)+')'); ok(G.markers.some(m=>m.id==='flare'),'the pad is marked');
   ok(G.msgs.some(m=>/press L/.test(m.text||m.t||'')),'Kessler explains how');
   const t=corps().find(u=>u.type==='trooper'), p=lz(); tp(t,p.x/TILE-0.5,p.y/TILE-6.5); selectEntities([t]); const f0=G.flares;
@@ -82,11 +84,11 @@ CASES=[
   ok(G.timer&&Math.round(G.timer.end-G.time)>=55&&Math.round(G.timer.end-G.time)<=60,'in about 60 s ('+Math.round(G.timer.end-G.time)+')'); ok(o.state==='done','objective done');
   ok(G.msgs.some(m=>/sees your flare/.test(m.text||m.t||'')),'Varga says so');'''),
 ('out of flares with the tower down: one more from the locker (Dec 2026)','''const G=start(); build(); landed(); G.vars.second=true; G.vars.open=true; kill(relay(),null); step(1); G.flares=0;
-  for(const h of G.ents) if(!h.dead&&h.type==='hive') kill(h,null); step(2); ok(G.flares===1,'one flare given ('+G.flares+')');
+  for(const h of G.ents) if(!h.dead&&h.type==='hive') kill(h,null); step(2); piped(); ok(G.flares===1,'one flare given ('+G.flares+')');
   G.flares=0; step(1); ok(G.flares===1,'and again once it is gone'); ok(!G.vars.extract,'no ship without the flare');'''),
 ('nobody can throw a flare and no Engineer: a blind approach','''const G=start(); build(); landed(); G.vars.second=true; G.vars.open=true; G.vars.breach=true; G.charges={breach:{state:'blown'}}; kill(relay(),null); step(1);
   for(const u of corps()) if(u.type!=='medic'){ u.invuln=false; u.dead=true; } step(1);
-  for(const h of G.ents) if(!h.dead&&h.type==='hive') kill(h,null); step(2); ok(!G.over,'not lost'); ok(G.vars.blind&&G.vars.extract,'the Icarus comes in blind');
+  for(const h of G.ents) if(!h.dead&&h.type==='hive') kill(h,null); step(2); piped(); ok(!G.over,'not lost'); ok(G.vars.blind&&G.vars.extract,'the Icarus comes in blind');
   ok(G.timer&&Math.round(G.timer.end-G.time)>=DUST_BLIND-3,'slower ('+Math.round(G.timer.end-G.time)+' s)'); ok(G.objectives.find(o=>o.id==='rerelay').state==='failed','the flare objective fails');'''),
 ('the tower comes first: no Sentry Gun before it stands (Dec 2026)','''const G=start(); const e=eng(); G.salvage=120; selectEntities([e]);
   ok(waitsFirst('sentry')&&!waitsFirst('relay'),'a Sentry Gun waits for the tower, the tower does not');

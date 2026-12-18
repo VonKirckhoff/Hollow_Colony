@@ -10,6 +10,7 @@ function updateBuilding(b,dt){
   const d=b.def;
   if(d.generator) updateGenerator(b,dt);
   if(d.armTime) updateChargeSite(b,dt);
+  if(d.mend) updateMendSite(b,dt);
   if(d.fuse) updateCharge(b,dt);
   if(d.regen){ b.calm=(b.calm||0)+dt; if(b.calm>d.regenDelay && b.hp<b.maxHp) b.hp=Math.min(b.maxHp,b.hp+d.regen*dt); }
   if(d.income&&b.faction==='corps') G.salvage+=d.income*dt;   /* a loyal relay (Rogue) pays the other side */
@@ -44,6 +45,17 @@ function updateBuilding(b,dt){
   }
 }
 
+/* Mend sites (Dec 2026): a break in the station's pipes or tanks that an Engineer makes whole, g.mendSite(tag,box,ch,opt) in 14. Only on your order
+   (noBlock keeps him from starting by himself), as an ordinary repair: b.hp climbs, the rest of the squad covers him. Whole: the tiles change (mendTiles). */
+const MEND={ sec:15 };   /* seconds one Engineer needs for a break (a Lieutenant half of it, two Engineers together half of it) */
+function updateMendSite(b,dt){ const f=b.hp/b.maxHp, busy=b.hp>(b.hp0||0)+1e-6; b.hp0=b.hp; if(busy&&G.mends[b.tag]==='site') G.mends[b.tag]='busy';
+  b.status=busy||f>0.02?{ txt:`REPAIR ${Math.floor(f*100)}%`, col:busy?'#5fe3b0':'#ffb347', size:busy?CHARGE_LABEL.size:0 }:null;
+  if(b.hp<b.maxHp) return; b.dead=true; G.mends[b.tag]='done'; G.sel=G.sel.filter(x=>x!==b); mendTiles(b.box,b.ch); SFX.play('complete',b.x,b.y); G.selDirty=true;
+  const [x,y,w,h]=b.box; for(let i=0;i<14;i++) G.fx.push({k:'steam',x:(x+Math.random()*w)*TILE,y:(y+Math.random()*h)*TILE,vx:rand(-20,20),vy:rand(-40,-12),t:rand(0.7,1.3),max:1.3}); G.fx.push({k:'landring',x:b.x,y:b.y,t:0.8,max:0.8}); }
+/* the sign round it: an amber dashed frame that turns into a green bar while he works (2D ground, and the 3D top layer) */
+function drawMendSite(b,now){ const [bx,by,w,h]=b.box, x=bx*TILE, y=by*TILE, W=w*TILE, H=h*TILE, f=b.hp/b.maxHp, p=0.5+0.5*Math.sin(now/260);
+  ctx.save(); ctx.lineWidth=2; ctx.setLineDash([7,5]); ctx.lineDashOffset=-now/60; ctx.strokeStyle='rgba(0,0,0,.6)'; ctx.strokeRect(x-3,y-3,W+6,H+6); ctx.strokeStyle=`rgba(255,179,71,${0.45+0.4*p})`; ctx.strokeRect(x-4,y-4,W+8,H+8); ctx.setLineDash([]);
+  if(f>0.02){ ctx.fillStyle='#000'; ctx.fillRect(x-1,y+H+7,W+2,7); ctx.fillStyle='#5fe3b0'; ctx.fillRect(x,y+H+8,Math.round(W*f),5); } ctx.restore(); }
 /* Generators (mission objects): start broken, come online when fully repaired, shut down when badly damaged.
    A running generator lights the area around it (see computeFog). */
 function updateGenerator(b,dt){
@@ -117,6 +129,12 @@ function dropKit(x,y,kit,quiet){ const c={ id:NEXT_ID++, kind:'crate', kit, x, y
 function kitPickup(c){ const u=G.ents.find(e=>e.kind==='unit'&&!e.dead&&!e.downed&&e.faction==='corps'&&e.def.builder&&!e.kit&&dist(e,c)<e.r+16); if(!u) return;
   c.dead=true; u.kit=c.kit; SFX.play('ready'); bark(u,'build');
   G.fx.push({k:'text',x:c.x,y:c.y-14,t:1.4,max:1.4,txt:c.kit.name.toUpperCase(),col:'#ff8a6a'}); G.selDirty=true; }
+/* a pack of flares (Dec 2026): any soldier takes it, crate.flarePack = how many */
+function dropFlares(x,y,n){ const c={ id:NEXT_ID++, kind:'crate', flarePack:n, x, y, r:10, faction:'none', value:0 }; G.ents.push(c); G.pings.push({x,y,t:0,col:'#ff9a3c'}); return c; }
+function flarePickup(c){ const u=G.ents.find(e=>e.kind==='unit'&&!e.dead&&!e.downed&&e.faction==='corps'&&dist(e,c)<e.r+12); if(!u) return; c.dead=true; G.flares+=c.flarePack; SFX.play('pickup'); G.selDirty=true;
+  G.fx.push({k:'text',x:c.x,y:c.y-12,t:1.4,max:1.4,txt:`+${c.flarePack} FLARES`,col:'#ff9a3c'}); }
+function drawFlarePack(c,now){ const x=Math.round(c.x-10), y=Math.round(c.y-8+Math.sin(now/300+c.id)*1.5); ctx.fillStyle='#2b3038'; ctx.fillRect(x,y,20,14); ctx.fillStyle='#3d4552'; ctx.fillRect(x+1,y+1,18,3);
+  for(let i=0;i<4;i++){ ctx.fillStyle='#c0392b'; ctx.fillRect(x+3+i*4,y-4,3,9); ctx.fillStyle='#ffd7a0'; ctx.fillRect(x+3+i*4,y-5,3,2); } ctx.fillStyle='#ff9a3c'; ctx.fillRect(x+2,y+9,16,2); }
 function drawKit(c,now){ const bob=Math.sin(now/300+c.id)*1.5, p=0.5+0.5*Math.sin(now/240);
   ctx.strokeStyle=`rgba(255,90,79,${0.35+0.45*p})`; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(c.x,c.y+4,15,8,0,0,Math.PI*2); ctx.stroke();
   const x=Math.round(c.x-12), y=Math.round(c.y-10+bob); ctx.fillStyle='#6a2a22'; ctx.fillRect(x,y,24,16); ctx.fillStyle='#f2c230'; ctx.fillRect(x,y+3,24,2); ctx.fillRect(x,y+11,24,2);

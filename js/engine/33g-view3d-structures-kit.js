@@ -90,7 +90,7 @@ function v3KitBuild(){ const L=G.map.struct; if(!L) return; const M=k3Mats(), Q=
     B.add(new THREE.TorusGeometry(0.12,0.02,6,16),M.red,[cx,j.h+0.38,cz],[Math.PI/2,0,0]); B.add(Q.cyl8,M.steel,[cx,j.h+0.33,cz],null,[0.025,0.1,0.025]);
     for(const s of j.stubs){ const a=new THREE.Vector3(...s.pts[0]), b=new THREE.Vector3(...s.pts[1]); B.add(new THREE.TubeGeometry(new THREE.LineCurve3(a,b),1,s.r,s.r>0.1?14:7,false),M[K3_LANE[s.k]]); } }
   /* ---- manifolds ---- */
-  for(const mf of L.manifolds) k3Manifold(B,M,Q,mf,grp);
+  for(const mf of L.manifolds) mf.ok=!!L.ok, k3Manifold(B,M,Q,mf,grp);
   /* ---- ruptured mains ---- */
   for(const mn of L.mains) k3Main(B,M,Q,mn);
   /* ---- gas storage: the Twin Bullet Tanks ---- */
@@ -117,7 +117,7 @@ function k3Manifold(B,M,Q,mf,grp){ const X=mf.x+1, Z=mf.y+1, box=(m,w,h,d,x,y,z)
   const g1=needle(-0.62,1.12,0.09,false), g2=needle(0.62,1.12,0.09,true); g2.rotation.z=-1.9;
   box(M.panelB,0.34,0.44,0.2,0.75,0.38,-0.62); box(M.dark,0.26,0.14,0.01,0.75,0.48,-0.515);
   const lm=new THREE.MeshBasicMaterial({color:'#ff3a2a'}), lamp=new THREE.Mesh(new THREE.SphereGeometry(0.025,8,6),lm); lamp.position.set(X+0.7,0.31+v3HBase(X,Z),Z-0.51); lamp.raycast=()=>{}; grp.add(lamp);
-  V3.kit.anim.push({k:'manifold',g1,g2,lm,lamp,seed:mf.x*7+mf.y});
+  V3.kit.anim.push({k:'manifold',g1,g2,lm,lamp,ok:mf.ok,seed:mf.x*7+mf.y});
   B.add(Q.plane,k3Stencil('MANIFOLD 3','#efe8d0'),[X,0.62,Z+0.272],null,[0.7,0.11,1]); B.add(Q.plane,k3Stencil('DO NOT OPERATE','#e2463a'),[X,0.5,Z+0.24],null,[0.58,0.08,1]);
   /* couplings for the runs that end here */
   for(const pt of mf.ports){ const side=pt.vx!==0, H=pt.h+0.26, cx=pt.x-pt.vx*0.15, cz=pt.z-pt.vz*0.15;
@@ -171,9 +171,11 @@ function k3Wall(B,M,Q,w,grp){ const cx=w.x+0.5, cz=w.y+0.5, hs=(k)=>hash2(w.x,w.
   if(w.kind==='K'&&w.straight&&hs(13)<0.3){ const ax=STRUCT_DV[w.con[1]][0]!==0; B.add(Q.plane,M.scorch,[cx+(ax?0:0.12),0.65,cz+(ax?0.12:0)],[0,ax?0:Math.PI/2,0],[1,0.9,1]); }
   if(w.kind==='K'&&hs(14)<0.35) for(let i=0;i<5;i++){ const s=0.05+hash2(w.x,i,9)*0.06; B.add(Q.dode,M.conc,[cx+(hash2(w.y,i,1)-0.5)*0.8,s*0.4,cz+(hash2(w.x,i,2)-0.5)*0.8],[i,i,0],[s,s*0.6,s]); } }
 
+/* a piece was mended (structRefresh in 03-maps.js): build the kit again */
+function v3KitRebuild(m){ if(typeof V3==='undefined'||!V3.kit||!V3.g||V3.forG!==G||!G||G.map!==m) return; V3.g.remove(V3.kit.g); V3.kit.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); V3.kit=null; v3KitBuild(); }
 /* the manifold's lamp and needles at clock T (also used by Intel, 21c) */
 function v3KitAnim(K,T){
-  for(const a of K.anim){ const on=structLamp(T+a.seed); a.lm.color.setRGB(0.15+0.85*on,0.04+0.2*on,0.03+0.15*on);
+  for(const a of K.anim){ const on=structLamp(T+a.seed); if(a.ok) a.lm.color.setRGB(0.25,0.95,0.45); else a.lm.color.setRGB(0.15+0.85*on,0.04+0.2*on,0.03+0.15*on);
     a.g1.rotation.z=0.3*Math.sin(T*0.7+a.seed)+0.06*Math.sin(T*17)+0.04*Math.sin(T*23); a.g2.rotation.z=-1.95+0.015*Math.sin(T*31); } }
 /* the moving bits: the manifold's lamp and needles, vapour from the leaks (only where seen) */
 function v3KitTick(now,dt){ const K=V3.kit; if(!K) return; const T=now/1000;

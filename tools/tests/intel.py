@@ -17,7 +17,7 @@ with sync_playwright() as p:
             ok(I&&['piperun','manifold','rupturedmain','tanks','habwall','concwall'].every(k=>I.extras.includes(k)&&INTEL_EXTRA[k]&&INFRA_PIC[k]),'Infrastructure: six entries, each with its piece of map');
             ok(/pass over it/.test(txt('manifold'))&&['tanks','habwall','concwall'].every(k=>/stopped/.test(txt(k))),'Infrastructure: bullets and sight as in FIRE_BLOCK');
             ok(/walk under it/.test(txt('piperun'))&&['manifold','rupturedmain','tanks','habwall','concwall'].every(k=>/blocks the way/.test(txt(k))),'Infrastructure: only the high run can be walked under');
-            ok(infraPiece('piperun').leaks.length===1&&infraPiece('tanks').L.silos.length===2&&infraPiece('tanks').L.silos.filter(s=>s.dmg).length===1,'Infrastructure: a torn pipe that leaks, a whole and a torn pair of tanks');
+            ok(infraPiece('piperun').leaks.length===1&&infraPiece('tanks').L.silos.length===2&&infraPiece('tanks').L.silos.filter(s=>s.dmg).length===1&&infraPiece('tanks').L.silos.every(s=>s.ports.length===1),'Infrastructure: a torn pipe that leaks, a whole and a torn pair of tanks, the run between them bolted on at both ends');
             const t0=document.querySelector('#intel-tabs').offsetHeight; ok(t0<45,'the eight tabs stand on one row ('+t0+' px)'); }
           ok(W.buildings.includes('shaft')&&W.extras.includes('heart'),'Swarm: Brood Shaft and Her Seed'); ok(O.extras.includes('raiders'),'Other: the raiders');
           ok(ROGUE_INTEL.some(x=>x.id==='choirpod'),'Rogue Strain: the Choir Pod');

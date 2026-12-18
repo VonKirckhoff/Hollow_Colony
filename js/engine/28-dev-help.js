@@ -968,6 +968,7 @@ const DEV_HELP = {
   'OBJ_BAND|time':'Seconds one band shows (it opens, holds and closes in that time).',
   'OBJ_BAND|gap':'Seconds between two bands when several objectives are reached at once.',
   'OBJ_BAND|optional':'Also show the band for optional objectives.',
+  'MEND|sec':'Seconds an Engineer needs to mend a break in the station\'s pipes or tanks (Dust Landing). From the next site on.',
   'CHARGE_LABEL|size':'Font size (px) of a charge\'s label while an Engineer arms it (ARMING x%) and of its fuse countdown. Other status labels stay 10 px; 16 keeps the pixel font crisp.',
   'OBJ_HUD|linger':'Seconds a done or failed objective stays in the objectives panel (struck through) before it disappears; only open objectives remain.',
   'PROX_PING|on':'Tracker pings on the map for enemies in the dark close to what you see (Hive Sense colours when you play the Mycelium).',

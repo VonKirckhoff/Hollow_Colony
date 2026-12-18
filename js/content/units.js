@@ -105,6 +105,8 @@ const BUILDINGS = {
                desc:'Colony power. Starts broken: Engineers repair it. Running, it lights the area around it, and the Mycelium\'s Brood comes for the light. It shuts down when badly damaged.' },
   chargesite:{ name:'Charge Site', faction:'corps', size:1, hp:1, sight:2, art:'chargesite', ground:true, noBlock:true, armTime:20,
                desc:'Seismic charge site. An Engineer standing still on it arms a charge.' },
+  mendsite:  { name:'Damaged Pipework', faction:'corps', size:1, hp:100, sight:1, art:'mendsite', ground:true, noBlock:true, noDestroy:true, mend:true,
+               desc:'A break in the station\'s gas supply. Select an Engineer and right-click it: he mends it. He never starts on it by himself.' },
   charge:    { name:'Seismic Charge', faction:'corps', size:1, hp:320, sight:4, art:'charge', fuse:75, blast:4.5, blastDamage:450,
                desc:'Armed seismic charge. It must survive until the fuse runs out. Engineers can repair it.' },
   mortar:    { name:'Mortar', faction:'corps', size:1, hp:300, sight:3, art:'mortar', buildTime:12,   /* buildTime: Needle and Thread's Engineers build a destroyed one again */

@@ -257,7 +257,7 @@ const INFRA_PIC = {
   piperun:     { map:['HHHHLLXL'], icon:['HLX'], man:1.5 },   /* man: a Trooper walks under the high run, at this tile */
   manifold:    { map:['LMML','.MM.'], icon:['MM','MM'] },
   rupturedmain:{ map:['ZZZ'], icon:['ZZZ'] },
-  tanks:       { map:['GG.UU','GG.UU'], icon:['UU','UU'] },
+  tanks:       { map:['GGLUU','GG.UU'], icon:['UU','UU'] },
   habwall:     { map:['VVVVV','....V','....V'], icon:['VVV','..V'], dust:true, at:[7,8] },
   concwall:    { map:['KKKKK','....K','....K'], icon:['KKK','..K'], dust:true }
 };

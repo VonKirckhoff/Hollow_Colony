@@ -299,6 +299,7 @@ function v3Building(e){
   else if(t==='shaft'){ if(e.wall){ U.top=0.5; return g; } v3ShaftLip(g,e); top=0.6; }   /* dug by the Mycelium (Dec 2026): a lip of resin, no timber frame */
   else if(t==='generator'){ g.add(box(metal,1.6,0.9,1.2,0,0.45,0)); for(let i=0;i<4;i++) g.add(box(dark,0.08,0.6,1.22,-0.5+i*0.33,0.5,0)); g.add(cyl(plate,0.12,0.5,0.12,0.55,1.1,-0.3)); const core=box(glow('#ffb347'),0.4,0.25,0.06,0,0.6,0.62); g.add(core); U.core=core; top=1.2; }
   else if(t==='charge'){ g.add(cyl(mat('#59616f'),0.18,0.5,0.18,0,0.25,0)); g.add(box(yel,0.38,0.06,0.38,0,0.35,0)); U.blink=box(glow('#ff5a4f'),0.08,0.08,0.08,0,0.55,0); g.add(U.blink); top=0.7; }
+  else if(t==='mendsite'){ const [bx,by,w,h]=e.box, hi=e.ch==='G'?1.1:0.6, hit=new THREE.Mesh(GEO.box,V3.noSee||(V3.noSee=new THREE.MeshBasicMaterial({visible:false}))); hit.scale.set(w,hi,h); hit.position.set(bx+w/2-e.x/TILE,hi/2,by+h/2-e.y/TILE); g.add(hit); top=hi+0.2; }   /* nothing to see (the pipes are 33g's), only something to click */
   else if(t==='chargesite') top=0.2;
   else if(t==='egg'){ /* a brood bulb: a round fungal pod with light in its veins and a curled sprout on top (no lid, no petals) */
     g.add(ball(fung('#6a4a72'),0.2,0.2,0.2,0,0.2,0)); g.add(ball(fung('#7d6290'),0.12,0.12,0.12,0.13,0.12,0.06)); g.add(ball(mat('#6d8a35',{ transparent:true, opacity:0.75 }),0.09,0.09,0.09,-0.1,0.3,0.08)); g.add(ball(glow('#c7f05a'),0.05,0.05,0.05,-0.1,0.3,0.08));
@@ -903,6 +904,9 @@ function v3Small(e){
   if(e.kit){ /* a mission kit (Dust Landing's breaching kit): a dark red case with hazard-yellow bands and a glowing red lamp */
     g.add(box(mat('#6a2a22'),0.4,0.24,0.28,0,0.12,0)); g.add(box(mat('#f2c230'),0.41,0.04,0.29,0,0.07,0)); g.add(box(mat('#f2c230'),0.41,0.04,0.29,0,0.19,0));
     g.add(box(glow('#ff5a4f'),0.07,0.05,0.07,0,0.27,0)); g.userData.top=0.45; g.userData.bob=true; return g; }
+  if(e.flarePack){ /* a pack of flares: a dark box with red sticks in it */
+    g.add(box(mat('#2b3038'),0.36,0.2,0.24,0,0.1,0)); g.add(box(glow('#ff9a3c'),0.3,0.03,0.01,0,0.06,0.121)); for(let i=0;i<4;i++){ g.add(cyl(mat('#c0392b'),0.025,0.18,0.025,-0.12+i*0.08,0.24,0)); g.add(cyl(glow('#ffd7a0'),0.02,0.03,0.02,-0.12+i*0.08,0.34,0)); }
+    g.userData.top=0.45; g.userData.bob=true; return g; }
   g.add(box(mat(e.supply?'#3a6a8a':'#5a4632'),0.36,0.26,0.28,0,0.13,0)); g.add(box(mat('#f2c230'),0.37,0.05,0.29,0,0.2,0)); g.userData.top=0.4; g.userData.bob=true; return g; }
 /* ---------- the dropship (nose along +x): poses come from shipPoses in 22-squad-life.js, the same as in 2D ----------
    Nov 2026: shaped after the 2D sprite (ART.dropship, 56×40 px, 1 px = S units): a rounded, oval hull that tapers to a blunt nose and a

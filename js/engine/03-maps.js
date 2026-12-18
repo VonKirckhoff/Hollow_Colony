@@ -51,6 +51,18 @@ function refreshGround(m){ const f=renderGround(m), x=m.ground.getContext('2d');
   if(m.ground2d&&m.ground2d!==m.ground){ const y2=m.ground2d.getContext('2d'); y2.clearRect(0,0,m.ground2d.width,m.ground2d.height); y2.drawImage(m.ground,0,0); if(m.struct) structPaint(y2,m.struct); }
   const n=renderMini(m), y=m.mini.getContext('2d'); y.clearRect(0,0,m.mini.width,m.mini.height); y.drawImage(n,0,0);
   if(typeof v3GroundChanged==='function') v3GroundChanged(m); }
+/* Mending (Dec 2026): an Engineer makes a broken piece of the station whole again, so tiles change during a mission: a Ruptured Main (Z) becomes
+   a high run (H), torn tanks (U) whole ones (G). mendTiles(box,ch): box = [x,y,w,h] in tiles. The map object is shared between games (MAP_CACHE), so
+   newGame puts the original tiles back (mapUnmend) and loading a save mends them again (mendReapply, G.mended). G.pipesOk: the lamp on the manifold is green. */
+function structRefresh(m,ok){ m.struct=structLayout((X,Y)=>tileAt(m,X,Y),m.w,m.h); m.struct.ok=!!ok;
+  if(m.ground2d&&m.ground2d!==m.ground){ const x=m.ground2d.getContext('2d'); x.clearRect(0,0,m.ground2d.width,m.ground2d.height); x.drawImage(m.ground,0,0); structPaint(x,m.struct); }
+  const y=m.mini.getContext('2d'); y.clearRect(0,0,m.mini.width,m.mini.height); y.drawImage(renderMini(m),0,0);
+  if(typeof v3KitRebuild==='function') v3KitRebuild(m); }
+function mendTiles(box,ch,quiet){ const m=G.map; if(!m.tiles0) m.tiles0=m.tiles.slice(); const [x0,y0,w,h]=box;
+  for(let y=y0;y<y0+h;y++) for(let x=x0;x<x0+w;x++){ const i=y*m.w+x; m.tiles[i]=ch; m.walk[i]=TILE_DEF[ch].walk; if(G.block[i]!==2) G.block[i]=m.walk[i]?0:1; }
+  if(!quiet){ (G.mended=G.mended||[]).push({box,ch}); structRefresh(m,G.pipesOk); } }
+function mendReapply(){ if(!(G.mended||[]).length&&!G.pipesOk) return; for(const q of G.mended||[]) mendTiles(q.box,q.ch,true); structRefresh(G.map,G.pipesOk); }
+function mapUnmend(m){ if(!m.tiles0&&!(m.struct&&m.struct.ok)) return; if(m.tiles0) for(let i=0;i<m.tiles.length;i++) if(m.tiles[i]!==m.tiles0[i]){ m.tiles[i]=m.tiles0[i]; m.walk[i]=TILE_DEF[m.tiles[i]].walk; } m.tiles0=null; structRefresh(m,false); }
 function refreshAllGrounds(){ for(const m of Object.values(MAP_CACHE)) refreshGround(m); }
 /* Height map: plateau = 1, normal ground and ramps = 0, crater floor = -1. Only used to keep burrowing Swarm off plateaus and crater floors. */
 function tileAt(m,x,y){ return (x<0||y<0||x>=m.w||y>=m.h) ? '^' : m.tiles[y*m.w+x]; }

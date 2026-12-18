@@ -445,7 +445,7 @@ toWorld=function(sx,sy){ if(!v3Active()||!V3.hv) return toWorld2D(sx,sy); return
 /* mouse → map: first a soldier, creature or building under the cursor, else where the ray meets the ground (rock tops included) */
 function v3Pick(sx,sy,ents){
   const nd=new THREE.Vector2(sx/V3.w*2-1,-(sy/V3.h)*2+1); V3.ray.setFromCamera(nd,V3.cam);
-  if(ents){ const roots=[]; for(const g of V3.objs.values()) if(g.visible&&!(g.userData.ent.def&&g.userData.ent.def.ground)&&!g.userData.wreck) roots.push(g);   /* the big wreck is scenery: a click on it goes to the ground below */
+  if(ents){ const roots=[]; for(const g of V3.objs.values()) if(g.visible&&!(g.userData.ent.def&&g.userData.ent.def.ground&&!g.userData.ent.def.mend)&&!g.userData.wreck) roots.push(g);   /* the big wreck is scenery: a click on it goes to the ground below */
     const hit=V3.ray.intersectObjects(roots,true)[0]; if(hit){ let o=hit.object; while(o&&!o.userData.ent) o=o.parent; if(o&&!o.userData.ent.dead) return { x:Math.round(o.userData.ent.x), y:Math.round(o.userData.ent.y) }; } }
   const O=V3.ray.ray.origin, D=V3.ray.ray.direction; let a=0, b=-1;
   for(let t=0;t<260;t+=0.2){ const x=O.x+D.x*t, y=O.y+D.y*t, z=O.z+D.z*t; if(y<=v3H(x,z)){ b=t; break; } a=t; }
