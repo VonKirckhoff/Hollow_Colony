@@ -33,6 +33,7 @@ function k3Mats(){ if(K3.ok) return K3; const L=(o)=>v3Fogify(new THREE.MeshLamb
     glass:v3Fogify(new THREE.MeshLambertMaterial({color:'#9fd6ff',transparent:true,opacity:0.3,side:THREE.DoubleSide,depthWrite:false})),
     scorch:v3Fogify(new THREE.MeshBasicMaterial({map:(()=>{ const [c,x]=pxCtx(128,128,true), g=x.createRadialGradient(64,64,4,64,64,62); g.addColorStop(0,'rgba(10,8,6,.9)'); g.addColorStop(.6,'rgba(20,15,10,.5)'); g.addColorStop(1,'rgba(20,15,10,0)'); x.fillStyle=g; x.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); })(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}))
   });
+  K3.green=v3Fogify(new THREE.MeshLambertMaterial({map:k3Tex('#5f7458',0.5,0.35)})); K3.greenD=K3.green.clone(); K3.greenD.side=THREE.DoubleSide; v3Fogify(K3.greenD);
   K3.rustD=K3.rust.clone(); K3.rustD.side=THREE.DoubleSide; v3Fogify(K3.rustD); K3.jacketD=K3.jacket.clone(); K3.jacketD.side=THREE.DoubleSide; v3Fogify(K3.jacketD); K3.gasD=K3.gas.clone(); K3.gasD.side=THREE.DoubleSide; v3Fogify(K3.gasD);
   return K3; }
 const K3_LANE={ rust:'rust', jacket:'jacket', gas:'gas' };
@@ -91,6 +92,8 @@ function v3KitBuild(){ const L=G.map.struct; if(!L) return; const M=k3Mats(), Q=
   for(const mf of L.manifolds) k3Manifold(B,M,Q,mf,grp);
   /* ---- ruptured mains ---- */
   for(const mn of L.mains) k3Main(B,M,Q,mn);
+  /* ---- gas storage: the Twin Bullet Tanks ---- */
+  for(const sl of (L.silos||[])) k3Tanks(B,M,sl);
   /* ---- walls ---- */
   for(const w of L.walls) k3Wall(B,M,Q,w,grp);
   k3Merge(B,grp); V3.g.add(grp); }
@@ -175,3 +178,44 @@ function v3KitTick(now,dt){ const K=V3.kit; if(!K) return; const T=now/1000;
   for(const l of K.leaks){ if(!G.seen[Math.floor(l.z)*G.map.w+Math.floor(l.x)]) continue;
     if(l.burst){ l.next=(l.next??rand(1,4))-dt; if(l.next<0){ l.next=rand(2.5,6); for(let i=0;i<10;i++) V3.smoke.push({x:l.x+rand(-0.05,0.05),y:l.y+v3HBase(l.x,l.z),z:l.z+rand(-0.05,0.05),t:i*0.05,sz:rand(0.15,0.3),col:'#dfeef5',a:0.5,rise:0.3,life:rand(2,3)}); } }
     l.acc+=dt*STRUCT3D.vapour*2; while(l.acc>=1){ l.acc--; V3.smoke.push({x:l.x+l.dx*0.05,y:l.y+v3HBase(l.x,l.z),z:l.z+l.dz*0.05,t:0,sz:rand(0.12,0.2),col:'#dfeef5',a:0.4,rise:0.22,life:rand(2.5,3.5)}); } } }
+
+/* ---- the Twin Bullet Tanks (G, U): built as ordinary meshes in a scratch group, then baked into the bag ---- */
+function k3Bake(B,root){ root.updateMatrixWorld(true); root.traverse(o=>{ if(!o.isMesh) return; const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
+  if(!g.attributes.uv) g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2)); if(!g.attributes.normal) g.computeVertexNormals();
+  if(!B.by.has(o.material)) B.by.set(o.material,[]); B.by.get(o.material).push(g); }); }
+function k3Tanks(B,M,sl){ const root=new THREE.Group(); root.position.set(sl.x+1,0,sl.y+1); const dmg=sl.dmg;
+  const ms=(geo,m,x,y,z,par)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); (par||root).add(o); return o; };
+  const bx=(par,m,w,h,d,x,y,z)=>ms(new THREE.BoxGeometry(w,h,d),m,x,y,z,par);
+  const cy_=(par,m,r,h,x,y,z,seg=12)=>ms(new THREE.CylinderGeometry(r,r,h,seg),m,x,y,z,par);
+  const cx_=(par,m,r,h,x,y,z,seg=12)=>{ const o=cy_(par,m,r,h,x,y,z,seg); o.rotation.z=Math.PI/2; return o; };
+  const wheel=(par,x,y,z,r)=>{ const t=ms(new THREE.TorusGeometry(r,0.015,6,14),M.red,x,y,z,par); t.rotation.x=Math.PI/2; for(let i=0;i<2;i++){ const sp=bx(par,M.red,r*2,0.015,0.015,x,y,z); sp.rotation.y=i*Math.PI/2; } };
+  /* the pad */ bx(root,M.conc,1.9,0.1,1.9,0,0.05,0); for(const s of [-1,1]){ bx(root,M.haz,1.9,0.02,0.1,0,0.105,s*0.9); bx(root,M.haz,0.1,0.02,1.9,s*0.9,0.105,0); }
+  const r=0.33, L=1.1, cy=0.6;
+  for(const z of [-0.45,0.45]) for(const x of [-0.35,0.35]){ const brk=dmg&&z<0&&x>0, sd=bx(root,M.conc,0.16,brk?0.22:0.32,0.56,x,brk?0.11:0.16,z); if(brk) sd.rotation.z=0.2; }
+  const tank=(z,broken)=>{ const t=new THREE.Group(); t.position.set(0,cy,z); root.add(t); if(broken){ t.rotation.set(0.45,0.12,0); t.position.set(0.05,cy-0.12,z-0.12); }
+    if(!broken) cx_(t,M.green,r,L,0,0,0,28);
+    else { const geo=new THREE.CylinderGeometry(r,r,L,28,6,true), pos=geo.attributes.position, idx=geo.index.array, keep=[];
+      for(let i=0;i<idx.length;i+=3){ let ax=0,ay=0,az=0; for(let j=0;j<3;j++){ ax+=pos.getX(idx[i+j]); ay+=pos.getY(idx[i+j]); az+=pos.getZ(idx[i+j]); } const a=Math.atan2(az,ax), w=0.42*(1-Math.pow(ay/3/(L/2),2)); if(Math.abs(a-1.4)>w) keep.push(idx[i],idx[i+1],idx[i+2]); }
+      geo.setIndex(keep); geo.computeVertexNormals(); ms(geo,M.greenD,0,0,0,t).rotation.z=Math.PI/2; ms(new THREE.CylinderGeometry(r*0.97,r*0.97,L,20,1,true),M.hole,0,0,0,t).rotation.z=Math.PI/2;
+      for(const s of [-1,1]){ const lip=bx(t,M.greenD,L*0.75,0.015,0.14,0,Math.sin(1.4+s*0.42)*r+0.03,Math.cos(1.4+s*0.42)*r); lip.rotation.x=s*0.9; } }
+    for(const s of [-1,1]){ const hd=ms(new THREE.SphereGeometry(r,20,10,0,Math.PI*2,0,Math.PI/2),broken?M.greenD:M.green,s*L/2,0,0,t); hd.rotation.z=-s*Math.PI/2; hd.scale.y=0.55; }
+    for(const x of [-0.3,0.3]) ms(new THREE.TorusGeometry(r+0.01,0.016,6,28),M.steel,x,0,0,t).rotation.y=Math.PI/2;
+    cy_(t,M.steel,0.03,0.14,0.35,r+0.05,0,8); cy_(t,M.red,0.045,0.035,0.35,r+0.13,0,8);
+    ms(new THREE.PlaneGeometry(0.5,0.1),k3Stencil(z<0?'N2 · A':'N2 · B','#e8e4d6'),-0.1,0.05,r+0.012,t);
+    return t; };
+  tank(-0.45,dmg); tank(0.45,false);
+  if(dmg){ for(let i=0;i<18;i++){ const a=hash2(sl.x,i,1)*6.28, x=(hash2(sl.y,i,2)-0.5)*1.2, o=ms(new THREE.TetrahedronGeometry(0.02+hash2(i,sl.x,3)*0.025),M.ice,x,cy+Math.sin(a)*0.34,0.45+Math.cos(a)*0.34); o.rotation.set(a,a,0); }
+    const X=sl.x+1, Z=sl.y+1; V3.kit.leaks.push({x:X+0.35,y:cy+0.5,z:Z+0.45,dx:0,dz:0,acc:0},{x:X+0.1,y:cy+0.05,z:Z-0.3,dx:0.3,dz:-0.6,acc:0,burst:true}); }
+  /* the header between the tanks, with valves */ cx_(root,M.rust,0.07,1.3,0,0.3,0,12); for(const x of [-0.35,0.35]){ cy_(root,M.rust,0.05,0.2,x,0.4,0,8); wheel(root,x,0.95,0,0.07); cy_(root,M.steel,0.015,0.4,x,0.72,0,6); }
+  /* the walkway on top, sagging when the north tank rolled */ const cw=new THREE.Group(); root.add(cw); if(dmg){ cw.rotation.x=0.28; cw.position.y=-0.15; }
+  bx(cw,M.steelD,1.4,0.03,0.26,0,cy+r+0.12,0); for(const s of [-1,1]){ bx(cw,M.steel,1.4,0.015,0.015,0,cy+r+0.45,s*0.13); for(let x=-0.65;x<=0.66;x+=0.32) bx(cw,M.steel,0.015,0.33,0.015,x,cy+r+0.29,s*0.13); }
+  const st=new THREE.Group(); st.position.set(0.85,0,0); root.add(st); for(let i=0;i<6;i++) bx(st,M.steelD,0.16,0.02,0.24,0.12-0.03-i*0.03,0.12+i*0.15,0); for(const s of [-1,1]){ const rl=bx(st,M.steel,0.02,1.1,0.02,0.05,0.55,s*0.12); rl.rotation.z=0.25; }
+  /* a run that ends here: a FILL LINE coupling with a valve, and a pipe to the header */
+  for(const pt of sl.ports){ const lx=pt.x-(sl.x+1), lz=pt.z-(sl.y+1), v=[-pt.vx,-pt.vz], h=pt.h, side=v[0]!==0;
+    bx(root,M.panelB,side?0.24:0.5,h+0.25,side?0.5:0.24,lx+v[0]*0.12,(h+0.25)/2,lz+v[1]*0.12); bx(root,M.haz,side?0.26:0.52,0.07,side?0.52:0.26,lx+v[0]*0.12,0.04,lz+v[1]*0.12);
+    wheel(root,lx+v[0]*0.12,h+0.38,lz+v[1]*0.12,0.09); cy_(root,M.steel,0.02,0.12,lx+v[0]*0.12,h+0.3,lz+v[1]*0.12,6);
+    const a=new THREE.Vector3(lx+v[0]*0.24,h,lz+v[1]*0.24), b=new THREE.Vector3(lx*0.7,0.3,Math.sign(lz||1)*0.05); if(side) b.set(Math.sign(lx)*0.65,0.3,0);
+    ms(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a,a.clone().add(new THREE.Vector3(v[0]*0.15,0,v[1]*0.15)),a.clone().lerp(b,0.6),b]),16,0.1,10),M.rust,0,0,0);
+    const f=cy_(root,M.steel,0.14,0.06,a.x,a.y,a.z,14); f.rotation.set(v[1]?Math.PI/2:0,0,v[0]?Math.PI/2:0);
+    const pl=ms(new THREE.PlaneGeometry(0.32,0.08),k3Stencil('FILL LINE','#efe8d0'),lx+v[0]*0.12-v[0]*0.125,h+0.1,lz+v[1]*0.12-v[1]*0.125); pl.rotation.y=side?(v[0]>0?-Math.PI/2:Math.PI/2):(v[1]>0?Math.PI:0); }
+  k3Bake(B,root); }

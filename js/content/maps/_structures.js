@@ -7,6 +7,9 @@
         (high only when every pipe next to it is high): low blocks, high does not.
      M  Pressure Manifold, 2×2 (draw all four tiles). A run that ends against it gets a flanged coupling at its own height.
      Z  Ruptured Main, 3×1 lying or 1×3 standing (draw all three tiles). Blocks, gives cover.
+     G  Twin Bullet Tanks, gas storage (2×2, draw all four tiles), U the same torn open: one tank split and rolled off its saddles,
+        the walkway sagging, the other frosted and leaking. A run that ends against it gets a FILL LINE coupling with a valve.
+        Taller than a soldier: blocks the way, bullets and sight, and gives cover, like a wall.
      V  hab wall panel (steel)    K  concrete ruin wall (pressed regolith). Walls join each other (V to K too) into straight
         stretches, corners and T's; a loose end is broken off. Walls block the way, bullets and sight, and give cover.
    Low and high runs join where one of them runs in line with the joint (a ramp climbs inside the low tile); two runs side by
@@ -20,7 +23,10 @@ const STRUCT = {
   lift:7,                /* 2D: pixels a thing is drawn higher per tile of height (16 px a tile) */
   walls:{ panel:1.6, concrete:1.05 }   /* wall heights (tiles); the concrete top wanders round its height */
 };
-const STRUCT_CH = { L:1, H:1, X:1, M:1, Z:1, V:1, K:1 };
+const STRUCT_CH = { L:1, H:1, X:1, M:1, Z:1, V:1, K:1, G:1, U:1 };
+/* the lines keep their side through every bend, as real pipework does: a line you follow never changes colour at a joint.
+   Where a run starts (at a junction box, a loose end, or the first tile of a closed loop) the rusty main lies north or west,
+   so the lines going straight through a junction box line up on both sides of it (Dec 2026). */
 const STRUCT_LANES = [ {o:-0.2, r:0.14, dy:0, k:'rust'}, {o:0.19, r:0.12, dy:0, k:'jacket'}, {o:0, r:0.05, dy:-0.19, k:'gas'} ];
 const STRUCT_DV = { E:[1,0], W:[-1,0], S:[0,1], N:[0,-1] }, STRUCT_OPP = { E:'W', W:'E', N:'S', S:'N' }, STRUCT_DIRS = ['N','E','S','W'];
 const structPipe=c=>c==='L'||c==='H'||c==='X', structWallCh=c=>c==='V'||c==='K', structRock=c=>c==='#'||c==='^'||c==='*'||c==='%';
@@ -35,7 +41,7 @@ function structLayout(get,w,h){
   const nb=(x,y,d)=>at(x+DV[d][0],y+DV[d][1]);
   const sameT=(a,b)=>a===b||a==='X'||b==='X';
   const axOf=(x,y)=>{ const ax=new Set(DIRS.filter(d=>structPipe(nb(x,y,d))&&sameT(at(x,y),nb(x,y,d))).map(d=>DV[d][0]?'h':'v')); return ax.size===1?[...ax][0]:null; };
-  const joins=(x,y,d)=>{ const n=nb(x,y,d); if(n==='M') return true; if(!structPipe(n)) return false; if(sameT(at(x,y),n)) return true;
+  const joins=(x,y,d)=>{ const n=nb(x,y,d); if(n==='M'||n==='G'||n==='U') return true; if(!structPipe(n)) return false; if(sameT(at(x,y),n)) return true;
     const a=DV[d][0]?'h':'v', a1=axOf(x,y), a2=axOf(x+DV[d][0],y+DV[d][1]); return a1===null||a1===a||a2===null||a2===a; };
   const conn=(x,y)=>DIRS.filter(d=>joins(x,y,d));
   const tH=(x,y)=>structWalk(at,x,y)&&structPipe(at(x,y))?STRUCT.high:STRUCT.low;
@@ -43,9 +49,10 @@ function structLayout(get,w,h){
   const done=new Set(), edges=new Set(), ek=(x,y,d)=>{ const a=[x,y], b=[x+DV[d][0],y+DV[d][1]]; return (a[0]<b[0]||a[0]===b[0]&&a[1]<b[1])?a+'|'+b:b+'|'+a; };
   const endKind=(x,y,d)=>structRock(nb(x,y,d))?'rock':tH(x,y)>0.6?'cap':'dive';
   /* one tile of pipe run: in through edge a, out through edge b; ends: join, port (manifold), rock, cap, dive */
-  function visit(x,y,a,b,endA,endB){ done.add(x+','+y);
+  const signOf=t=>(t[0]>0||t[1]<0)?-1:1;   /* the side that puts the main north or west for a run that starts heading along t */
+  function visit(x,y,a,b,endA,endB,sg){ done.add(x+','+y);
     const cx=x+0.5, cz=y+0.5, va=DV[a], vb=DV[b], Ea=[cx+va[0]*0.5,cz+va[1]*0.5], Eb=[cx+vb[0]*0.5,cz+vb[1]*0.5];
-    const tin=[-va[0],-va[1]], tout=[vb[0],vb[1]], left=t=>[t[1],-t[0]], straight=va[0]===-vb[0]&&va[1]===-vb[1];
+    const tin=[-va[0],-va[1]], tout=[vb[0],vb[1]], left=t=>[t[1]*sg,-t[0]*sg], straight=va[0]===-vb[0]&&va[1]===-vb[1];
     const hA=endA==='join'?eH(x,y,a):tH(x,y), hB=endB==='join'?eH(x,y,b):tH(x,y), broken=at(x,y)==='X';
     const sm=s=>s*s*(3-2*s), Y=s=>hA+(hB-hA)*sm(s);
     const plan=(s,o)=>{ if(straight){ const l=left(tin); return [Ea[0]+(Eb[0]-Ea[0])*s+l[0]*o, Ea[1]+(Eb[1]-Ea[1])*s+l[1]*o]; }
@@ -54,7 +61,8 @@ function structLayout(get,w,h){
       return [K[0]+Math.cos(a0+da*s)*r, K[1]+Math.sin(a0+da*s)*r]; };
     const P3=(s,ln)=>{ const p=plan(s,ln.o); return [p[0],Y(s)+ln.dy,p[1]]; };
     const T={ x,y, straight, broken, h:Y(0.5), lanes:[], flanges:[], caps:[], sup:[], tray:null, rock:null, leak:null, fallen:null, mound:null };
-    const spans=broken?[[0,0.3],[0.7,1]]:[[endA==='cap'?0.3:0,endB==='cap'?0.7:1]];
+    const tied=e=>e==='join'||e==='port';   /* a broken stretch at the end of a run keeps only the stub on the run's side */
+    const spans=broken?[[0,0.3],[0.7,1]].filter(([q])=>q===0?tied(endA):tied(endB)):[[endA==='cap'?0.3:0,endB==='cap'?0.7:1]];
     for(const ln of STRUCT_LANES){ for(const [s0,s1] of spans){ const pts=[], dA=s0===0&&endA==='dive', dB=s1===1&&endB==='dive', sa=dA?0.36:s0, sb=dB?0.64:s1;
         if(dA){ const p=plan(0.16,ln.o), q=plan(0.26,ln.o); pts.push([p[0],-0.25,p[1]],[q[0],Y(0.3)+ln.dy-0.12,q[1]]); }
         for(let s=sa;s<sb-1e-6;s+=0.1) pts.push(P3(s,ln)); pts.push(P3(sb,ln));
@@ -76,31 +84,39 @@ function structLayout(get,w,h){
     else if(!straight||Math.abs(hA-hB)>0.1||broken||(x+y)%2===0) T.sup.push({x:pm[0],z:pm[1],h:hm,kind:'trestle',ang});
     if(hm>0.6&&straight&&!broken&&Math.abs(hA-hB)<0.1) T.tray={x:cx,z:cz,y:hm-0.47,ax:va[0]!==0};
     if(endA==='dive'||endB==='dive'){ const p=plan(endA==='dive'?0.18:0.82,0); T.mound={x:p[0],z:p[1]}; }
-    if(broken){ const p=plan(0.5,0.1), e=P3(0.3,STRUCT_LANES[1]); T.fallen={x:p[0],z:p[1],ang:ang+0.5}; T.leak={x:e[0],y:e[1],z:e[2],dx:tout[0],dz:tout[1]}; }
+    if(broken){ const p=plan(0.5,0.1), A=tied(endA), e=P3(A?0.3:0.7,STRUCT_LANES[1]); T.fallen={x:p[0],z:p[1],ang:ang+0.5}; T.leak={x:e[0],y:e[1],z:e[2],dx:A?tout[0]:va[0],dz:A?tout[1]:va[1]}; }
     L.pipes.push(T); }
-  function walk(x,y,d){ if(edges.has(ek(x,y,d))) return; edges.add(ek(x,y,d)); let cx=x+DV[d][0], cy=y+DV[d][1], from=OPP[d];
+  const portCh=c=>c==='M'||c==='G'||c==='U';
+  function walk(x,y,d,sg){ if(edges.has(ek(x,y,d))) return; edges.add(ek(x,y,d)); let cx=x+DV[d][0], cy=y+DV[d][1], from=OPP[d];
     for(let guard=0;guard<4000;guard++){ if(!structPipe(at(cx,cy))) return; const c=conn(cx,cy);
       if(c.length>=3) return;
-      if(c.length===1){ visit(cx,cy,from,OPP[from],'join',endKind(cx,cy,OPP[from])); return; }
-      const out=c.find(e=>e!==from); if(out===undefined) return; const port=nb(cx,cy,out)==='M'; visit(cx,cy,from,out,'join',port?'port':'join');
+      if(c.length===1){ visit(cx,cy,from,OPP[from],'join',endKind(cx,cy,OPP[from]),sg); return; }
+      const out=c.find(e=>e!==from); if(out===undefined) return; const port=portCh(nb(cx,cy,out)); visit(cx,cy,from,out,'join',port?'port':'join',sg);
       if(port){ L.ports.push({x:cx+DV[out][0],y:cy+DV[out][1],side:OPP[out],h:tH(cx,cy),px:cx,py:cy}); edges.add(ek(cx,cy,out)); return; }
       if(edges.has(ek(cx,cy,out))) return; edges.add(ek(cx,cy,out)); from=OPP[out]; cx+=DV[out][0]; cy+=DV[out][1]; } }
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ if(!structPipe(at(x,y))) continue; const c=conn(x,y);
-    if(c.length===0){ visit(x,y,'W','E',endKind(x,y,'W'),endKind(x,y,'E')); continue; }
-    if(c.length===1){ if(done.has(x+','+y)) continue; const d=c[0], port=nb(x,y,d)==='M'; visit(x,y,OPP[d],d,endKind(x,y,OPP[d]),port?'port':'join');
-      if(port){ L.ports.push({x:x+DV[d][0],y:y+DV[d][1],side:OPP[d],h:tH(x,y),px:x,py:y}); edges.add(ek(x,y,d)); } else walk(x,y,d); continue; }
-    if(c.length>=3){ const hh=tH(x,y), J={x,y,h:hh,stubs:[]}; done.add(x+','+y);
-      for(const d of c){ const t=[DV[d][0],DV[d][1]], l=[t[1],-t[0]], hE=eH(x,y,d);
-        for(const ln of STRUCT_LANES) J.stubs.push({k:ln.k,r:ln.r,pts:[[x+0.5+t[0]*0.3+l[0]*ln.o,hh+ln.dy,y+0.5+t[1]*0.3+l[1]*ln.o],[x+0.5+t[0]*0.5+l[0]*ln.o,hE+ln.dy,y+0.5+t[1]*0.5+l[1]*ln.o]]});
-        if(nb(x,y,d)==='M') L.ports.push({x:x+DV[d][0],y:y+DV[d][1],side:OPP[d],h:hh,px:x,py:y}); else walk(x,y,d); }
-      L.jboxes.push(J); } }
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(structPipe(at(x,y))&&!done.has(x+','+y)){ const c=conn(x,y); if(c.length!==2) continue; visit(x,y,c[0],c[1],'join','join'); edges.add(ek(x,y,c[0])); walk(x,y,c[1]); }   /* closed loops */
+  /* junction boxes first, so every run leaving one starts with the main north or west; then loose ends; then closed loops */
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ if(!structPipe(at(x,y))) continue; const c=conn(x,y); if(c.length<3) continue;
+    const hh=tH(x,y), J={x,y,h:hh,stubs:[]}; done.add(x+','+y);
+    for(const d of c){ const t=[DV[d][0],DV[d][1]], sg=signOf(t), l=[t[1]*sg,-t[0]*sg], hE=eH(x,y,d);
+      for(const ln of STRUCT_LANES) J.stubs.push({k:ln.k,r:ln.r,pts:[[x+0.5+t[0]*0.3+l[0]*ln.o,hh+ln.dy,y+0.5+t[1]*0.3+l[1]*ln.o],[x+0.5+t[0]*0.5+l[0]*ln.o,hE+ln.dy,y+0.5+t[1]*0.5+l[1]*ln.o]]});
+      if(portCh(nb(x,y,d))) L.ports.push({x:x+DV[d][0],y:y+DV[d][1],side:OPP[d],h:hh,px:x,py:y}); else walk(x,y,d,sg); }
+    L.jboxes.push(J); }
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ if(!structPipe(at(x,y))||done.has(x+','+y)) continue; const c=conn(x,y);
+    if(c.length===0){ visit(x,y,'W','E',endKind(x,y,'W'),endKind(x,y,'E'),signOf([1,0])); continue; }
+    if(c.length===1){ const d=c[0], port=portCh(nb(x,y,d)), sg=signOf(DV[d]); visit(x,y,OPP[d],d,endKind(x,y,OPP[d]),port?'port':'join',sg);
+      if(port){ L.ports.push({x:x+DV[d][0],y:y+DV[d][1],side:OPP[d],h:tH(x,y),px:x,py:y}); edges.add(ek(x,y,d)); } else walk(x,y,d,sg); } }
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(structPipe(at(x,y))&&!done.has(x+','+y)){ const c=conn(x,y); if(c.length!==2) continue; const sg=signOf([-DV[c[0]][0],-DV[c[0]][1]]); visit(x,y,c[0],c[1],'join','join',sg); edges.add(ek(x,y,c[0])); walk(x,y,c[1],sg); }   /* closed loops */
   /* manifolds (2×2: the top-left of each block of M) and their couplings */
   const seenM=new Set();
   for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(at(x,y)==='M'&&!seenM.has(x+','+y)){ for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]]) seenM.add((x+a)+','+(y+b));
     const M={x,y,ports:[]}; for(const p of L.ports) if(p.x>=x&&p.x<=x+1&&p.y>=y&&p.y<=y+1){ const v=DV[p.side];   /* v points from the manifold to the run */
       M.ports.push({x:p.px+0.5-v[0]*0.5, z:p.py+0.5-v[1]*0.5, vx:v[0], vz:v[1], h:p.h}); }
     L.manifolds.push(M); }
+  /* gas storage (G intact, U damaged; 2×2, the top-left of each block): the Twin Bullet Tanks, fed like the manifold */
+  const seenG=new Set(); L.silos=[];
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const c=at(x,y); if((c==='G'||c==='U')&&!seenG.has(x+','+y)){ for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]]) seenG.add((x+a)+','+(y+b));
+    const S={x,y,dmg:c==='U',ports:[]}; for(const p of L.ports) if(p.x>=x&&p.x<=x+1&&p.y>=y&&p.y<=y+1){ const v=DV[p.side]; S.ports.push({x:p.px+0.5-v[0]*0.5, z:p.py+0.5-v[1]*0.5, vx:v[0], vz:v[1], h:p.h}); }
+    L.silos.push(S); } }
   /* ruptured mains */
   const seenZ=new Set();
   for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(at(x,y)==='Z'&&!seenZ.has(x+','+y)){ const vert=at(x,y+1)==='Z'&&at(x+1,y)!=='Z';
@@ -131,7 +147,7 @@ function structLayout(get,w,h){
 const STRUCT_COL = { rust:['#8b6a45','#a8865c'], jacket:['#b9bdb0','#eef2f5'], gas:['#b89a3a','#d8bf5a'] };
 function structPaint(x,L,T=16){ const LF=STRUCT.lift, P=(px,pz,h)=>[px*T,pz*T-h*LF];
   const items=[]; for(const p of L.pipes) items.push({z:p.y+0.5,p}); for(const j of L.jboxes) items.push({z:j.y+0.5,j});
-  for(const m of L.manifolds) items.push({z:m.y+2,m}); for(const m of L.mains) items.push({z:m.y+(m.vert?3:1),z2:1,mn:m});
+  for(const m of L.manifolds) items.push({z:m.y+2,m}); for(const g of (L.silos||[])) items.push({z:g.y+2,g}); for(const m of L.mains) items.push({z:m.y+(m.vert?3:1),z2:1,mn:m});
   for(const w of L.walls) for(const pc of w.pieces) items.push({z:pc.z1,w,pc});
   items.sort((a,b)=>a.z-b.z);
   /* shadows */
@@ -153,6 +169,8 @@ function structPaint(x,L,T=16){ const LF=STRUCT.lift, P=(px,pz,h)=>[px*T,pz*T-h*
     else if(it.j){ const j=it.j; for(const l of j.stubs) lane(l); const [px,py]=P(j.x+0.5,j.y+0.5,j.h); x.fillStyle='#0a0b10'; x.fillRect(px-6,py-6,12,12); x.fillStyle='#55626e'; x.fillRect(px-5,py-5,10,10); x.fillStyle='#e2463a'; x.fillRect(px-2,py-8,4,2); }
     else if(it.m){ const m=it.m; for(const pt of m.ports){ const [px,py]=P(pt.x-pt.vx*0.15,pt.z-pt.vz*0.15,pt.h+0.26), side=pt.vx!==0; x.fillStyle='#0a0b10'; x.fillRect(px-(side?3:7),py-(side?7:3),side?6:14,side?14:6); x.fillStyle='#55626e'; x.fillRect(px-(side?2:6),py-(side?6:2),side?4:12,side?12:4); }
       x.drawImage(structSprite('manifold'),m.x*T,m.y*T); }
+    else if(it.g){ const g=it.g; for(const pt of g.ports){ const [px,py]=P(pt.x-pt.vx*0.12,pt.z-pt.vz*0.12,pt.h+0.25), side=pt.vx!==0; x.fillStyle='#0a0b10'; x.fillRect(px-(side?3:6),py-(side?6:3),side?6:12,side?12:6); x.fillStyle='#55626e'; x.fillRect(px-(side?2:5),py-(side?5:2),side?4:10,side?10:4); x.fillStyle='#a8322b'; x.fillRect(px-1,py-(side?8:5),2,2); }
+      x.drawImage(structSprite(g.dmg?'tanksU':'tanks'),g.x*T,g.y*T); }
     else if(it.mn){ const m=it.mn, s=structSprite('main'); if(m.vert){ x.save(); x.translate((m.x+0.5)*T,(m.y+1.5)*T); x.rotate(Math.PI/2); x.drawImage(s,-24,-16); x.restore(); } else x.drawImage(s,m.x*T,(m.y+1)*T-s.height); }
     else if(it.pc){ const pc=it.pc, k=it.w.kind, lift=pc.h*LF, w=(pc.x1-pc.x0)*T, d=(pc.z1-pc.z0)*T, X0=pc.x0*T, Z0=pc.z0*T;
       const top=k==='V'?'#9aa6b0':'#8a8478', face=k==='V'?'#6b7884':'#6d675d';
@@ -170,6 +188,12 @@ function structSprite(k){ if(STRUCT_SPR[k]) return STRUCT_SPR[k]; const c=docume
     R(10,15,12,1,'#efe8d0');
     for(const [X,br] of [[4,0],[23,1]]){ R(X,2,6,6,'#0a0b10'); R(X+1,3,4,4,'#e8e4d6'); R(br?X+4:X+3,br?6:3,1,1,br?'#e2463a':'#0a0b10'); R(X+3,5,1,1,'#0a0b10'); R(X+3,8,1,4,'#4f5766'); if(br) R(X+1,3,1,1,'#ffffff'); }
     R(26,21,5,4,'#0a0b10'); R(27,22,3,2,'#ff3a2a'); }
+  else if(k==='tanks'||k==='tanksU'){ c.width=c.height=32; const dmg=k==='tanksU';
+    R(1,22,30,10,'#0a0b10'); R(2,23,28,8,'#8a8478'); for(let i=2;i<30;i+=4) R(i,30,2,1,'#f2c230');
+    const tank=(y)=>{ R(2,y-4,28,9,'#0a0b10'); R(3,y-3,26,7,'#5f7458'); R(3,y-3,26,2,'#7d9476'); R(9,y-3,1,7,'#8e969e'); R(22,y-3,1,7,'#8e969e'); R(24,y-6,2,3,'#0a0b10'); R(24,y-6,2,1,'#a8322b'); };
+    if(dmg){ x.save(); x.translate(16,11); x.rotate(0.08); R(-14,-4,28,9,'#0a0b10'); R(-13,-3,26,7,'#5f7458'); R(-9,-2,18,3,'#120d0a'); R(-7,-3,14,1,'#7d9476'); x.restore(); } else tank(10);
+    tank(19); if(dmg){ R(5,16,3,1,'#e8f6ff'); R(14,15,2,1,'#e8f6ff'); R(24,17,2,1,'#e8f6ff'); R(8,19,2,1,'#e8f6ff'); }
+    R(4,dmg?5:4,24,2,'#3a4150'); R(4,dmg?6:5,24,1,'#55626e'); R(28,4,3,18,'#0a0b10'); for(let i=0;i<6;i++) R(28,6+i*3,3,1,'#55626e'); }
   else { c.width=48; c.height=24;
     x.fillStyle='#625d53'; x.beginPath(); x.ellipse(6,19,8,4,0,0,7); x.fill();
     R(4,13,22,7,'#0a0b10'); R(5,14,20,5,'#8b6a45'); R(5,14,20,1,'#a8865c'); R(14,12,2,9,'#0a0b10'); R(14,13,2,7,'#5d6f83');

@@ -7,7 +7,7 @@ const TILE_DEF = {
   '&':{walk:1,mm:'#6e6c72'}, '%':{walk:0,mm:'#a9a6a0'},
   /* structures (Dec 2026, js/content/maps/_structures.js): plain regolith underneath; X walks only where it hangs high (structWalk) */
   'L':{walk:0,mm:'#8b6a45'}, 'H':{walk:1,mm:'#6e6450'}, 'X':{walk:0,mm:'#7a4a36'}, 'M':{walk:0,mm:'#a8865c'}, 'Z':{walk:0,mm:'#8b6a45'},
-  'V':{walk:0,mm:'#8a96a2'}, 'K':{walk:0,mm:'#8a8478'}
+  'V':{walk:0,mm:'#8a96a2'}, 'K':{walk:0,mm:'#8a8478'}, 'G':{walk:0,mm:'#5f7458'}, 'U':{walk:0,mm:'#4a5a44'}
 };
 const MAP_CACHE={};
 /* Custom maps added in Skirmish → Load map code (made with the Map Editor). Stored in this browser. */

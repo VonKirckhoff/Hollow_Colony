@@ -8,7 +8,7 @@ function deadGen(u,t){ return u.faction==='swarm' && t.def && t.def.generator &&
 /* Line of fire: a rock wall (#, high rock ^, crystal *, cliff %) and a Swarm membrane stop gunfire, acid, flame, either way.
    Low rock does not: you shoot over a crater rim ( ) ). Lobbed things (grenades, the Matron's eggs and acid rain) fly over.
    The thing you aim at itself never blocks (you can shoot the membrane). Membrane tiles are gathered once per frame. */
-const FIRE_BLOCK = { '#':1, '^':1, '*':1, '%':1, 'V':1, 'K':1 };   /* V, K: the walls of Kappa Station's ruins (Dec 2026) stop bullets and sight; pipe runs do not */
+const FIRE_BLOCK = { '#':1, '^':1, '*':1, '%':1, 'V':1, 'K':1, 'G':1, 'U':1 };   /* V, K: the walls of Kappa Station's ruins (Dec 2026), G, U: its gas tanks, stop bullets and sight; pipe runs do not */
 function membraneTiles(){ if(G._membT===G.time&&G._memb) return G._memb; const S=new Set(); for(const e of G.ents) if(!e.dead&&e.type==='membrane') S.add(e.ty*G.map.w+e.tx); G._memb=S; G._membT=G.time; return S; }
 function fireBlocked(u,t){ const m=G.map, W=m.w, S=membraneTiles(), dx=t.x-u.x, dy=t.y-u.y, L=Math.hypot(dx,dy), n=Math.ceil(L/6); if(n<2) return false;
   const k0=Math.floor(u.y/TILE)*W+Math.floor(u.x/TILE), k1=Math.floor(t.y/TILE)*W+Math.floor(t.x/TILE), own=t.kind==='building'&&t.size?t:null;

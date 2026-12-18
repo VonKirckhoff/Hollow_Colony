@@ -29,6 +29,8 @@ const TERRAIN = [
   { ch:'X', name:'Broken pipe',    key:'', walk:0, st:true, tip:'Takes the height of its neighbours (high only between high pipes)' },
   { ch:'M', name:'Manifold 2×2',   key:'', walk:0, st:true, tip:'Draw all four tiles; runs that end against it get a coupling' },
   { ch:'Z', name:'Ruptured main',  key:'', walk:0, st:true, tip:'Draw three tiles in a row (lying or standing)' },
+  { ch:'G', name:'Gas tanks 2×2',  key:'', walk:0, st:true, tip:'Twin Bullet Tanks: draw all four tiles; a run ending against it gets a coupling. Blocks the way, bullets and sight; gives cover' },
+  { ch:'U', name:'Gas tanks, torn', key:'', walk:0, st:true, tip:'The same, torn open and leaking. Draw all four tiles' },
   { ch:'V', name:'Hab wall panel', key:'', walk:0, st:true, tip:'Blocks the way, bullets and sight; gives cover' },
   { ch:'K', name:'Concrete wall',  key:'', walk:0, st:true, tip:'Blocks the way, bullets and sight; gives cover' }
 ];
@@ -41,7 +43,7 @@ const MARKERS = [
   { ch:'#num', name:'Waypoint 0–9' },
   { ch:'#hive', name:'Hive site a–n' }
 ];
-const BLOCK=new Set(['#','^','*',')','%','L','X','M','Z','V','K']);   /* X: counted as blocking here (it only walks between high pipes) */
+const BLOCK=new Set(['#','^','*',')','%','L','X','M','Z','V','K','G','U']);   /* X: counted as blocking here (it only walks between high pipes) */
 const TOOLS=[ {id:'brush',glyph:'✎',name:'Brush',key:'B'}, {id:'rect',glyph:'▭',name:'Rectangle',key:'U'}, {id:'fill',glyph:'◧',name:'Fill',key:'F'},
               {id:'pick',glyph:'⊙',name:'Pick',key:'I'}, {id:'crater',glyph:'◎',name:'Crater',key:'C'}, {id:'plateau',glyph:'⬢',name:'Plateau',key:'L'} ];
 const $=s=>document.querySelector(s);
@@ -72,7 +74,7 @@ function texture(ch,variant){
   x.putImageData(img,0,0); return c;
 }
 const TEX={}; for(const t of TERRAIN){ TEX[t.ch]=[0,1,2,3].map(v=>texture(t.ch,v)); }
-const MM_COL={'L':'#8b6a45','H':'#6e6450','X':'#7a4a36','M':'#a8865c','Z':'#8b6a45','V':'#8a96a2','K':'#8a8478','.':'#454852',',':'#55524d','o':'#3d4049','O':'#3a3d46','@':'#373a43','~':'#7fa1b0','=':'#59616f','#':'#1d1e25','^':'#141419','*':'#5c4a96',')':'#8a8c95','_':'#33353d',':':'#6a6a70','&':'#6e6c72','%':'#a9a6a0'};
+const MM_COL={'G':'#5f7458','U':'#4a5a44','L':'#8b6a45','H':'#6e6450','X':'#7a4a36','M':'#a8865c','Z':'#8b6a45','V':'#8a96a2','K':'#8a8478','.':'#454852',',':'#55524d','o':'#3d4049','O':'#3a3d46','@':'#373a43','~':'#7fa1b0','=':'#59616f','#':'#1d1e25','^':'#141419','*':'#5c4a96',')':'#8a8c95','_':'#33353d',':':'#6a6a70','&':'#6e6c72','%':'#a9a6a0'};
 
 /* ---------- state ---------- */
 const S={ g:[], w:0, h:0, key:'mymap', name:'New map', desc:'', zoom:16, ox:0, oy:0, tool:'brush', paint:'.', brush:1, radius:5, ramps:['S'],
@@ -280,7 +282,7 @@ function redo(){ const s=S.redo.pop(); if(!s) return; S.undo.push({g:snapshot(),
 
 /* ---------- palette ---------- */
 function swatch(ch){ const c=document.createElement('canvas'); c.width=c.height=16; const x=c.getContext('2d');
-  if(STRUCT_CH[ch]){ /* a little sample of the structure, painted as on the map */ const rows=ch==='M'?['....','.MM.','.MM.','....']:ch==='Z'?['.....','.ZZZ.','.....']:ch==='X'?['.....','.LXL.','.....']:['.....','.'+ch+ch+ch+'.','.....'];
+  if(STRUCT_CH[ch]){ /* a little sample of the structure, painted as on the map */ const rows=(ch==='M'||ch==='G'||ch==='U')?['....','.'+ch+ch+'.','.'+ch+ch+'.','....']:ch==='Z'?['.....','.ZZZ.','.....']:ch==='X'?['.....','.LXL.','.....']:['.....','.'+ch+ch+ch+'.','.....'];
     const W=rows[0].length, H=rows.length, [b,y]=[document.createElement('canvas'),null]; b.width=W*16; b.height=H*16; const bx=b.getContext('2d'); bx.fillStyle='#454852'; bx.fillRect(0,0,b.width,b.height);
     structPaint(bx,structLayout((X,Y)=>rows[Y][X],W,H)); const k=ch==='M'?16:16; x.imageSmoothingEnabled=false; x.drawImage(b,8,4,b.width-16,b.height-8,0,0,16,16); return c.toDataURL(); }
   if(TEX[ch]) x.drawImage(TEX[ch][0],0,0); else { x.fillStyle='#454852'; x.fillRect(0,0,16,16); x.fillStyle= ch==='P'?'#ffb347': ch==='Q'?'#ffd38a': ch==='#hive'?'#7a5a8e': ch==='R'?'#f2c230': ch==='S'?'#4f5766': ch==='W'?'#d3c3a6':'#dde1ea'; x.beginPath(); x.arc(8,8,6,0,Math.PI*2); x.fill(); }

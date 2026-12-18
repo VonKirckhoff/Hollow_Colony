@@ -7,7 +7,8 @@
    a high pipe run (H) from it along the platform's north edge over the tunnel mouth into the rock, a low run (L) west from it into the open
    ground (cover), broken (X) where the Ruptured Main (Z) lies; in the east corridor a high run out of the north wall that drops low in front
    of the east shaft and goes into the rock; hab wall panels (V) and concrete ruin walls (K) in the west canyon, round the crate in the south
-   niche and on the way up from the landing site. The Waking plays on the same map, so it has them too. */
+   niche and on the way up from the landing site. Twin Bullet Tanks (G) south of the manifold, fed by the short branch under its east run,
+   beside the station's relay pad. The Waking plays on the same map, so it has them too. */
 MAPS.canyons = {
   name:'Kappa Canyons',
   desc:'Wide canyons from the drop zone to Kappa Station, with a sealed tunnel to the caverns in the north.',
@@ -45,8 +46,8 @@ MAPS.canyons = {
     "##########......................,,,,,....H...O......#####^##^^##^#^#####.L.######^^#",
     "########...........,,ZZZXLLLLMMLLLLHHHHHHHHZZZHHHHHLLLL####^#^##########.H....####^#",
     "###...............,@,,,,...L.MM.L...=##=============##=########^#####....H......^^##",
-    "##....VVVVV......,,,,,,,...H........=##=============##=#############.....HHHHLLL####",
-    "##...S....V......,,,,,,,...H........R==================###########..............####",
+    "##....VVVVV......,,,,,,,...H....GG..=##=============##=#############.....HHHHLLL####",
+    "##...S....V......,,,,,,,...H....GG..R==================###########..............####",
     "##........V.....,,,,,,,....H........======1=========,,,....####.o.........2.....###^",
     "###.............,,,,,,.....L.O......===============,,,,.........................##^^",
     "####,,,..........,,,,......L........==============,,,,.......................S.####^",
