@@ -35,14 +35,24 @@ const dustGuardSite=()=>{ const t=dustRelay(); return t&&G.ents.find(e=>!e.dead&
 /* Dec 2026: the station's gas supply. The tanks are mended before the doors are blown; the main's four breaks after the nests: the one by the west hive
    as soon as that hive is ash, the others once both are (the break at the tunnel mouth is the squad's cover until then). The Icarus only comes for the
    pickup once all four are whole. Only on the player's order (right-click). wave = the budget of the group the noise brings, from = the shaft it climbs out of */
-const DUST_TANKS={ box:[30,33,2,2], ch:'G', at:{x:30,y:33}, label:'Gas tanks', wave:35, from:DUST_SHAFT_E };
+/* Where they are is read from the map itself, so pipes may be moved in the Map Editor: each break is the Ruptured Main (Z) nearest to its place
+   (near: a map point or a tile), the tanks are the torn pair (U) nearest to the relay pad. A break between two low runs becomes low again, else high. */
+const DUST_TANKS={ near:DUST_RELAY.pad, label:'Gas tanks', wave:35, from:DUST_SHAFT_E };
 const DUST_PIPES=[
-  { id:'west',   box:[26,10,3,1], ch:'H', at:{x:27,y:10}, name:'west cavern',  wave:30, from:DUST_SHAFT_W },
-  { id:'east',   box:[60,10,3,1], ch:'H', at:{x:61,y:10}, name:'east cavern',  wave:30, from:DUST_SHAFT_W },
-  { id:'tunnel', box:[41,26,1,3], ch:'H', at:{x:41,y:27}, name:'tunnel',       wave:35, from:DUST_SHAFT_E },
-  { id:'mouth',  box:[43,31,3,1], ch:'H', at:{x:44,y:31}, name:'tunnel mouth', wave:40, from:DUST_SHAFT_E } ];
-const dustPipe=(g,p)=>g.mended('pipe-'+p.id), dustPipesLeft=g=>DUST_PIPES.filter(p=>dustPipe(g,p)!=='done');
-function dustPipeSite(g,p){ if(dustPipe(g,p)) return; g.mendSite('pipe-'+p.id,p.box,p.ch); g.marker('pipe-'+p.id,p.at,'Repair'); g.reveal(p.at,3,8); g.ping(p.at); }
+  { id:'west',   near:'c',          name:'west cavern',  wave:30, from:DUST_SHAFT_W },
+  { id:'east',   near:'a',          name:'east cavern',  wave:30, from:DUST_SHAFT_W },
+  { id:'mouth',  near:{x:44,y:31},  name:'tunnel mouth', wave:40, from:DUST_SHAFT_E },
+  { id:'tunnel', near:{x:44,y:22},  name:'tunnel',       wave:35, from:DUST_SHAFT_E } ];
+function dustFindBreaks(){ const R=MAPS.canyons.layout, at=(x,y)=>(R[y]||'')[x]||'#', Z=[], U=[], used=new Set();
+  for(let y=0;y<R.length;y++) for(let x=0;x<R[y].length;x++){ const c=at(x,y); if((c!=='Z'&&c!=='U')||used.has(x+','+y)) continue;
+    const v=c==='Z'&&at(x,y+1)==='Z'&&at(x+1,y)!=='Z', w=c==='U'?2:v?1:3, h=c==='U'?2:v?3:1; for(let j=0;j<h;j++) for(let i=0;i<w;i++) used.add((x+i)+','+(y+j));   /* the same blocks as structLayout */
+    const low=v?at(x,y-1)==='L'&&at(x,y+3)==='L':at(x-1,y)==='L'&&at(x+3,y)==='L'; (c==='U'?U:Z).push({ box:[x,y,w,h], ch:c==='U'?'G':low?'L':'H', at:c==='U'?{x,y}:{x:x+(w>>1),y:y+(h>>1)} }); }
+  const pos=n=>{ if(typeof n!=='string') return n; for(let y=0;y<R.length;y++){ const x=R[y].indexOf(n); if(x>=0) return {x,y}; } return {x:0,y:0}; };
+  const take=(L,n)=>{ const p=pos(n), q=L.slice().sort((a,b)=>Math.hypot(a.at.x-p.x,a.at.y-p.y)-Math.hypot(b.at.x-p.x,b.at.y-p.y))[0]; if(q) L.splice(L.indexOf(q),1); return q; };
+  Object.assign(DUST_TANKS,take(U,DUST_TANKS.near)); for(const p of DUST_PIPES) Object.assign(p,take(Z,p.near)); }
+dustFindBreaks();
+const dustPipe=(g,p)=>g.mended('pipe-'+p.id), dustPipesLeft=g=>DUST_PIPES.filter(p=>p.box&&dustPipe(g,p)!=='done');
+function dustPipeSite(g,p){ if(!p.box||dustPipe(g,p)) return; g.mendSite('pipe-'+p.id,p.box,p.ch); g.marker('pipe-'+p.id,p.at,'Repair'); g.reveal(p.at,3,8); g.ping(p.at); }
 /* the noise of the repair: once per break, a group climbs out of a shaft */
 function dustNoise(g,key,wave,from){ const k='noise-'+key; if(g.vars[k]) return; g.vars[k]=true; if(g.swarmCount()<30) dustShaftWave(g,from,wave);
   if(!g.vars.noiseSaid){ g.vars.noiseSaid=true; g.say('Sgt. Kessler','They hear the hammering! Movement in the shafts. Cover the Engineer until it is done.'); } }
