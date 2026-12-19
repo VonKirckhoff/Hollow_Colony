@@ -101,7 +101,7 @@ MISSIONS.push(
       'The station feeds gas to its landing pad, and the Icarus needs that gas to lift off again. Where its tanks and pipes are torn, an Engineer has to mend them before you can go home.',
       'Keep your Medic behind the rifles, and keep your Engineer alive: he is the only one who can raise that tower.'
     ],
-    start:{ salvage:0, camera:'P',
+    start:{ salvage:0, camera:'P', grazers:3,
       units:[ ['trooper','P',3], ['gunner','P',1], ['medic','P',1], ['engineer','P',1] ],
       buildings:[], hives:['c','a'],
       shafts:[ {...DUST_SHAFT_E, wall:'e'}, {...DUST_SHAFT_W, wall:'w'} ] },   // old mine shafts in the canyon walls: the Mycelium keeps coming up out of these
