@@ -44,7 +44,7 @@ function petThink(u,dt){ const o=u.order, cow=o.target;
   u.petK=Math.min(1,(u.petK||0)+dt*(1.8+1.3)); cow.petT=0.25; cow.petBy=u;
   o.t+=dt; o.moo-=dt; if(o.moo<=0){ o.moo=PET.moo*rand(0.85,1.2); petMoo(cow,1); }
   if(cow.pet) cow.pet.by=u;
-  if(o.t>=(o.short?PET.pat:PET.time)){ if(!cow.pet) cow.pet={}; cow.pet.by=u; petTo(cow,o.short&&!cow.calf&&cow.pet.still>PETX.sleepAfter?'sleep':'romp'); petDone(u); } }
+  if(o.t>=(o.short?PET.pat:PET.time)){ if(!cow.pet) cow.pet={}; cow.pet.by=u; if(cow.pet.mode!=='fetch') petTo(cow,o.short&&!cow.calf&&cow.pet.still>PETX.sleepAfter?'sleep':'romp'); petDone(u); } }
 function petMoo(c,v){ if(isVisible(c)) SFX.play(c.calf?'calfMoo':v<1?'grazerAsk':isBull(c)?'bullPurr':'grazerPurr',c.x,c.y); }
 /* ---------- the grazer's side; true = it has decided what she does this tick ---------- */
 function petLife(c,dt){
@@ -102,8 +102,9 @@ function petBegTick(c,by,p,d,dt){
 /* ---------- fetch: the flare her own soldier throws (petFetch, called from throwFlare in 22-squad-life.js) ----------
    She is off the moment it leaves his hand, lets it lie for PET.lie seconds (a flare thrown as a signal has done its work by then), takes it in her mouth, brings it
    back burning (the light comes along) and lays it on the ground in front of him; then she hopes for a stroke. f.by = the grazer that has it. */
-function petFetch(u,f){ const cs=petsOf(u).filter(c=>!petBusy(c)&&!(c.fleeT>0)); if(!cs.length) return;
-  const c=cs.reduce((a,b)=>Math.hypot(a.x-f.x,a.y-f.y)<=Math.hypot(b.x-f.x,b.y-f.y)?a:b); petTo(c,'fetch'); c.pet.flare=f; c.pet.step='go'; c.pet.lie=0; }
+function petFetch(u,f){ let cs=petsOf(u).filter(c=>!petBusy(c)&&!(c.fleeT>0)); const S=petState(), ks=G.ents.filter(k=>k.calf&&isGrazer(k)&&calfBoss(k)===u&&!k.scout&&!k.drag&&!(k.pet&&k.pet.mode==='fetch'));
+  if(ks.length&&(!cs.length||!S.cowTurn)){ cs=ks; S.cowTurn=true; } else S.cowTurn=false; if(!cs.length) return;   /* the calf and the grown ones take turns */
+  const c=cs.reduce((a,b)=>Math.hypot(a.x-f.x,a.y-f.y)<=Math.hypot(b.x-f.x,b.y-f.y)?a:b); if(!c.pet) c.pet={ by:u, loan:true }; if(c.calf){ c.visit=null; c.nap=0; c.bed=null; c.go=false; c.tumble=0; } petTo(c,'fetch'); if(u.order&&u.order.type==='pet'){ u.order.target.petT=0; u.order.target.callT=0; petDone(u); }   /* he throws: the stroking is over */ c.pet.flare=f; c.pet.step='go'; c.pet.lie=0; }
 function flareHolder(f){ const c=f.by; return c&&!c.dead&&c.pet&&c.pet.flare===f&&c.pet.step!=='go'?c:null; }
 function petDropFlare(c){ const p=c.pet; if(!p||!p.flare) return; p.flare.by=null; p.flare=null; if(p.mode==='fetch') petTo(c,'romp'); }
 function petFetchTick(c,by,p,dt){ const f=p.flare; p.t2+=dt;

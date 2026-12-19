@@ -92,6 +92,7 @@ function v3PetTricks(e,g,U,T,mv){
       for(const i of [0,1]){ L[i].rotation.x=mix(L[i].rotation.x,(L[i].userData.bx||0)-0.3-0.35*k,W); L[i].userData.knee.rotation.x=mix(L[i].userData.knee.rotation.x,0.5*k,W); } U.ears.forEach(r=>r.rotation.z=mix(r.rotation.z,r.userData.bz-Math.sign(r.userData.bz)*0.8,W)); U.tail.rotation.x=mix(U.tail.rotation.x,0.7,W); }
     if(C>0.005){ N.x=mix(N.x,mix(-0.75,-1.05,O),C); H.x=mix(H.x,mix(0.5,0.1,O),C); U.jaw.rotation.x=mix(U.jaw.rotation.x,O*0.55,C); }
     if(!U.trickOn){ H.z=0; U.torso.rotation.z=0; U.legs.forEach(l=>{ l.userData.knee.rotation.x=0; }); U.jaw.rotation.x=0; } }
+  if(e.scout&&!e.watch){ U.yapOn=true; U.jaw.rotation.x=0.75*petBark(e); } else if(U.yapOn){ U.yapOn=false; U.jaw.rotation.x=0; }   /* the calf yaps while it runs */
   if(S>0.5) v3Lids(U); if(U.lids&&S>0.5) U.lids.forEach(m=>m.visible=true); else if(U.lids&&S>0.01&&!(e.petK>0.3)) U.lids.forEach(m=>m.visible=false);
   if(e.tumble>0){ const q=1.5-e.tumble, k=q<0.3?petEase(q/0.3):e.tumble<0.4?petEase(e.tumble/0.4):1; g.rotation.order='YXZ'; g.rotation.x=0.75*k; g.rotation.z=0.35*k; y+=0.05*k; U.legs.forEach((l,i)=>{ l.rotation.x=(l.userData.bx||0)+k*((i<2?-1.2:0.9)+Math.sin(T*16+i*2)*0.3); }); N.x=mix(N.x,-0.9,k); }   /* over its own feet, legs everywhere */
   return y; }

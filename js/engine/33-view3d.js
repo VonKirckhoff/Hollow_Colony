@@ -339,9 +339,10 @@ function v3Pose(e,g,T){ const U=g.userData, x=e.x/TILE, z=e.y/TILE; let y=v3H(x,
     if(U.weld) U.weld.visible=!!(e.order&&/repair|build/.test(e.order.type))&&Math.random()<0.7;
     if(U.grazer){ v3PoseGrazer(e,U,T,mv); y+=v3PetGrazer(e,g,U,T,mv); y+=v3PetTricks(e,g,U,T,mv); } else if(U.husk) v3PoseHusk(e,g,U,T,mv,fight); else if(U.matron) y+=v3PoseMatron(e,g,U,T,mv,fight,ph); else if(U.centi) v3PoseCentipede(e,U,T,mv,fight,ph);
     if((mv||gait)&&!U.centi) y+=Math.abs(gait?Math.cos(ph):Math.sin(ph))*(gait?GAIT3D.bob*wk:0.025);   /* natural gait: highest when the legs pass each other */   /* the centipede glides, its legs do the work */
-    if(e.downed){ g.rotation.x=-Math.PI/2*0.92; y+=0.12; } else if(e.knock){ const lie=knockLie(e); g.rotation.order='YXZ'; g.rotation.set(-Math.PI/2*0.9*lie,U.yaw,0); y+=0.12*lie; }   /* knocked flying by a Brute (BRUTE_CHARGE): in the air, lying, getting up */ else if(e.stunT>0) g.rotation.z=Math.sin(T*9)*0.25;
+    if(e.downed){ if(e.dragHd!=null){ g.rotation.order='YXZ'; g.rotation.y=e.dragHd; } g.rotation.x=-Math.PI/2*0.92; y+=0.12; }   /* dragHd: the calf drags him, head first (calfRescue) */ else if(e.knock){ const lie=knockLie(e); g.rotation.order='YXZ'; g.rotation.set(-Math.PI/2*0.9*lie,U.yaw,0); y+=0.12*lie; }   /* knocked flying by a Brute (BRUTE_CHARGE): in the air, lying, getting up */ else if(e.stunT>0) g.rotation.z=Math.sin(T*9)*0.25;
     if(e.leap){ const k=e.leap.k; g.rotation.x=(k-0.5)*0.9; } y+=v3Lift4(e);   /* a leaping Scuttler (LEAP): nose up, then down onto its prey */
     const lg=e.lunge>0?0.15:0; g.position.set(x+Math.sin(U.yaw)*lg,y,z+Math.cos(U.yaw)*lg);
+    if(U.soldier&&(e.dragHd!=null||U.dragK>0)){ const on=e.downed&&e.dragHd!=null; U.dragK=(U.dragK||0)+((on?1:0)-(U.dragK||0))*0.15; if(U.dragK<0.01) U.dragK=0; if(on) U.dragA=e.dragHd; g.position.x+=Math.sin(U.dragA||0)*0.62*U.dragK; g.position.z+=Math.cos(U.dragA||0)*0.62*U.dragK; }   /* his shoulders at the calf's mouth */
     if(U.soldier&&(e.carry||U.load)) v3Load(e,g,U);   /* a folded Sentry Gun or Barricade on his back (33b) */
     if(U.soldier&&(e.petK>0||U.petOn)) v3PetSoldier(e,g,U,T);   /* petting a grazer (33a) */
     const s0=U.s0||(U.s0=g.scale.x), fl=e.flash>0?1.06:1; if(U.fl!==fl){ U.fl=fl; g.scale.setScalar(s0*fl); } return; }
