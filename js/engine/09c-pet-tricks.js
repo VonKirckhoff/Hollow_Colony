@@ -22,7 +22,7 @@ const BULL_NAMES = ['Endgame','Bruno','Hector','Hannibal','Samson'];   /* and th
 const PET_PAIR = ['Blaar','Endgame'];   /* mother and father of the calf; the second is a bull: bigger, heavier horns, a ring in his nose, a deeper voice */
 const CALF_NAME = 'Pepper';   /* the calf: white */
 const isBull=c=>!!c.bull||!!c.named&&c.named===PET_PAIR[1];   /* (the name: a save from before every herd had a bull) */
-/* every herd has a bull from the start: black with brown stripes, 4 × the health (startMission, 04-game-state.js, and The Graft) */
+/* every herd has a bull from the start: black, 4 × the health (startMission, 04-game-state.js, and The Graft) */
 function makeBull(c){ if(!c||c.bullHp) return c; c.bull=true; c.bullHp=true; c.sprite='grazerbull'; c.maxHp*=PETX.bullHp; c.hp*=PETX.bullHp; return c; }
 const isCow=c=>isGrazer(c)&&!c.calf;
 const petState=()=>G.petS||(G.petS={ recent:[], gifts:[], love:null, choir:null, names:0, alarmAt:0 });
@@ -315,7 +315,7 @@ function drawGrazer(u){ const sleep=u.sleep, tum=u.tumble>0?Math.sin(Math.min(1,
 function drawPetExtras(u,x,y,w){ const s=u.def.scale||2, at=(a,b)=>[u.face>0?x+a*s:x+w-(a+1)*s,y+b*s], dot=(a,b,c,z=s)=>{ const [X,Y]=at(a,b); ctx.fillStyle=c; ctx.fillRect(Math.round(X),Math.round(Y),z,z); };
   if(u.named){ for(const [a,b,c] of [[14,2,'#5f9a4a'],[15,3,'#ff9ac0'],[15,4,'#5f9a4a'],[16,5,'#ffe27a'],[16,6,'#5f9a4a'],[17,7,'#ffffff'],[17,8,'#b9a6ff']]) dot(a,b,c); }
   if(isBull(u)){ dot(18,0,'#0a0b10'); dot(19,-1,'#e8dcc0'); dot(20,0,'#0a0b10'); dot(21,-1,'#e8dcc0'); dot(22,6,'#ffd23f',2); }
-  if(u.sleep){ dot(19,3,u.calf?'#e9e4da':'#a87a42'); dot(19,4,'#2e2218',2); }
+  if(u.sleep){ dot(19,3,u.calf?'#e9e4da':isBull(u)?'#2d2925':'#a87a42'); dot(19,4,'#2e2218',2); }
   if(u.pet&&u.pet.flower){ const b=u.bow?8:5; dot(23,b,'#7fb27a'); dot(24,b-1,'#e6f4ff'); dot(25,b,'#bcd8ff'); dot(24,b,'#ffe27a',2); } }
 function drawPetGifts(now){ const S=G.petS; if(!S) return; for(const g of S.gifts){ if(!G.vis[Math.floor(g.y/TILE)*G.map.w+Math.floor(g.x/TILE)]) continue; const a=Math.min(1,g.t/6), c=PET_FLOWER[g.k], X=Math.round(g.x), Y=Math.round(g.y); ctx.globalAlpha=a; ctx.fillStyle='#5f9a6a'; ctx.fillRect(X-5,Y,7,1); ctx.fillStyle=c; for(const [i,j] of [[0,-2],[2,0],[0,2],[-2,0]]) ctx.fillRect(X+3+i,Y-1+j,2,2); ctx.fillStyle='#ffe27a'; ctx.fillRect(X+3,Y-1,2,2);
     ctx.globalCompositeOperation='lighter'; const q=ctx.createRadialGradient(X+4,Y,0,X+4,Y,12); q.addColorStop(0,`rgba(190,220,255,${0.3+0.1*Math.sin(now/500)})`); q.addColorStop(1,'rgba(150,190,255,0)'); ctx.fillStyle=q; ctx.fillRect(X-8,Y-12,24,24); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; } }

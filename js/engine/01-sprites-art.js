@@ -10,10 +10,8 @@ function buildSprite(rows,pal){
   return { img, flip:mirror(img), flash, flashFlip:mirror(flash), w, h, url:img.toDataURL() };
 }
 for(const k in SPRITES) SPR[k]=buildSprite(SPRITES[k]);
-/* brown stripes over the body (rows 4-9, every fourth column) and a band round the legs: '1' */
-const STRIPED=SPRITES.grazer.map((r,j)=>[...r].map((ch,i)=>'uNn'.includes(ch)&&(j>=4&&j<=9&&i>1&&i<17&&(i+(j>6?1:0))%4===2||j===10)?'1':ch).join(''));
-SPR.grazerbull=buildSprite(STRIPED,{ '1':'#a87a42', u:'#2d2925', U:'#5a3f24', n:'#3b352f', N:'#1d1a17' });   /* the bull: black */
-SPR.grazerwhite=buildSprite(STRIPED,{ '1':'#a87a42', u:'#f3f0ea', U:'#aaa49c', n:'#ffffff', N:'#cfc8bd' });   /* the white calf (09c-pet-tricks.js) */
+SPR.grazerbull=buildSprite(SPRITES.grazer,{ u:'#2d2925', U:'#5a3f24', n:'#3b352f', N:'#1d1a17' });   /* the bull: black */
+SPR.grazerwhite=buildSprite(SPRITES.grazer,{ u:'#f3f0ea', U:'#aaa49c', n:'#ffffff', N:'#cfc8bd' });   /* the white calf (09c-pet-tricks.js) */
 
 /* a canvas kept in normal memory instead of on the GPU: its picture survives when the GPU resets (WebGL context lost) */
 const CPU2D={ willReadFrequently:true };

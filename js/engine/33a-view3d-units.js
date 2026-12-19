@@ -75,14 +75,10 @@ function v3Wreath(U){ const w=grp(0,0.0,0.1), cs=['#ff7aa8','#ffe27a','#ffffff',
   for(let i=0;i<14;i++){ const a=i/14*6.283, r=0.125; w.add(ball(mat('#4f8a3f'),0.034,0.034,0.034,Math.cos(a)*r,Math.sin(a)*r*0.95,0)); if(i%2===0){ const f=v3Flower(cs[(i/2)%5],1.35); f.position.set(Math.cos(a)*r*1.22,Math.sin(a)*r*1.16,0.012); f.rotation.set(Math.PI/2,0,0); f.rotation.order='ZXY'; f.rotation.z=a-Math.PI/2; f.rotation.x=0.5; w.add(f); } }
   U.neck.add(w); U.wreath=w; }
 function v3Lids(U){ if(U.lids) return; U.lids=[]; const eyes=U.head.children.filter(o=>o.isMesh&&Math.abs(Math.abs(o.position.x)-0.085)<0.001&&Math.abs(o.position.z-0.09)<0.001);
-  for(const o of eyes){ const m=new THREE.Mesh(o.geometry,mat(U.calfOn?'#e6e1d7':U.bull?'#a87a42':'#96693a')), l=new THREE.Mesh(o.geometry,mat('#2e2218')), x=Math.sign(o.position.x); m.position.copy(o.position); m.position.x+=x*0.006; m.scale.copy(o.scale).multiplyScalar(1.2); l.position.copy(m.position); l.position.y-=0.012; l.position.x+=x*0.004; l.scale.set(o.scale.x*1.24,0.006,o.scale.z*1.24); U.head.add(m,l); U.lids.push(m,l); } }
-/* another hide: white (Pepper) or black (the bull), both with stripes in the brown the cows wear */
+  for(const o of eyes){ const m=new THREE.Mesh(o.geometry,mat(U.calfOn?'#e6e1d7':U.bull?'#35302a':'#96693a')), l=new THREE.Mesh(o.geometry,mat('#2e2218')), x=Math.sign(o.position.x); m.position.copy(o.position); m.position.x+=x*0.006; m.scale.copy(o.scale).multiplyScalar(1.2); l.position.copy(m.position); l.position.y-=0.012; l.position.x+=x*0.004; l.scale.set(o.scale.x*1.24,0.006,o.scale.z*1.24); U.head.add(m,l); U.lids.push(m,l); } }
+/* another hide: white (Pepper) or black (the bull) */
 const V3_HIDE={ white:{ '#a87a42':'#f3f0ea','#6e4e2a':'#d9d3c8','#d6b47e':'#ffffff','#96693a':'#e6e1d7','#4f3720':'#b4aea5' }, black:{ '#a87a42':'#2b2723','#6e4e2a':'#1f1c19','#d6b47e':'#4d443b','#96693a':'#35302a','#4f3720':'#5a3f24' } };
-function v3Hide(g,U,white){ const W=Object.entries(V3_HIDE[white?'white':'black']).map(([a,b])=>[mat(a),mat(b)]); g.traverse(o=>{ const q=o.isMesh&&W.find(w=>w[0]===o.material); if(q) o.material=q[1]; });
-  const B=mat('#a87a42'), band=(p,w,h,d,x,y,z,rx)=>p.add(rotX(part(GEO.cyl,B,w,h,d,x,y,z),rx));
-  for(const [z,w,h,y] of [[0.31,0.283,0.212,0.05],[0.16,0.312,0.232,0],[0.0,0.318,0.246,0],[-0.16,0.312,0.232,0],[-0.31,0.264,0.2,0.04]]) band(U.torso,w,0.045,h,0,y,z,Math.PI/2+(z>0?0.1:-0.1));
-  U.legs.forEach(l=>{ l.add(box(B,0.098,0.045,0.118,0,-0.15,0)); l.userData.knee.add(box(B,0.068,0.035,0.073,0,-0.1,0)); });
-  for(const k of [-1,1]) U.head.add(ball(B,0.03,0.075,0.05,k*0.083,0.03,0.04)); }   /* and a brown patch round the eyes */
+function v3Hide(g,U,white){ const W=Object.entries(V3_HIDE[white?'white':'black']).map(([a,b])=>[mat(a),mat(b)]); g.traverse(o=>{ const q=o.isMesh&&W.find(w=>w[0]===o.material); if(q) o.material=q[1]; }); }
 function v3PetTricks(e,g,U,T,mv){
   if(e.calf&&!U.calfOn){ U.calfOn=true; U.s0=(U.s0||g.scale.x)*PETX.calfSize; g.scale.setScalar(U.s0); U.top*=PETX.calfSize; U.head.scale.setScalar(1.75); U.neck.scale.set(0.9,0.9,0.78); U.torso.scale.set(0.9,0.95,0.85); U.legs.forEach(l=>l.scale.set(1,1.14,1));
     v3Hide(g,U,true); }
