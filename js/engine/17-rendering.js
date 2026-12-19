@@ -66,7 +66,7 @@ function render(now){
   for(const e of G.sel){ if(!e.dead&&e.def&&e.def.ground){ ctx.strokeStyle='#5fe3b0'; ctx.lineWidth=2; ctx.strokeRect(e.tx*TILE,e.ty*TILE,e.size*TILE,e.size*TILE); continue; }
     if(e.dead||!list.includes(e)) continue; ctx.strokeStyle=e.faction===G.side?'#5fe3b0':'#ff5a4f'; ctx.lineWidth=2;
     ctx.beginPath(); if(e.kind==='building') ctx.ellipse(e.x,e.y+e.r*0.35,e.r*1.1,e.r*0.75,0,0,Math.PI*2); else ctx.ellipse(e.x,e.y+4,e.r+4,(e.r+4)*0.55,0,0,Math.PI*2); ctx.stroke(); }
-  for(const e of list){ if(e.kind==='unit'){ if(!e.ospTunnel) drawUnit(e); } else if(e.kind==='building') drawBuilding(e,now); else if(e.kind==='body') drawBody(e,now); else if(e.rogue) drawRogueCrate(e,now); else if(e.relic) drawRelic(e,now); else if(e.oldEgg) drawOldEgg(e,now); else if(e.supply) drawSupply(e,now); else if(e.kit) drawKit(e,now); else if(e.flarePack) drawFlarePack(e,now); else ctx.drawImage(ARTC.crate,Math.round(e.x-12),Math.round(e.y-10+Math.sin(now/300+e.id)*1.5),24,20); }
+  for(const e of list){ if(e.kind==='unit'){ if(!e.ospTunnel){ if(e.faction==='wild') drawGrazer(e); else drawUnit(e); } } else if(e.kind==='building') drawBuilding(e,now); else if(e.kind==='body') drawBody(e,now); else if(e.rogue) drawRogueCrate(e,now); else if(e.relic) drawRelic(e,now); else if(e.oldEgg) drawOldEgg(e,now); else if(e.supply) drawSupply(e,now); else if(e.kit) drawKit(e,now); else if(e.flarePack) drawFlarePack(e,now); else ctx.drawImage(ARTC.crate,Math.round(e.x-12),Math.round(e.y-10+Math.sin(now/300+e.id)*1.5),24,20); }
   for(const e of shimmer){ const sp=SPR[e.def.sprite], s=2; ctx.globalAlpha=0.1+0.08*Math.sin(now/90+e.id); ctx.drawImage(e.face>0?sp.flash:sp.flashFlip,Math.round(e.x-sp.w+Math.sin(now/60)*2),Math.round(e.y-sp.h*s+4),sp.w*s,sp.h*s); ctx.globalAlpha=1; }
   // heal beams
   for(const e of list){ if(e.beam&&!e.beam.dead){ ctx.strokeStyle='rgba(120,255,190,.75)'; ctx.lineWidth=2; ctx.setLineDash([2,3]); ctx.lineDashOffset=-now/40; ctx.beginPath(); ctx.moveTo(e.x+e.face*4,e.y-12); ctx.lineTo(e.beam.x,e.beam.y-10); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle='#9fffd0'; ctx.fillRect(e.beam.x-1,e.beam.y-22-((now/120)%8),2,2); } }
@@ -78,7 +78,7 @@ function render(now){
       ctx.globalAlpha=1; ctx.fillStyle='#4fae22'; ctx.fillRect(Math.round(x)-3,Math.round(y)-3,6,6); ctx.fillStyle='#a6ff4a'; ctx.fillRect(Math.round(x)-2,Math.round(y)-2,4,4); continue; }
     if(s.k==='egglob'||s.k==='broodlob'){ const x=s.sx+(s.tx-s.sx)*t, y=s.sy+(s.ty-s.sy)*t-Math.sin(t*Math.PI)*70; ctx.drawImage(ARTC.egg,Math.round(x)-6,Math.round(y)-7,12,14); continue; }
     const x=s.sx+(s.tx-s.sx)*t, y=s.sy+(s.ty-s.sy)*t-Math.sin(t*Math.PI)*40; ctx.fillStyle='#4fae22'; ctx.fillRect(Math.round(x)-3,Math.round(y)-3,6,6); ctx.fillStyle='#a6ff4a'; ctx.fillRect(Math.round(x)-2,Math.round(y)-2,3,3); }
-  ospreyDrawCharges(); drawFx(); drawLamps(); drawRelicLights(now); drawFlares(now); if(G.side==='swarm'){ drawSwarmOrders(now); }
+  ospreyDrawCharges(); drawFx(); drawLamps(); drawRelicLights(now); drawPetGifts(now); drawFlares(now); if(G.side==='swarm'){ drawSwarmOrders(now); }
   // light from running generators
   ctx.globalCompositeOperation='lighter';
   for(const e of G.ents){ if(e.dead||!e.def||!e.def.generator||!e.powered) continue; const R=e.def.light*TILE*0.9, fl=0.9+0.1*Math.sin(now/90+e.id);
@@ -172,6 +172,7 @@ function drawUnit(u){
   if(vl) ctx.globalAlpha=1;
   if(u.def.seed) seedTentacles(u,x,y,s,w,true);
   if(u.pet&&u.pet.flare&&u.pet.flare.by===u) drawPetFlare(u,x,y,w,h);
+  if(u.named||u.sleep||(u.pet&&u.pet.flower)) drawPetExtras(u,x,y,w);
   if(u.petK>0) drawPetHand(u,x,y,w,h);   /* petting (09b-pets.js) */
   if(u.leap) drawLeapClaws(u,x,y,w,h);   /* its claws open at the top of the leap */
   if(u.crew) drawTaintVeins(u,x,y,w,h,sp);   /* Rogue: the strain shows through */

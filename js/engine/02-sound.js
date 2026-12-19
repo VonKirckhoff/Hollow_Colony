@@ -64,6 +64,12 @@ const SFX=(()=>{
     grazerDie: [0.2, v=>bellow(0.8*v,true)],
     grazerPurr:[0.8, v=>purrMoo(v,typeof PET!=='undefined'?PET.mooType:0)],
     grazerAsk: [0.8, v=>voice({ dur:0.6, p:1.0+Math.random()*0.12, f:[[0,104],[1,138]], open:[[0,220],[0.6,480],[1,300]], q:2.5, vol:0.15*v, att:0.1, hold:0.5 })],   /* a short, rising "hm?": she hopes for another stroke */
+    /* the pets' tricks (09c-pet-tricks.js): a small bell, the calf, a snore, the alarm, and the choir's notes (do re mi; S short, L long) */
+    cowBell:   [0.12,v=>{ const p=0.96+Math.random()*0.08; for(const [f,a,d] of [[1760,0.05,0.5],[2640,0.03,0.35],[4210,0.016,0.2],[880,0.02,0.3]]) tone(f*p,f*p,d,'sine',a*v,0,{att:0.002}); }],
+    calfMoo:   [0.5, v=>voice({ dur:0.62, p:1.0+Math.random()*0.12, f:[[0,255],[0.35,330],[1,235]], open:[[0,480],[0.35,1250],[1,420]], q:3, vol:0.17*v, att:0.05, hold:0.5 })],
+    cowSnore:  [2,   v=>{ noise(1.1,260,'bandpass',2.5,0.1*v,0,420,0.5); noise(1.2,900,'lowpass',1,0.045*v,1.35,300,0.3); }],
+    cowAlarm:  [2,   v=>{ for(const d of [0,0.75]) voice({ delay:d, dur:0.6, p:1, f:[[0,150],[0.25,205],[1,165]], open:[[0,380],[0.25,1500],[1,600]], q:3.5, vol:0.3*v, att:0.03, hold:0.65, breath:0.03*v, breathHz:900 }); },1.6],
+    ...Object.fromEntries([['cowDo',130.8],['cowRe',146.8],['cowMi',164.8]].flatMap(([n,f])=>[['S',0.3],['',0.52],['L',1.0]].map(([k,dur])=>[n+k,[0.05,v=>voice({ dur, p:1, f:[[0,f*0.97],[0.12,f],[0.85,f],[1,f*0.97]], open:[[0,260],[0.25,900],[0.8,760],[1,260]], q:2.5, vol:0.28*v, att:0.04, hold:0.75 })]]))),
     grazerHerd:[1.5, v=>{ const n=1+(Math.random()<0.5?1:0); for(let i=0;i<n;i++) bellow((0.35+Math.random()*0.15)*0.8*v,false,0.55+i*0.45+Math.random()*0.25,0.88+Math.random()*0.25); }],
     rifle:   [0.06,v=>{ noise(0.07,2400,'bandpass',0.8,0.5*v); tone(160,60,0.06,'triangle',0.25*v); }],
     gunner:  [0.07,v=>{ noise(0.045,1500,'bandpass',1,0.4*v); tone(110,50,0.04,'square',0.1*v); }],

@@ -61,14 +61,42 @@ function v3PetGrazer(e,g,U,T,mv){ v3PetStick(e,U); const ease=(n,w,r)=>U[n]=(U[n
   const happy=Math.max(joy,beg*0.8,hop); U.tail.rotation.y=Math.sin(T*(hop>0.5?11:6.5))*0.75*happy; U.tail.rotation.x=0.35*happy+0.5*hop;
   U.torso.rotation.z=-s*joy*(0.07+sw*0.015);   /* into the hand */
   const L=U.legs[s<0?2:3], th=joy*petEase(Math.sin(T*0.9+e.id)*3-1); if(joy>0.02){ L.rotation.x=(L.userData.bx||0)+th*(-0.25+Math.sin(T*24)*0.16); L.userData.knee.rotation.x=th*0.5; }   /* now and then a hind leg thumps along */
-  if(joy>0.5&&!U.lids){ U.lids=[]; const eyes=U.head.children.filter(o=>o.isMesh&&Math.abs(Math.abs(o.position.x)-0.085)<0.001&&Math.abs(o.position.z-0.09)<0.001);
-    for(const o of eyes){ const m=new THREE.Mesh(o.geometry,mat('#96693a')), l=new THREE.Mesh(o.geometry,mat('#2e2218')), x=Math.sign(o.position.x); m.position.copy(o.position); m.position.x+=x*0.006; m.scale.copy(o.scale).multiplyScalar(1.2); l.position.copy(m.position); l.position.y-=0.012; l.position.x+=x*0.004; l.scale.set(o.scale.x*1.24,0.006,o.scale.z*1.24); U.head.add(m,l); U.lids.push(m,l); } }
+  if(joy>0.5) v3Lids(U);
   if(U.lids) U.lids.forEach(m=>m.visible=joy>0.6);
   if(bow>0.02){ N.x=mix(N.x,0.6,bow); H.x=mix(H.x,0.75,bow); }   /* head down: taking the flare, or laying it at his feet */
   if(hop<0.02) return 0; const p=T*PET3D.hopRate+e.id, a=Math.abs(Math.sin(p)), c=Math.cos(p)*Math.sign(Math.sin(p)||1);   /* bounding: nose up off the ground, nose down landing, the legs tucked at the top */
   U.torso.rotation.x=-c*0.2*hop; N.x=mix(N.x,-0.75-c*0.1,hop);
   U.legs.forEach((l,i)=>{ l.rotation.x=mix(l.rotation.x,(l.userData.bx||0)+(i<2?-1:1)*(0.15+0.5*a)*(mv?1:0.6),hop); l.userData.knee.rotation.x=mix(l.userData.knee.rotation.x,a*0.9,hop); });
   return a*PET3D.hopUp*hop; }
+/* ---------- the pets' tricks in 3D (09c-pet-tricks.js): wreath, bell and name plate; the flower in her mouth; asleep (e.sleep), on guard (e.watch), singing (e.choirOn, e.singUntil);
+   the calf (smaller, a bigger head, longer legs) and its tumble. Comes after v3PetGrazer and returns how far she is moved up or down. ---------- */
+function v3Flower(col,k=1){ const f=grp(); for(let i=0;i<5;i++){ const a=i*1.257; f.add(ball(glow(col),0.026*k,0.008*k,0.018*k,Math.cos(a)*0.026*k,0,Math.sin(a)*0.026*k)); f.children[i].rotation.y=-a; } f.add(ball(glow('#ffd23f'),0.014*k,0.012*k,0.014*k,0,0.004*k,0)); return f; }
+function v3Wreath(U,name){ const w=grp(0,0.0,0.1), cs=['#ff7aa8','#ffe27a','#ffffff','#b48cff','#ff9d5c']; w.rotation.x=0.15;
+  for(let i=0;i<14;i++){ const a=i/14*6.283, r=0.125; w.add(ball(mat('#4f8a3f'),0.034,0.034,0.034,Math.cos(a)*r,Math.sin(a)*r*0.95,0)); if(i%2===0){ const f=v3Flower(cs[(i/2)%5],1.35); f.position.set(Math.cos(a)*r*1.22,Math.sin(a)*r*1.16,0.012); f.rotation.set(Math.PI/2,0,0); f.rotation.order='ZXY'; f.rotation.z=a-Math.PI/2; f.rotation.x=0.5; w.add(f); } }
+  const b=grp(0,-0.15,0.03); b.add(cyl(shiny('#e0a92e'),0.036,0.06,0.052,0,-0.03,0)); b.add(ball(mat('#5a4010'),0.014,0.014,0.014,0,-0.066,0)); w.add(b); U.bell=b;
+  const t=new THREE.CanvasTexture((()=>{ const c=document.createElement('canvas'); c.width=128; c.height=48; const x=c.getContext('2d'); x.fillStyle='#e8c46a'; x.fillRect(0,0,128,48); x.strokeStyle='#6a4a14'; x.lineWidth=5; x.strokeRect(3,3,122,42); x.fillStyle='#2a1c08'; x.textAlign='center'; x.textBaseline='middle'; let z=30; do x.font=`bold ${z}px Michroma, sans-serif`; while(x.measureText(name.toUpperCase()).width>108&&--z>8); x.fillText(name.toUpperCase(),64,25); return c; })());
+  const p=new THREE.Mesh(GEO.petPlate||(GEO.petPlate=new THREE.PlaneGeometry(0.19,0.072)),v3Fogify(new THREE.MeshLambertMaterial({ map:t, side:THREE.DoubleSide }))); p.position.set(0,-0.1,0.085); p.rotation.x=0.1; w.add(p); U.neck.add(w); U.wreath=w; }
+function v3Lids(U){ if(U.lids) return; U.lids=[]; const eyes=U.head.children.filter(o=>o.isMesh&&Math.abs(Math.abs(o.position.x)-0.085)<0.001&&Math.abs(o.position.z-0.09)<0.001);
+  for(const o of eyes){ const m=new THREE.Mesh(o.geometry,mat('#96693a')), l=new THREE.Mesh(o.geometry,mat('#2e2218')), x=Math.sign(o.position.x); m.position.copy(o.position); m.position.x+=x*0.006; m.scale.copy(o.scale).multiplyScalar(1.2); l.position.copy(m.position); l.position.y-=0.012; l.position.x+=x*0.004; l.scale.set(o.scale.x*1.24,0.006,o.scale.z*1.24); U.head.add(m,l); U.lids.push(m,l); } }
+function v3PetTricks(e,g,U,T,mv){
+  if(e.calf&&!U.calfOn){ U.calfOn=true; U.s0=(U.s0||g.scale.x)*PETX.calfSize; g.scale.setScalar(U.s0); U.top*=PETX.calfSize; U.head.scale.setScalar(1.75); U.neck.scale.set(0.9,0.9,0.78); U.torso.scale.set(0.9,0.95,0.85); U.legs.forEach(l=>l.scale.set(1,1.14,1)); }
+  if(e.named&&!U.wreath) v3Wreath(U,e.named); if(U.bell) U.bell.rotation.z=(mv?Math.sin(T*13)*0.6:Math.sin(T*1.7)*0.06);
+  const fl=!!(e.pet&&e.pet.flower); if(fl&&!U.flower){ const s=grp(0,-0.075,0.235); s.add(rotZ(cyl(mat('#5f9a6a'),0.007,0.2,0.007,0,0,0),Math.PI/2)); const f=v3Flower(PET_FLOWER[e.id%3],1.9); f.position.set(0.12,0.01,0); f.rotation.z=-0.7; s.add(f); U.head.add(s); U.flower=s; } if(U.flower) U.flower.visible=fl;
+  const ease=(n,w,r)=>U[n]=(U[n]||0)+(w-(U[n]||0))*r, S=ease('kSleep',e.sleep?1:0,0.05), W=ease('kWatch',e.watch?1:0,0.2), C=ease('kChoir',e.choirOn?1:0,0.1), O=ease('kOpen',e.choirOn&&G.time<(e.singUntil||0)?1:0,0.35), mix=(a,b,k)=>a+(b-a)*k, N=U.neck.rotation, H=U.head.rotation; let y=0;
+  if(S+W+C>0.01||U.trickOn){ U.trickOn=S+W+C>0.01;
+    N.y=mix(N.y,0,Math.max(S,W,C)); H.y=mix(H.y,0,Math.max(S,W,C)); H.z=mix(H.z,0,Math.max(S,W,C)); U.torso.rotation.z=C*Math.sin(T*3.1+e.id)*0.07;
+    if(S>0.005){ U.torso.position.y-=0.375*S-Math.sin(T*1.8)*0.008*S; N.x=mix(N.x,0.5,S); H.x=mix(H.x,0.0,S); U.jaw.rotation.x*=1-S; U.legs.forEach((l,i)=>{ l.rotation.x=mix(l.rotation.x,i<2?-1.42:1.35,S); l.userData.knee.rotation.x=mix(l.userData.knee.rotation.x,i<2?2.75:-2.7,S); }); U.ears.forEach(r=>r.rotation.z=mix(r.rotation.z,r.userData.bz*2.6,S)); U.tail.rotation.y*=1-S; }
+    if(W>0.005){ N.x=mix(N.x,-0.8,W); H.x=mix(H.x,0.45,W); U.jaw.rotation.x=mix(U.jaw.rotation.x,0.15+0.3*Math.max(0,Math.sin(T*8)),W); const st=Math.max(0,Math.sin(T*9)), L=U.legs[Math.floor(T*9/6.283)%2]; L.rotation.x=(L.userData.bx||0)-st*0.9*W; L.userData.knee.rotation.x=st*1.1*W; U.torso.rotation.x=-0.05*st*W; }
+    if(C>0.005){ N.x=mix(N.x,mix(-0.75,-1.05,O),C); H.x=mix(H.x,mix(0.5,0.1,O),C); U.jaw.rotation.x=mix(U.jaw.rotation.x,O*0.55,C); }
+    if(!U.trickOn){ H.z=0; U.torso.rotation.z=0; U.legs.forEach(l=>{ l.userData.knee.rotation.x=0; }); U.jaw.rotation.x=0; } }
+  if(S>0.5) v3Lids(U); if(U.lids&&S>0.5) U.lids.forEach(m=>m.visible=true); else if(U.lids&&S>0.01&&!(e.petK>0.3)) U.lids.forEach(m=>m.visible=false);
+  if(e.tumble>0){ const q=1.5-e.tumble, k=q<0.3?petEase(q/0.3):e.tumble<0.4?petEase(e.tumble/0.4):1; g.rotation.order='YXZ'; g.rotation.x=0.75*k; g.rotation.z=0.35*k; y+=0.05*k; U.legs.forEach((l,i)=>{ l.rotation.x=(l.userData.bx||0)+k*((i<2?-1.2:0.9)+Math.sin(T*16+i*2)*0.3); }); N.x=mix(N.x,-0.9,k); }   /* over its own feet, legs everywhere */
+  return y; }
+/* moonflowers on the ground */
+function v3PetGifts(now,put){ const P=V3.petGifts||(V3.petGifts=[]), L=(G.petS&&G.petS.gifts||[]).filter(q=>G.vis[Math.floor(q.y/TILE)*G.map.w+Math.floor(q.x/TILE)]); L.forEach((q,i)=>{ const x=q.x/TILE, z=q.y/TILE, y=v3H(x,z);
+    let o=P[i]; if(!o||o.userData.k!==q.k){ if(o) V3.fxg.remove(o); o=P[i]=grp(); o.userData.k=q.k; o.add(rotX(cyl(mat('#5f9a6a'),0.01,0.26,0.01,0,0.015,-0.12),Math.PI/2)); const f=v3Flower(PET_FLOWER[q.k],2.6); f.position.set(0,0.05,0.03); f.rotation.x=0.5; o.add(f); V3.fxg.add(o); }
+    o.visible=true; o.position.set(x,y+0.01,z); o.rotation.y=q.k*1.7+0.4; o.scale.setScalar(Math.min(1,q.t/5)*1.2); put(x,y+0.12,z,0.5,'#9fc4ff',(0.22+0.06*Math.sin(now/500))*Math.min(1,q.t/5)); });
+  for(let i=L.length;i<P.length;i++) if(P[i]) P[i].visible=false; }
 function v3Soldier(e){
   const t=e.type, osp=e.faction==='osprey'||!!e.crew, rz=!osp&&!!(e.vet&&e.vet.risen), P=osp?SKIN.osprey:rz?SKIN.risen:SKIN.corps, g=new THREE.Group(), U=g.userData;
   v3SoldierGeo(); const DS={ side:THREE.DoubleSide }, sci=t==='scientist';

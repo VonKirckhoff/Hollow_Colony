@@ -12,7 +12,7 @@
    State the drawing reads: petK (0..1, how far into the petting a soldier or grazer is), lookHd (the heading it must face, 0 = +y, as in 3D),
    hop (frolicking), begging. Drawn in drawPetHand/petLift (2D, below) and v3PetSoldier/v3PetGrazer (33a-view3d-units.js). */
 const PET = { time:7, side:0.6, ahead:0.2, sight:1, moo:3.4, mooType:0, near:1.1, far:2.7, leash:4.2, hop:2.1, rest:0.9, restMax:2.2,
-  romp:8, rompMax:13, graze:60, beg:4, pat:2.6, reach:0.5, fetch:3.4, lie:1, lay:1.35, fetchMax:20, hot:0.85 };
+  romp:8, rompMax:13, graze:60, pastNear:4.5, pastFar:7.5, pastSquad:3.4, grazeLeash:11, beg:4, pat:2.6, reach:0.5, fetch:3.4, lie:1, lay:1.35, fetchMax:20, hot:0.85 };
 const petHead=(a,b)=>Math.atan2(b.x-a.x,b.y-a.y);
 const isGrazer=e=>!!e&&!e.dead&&e.kind==='unit'&&e.type==='grazer'&&e.faction==='wild';
 const canPet=u=>u.kind==='unit'&&u.faction==='corps'&&!u.dead&&!u.downed&&!u.def.escort&&!u.def.boss&&!(u.feral>0);
@@ -21,7 +21,7 @@ function grazerAt(wx,wy){ const t=entityAt(wx,wy,e=>e.kind!=='crate'); return is
 function petOrder(units,cow){ if(!G||G.side!=='corps'||!isGrazer(cow)) return false; const us=units.filter(canPet); if(!us.length) return false;
   us.sort((a,b)=>dist(a,cow)-dist(b,cow)); const u=us[0];
   for(const o of G.ents) if(o!==u&&o.order&&o.order.type==='pet'&&o.order.target===cow) o.order=null;
-  if(u.order&&u.order.type==='pet'&&u.order.target===cow){ u.order.t=0; } else { u.order={type:'pet',target:cow,t:0}; u.target=null; u.path=null; u.goal=null; }
+  if(u.order&&u.order.type==='pet'&&u.order.target===cow){ if(u.order.on&&u.order.t>1.5) petCounted(u,cow); u.order.t=0; u.order.short=false; } else { u.order={type:'pet',target:cow,t:0}; u.target=null; u.path=null; u.goal=null; }
   SFX.play('ack'); G.pings.push({x:cow.x,y:cow.y,t:2.2,col:'#e8c78a'}); return true; }
 /* every tick, before anything else a unit does: the pose eases out again, the heading is free */
 function petReset(u,dt){ if(u.petK>0) u.petK=Math.max(0,u.petK-dt*1.8); u.lookHd=u.glance&&G.time<u.glance.t?u.glance.hd:null; }   /* glance: he looks at her when she brings him something */
@@ -38,40 +38,51 @@ function petThink(u,dt){ const o=u.order, cow=o.target;
   cow.callT=0.4;   /* she has seen him coming and waits (petLife) */
   const s=petSpot(u,cow,o); if(!s){ petDone(u); return; }
   const d=Math.hypot(u.x-s.x,u.y-s.y);
-  if(!o.on){ if(d>6&&!(dist(u,cow)<TILE&&(o.near=(o.near||0)+dt)>1.2)){ goTo(u,s.x,s.y,dt,0.5); return; } o.on=true; o.moo=0.9; u.path=null; }
+  if(!o.on){ if(d>6&&!(dist(u,cow)<TILE&&(o.near=(o.near||0)+dt)>1.2)){ goTo(u,s.x,s.y,dt,0.5); return; } o.on=true; o.moo=0.9; u.path=null; petCounted(u,cow,o.short); }
   const k=o.short?0:Math.min(1,dt*6), nx=u.x+(s.x-u.x)*k, ny=u.y+(s.y-u.y)*k; if(walkableP(nx,ny)){ u.x=nx; u.y=ny; }
   u.moving=false; u.lookHd=o.side>0?Math.PI:0; if(Math.abs(cow.x-u.x)>1) u.face=cow.x>u.x?1:-1;
   u.petK=Math.min(1,(u.petK||0)+dt*(1.8+1.3)); cow.petT=0.25; cow.petBy=u;
   o.t+=dt; o.moo-=dt; if(o.moo<=0){ o.moo=PET.moo*rand(0.85,1.2); petMoo(cow,1); }
   if(cow.pet) cow.pet.by=u;
-  if(o.t>=(o.short?PET.pat:PET.time)){ if(!cow.pet) cow.pet={}; cow.pet.by=u; petTo(cow,'romp'); petDone(u); } }
-function petMoo(c,v){ if(isVisible(c)) SFX.play(v<1?'grazerAsk':'grazerPurr',c.x,c.y); }
+  if(o.t>=(o.short?PET.pat:PET.time)){ if(!cow.pet) cow.pet={}; cow.pet.by=u; petTo(cow,o.short&&!cow.calf&&cow.pet.still>PETX.sleepAfter?'sleep':'romp'); petDone(u); } }
+function petMoo(c,v){ if(isVisible(c)) SFX.play(c.calf?'calfMoo':v<1?'grazerAsk':'grazerPurr',c.x,c.y); }
 /* ---------- the grazer's side; true = it has decided what she does this tick ---------- */
 function petLife(c,dt){
   if(c.petT>0) c.petT-=dt; if(c.callT>0) c.callT-=dt;
-  if(c.fleeT>0){ c.hop=false; c.begging=false; c.bow=false; petDropFlare(c); return false; }   /* bolting comes first (wildFlee) */
+  c.sleep=false; if(c.fleeT>0){ c.hop=false; c.begging=false; c.bow=false; if(c.pet) c.pet.flower=false; petDropFlare(c); return false; }   /* bolting comes first (wildFlee) */
   if(c.petT>0){ petStand(c); c.petK=Math.min(1,(c.petK||0)+dt*(1.8+0.9)); c.lookHd=c.face<0?-Math.PI/2:Math.PI/2; return true; }
   if(c.callT>0){ petStand(c); c.lookHd=c.face<0?-Math.PI/2:Math.PI/2; return true; }
+  if(c.calf&&calfLife(c,dt)) return true;   /* the calf goes after its mother (09c-pet-tricks.js) */
   const p=c.pet; if(!p) return false;
   const by=p.by; if(!by||by.dead){ petDropFlare(c); c.pet=null; c.bow=false; petStand(c); c.home={x:c.x,y:c.y}; c.speedMul=1; return false; }
   if(by.aboard||by.hidden){ c.hop=false; c.begging=false; c.speedMul=1; if(!p.away){ petDropFlare(c); petTo(c,'romp'); p.away=true; } c.home={x:c.x,y:c.y}; return false; } p.away=false;   /* he is out of reach: she grazes where she is */
   c.order=null; const d=dist(c,by), L=PET.leash*TILE; c.begging=false; c.bow=false;
+  p.still=by.moving||(by.target&&!by.target.dead)||by.downed?0:(p.still||0)+dt;   /* how long he has stood there */
   if(p.mode==='fetch') return petFetchTick(c,by,p,dt);
+  if(p.mode==='sing') return petSingTick(c,p,dt);
+  if(p.mode==='love'||p.mode==='home') return petLoveTick(c,by,p,dt);
+  if(p.mode==='gift') return petGiftTick(c,by,p,dt);
+  if(c.watch){ petStand(c); c.lookHd=c.watch.hd; return true; }
+  if(c.conga>0) return petConga(c,by,p,dt);
+  if(p.mode==='sleep') return petSleepTick(c,by,p,dt);
   if(p.mode==='beg') return petBegTick(c,by,p,d,dt);
-  p.left-=dt; if(p.left<=0&&p.mode==='romp'){ p.mode='graze'; p.left=PET.graze*rand(0.85,1.15); p.go=null; p.jig=0; petStand(c); p.wait=rand(2,5); }   /* tired of hopping: time to graze */
-  if(p.left<=0&&!by.moving&&!by.target&&!by.downed){ petTo(c,'beg'); return true; }
-  if(d>L){ p.go=null; petRun(c,by,d); goTo(c,by.x,by.y,dt,0.5); p.behind=true; return true; }   /* left behind: catch up */
+  p.left-=dt; if(p.left<=0&&p.mode==='romp'){ p.mode='graze'; p.left=PET.graze*rand(0.85,1.15); p.go=null; p.past=null; p.jig=0; petStand(c); p.wait=rand(0.5,1.5); }   /* tired of hopping: time to graze */
+  if(p.left<=0&&!by.moving&&!by.target&&!by.downed&&!petsOf(by).some(o=>o!==c&&o.pet.mode==='beg')){ petTo(c,p.mode==='graze'&&Math.random()<PETX.gift?'gift':'beg'); return true; }   /* one at a time; now and then with a flower */
+  if(d>(p.mode==='graze'?PET.grazeLeash*TILE:L)){ p.go=null; petRun(c,by,d); goTo(c,by.x,by.y,dt,0.5); p.behind=true; return true; }   /* left behind: catch up */
   if(p.behind){ if(d>2*TILE){ petRun(c,by,d); goTo(c,by.x,by.y,dt,0.5); return true; } p.behind=false; petStand(c); p.wait=0.8; }
   const romp=p.mode==='romp';
-  if(p.go){ if(romp) petRun(c,by,d); else { c.hop=false; c.speedMul=1; } if(stepMove(c,dt)||(p.max-=dt)<=0){ p.go=null; petStand(c); p.wait=romp?rand(PET.rest,PET.restMax):rand(4,10); p.jig=romp&&Math.random()<0.45?0.9:0; } return true; }
+  if(p.go){ if(romp) petRun(c,by,d); else { c.hop=false; c.speedMul=p.trot?1.7:1; } if(stepMove(c,dt)||(p.max-=dt)<=0){ p.go=null; petStand(c); p.wait=romp?rand(PET.rest,PET.restMax):rand(4,10); p.jig=romp&&Math.random()<0.45?0.9:0; } return true; }
   if(p.jig>0){ p.jig-=dt; c.hop=true; return true; }   /* a few hops on the spot */
   c.hop=false; p.wait-=dt; if(p.wait<=0){ const a0=Math.atan2(c.y-by.y,c.x-by.x), dir=Math.random()<0.5?-1:1;   /* on round him, not straight through him; grazing only a few steps */
-    for(let i=0;i<8;i++){ const a=a0+dir*(romp?rand(0.6,1.9):rand(0.1,0.7)), r=rand(PET.near+(romp?0.3:0.6),PET.far)*TILE, x=by.x+Math.cos(a)*r, y=by.y+Math.sin(a)*r;
-      if(walkableP(x,y)&&lineClear(by.x,by.y,x,y)){ setPath(c,x,y); if(c.path&&c.path.length){ p.go=true; p.max=romp?4:8; } break; } }
+    if(!romp){ if(!p.past||petCrowded(c)||Math.hypot(p.past.x-by.x,p.past.y-by.y)>(PET.pastFar+2)*TILE) p.past=petPasture(c,by);   /* her pasture: well away from him and the squad (petPasture); there only a few steps at a time */
+      if(p.past){ const there=Math.hypot(c.x-p.past.x,c.y-p.past.y)<1.6*TILE; let q=there?null:p.past; for(let i=0;i<6&&!q;i++){ const a=rand(0,6.283), r=rand(0.5,1.5)*TILE, x=p.past.x+Math.cos(a)*r, y=p.past.y+Math.sin(a)*r; if(walkableP(x,y)&&cowFree(c,x,y)) q={x,y}; }
+        if(q){ setPath(c,q.x,q.y); if(c.path&&c.path.length){ p.go=true; p.max=there?6:16; p.trot=!there; } } } if(!p.go) p.wait=2; return true; }
+    for(let i=0;i<12;i++){ const a=a0+dir*rand(0.6,1.9), r=rand(PET.near+0.3,PET.far)*TILE, x=by.x+Math.cos(a)*r, y=by.y+Math.sin(a)*r;
+      if(walkableP(x,y)&&lineClear(by.x,by.y,x,y)&&cowFree(c,x,y,1.6)){ setPath(c,x,y); if(c.path&&c.path.length){ p.go=true; p.max=4; } break; } }
     if(!p.go) p.wait=0.6; }
   return true; }
 /* her day: romp (a little while) → graze (about a minute) → beg (beside him, for a stroke) → romp … ; a flare he throws breaks in (fetch) */
-function petTo(c,mode){ const p=c.pet; petStand(c); p.mode=mode; p.go=null; p.jig=0; p.behind=false; p.at=false; p.spot=null; p.t=0; p.t2=0; p.wait=0.3; c.speedMul=1; if(mode==='romp') p.left=rand(PET.romp,PET.rompMax); }
+function petTo(c,mode){ const p=c.pet; petStand(c); p.mode=mode; p.go=null; p.jig=0; p.behind=false; p.at=false; p.spot=null; p.past=null; p.stuck=0; p.flower=false; p.t=0; p.t2=0; p.wait=0.3; c.speedMul=1; if(mode==='romp') p.left=rand(PET.romp,PET.rompMax); }
 /* he has nothing to do: standing about or holding his ground, no foe, nobody to patch up */
 function petIdle(u){ return canPet(u)&&!u.moving&&(!u.target||u.target.dead)&&(!u.order||u.order.type==='hold')&&!u.boarding&&!u.carry&&!(u.def.heal&&u.healTarget&&!u.healTarget.dead&&u.healTarget.hp<u.healTarget.maxHp); }
 /* she comes and stands right beside him, so he only has to reach out; if he is idle he gives her a short stroke by himself */
@@ -79,7 +90,7 @@ function petBegTick(c,by,p,d,dt){
   if(by.moving&&d>PET.near*TILE*1.5){ p.at=false; p.spot=null; }   /* he walks on: after him again */
   if(!p.at){ p.t2+=dt; if(p.t2>12){ petTo(c,'romp'); return true; }
     if(!p.spot||Math.hypot(p.spot.bx-by.x,p.spot.by-by.y)>6){ const f0=c.x>by.x?-1:1, s0=c.y<by.y?1:-1, hot=q=>G.flareList.some(f=>flareLit(f)&&Math.hypot(f.x-q.x,f.y-q.y)<PET.hot*TILE)?1:0;   /* never on top of a burning flare */
-      const qs=[[f0,s0],[f0,-s0],[-f0,s0],[-f0,-s0]].map(([f,s])=>({x:by.x-f*PET.ahead*TILE,y:by.y-s*PET.side*TILE,f,bx:by.x,by:by.y})).filter(q=>walkableP(q.x,q.y)); p.spot=qs.sort((a,b)=>hot(a)-hot(b))[0]||{x:by.x,y:by.y,f:f0,bx:by.x,by:by.y}; p.near=0; }
+      const qs=[[f0,s0],[f0,-s0],[-f0,s0],[-f0,-s0]].map(([f,s])=>({x:by.x-f*PET.ahead*TILE,y:by.y-s*PET.side*TILE,f,bx:by.x,by:by.y})).filter(q=>walkableP(q.x,q.y)&&!G.ents.some(o=>o!==c&&isGrazer(o)&&!o.calf&&Math.hypot(o.x-q.x,o.y-q.y)<(Math.abs(o.x-q.x)<TILE?1.05:1.7)*TILE)); if(!qs.length){ petTo(c,'romp'); return true; } p.spot=qs.sort((a,b)=>hot(a)-hot(b))[0]||{x:by.x,y:by.y,f:f0,bx:by.x,by:by.y}; p.near=0; }
     const q=p.spot, r=Math.hypot(c.x-q.x,c.y-q.y); if(d<PET.near*TILE) p.near+=dt;
     if(r>5&&p.near<1.6){ petRun(c,by,d); if(r<1.5*TILE){ c.hop=false; c.speedMul=1.6; } goTo(c,q.x,q.y,dt,0.4); return true; }
     petStand(c); p.at=true; p.t=0; c.face=q.f; petMoo(c,0.5); }
@@ -91,7 +102,7 @@ function petBegTick(c,by,p,d,dt){
 /* ---------- fetch: the flare her own soldier throws (petFetch, called from throwFlare in 22-squad-life.js) ----------
    She is off the moment it leaves his hand, lets it lie for PET.lie seconds (a flare thrown as a signal has done its work by then), takes it in her mouth, brings it
    back burning (the light comes along) and lays it on the ground in front of him; then she hopes for a stroke. f.by = the grazer that has it. */
-function petFetch(u,f){ const cs=G.ents.filter(c=>isGrazer(c)&&c.pet&&c.pet.by===u&&c.pet.mode!=='fetch'&&!(c.fleeT>0)); if(!cs.length) return;
+function petFetch(u,f){ const cs=petsOf(u).filter(c=>!petBusy(c)&&!(c.fleeT>0)); if(!cs.length) return;
   const c=cs.reduce((a,b)=>Math.hypot(a.x-f.x,a.y-f.y)<=Math.hypot(b.x-f.x,b.y-f.y)?a:b); petTo(c,'fetch'); c.pet.flare=f; c.pet.step='go'; c.pet.lie=0; }
 function flareHolder(f){ const c=f.by; return c&&!c.dead&&c.pet&&c.pet.flare===f&&c.pet.step!=='go'?c:null; }
 function petDropFlare(c){ const p=c.pet; if(!p||!p.flare) return; p.flare.by=null; p.flare=null; if(p.mode==='fetch') petTo(c,'romp'); }
@@ -110,7 +121,7 @@ function petFetchTick(c,by,p,dt){ const f=p.flare; p.t2+=dt;
     if(p.t>=0.55){ const a=petHead(by,c), k=dist(c,by)*0.55; f.x=by.x+Math.sin(a)*k; f.y=by.y+Math.cos(a)*k; f.by=null; p.flare=null; f.fetched=true; if(Math.abs(c.x-by.x)>2&&petIdle(by)) by.face=c.x>by.x?1:-1; petTo(c,'beg'); return true; } }
   if(f.by===c){ const a=c.lookHd!=null?c.lookHd:c.face<0?-Math.PI/2:Math.PI/2; f.x=c.x+Math.sin(a)*16; f.y=c.y+Math.cos(a)*(c.lookHd!=null?10:0); }   /* the light goes with her */
   return true; }
-function petStand(c){ c.order=null; c.path=null; c.goal=null; c.moving=false; c.hop=false; c.begging=false; }
+function petStand(c){ c.sleep=false; c.order=null; c.path=null; c.goal=null; c.moving=false; c.hop=false; c.begging=false; }
 /* her pace: a lively hop, and never slower than a soldier on the march once he gets ahead */
 function petRun(c,by,d){ c.hop=true; c.speedMul=Math.max(PET.hop,d>2.5*TILE?speedOf(by)*1.35/c.def.speed:0); }
 /* nobody is pushed aside by a pet (separate in 07-movement.js): she gives way */

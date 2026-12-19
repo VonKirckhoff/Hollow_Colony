@@ -5,7 +5,7 @@ function update(dt){
   if(G.shake) G.shake=Math.max(0,G.shake-dt);
   updatePools(dt); acidBloodTick(dt); updateAnims(dt); updateFlares(dt); updateBarks(dt); updateAura(dt); updateBodies(dt); updateCreep(dt); updateTunnels(dt); if(G.side==='swarm'){ batchesTick(dt); swarmMissionTick(dt); } aiRankTick(); nadeAITick(dt); updateCorpsAI(dt); marchFormations(dt);   /* the guide of every squad marching in formation */
   for(let i=0;i<G.ents.length;i++){ const e=G.ents[i]; if(e.dead) continue; if(e.kind==='unit') updateUnit(e,dt); else if(e.kind==='building') updateBuilding(e,dt); }
-  separate();
+  separate(); petTricksTick(dt);   /* the grazers' room and the pets' tricks (09c-pet-tricks.js) */
   for(const s of G.shots){ s.t+=dt; if(s.k==='grenade'&&s.t<s.dur) nadeTrail(s,dt); if(s.k==='acid'&&s.t>0&&s.t<s.dur) spitDrips(s,dt);   /* drops fall off the acid (SPIT_FX) */ if(s.t<0&&s.k==='acid'&&s.src&&s.src.dead){ s.done=true; continue; }   /* the Spitter died while it swelled up: no acid */
     if(s.t>=s.dur){ s.done=true; if(s.k==='sporelob'){ sporeLanded(s); continue; } if(s.k==='broodlob'){ layEgg(s.tx,s.ty,s.type); continue; }   /* an egg the Matron flung into your ranks */
       for(const e of G.ents){ if(e.dead||e.kind==='crate'||!hostile(s.faction,e.faction)) continue; if(Math.hypot(e.x-s.tx,e.y-s.ty)<=s.splash+e.r*0.5){ damage(e,s.dmg*(s.k==='grenade'&&isSoldier(e)?PERKS.trooper.vsSoldier:1),s.src&&!s.src.dead?s.src:{faction:s.faction,dead:true}); if(s.k==='acid'&&e.kind==='unit'&&e.faction==='corps') e.acidT=ANIM.acid; } }   /* acid eats into the armour */

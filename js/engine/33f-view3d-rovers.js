@@ -110,7 +110,7 @@ function v3Evac(U){ const g=new THREE.Group(), V=(x,y,z)=>new THREE.Vector3(x,y,
       x.fillStyle='#e2661a'; x.fillRect(14,52,46,16); x.fillStyle='#2a6fd6'; x.fillRect(48,54,10,7); x.fillStyle='#333'; for(const a of [22,36,52]){ x.beginPath(); x.arc(a,70,5,0,Math.PI*2); x.fill(); }
       x.strokeStyle='#2a2a2a'; x.lineWidth=2; for(let i=0;i<5;i++){ const px=70+i*11, py=70-(i===4?6:0), s=i===4?0.7:1; x.beginPath(); x.arc(px,py-14*s,3*s,0,Math.PI*2); x.moveTo(px,py-11*s); x.lineTo(px,py-3*s); x.moveTo(px,py-3*s); x.lineTo(px-3,py+2); x.moveTo(px,py-3*s); x.lineTo(px+3,py+2); x.moveTo(px,py-9*s); x.lineTo(px-4,py-14*s); x.moveTo(px,py-9*s); x.lineTo(px+4,py-6*s); x.stroke(); }
       x.fillStyle='#7a3a9a'; x.font='bold 14px sans-serif'; x.fillText('MIRA',8,90); }),{ side:THREE.DoubleSide }));
-    draw.position.set(0.25,0.1,-0.2); draw.rotation.set(0,Math.PI/2,0.5); cab.add(draw);
+    draw.position.set(0.25,0.1,-0.2); draw.rotation.set(0,Math.PI/2,0.5); cab.add(draw); U.noteAt=cab;
     U.cabGlow=ball(v3OwnGlow('#ffd68a',{ opacity:0 }),0.22,0.14,0.5,-0.05,0.25,0); U.cabGlow.castShadow=false; cab.add(U.cabGlow); }
   /* the side hatch on the left (-z), hanging open, and the dark doorway behind it */
   g.add(box(mat('#141210'),0.62,0.7,0.02,0.05,0.88,-0.752)); g.add(box(mat('#3a3a40'),0.66,0.04,0.12,0.05,0.5,-0.82));   /* doorway, step */
@@ -150,6 +150,8 @@ function v3PoseSite(e,U,T){ const C=SITE3D, vis=G&&G.vis&&G.map?!!G.vis[Math.flo
     const w=k>=0?Math.exp(-k/C.bounceTime)*C.wobble:0; U.hga.rotation.set(w*Math.sin(k*5.2),0,w*0.7*Math.sin(k*4.3+1)); U.lga.rotation.set(w*1.4*Math.sin(k*6.7),0,w*1.2*Math.sin(k*5.9+0.5));   /* the antennas wobble on */
     if(U.foundSeen!==e.foundAt&&e.foundAt!=null){ U.foundSeen=e.foundAt; U.puff=C.puffs; } return; }
   /* the evacuation rover */
+  if(e.cowNote&&!U.cowNote&&U.noteAt){ const tx=new THREE.CanvasTexture((()=>{ const c=document.createElement('canvas'); c.width=256; c.height=192; petNoteDraw(c.getContext('2d'),256,192,petNoteName()); return c; })());   /* the second drawing: a cow (09c-pet-tricks.js) */
+    const n=U.cowNote=new THREE.Mesh(new THREE.PlaneGeometry(0.28,0.21),v3Fogify(new THREE.MeshLambertMaterial({ map:tx, side:THREE.DoubleSide }))); n.position.set(0.25,0.12,0.2); n.rotation.set(0,Math.PI/2,0.5); U.noteAt.add(n); }
   const L=evacLight(e,T), dk=!!(G&&G.mission&&G.mission.dark), intel=!!(G&&G.map&&G.map.id==='intel3d');
   U.lens.material.color.setRGB(Math.min(1,0.35+0.65*L.lamp),Math.min(1,0.33+0.62*L.lamp),Math.min(1,0.28+0.5*L.lamp));
   U.beam.visible=L.lamp>0.05&&(dk||intel); U.beamMats.forEach((m,i)=>m.opacity=C.beam*Math.min(1.3,L.lamp)*U.beam.children[i].userData.op);

@@ -217,6 +217,7 @@ function render3D(now){
   for(const s of V3.smoke){ const k=s.t/(s.life||2.5), z=s.sz||1, up=s.rise??1.8; put(s.x+k*0.6*z,s.y+k*up*z,s.z,(0.4+k*1.2)*z,s.col||'#3a3a3a',(s.a??0.5)*(1-k),true); }   /* s.a, s.rise: a faint trail that hangs (a meteorite's) */   /* s.sz, s.col: small puffs (a Brute's breath, a band breaking off) */
   V3.smoke=V3.smoke.filter(s=>(s.t+=dt)<(s.life||2.5));   /* s.life: a wreck's plumes hang longer */
   for(const mk of G.markers){ const x=mk.x/TILE, z=mk.y/TILE; put(x,v3H(x,z)+2+Math.sin(now/250)*0.1,z,0.7,mk.col||'#ffb347',0.9); }
+  v3PetGifts(now,put);   /* moonflowers the pets brought (33a) */
   for(const f of G.flareList||[]) if(flareLit(f)){ const x=f.x/TILE, z=f.y/TILE, m=v3PetMouth(f); if(m){ put(m.x,m.y,m.z,0.3,'#fff2d0',0.95); put(m.x,m.y,m.z,0.8,'#ff5040',0.6); } else put(x,v3H(x,z)+0.3,z,1.2,'#ff6040',0.8); }
   for(const f of G.flareList||[]) if(flareFlying(f)){   /* burning in the hand and in the air: the tip, a glowing streak behind it */
     const P=v3FlarePos(f,f.fly), fl=0.85+0.15*Math.sin(now/30); put(P.x,P.y,P.z,0.55*fl,'#fff2d0',0.95); put(P.x,P.y,P.z,1.1,'#ff5040',0.7);

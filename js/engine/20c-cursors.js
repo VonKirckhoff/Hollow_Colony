@@ -122,7 +122,7 @@ function cursorKind(){
   if(ui.amove) return t&&t.faction!=='corps'&&t.faction!=='none'?(curReach(units,t)?'attack':'far'):'attack';
   if(!units.length){ if(G.sel.some(e=>e.kind==='building'&&e.faction==='corps'&&(e.def.trains||e.def.reinforce))) return 'move'; return 'point'; }
   if(typeof exitAt==='function'&&exitAt(wx,wy)) return 'move';
-  if(CUR.shift&&isGrazer(t)&&units.some(canPet)) return 'pet';   /* Shift held over a grazer (09b-pets.js) */
+  if(isGrazer(t)&&(CUR.shift||t.calf)&&units.some(canPet)) return 'pet';   /* Shift held over a grazer (09b-pets.js) */
   if(t&&t.faction!=='corps'&&t.faction!=='none') return curReach(units,t)?'attack':'far';
   if(cremateOn()&&units.some(isCremator)&&bodyAt(wx,wy)) return 'attack';   /* Cremate: a body under the mouse */
   if(!t) return 'point';
