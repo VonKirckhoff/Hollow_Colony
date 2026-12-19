@@ -66,7 +66,8 @@ function ia3Unit(ty,crew){ const d=UNITS[ty]; return ia3Ent({ kind:'unit', type:
 function ia3Build(ty,o={}){ const d=BUILDINGS[ty]||{}; return ia3Ent({ kind:'building', type:ty, def:d, size:d.size||1, faction:d.faction, tx:IA3_X, ty:IA3_Z, hp:d.hp||100, maxHp:d.hp||100, ...o }); }
 function ia3Add(M,e,dx=0,dz=0){ const g=v3Model(e); g.rotation.order='YXZ'; e.x+=dx*TILE; e.y+=dz*TILE; g.userData.px=e.x; g.userData.py=e.y; M.root.add(g); return g; }
 function ia3Make(key){ const M={ root:new THREE.Group(), props:{} }, P=iaPlan(key);
-  if(P){ const e=ia3Unit(P.ty,/^crew_/.test(key)); M.plan=P; M.e=e; M.g=ia3Add(M,e); M.pose=ia3PoseUnit;
+  if(P){ const e=ia3Unit(P.ty,/^crew_/.test(key)); if(IA_HERD[key]){ e.sprite=IA_HERD[key].spr; e.herd=key; if(key==='herdbull') e.bull=true; else { e.calf=true; M.props.patient={ e:ia3Unit('trooper') }; } }
+    M.plan=P; M.e=e; M.g=ia3Add(M,e); if(e.herd) v3Pose(e,M.g,0);   /* the bull and the calf get their size and coat in their first pose (v3PetTricks) */ M.pose=ia3PoseUnit;
     if(P.ty==='medic'){ const pe=ia3Unit('trooper',/^crew_/.test(key)); M.props.patient={ e:pe }; }
     if(P.ty==='engineer'){ const se=ia3Build('sentry'); M.props.sentry={ e:se }; }
     if(P.ty==='broodmother'||P.ty==='heir'){ M.props.egg={ e:ia3Build('egg') }; }
@@ -87,7 +88,7 @@ function ia3Box(obj){ const box=new THREE.Box3(), b=new THREE.Box3(); obj.update
   if(box.isEmpty()) box.setFromObject(obj); return box; }
 function ia3Frame(M){ const sz=new THREE.Vector3(), box=ia3Box(M.g||M.root); box.getSize(sz);
   const h=Math.max(0.05,box.max.y), w=Math.max(sz.x,sz.z);
-  if(M.plan){ const spk=iaSprKey(M.plan.key), sp=SPR[spk], sc=iaUnitScale(spk,IA_MAX[M.plan.ty]||26), hp=sp.h*sc; M.hp=hp; M.k=h/hp; M.V=Math.max(IA_BOX/IA_CARD.zoom*M.k,h*1.35,w*1.05)*INTEL3D.frame; M.cy=Math.min(M.V*0.45,14*M.k*M.V/(IA_BOX/IA_CARD.zoom*M.k)); }   /* the same framing as the 2D card (IA_CARD.zoom) */
+  if(M.plan){ const spk=iaSprKey(M.plan.key), sp=SPR[spk], sc=iaUnitScale(spk,iaMax(M.plan)), hp=sp.h*sc; M.hp=hp; M.k=h/hp; M.V=Math.max(IA_BOX/IA_CARD.zoom*M.k,h*1.35,w*1.05)*INTEL3D.frame; M.cy=Math.min(M.V*0.45,14*M.k*M.V/(IA_BOX/IA_CARD.zoom*M.k)); }   /* the same framing as the 2D card (IA_CARD.zoom) */
   else { M.k=M.k||h/26; M.V=(M.V||Math.max(h*1.7,w*1.45,0.6))*INTEL3D.frame; M.cy=M.cy||Math.max(h*0.5,M.V*0.36); }
   M.h=h; M.w=w; }
 function ia3Camera(M,asp=1){ const C=IA3.cam, D=INTEL3D, d=(M.V/2)/Math.tan(D.fov*Math.PI/360), tx=IA3_X+(M.cx||0), tz=IA3_Z+(M.cz||0);
@@ -101,7 +102,9 @@ function ia3PoseUnit(M,t){ const P=M.plan, S=iaAt(P,t), e=M.e, g=M.g, U=g.userDa
   const X=x2d=>IA3_X+ia3W(x2d)*K;
   let x2=pos.x; const hk=st==='hit'?iaHits(S):0; if(hk) x2-=1.5*hk;
   let strike=null, spit=null, ram=null, sh=null;
-  e.moving=st==='walk'||st==='flee'; e.fleeT=st==='flee'?1:0; e.lunge=0; e.order=null; e.rootT=st==='root'?S.s:null; e.cd=1; e.bossAnim=null; e.flash=hk>0.3?0.1:0; e.stunT=0;
+  e.moving=st==='walk'||st==='flee'||st==='ram'; e.fleeT=st==='flee'?1:0; e.lunge=0; e.order=null; e.rootT=st==='root'?S.s:null; e.cd=1; e.bossAnim=null; e.flash=hk>0.3?0.1:0; e.stunT=0;
+  if(e.herd){ const bull=e.bull; e.hop=st==='ram'; e.bow=st==='drag'; e.sleep=st==='nap'; e.pawAt=st==='paw'?iaBeat(S,0.85):null; e.snortAt=st==='paw'?iaBeat(S,1.7):null; e.kickAt=st==='kick'?iaBeat(S,0.8):null;
+    e.guard=bull&&(st==='paw'||st==='kick'||st==='ram')?{ step:st==='ram'?'charge':st }:null; e.watch=st==='yap'?{ hd:Math.PI/2 }:null; e.barkAt=st==='yap'?t-(S.s%1.1<0.7?(S.s%1.1)%0.35:1):-9; e.lookHd=e.moving?null:Math.PI/2; }
   if(e.moving) e.hd=pos.face>0?Math.PI/2:-Math.PI/2;
   if(st==='attack'){
     if(soldier) sh=iaShots(ty,S);
@@ -119,8 +122,9 @@ function ia3PoseUnit(M,t){ const P=M.plan, S=iaAt(P,t), e=M.e, g=M.g, U=g.userDa
   /* the target: a spot in front, so it turns to it and fights (the patient or the Sentry Gun for the special moves) */
   const fight=fight0(st); e.target=fight?(M.tgt||(M.tgt={ dead:false })):null;
   if(fight){ M.tgt.x=e.x+30; M.tgt.y=e.y; }
-  ia3HideProps(M,st==='heal'?'patient':st==='repair'?'sentry':st==='egg'?'egg':null);
+  ia3HideProps(M,st==='heal'||st==='drag'?'patient':st==='repair'?'sentry':st==='egg'?'egg':null);
   if(st==='heal'){ const p=ia3Prop(M,'patient',0); p.e.x=X(36)*TILE; p.e.y=e.y; v3Pose(p.e,p.g,t); p.g.rotation.x=-Math.PI/2*0.92; p.g.position.y+=0.1; }
+  if(st==='drag'){ const p=ia3Prop(M,'patient',0); p.e.x=X(x2)*TILE+0.95*TILE; p.e.y=e.y; v3Pose(p.e,p.g,t); p.g.rotation.order='YXZ'; p.g.rotation.set(-Math.PI/2*0.92,Math.PI/2,0); p.g.position.x+=0.55; p.g.position.y+=0.12; }
   if(st==='repair'){ const p=ia3Prop(M,'sentry',0); p.e.x=X(36)*TILE; p.e.y=e.y; p.e.angle=Math.PI; p.e.target=null; v3Pose(p.e,p.g,t); p.g.scale.setScalar(0.62); }
   if(st==='egg'){ const q=clamp((S.s-0.6)/0.5,0,1), p=ia3Prop(M,'egg',0); p.e.x=X(41)*TILE; p.e.y=e.y; v3Pose(p.e,p.g,t); p.g.visible=q>0; p.g.scale.set(0.4+0.6*q,(0.6+0.4*q)*(0.4+0.6*q),0.4+0.6*q); }
   v3Pose(e,g,t);
@@ -134,6 +138,9 @@ function ia3PoseUnit(M,t){ const P=M.plan, S=iaAt(P,t), e=M.e, g=M.g, U=g.userDa
   else if(U.s0&&!e.flash) g.scale.setScalar(U.s0);
   g.position.y+=dy; g.updateMatrixWorld(true);
   /* effects */
+  if(st==='paw'||st==='kick'||st==='ram'){ const per=st==='paw'?0.85:st==='kick'?0.8:0.3, q=((S.s-0.2)%per+per)%per/per, f=st==='ram'?pos.face:1, dx=st==='paw'?0.2:-0.42*f;
+    for(let i=0;i<6;i++) ia3Ball(g.position.x+dx*M.w-(st==='paw'?1:f)*q*(0.2+i*0.05)*M.w+(iaHash(i,1)-0.5)*0.08*M.w,(0.02+q*0.1*iaHash(i,3))*M.h,g.position.z+(iaHash(i,5)-0.5)*0.25*M.w,(0.03+q*0.05)*M.w,'#b3a58f',0.45*(1-q));
+    if(st==='paw'){ const n=((S.s-0.2)%1.7+1.7)%1.7/0.8; if(n<1) for(let i=0;i<5;i++) ia3Ball(g.position.x+(0.62+n*(0.1+i*0.04))*M.w,(0.5+(iaHash(i,7)-0.5)*0.12*n)*M.h,g.position.z+(iaHash(i,8)-0.5)*0.12*M.w,(0.025+n*0.05)*M.w,'#e2ded6',0.5*(1-n)); } }
   const fw=ia3V(Math.sin(U.yaw),0,Math.cos(U.yaw)), base=g.position, chest=ia3V(base.x,base.y+M.h*0.55,base.z), D=INTEL3D;
   if(sh&&sh.firing&&U.gun){ const mz=U.gun.localToWorld(ia3V(0,0,sh.o.flame?0.42:0.45));
     if(sh.o.flame){ for(let i=0;i<16;i++){ const q=((t*3+iaHash(i,sh.cy.k))%1), d=q*16*K, s2=(iaHash(i,7)-0.5)*q*10*K;

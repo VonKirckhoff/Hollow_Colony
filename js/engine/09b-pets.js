@@ -1,5 +1,5 @@
 'use strict';
-/* ---------- 2h-b. petting the lunar fauna (Dec 2026, a hidden extra) ----------
+/* ---------- 2h-b. petting the lunar fauna (Dec 2026; explained in Intel and in the Field Manual, tab The herd) ----------
    A plain click on a grazer still attacks it. Shift + click (left or right) with soldiers selected sends the nearest of them to pet it
    instead, in all campaigns you lead soldiers in (the Lunar Corps and the Rogue crew). The game itself never mentions it.
    The soldier walks up beside her neck, slings his weapon and strokes her (order type 'pet', petThink); she stands still and enjoys it.

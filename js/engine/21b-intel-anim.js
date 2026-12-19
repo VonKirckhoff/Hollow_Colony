@@ -17,7 +17,7 @@ function iaSprite(c,key,x,y,sc,face,o={}){ const sp=SPR[key]; if(!sp) return nul
   if(o.alpha!=null) c.globalAlpha=o.alpha;
   c.save(); c.translate(Math.round(x),Math.round(y)); if(o.rot) c.rotate(o.rot); if(o.sx||o.sy) c.scale(o.sx||1,o.sy||1);
   const oy=o.mid?-h/2:-h; c.drawImage(face>0?sp.img:sp.flip,-w/2,oy,w,h); if(o.flash){ c.globalAlpha=o.flash; c.drawImage(face>0?sp.flash:sp.flashFlip,-w/2,oy,w,h); }
-  c.restore(); c.globalAlpha=1; return { w, h, top:y-h }; }
+  if(o.over) o.over(c,w,oy); c.restore(); c.globalAlpha=1; return { w, h, top:y-h }; }
 function iaArt(c,key,x,y,fit,o={}){ const a=ARTC[key]; if(!a) return null; const sc=o.sc||Math.min(fit/a.width,fit/a.height), w=a.width*sc, h=a.height*sc;
   c.save(); c.translate(Math.round(x),Math.round(y)); if(o.sx||o.sy) c.scale(o.sx||1,o.sy||1); if(o.alpha!=null) c.globalAlpha=o.alpha; c.drawImage(a,-w/2,-h,w,h); c.restore(); return { w, h, top:y-h }; }
 function iaShadow(c,x,y,rx){ c.fillStyle='rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x,y,rx,rx*0.4,0,0,Math.PI*2); c.fill(); }
@@ -158,8 +158,10 @@ const IA_SOLDIER=['trooper','gunner','pyro','medic','engineer','scientist'];
 const IA_MAX={ brute:36, broodmother:40, heir:30, bloater:28, crawler:22, drone:22, grazer:22, seedling:26, spitter:26, husk:26 };
 const IA_GUN={ trooper:{ every:1, burst:0.45, step:0.13 }, gunner:{ every:1.5, burst:1.2, step:0.07 }, pyro:{ flame:true, every:1.5, burst:1 },
   medic:{ every:1.2, burst:0.3, step:0.15 }, engineer:{ every:1, burst:0.39, step:0.13 } };
-const iaBaseType=key=>/^crew_/.test(key)?key.slice(5):key;
-const iaSprKey=key=>/^crew_/.test(key)?key:((UNITS[key]&&UNITS[key].sprite)||key);
+const IA_HERD={ herdbull:{ spr:'grazerbull', max:25 }, herdcalf:{ spr:'grazerwhite', max:14 } };   /* the bull and the calf: grazers with their own coat and moves (Dec 2026) */
+const iaBaseType=key=>/^crew_/.test(key)?key.slice(5):IA_HERD[key]?'grazer':key;
+const iaMax=P=>IA_HERD[P.key]?IA_HERD[P.key].max:IA_MAX[P.ty]||26;
+const iaSprKey=key=>IA_HERD[key]?IA_HERD[key].spr:/^crew_/.test(key)?key:((UNITS[key]&&UNITS[key].sprite)||key);
 function iaPlan(key){ const ty=iaBaseType(key), d=UNITS[ty], D=INTEL_LOOP, L=[], add=(st,t,lab)=>L.push({ st, d:t, lab }); if(!d||!SPR[iaSprKey(key)]) return null;
   let kind;
   if(IA_SOLDIER.includes(ty)){ kind='soldier'; add('rest',D.rest,'At rest'); add('walk',D.walk,'Walking');
@@ -167,7 +169,9 @@ function iaPlan(key){ const ty=iaBaseType(key), d=UNITS[ty], D=INTEL_LOOP, L=[],
     if(ty==='medic') add('heal',D.special,'Patching up'); if(ty==='engineer') add('repair',D.special,'Repairing');
     add('hit',D.hit,'Hit'); }   /* no falling and getting up (Von, Nov 2026) */
   else if(d.faction==='swarm'||ty==='grazer'){ kind='creature'; add('rest',D.rest,ty==='grazer'?'Grazing':'At rest'); add('walk',D.walk,'Walking');
-    if(ty==='grazer') add('flee',D.special,'Bolting');
+    if(key==='herdbull'){ add('paw',3.4,'Scrapes and snorts'); add('kick',D.special,'Kicks'); add('ram',D.special,'Charges'); }
+    else if(key==='herdcalf'){ add('yap',D.special,'Barks'); add('drag',3.2,'Drags a fallen soldier'); add('nap',D.special,'Naps'); return { key, ty, kind, L, T:L.reduce((a,x)=>a+x.d,0) }; }
+    else if(ty==='grazer') add('flee',D.special,'Bolting');
     else if(ty==='seedling') add('root',D.special,'Digging in');
     else if(ty==='bloater'){}
     else add('attack',D.attack,{ crawler:'Bite', drone:'Claws', husk:'Claws', spitter:'Acid spit', brute:'Ram', broodmother:'Acid spit', heir:'Acid spit' }[ty]||'Attack');
@@ -181,8 +185,11 @@ function iaPlan(key){ const ty=iaBaseType(key), d=UNITS[ty], D=INTEL_LOOP, L=[],
 function iaAt(P,t){ let s=((t%P.T)+P.T)%P.T; const k=Math.floor(t/P.T);
   for(let i=0;i<P.L.length;i++){ const x=P.L[i]; if(s<x.d||i===P.L.length-1) return { st:x.st, lab:x.lab, s, d:x.d, p:Math.min(1,s/x.d), i, k, at:t-s }; s-=x.d; } }
 /* where it stands (box x) and which way it faces: walking goes right, back left and home again; bolting does that twice */
-function iaPos(P,S){ const R=INTEL_LOOP.walkRange, n=S.st==='walk'?1:S.st==='flee'?2:0; if(!n) return { x:24, face:1 };
+function iaPos(P,S){ const R=INTEL_LOOP.walkRange, n=S.st==='walk'?1:S.st==='flee'||S.st==='ram'?2:0; if(S.st==='drag') return { x:33-iaTug(S)*17, face:1 }; if(!n) return { x:24, face:1 };
   const a=S.p*Math.PI*2*n; return { x:24+Math.sin(a)*R, face:Math.cos(a)>=0?1:-1 }; }
+/* the beats of the herd: the bull's scrape and kick (when the last one began), the calf's yap (0 to 1) and its tugs at the fallen soldier (0 to 1 over the whole state) */
+const iaBeat=(S,per,o=0.2)=>S.at+o+Math.floor((S.s-o)/per)*per, iaYap=S=>{ const q=((S.s%1.1)<0.7?(S.s%1.1)%0.35:1)/0.16; return q<1?Math.sin(q*Math.PI):0; };
+const iaTug=S=>{ const n=6, q=S.p*n, i=Math.floor(q); return Math.min(1,(i+iaEase(Math.min(1,(q-i)/0.55)))/n); };
 const iaEase=k=>k<=0?0:k>=1?1:k*k*(3-2*k);
 /* the beats both pictures share */
 function iaShots(ty,S){ const o=IA_GUN[ty]||IA_GUN.trooper, cy=iaCyc(S.s,o.every), firing=cy.s<o.burst, step=o.step||0.1, n=Math.floor(cy.s/step), ph=(cy.s%step)/step;
@@ -196,9 +203,12 @@ function iaFade(P,S){ if(S.st==='die') return 1-Math.max(0,(S.p-0.55)/0.45); if(
 function iaDig(S){ return S.st==='burrow'?iaEase(Math.min(1,S.s/1.2)):S.st==='rise'?1-iaEase(Math.min(1,S.s/(S.d*0.6))):0; }
 /* the 2D picture of a unit in its state */
 function iaUnit(c,t,key){ const P=iaPlan(key); if(!P) return; const S=iaAt(P,t), ty=P.ty, st=S.st, spk=iaSprKey(key), sp=SPR[spk], y=IA_GROUND, soldier=P.kind==='soldier';
-  const sc=iaUnitScale(spk,IA_MAX[ty]||26), w=sp.w*sc, h=sp.h*sc, pos=iaPos(P,S), face=pos.face, crew=/^crew_/.test(key);
+  const sc=iaUnitScale(spk,iaMax(P)), w=sp.w*sc, h=sp.h*sc, pos=iaPos(P,S), face=pos.face, crew=/^crew_/.test(key);
   let x=pos.x, lift=0, rot=0, sx=1, sy=1, flash=0, alpha=iaFade(P,S), hidden=false;
-  if(st==='walk'||st==='flee') lift=Math.floor(t*(st==='flee'?14:8))%2;
+  let over=null; if(IA_HERD[key]){ const s0=S.at+S.s, pq=(s0-iaBeat(S,0.85))/0.6, kq=(s0-iaBeat(S,0.8))/0.45, up=q=>q>=0&&q<1?Math.sin(q*Math.PI):0;
+    if(st==='paw'){ rot=0.1+0.05*up(pq); x-=up(pq)*1.5; } if(st==='kick') rot=0.4*up(kq); if(st==='ram') rot=0.14*face; if(st==='yap'){ x+=2*iaYap(S); sy=1+0.14*iaYap(S); } if(st==='nap') sy=0.74+0.02*Math.sin(t*1.8); if(st==='drag') rot=0.12;
+    if(key==='herdbull') over=(c,w,oy)=>{ const f=face>0?1:-1, at=(a,b,col,n=1)=>{ c.fillStyle=col; c.fillRect(f*(-w/2+(a+(f<0?n:0))*sc),oy+b*sc,n*sc,n*sc); }; at(18,0,'#0a0b10'); at(19,-1,'#e8dcc0'); at(20,0,'#0a0b10'); at(21,-1,'#e8dcc0'); at(22,6,'#ffd23f',1.4); }; }
+  if(st==='walk'||st==='flee'||st==='ram') lift=Math.floor(t*(st==='walk'?8:14))%2;
   else if(st==='rest'){ sy=1+0.02*Math.sin(t*2.2); if(ty==='grazer'&&Math.sin(t*4)>0) sy=0.94; }
   const hk=st==='hit'?iaHits(S):0; if(hk){ flash=0.75*hk; x-=face*1.5*hk; }
   const fall=iaFall(S); if(fall){ if(soldier){ rot=-face*Math.PI/2*fall; x+=face*h*0.5*fall; lift+=w*0.45*fall; }   /* he lies across the middle of the picture */ else { sy*=1-0.55*fall; rot=-face*0.18*fall; } }   /* a soldier falls on his back, a creature collapses on its side */
@@ -212,6 +222,8 @@ function iaUnit(c,t,key){ const P=iaPlan(key); if(!P) return; const S=iaAt(P,t),
   if(st==='burrow'||st==='rise') dig=iaDig(S);
   if(st==='burst'){ if(S.s<0.5){ const q=S.s/0.5; sx=sy=1+0.3*q; flash=q*0.8; } else { hidden=true; burst=(S.s-0.5)/(S.d-0.5); } }
   if(st==='root') dig=0;
+  if(key==='herdbull') iaGlow(c,x,y-h*0.5,w*0.75,'rgba(150,138,120,.34)');   /* black on black: a little light behind him */
+  if(st==='drag'){ iaShadow(c,x+15,y,9); iaSprite(c,'trooper',x+15,y-4,1.2,-1,{ rot:-Math.PI/2, mid:true }); }
   /* behind the unit: the patient, the Sentry Gun being repaired */
   if(st==='heal'){ const pat=36; iaShadow(c,pat,y,9); iaSprite(c,crew?'crew_trooper':'trooper',pat,y-4,1.3,-1,{ rot:-Math.PI/2, mid:true, flash:0.25+0.25*Math.sin(t*3) }); }
   if(st==='repair') iaArt(c,'sentry',36,y,16);
@@ -226,9 +238,15 @@ function iaUnit(c,t,key){ const P=iaPlan(key); if(!P) return; const S=iaAt(P,t),
     c.globalAlpha=1; }
   else if(!hidden){ if(!fall) iaShadow(c,x,y,Math.max(6,w*0.35));
     if(dig){ c.save(); c.beginPath(); c.rect(0,0,IA_BOX,y+0.5); c.clip(); }
-    iaSprite(c,spk,x,y-lift+dig*h*1.05,sc,face,{ rot, sx, sy, alpha, flash:flash||undefined });
+    iaSprite(c,spk,x,y-lift+dig*h*1.05,sc,face,{ rot, sx, sy, alpha, flash:flash||undefined, over });
     if(dig) c.restore(); }
   const top=y-h, mx=x+face*w*0.48, my=top+h*0.5;
+  /* the herd: dust under a scraping or kicking hoof and from his nose; the calf's z's */
+  if(st==='paw'||st==='kick'||st==='ram'){ const per=st==='paw'?0.85:st==='kick'?0.8:0.3, q=((S.s-0.2)%per+per)%per/per, k0=Math.floor(S.s/per), dx=st==='paw'?x+w*0.18:x-face*w*0.42;
+    for(let i=0;i<5;i++){ c.globalAlpha=0.6*(1-q); c.fillStyle='#b3a58f'; c.beginPath(); c.arc(dx-(st==='paw'?1:face)*q*(5+i*1.5)+(iaHash(i,k0)-0.5)*4,y-1-q*4*iaHash(i,k0+3),1+q*2.2,0,7); c.fill(); }
+    if(st==='paw'){ const n=((S.s-0.2)%1.7+1.7)%1.7/0.8; if(n<1) for(let i=0;i<4;i++){ c.globalAlpha=0.7*(1-n); c.fillStyle='#e2ded6'; c.beginPath(); c.arc(x+w*0.5+n*(4+i*1.6),y-h*0.5+(i-1.5)*n*1.6,1+n*1.8,0,7); c.fill(); } } c.globalAlpha=1; }
+  if(st==='yap'&&iaYap(S)>0.1) for(let i=0;i<2;i++) iaRing(c,x+w*0.6+i*3,y-h*0.7,2+i*2,'#ffd9a0',iaYap(S));
+  if(st==='nap'){ c.fillStyle='#dfe6f2'; c.font='5px sans-serif'; for(let i=0;i<3;i++){ const q=(t*0.4+i/3)%1; c.globalAlpha=Math.sin(q*Math.PI)*0.8; c.fillText('z',x+w*0.3+q*5,y-h*0.7-q*10); } c.globalAlpha=1; }
   /* in front: what it does */
   if(sh&&sh.firing){ if(sh.o.flame){ const fx=x+w*0.4; for(let i=0;i<16;i++){ const q=((t*3+iaHash(i,sh.cy.k))%1), d=q*16, s2=(iaHash(i,7)-0.5)*q*10;
         c.globalAlpha=1-q; iaDot(c,fx+d,my+s2,q<0.3?'#fff2a8':q<0.6?'#ffb347':'#ff5a2a',q<0.5?2:3); } c.globalAlpha=1; iaGlow(c,fx+8,my,12,'rgba(255,150,60,.35)'); }

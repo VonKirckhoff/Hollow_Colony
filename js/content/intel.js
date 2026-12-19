@@ -8,7 +8,7 @@ const INTEL_TABS = [
   { id:'struct', name:'Structures',  buildings:['hq','relay','sentry','barricade','lz','uplink','generator','chargesite','charge','medtent','terminal','door','wreck','rubble'], extras:['dropship','relaypad','salvage','stabcase'] },
   { id:'infra',  name:'Infrastructure', extras:['piperun','manifold','rupturedmain','tanks','habwall','concwall'] },   /* Kappa Station's pipes, tanks and walls (Dec 2026): part of the map, no buildings (maps/_structures.js) */
   { id:'swarm',  name:'Mycelium',       units:['crawler','drone','spitter','brute','seedling','bloater','husk','broodmother'], buildings:['hive','cocoon','membrane','shaft'], extras:['heart'] },
-  { id:'other',  name:'Other',       units:['grazer'], extras:['raiders'] },
+  { id:'other',  name:'Other',       units:['grazer'], extras:['herdbull','herdcalf','raiders'] }   /* the herd (Dec 2026): the cow is the unit, the bull and the calf are extras */,
   { id:'rogue',  name:'Rogue Strain', rogue:true },   /* the Osprey crew, strains and taint (31-rogue.js); always shown; until the Rogue campaign is open it holds only a lock, no entries */
   { id:'relics', name:'Relics',      relics:'item' },   /* the hidden items of the old colony */
   { id:'eggs',   name:'Ancient Eggs', relics:'egg' }      /* the ancient eggs, a tab of their own (Dec 2026) */
@@ -46,12 +46,20 @@ const INTEL_NOTES = {
   hive:     'Notices soldiers who come close: its guards attack and it births a brood. Every hit makes it scream for more. Badly hurt, it calls the other hives. Regrows when left alone. The hypha around it heals every Mycelium unit standing on it, and it withers once the hive is dead. Bring a squad, not a hero.',
   cocoon:   'A fallen body the hypha has pulled under: a mound of woven threads with a small fungus on top, beating faster and faster. A Husk tears out of it (a Sporebag out of a grazer) unless you burn it first.',
   membrane: 'Organic wall that seals tunnels. Has to be burned or shot through.',
-  grazer:   'Harmless lunar fauna. The Mycelium\'s Brood kills it and drags the carcass home to a hive, where it becomes a Sporebag.'
+  grazer:   'Lives in small herds, each with a bull. Pet one (Shift + click) and it stays with your squad, fetches your flares and barks at Brood you cannot see yet. The Brood drags a dead one home to a hive, where it becomes a Sporebag: let a Pyro burn the carcass first.'
 };
 /* what a piece of the station (a map character of maps/_structures.js) does on the field, read from the game's own rules */
 const infraStats=(ch,size)=>[['Size',size],['On foot',structWalk(()=>ch,0,0)?'walk under it':'blocks the way'],['Bullets, sight',FIRE_BLOCK[ch]?'stopped':'pass over it'],['Cover','−'+Math.round((1-SQUAD.cover.factor)*100)+'% ranged damage']];
 /* entries that are no unit or building of their own. stats: [label, value]; a function is called when the card is shown */
 const INTEL_EXTRA = {
+  herdbull:{ name:'Herd Bull', role:'Lunar fauna · guards the herd', faction:'wild', tags:['Never flees','One in every herd'],
+    desc:'Black, heavier than the cows, with swept horns and a gold ring in his nose. He scrapes the ground and snorts at the Mycelium\'s Brood, turns round and kicks when it comes close, and charges whatever attacks his herd.',
+    note:'That goes for your soldiers too: shoot at a grazer on purpose and he comes for the one who fired. Stop shooting and he calms down.',
+    stats:()=>[['HP',UNITS.grazer.hp*PETX.bullHp],['Charge',PETX.bullRam],['Kick',PETX.bullKick],['On soldiers','×'+PETX.bullMan],['Hears the Brood',PETX.hear+' tiles'],['Guards',PETX.bullHerd+' tiles round him']] },
+  herdcalf:{ name:'Calf', role:'Lunar fauna · guard of the squad', faction:'wild', tags:['Cannot be hurt','One per mission'],
+    desc:'Small, white and always in somebody\'s way. The calf of Blaar and Endgame wanders round your squad, trips over its own feet, and goes to see what moves in the dark. When the Mycelium\'s Brood comes too close it runs back, barking.',
+    note:'When its soldier goes down, it drags him to the nearest Medic. That has saved people who lay too far away for any Medic to reach.',
+    stats:()=>[['Drags to a Medic','up to '+PETX.calfMedic+' tiles'],['Hears the Brood',PETX.hear+' tiles'],['Stays round you',PETX.calfFar.join(' to ')+' tiles'],['Comes to you','every '+PETX.calfVisit+' s'],['Naps','every '+PETX.calfNapEach+'rd visit']] },
   dropship:{ name:'Dropship Icarus', role:'Transport · LC-71', faction:'corps',
     desc:'Squad Dust\'s dropship, LC-71 on her flanks. She brings replacements down to a Landing Zone and takes the squad home from a pickup: engines down over the pad, legs out, ramp down at her tail.',
     note:'She cannot be shot in the air. On a pickup she waits only so long: when the Mycelium\'s Brood breaks her hull or time runs out, she leaves, with or without you.',

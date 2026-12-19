@@ -20,6 +20,7 @@ with sync_playwright() as p:
             ok(infraPiece('piperun').leaks.length===1&&infraPiece('tanks').L.silos.length===2&&infraPiece('tanks').L.silos.filter(s=>s.dmg).length===1&&infraPiece('tanks').L.silos.every(s=>s.ports.length===1),'Infrastructure: a torn pipe that leaks, a whole and a torn pair of tanks, the run between them bolted on at both ends');
             const t0=document.querySelector('#intel-tabs').offsetHeight; ok(t0<45,'the eight tabs stand on one row ('+t0+' px)'); }
           ok(W.buildings.includes('shaft')&&W.extras.includes('heart'),'Swarm: Brood Shaft and Her Seed'); ok(O.extras.includes('raiders'),'Other: the raiders');
+          for(const [k,w] of [['herdbull','Charge'],['herdcalf','Drags to a Medic']]){ intelTab='other'; intelSel.other=1+O.extras.indexOf(k); buildIntel(); ok(document.querySelector('#intel-grid').textContent.includes(w)&&iaPlan(k),'Other: the herd, '+k); }
           ok(ROGUE_INTEL.some(x=>x.id==='choirpod'),'Rogue Strain: the Choir Pod');
           { const keep=devUnlock; devUnlock=false; intelTab='rogue'; buildIntel(); const g=document.querySelector('#intel-grid').textContent;
             ok(document.querySelectorAll('#intel-list [data-isel]').length===0&&/Classified/.test(g)&&!/Order 10|Heir|Kerckhoffs/.test(g),'Rogue Strain locked: only a lock, nothing of the story'); devUnlock=true; }
@@ -43,7 +44,7 @@ with sync_playwright() as p:
           /* the raiders get their name after Night Shift */
           delete ui.progress.results['night-shift']; ok(intelExtraDef('raiders').name==='Unidentified raiders','before Night Shift: unidentified raiders');
           recordWin('night-shift','normal',500,false); ok(intelExtraDef('raiders').name==='The Osprey crew'&&/Order 9/.test(intelExtraDef('raiders').role),'after it: the Osprey crew, Order 9');
-          intelTab='other'; intelSel.other=1; buildIntel(); ok(/The Osprey crew/.test(document.querySelector('#intel-grid').textContent),'the card says so');
+          intelTab='other'; intelSel.other=3; buildIntel(); ok(/The Osprey crew/.test(document.querySelector('#intel-grid').textContent),'the card says so');
           goMenu('menu'); ok(!iaLoopOn||document.getElementById('s-intel').hidden,'the loop stops when Intel closes');
         }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }""")
         print('--',vw,vh); print(r); res.append(r); pg.close()
