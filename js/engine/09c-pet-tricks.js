@@ -13,7 +13,7 @@
    · room: grazers never stand in each other (cowSpace: every body is three circles along its length)
    All state sits in G.petS and on the grazers, so it is saved with the game. Drawing: the 2D part below, 3D in v3PetTricks (33a-view3d-units.js). */
 const PETX = { nameIn:60, choirIn:75, choirNear:10, beat:0.5, loveIn:60, loveNear:6, lovePend:9, loveTime:12, calfSize:0.56, calfTrip:[9,22],
-  gap:1.9, marchT:1, sleepAfter:75, sleep:90, gift:0.4, giftLast:90, giftMax:8, hear:12, hearAgain:45, alarmEvery:14, alarm:2.8, noteNear:5 };
+  gap:1.9, marchT:1, sleepAfter:45, sleep:90, gift:0.4, giftLast:90, giftMax:8, hear:12, hearAgain:45, alarmEvery:14, alarm:2.8, noteNear:5 };
 const PET_NAMES = ['Blaar','Bella','Clover','Daisy','Stella','Rosie','Buttercup','Mabel'];   /* handed out in this order, one per grazer */
 const isCow=c=>isGrazer(c)&&!c.calf;
 const petState=()=>G.petS||(G.petS={ recent:[], gifts:[], love:null, choir:null, names:0, alarmAt:0 });
@@ -82,10 +82,11 @@ function petConga(c,by,p,dt){ const t=by.petTrail||[], want=c.conga*PETX.gap*TIL
 /* ---------- asleep beside him ---------- */
 function petSleepTick(c,by,p,dt){ if(by.moving||(by.target&&!by.target.dead)||by.downed){ petTo(c,'romp'); return true; }
   if(!p.at){ p.t2+=dt; if(p.t2>10){ petTo(c,'romp'); return true; }
-    if(!p.spot){ const f0=c.x>by.x?-1:1; p.spot=[f0,-f0].map(f=>({ x:by.x-f*1.2*TILE, y:by.y+0.12*TILE, f })).find(q=>walkableP(q.x,q.y)&&cowFree(c,q.x,q.y,1.5)&&!G.flareList.some(f=>flareLit(f)&&Math.hypot(f.x-q.x,f.y-q.y)<TILE)); if(!p.spot){ petTo(c,'graze'); return true; } }
+    if(!p.spot){ const f0=c.x>by.x?-1:1; const qs=[[f0,0.1],[-f0,0.1],[f0*0.8,0.8],[-f0*0.8,0.8],[f0*0.8,-0.8],[-f0*0.8,-0.8]].map(([a,b])=>({ x:by.x-a*1.2*TILE, y:by.y+b*1.2*TILE, f:a<0?-1:1 })).filter(q=>walkableP(q.x,q.y)&&!G.flareList.some(f=>flareLit(f)&&Math.hypot(f.x-q.x,f.y-q.y)<TILE));
+      p.spot=qs.find(q=>cowFree(c,q.x,q.y,1.5))||qs.find(q=>!G.ents.some(o=>o!==c&&isGrazer(o)&&cowFixed(o)&&Math.hypot(o.x-q.x,o.y-q.y)<1.3*TILE)); if(!p.spot){ petTo(c,'graze'); p.left=15; return true; } }   /* a free side of him; else one where somebody only stands about (she makes way: cowSpace) */
     const r=Math.hypot(c.x-p.spot.x,c.y-p.spot.y); c.hop=false; c.speedMul=1.3; if(r>5&&!(r<0.5*TILE&&(p.stuck=(p.stuck||0)+dt)>1)){ goTo(c,p.spot.x,p.spot.y,dt,0.4); return true; }
     petStand(c); p.at=true; p.t=0; p.snore=3; c.face=p.spot.f; }
-  c.sleep=true; c.lookHd=petSide(c); p.t+=dt; p.snore-=dt; if(p.snore<=0){ p.snore=rand(3.4,4.4); if(isVisible(c)) SFX.play('cowSnore',c.x,c.y); } if(p.t>PETX.sleep){ p.still=0; petTo(c,'romp'); }
+  c.sleep=true; c.lookHd=petHead(c,by); p.t+=dt; p.snore-=dt; if(p.snore<=0){ p.snore=rand(3.4,4.4); if(isVisible(c)) SFX.play('cowSnore',c.x,c.y); } if(p.t>PETX.sleep){ p.still=0; petTo(c,'romp'); }
   return true; }
 
 /* ---------- a moonflower from the pasture ---------- */

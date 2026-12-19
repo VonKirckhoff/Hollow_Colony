@@ -90,7 +90,7 @@ function petBegTick(c,by,p,d,dt){
   if(by.moving&&d>PET.near*TILE*1.5){ p.at=false; p.spot=null; }   /* he walks on: after him again */
   if(!p.at){ p.t2+=dt; if(p.t2>12){ petTo(c,'romp'); return true; }
     if(!p.spot||Math.hypot(p.spot.bx-by.x,p.spot.by-by.y)>6){ const f0=c.x>by.x?-1:1, s0=c.y<by.y?1:-1, hot=q=>G.flareList.some(f=>flareLit(f)&&Math.hypot(f.x-q.x,f.y-q.y)<PET.hot*TILE)?1:0;   /* never on top of a burning flare */
-      const qs=[[f0,s0],[f0,-s0],[-f0,s0],[-f0,-s0]].map(([f,s])=>({x:by.x-f*PET.ahead*TILE,y:by.y-s*PET.side*TILE,f,bx:by.x,by:by.y})).filter(q=>walkableP(q.x,q.y)&&!G.ents.some(o=>o!==c&&isGrazer(o)&&!o.calf&&Math.hypot(o.x-q.x,o.y-q.y)<(Math.abs(o.x-q.x)<TILE?1.05:1.7)*TILE)); if(!qs.length){ petTo(c,'romp'); return true; } p.spot=qs.sort((a,b)=>hot(a)-hot(b))[0]||{x:by.x,y:by.y,f:f0,bx:by.x,by:by.y}; p.near=0; }
+      const qs=[[f0,s0],[f0,-s0],[-f0,s0],[-f0,-s0]].map(([f,s])=>({x:by.x-f*PET.ahead*TILE,y:by.y-s*PET.side*TILE,f,bx:by.x,by:by.y})).filter(q=>walkableP(q.x,q.y)&&!G.ents.some(o=>o!==c&&isGrazer(o)&&!o.calf&&cowFixed(o)&&Math.hypot(o.x-q.x,o.y-q.y)<(Math.abs(o.x-q.x)<TILE?1.05:1.7)*TILE)); if(!qs.length){ petTo(c,'graze'); p.left=4; return true; }   /* no room beside him just now: a moment later again */ p.spot=qs.sort((a,b)=>hot(a)-hot(b))[0]||{x:by.x,y:by.y,f:f0,bx:by.x,by:by.y}; p.near=0; }
     const q=p.spot, r=Math.hypot(c.x-q.x,c.y-q.y); if(d<PET.near*TILE) p.near+=dt;
     if(r>5&&p.near<1.6){ petRun(c,by,d); if(r<1.5*TILE){ c.hop=false; c.speedMul=1.6; } goTo(c,q.x,q.y,dt,0.4); return true; }
     petStand(c); p.at=true; p.t=0; c.face=q.f; petMoo(c,0.5); }

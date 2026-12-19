@@ -425,7 +425,7 @@ De Medic draagt een **licht pistool** (bereik 3, 2 schade). Genezen gaat altijd 
     - **Koor:** drie verschillende koeien aaien binnen 75 seconden: ze gaan op een rij staan en zingen Hot Cross Buns (volksliedje), elk haar eigen noot.
     - **Kalfje:** twee koeien die dicht bij elkaar staan aaien binnen 60 seconden: ze trekken samen naar een plek die je niet kunt zien (`petDark`) en komen terug met een kalfje. Kom je kijken, dan zoeken ze een andere plek. Het kalfje volgt zijn moeder, struikelt af en toe en kan nooit gewond raken; elke klik erop is aaien. Eén kalfje per koppel.
     - **Polonaise:** loopt hun soldaat een eind, dan volgen twee of meer huisdieren hem op een rij over zijn spoor.
-    - **Slapen:** staat hij al lang stil (75 seconden), dan legt ze zich na haar aaitje naast hem, kop op zijn laars, en snurkt.
+    - **Slapen:** staat hij al een tijd stil (45 seconden, dus normaal bij haar eerste terugkeer van het grazen), dan legt ze zich na haar aaitje naast hem, kop op zijn laars, en snurkt.
     - **Maanbloem:** 40% kans dat ze er na het grazen een meebrengt en voor hem neerlegt.
     - **Waakkoe:** nadert er Brood die jij nog niet ziet (tot 12 tegels), dan loeit en stampt ze die kant op, met een oranje ping op haar plaats.
   - **Aantal:** elke faunaplek (W) op een kaart geeft 2 koeien; `start.grazers` in een missie verandert dat (Dust Landing: 3, genoeg voor het koor).
