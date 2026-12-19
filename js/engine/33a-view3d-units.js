@@ -80,6 +80,8 @@ function v3Lids(U){ if(U.lids) return; U.lids=[]; const eyes=U.head.children.fil
   for(const o of eyes){ const m=new THREE.Mesh(o.geometry,mat('#96693a')), l=new THREE.Mesh(o.geometry,mat('#2e2218')), x=Math.sign(o.position.x); m.position.copy(o.position); m.position.x+=x*0.006; m.scale.copy(o.scale).multiplyScalar(1.2); l.position.copy(m.position); l.position.y-=0.012; l.position.x+=x*0.004; l.scale.set(o.scale.x*1.24,0.006,o.scale.z*1.24); U.head.add(m,l); U.lids.push(m,l); } }
 function v3PetTricks(e,g,U,T,mv){
   if(e.calf&&!U.calfOn){ U.calfOn=true; U.s0=(U.s0||g.scale.x)*PETX.calfSize; g.scale.setScalar(U.s0); U.top*=PETX.calfSize; U.head.scale.setScalar(1.75); U.neck.scale.set(0.9,0.9,0.78); U.torso.scale.set(0.9,0.95,0.85); U.legs.forEach(l=>l.scale.set(1,1.14,1)); }
+  if(isBull(e)&&!U.bull){ U.bull=true; U.s0=(U.s0||g.scale.x)*1.12; g.scale.setScalar(U.s0); U.top*=1.12; U.horns.forEach((h,i)=>{ h.scale.set(0.034,0.034,0.24); h.rotation.set(-2.2,(i?1:-1)*0.75,0); });   /* the bull: heavier horns swept outwards, a thick neck, a ring in his nose */
+    U.neck.add(ball(mat('#96693a'),0.13,0.13,0.17,0,0.0,0.06)); const r=new THREE.Mesh(GEO.bullRing||(GEO.bullRing=new THREE.TorusGeometry(0.032,0.007,6,14)),shiny('#e8b83a')); r.position.set(0,-0.088,0.232); r.rotation.x=0.25; U.head.add(r); }
   if(e.named&&!U.wreath) v3Wreath(U,e.named); if(U.bell) U.bell.rotation.z=(mv?Math.sin(T*13)*0.6:Math.sin(T*1.7)*0.06);
   const fl=!!(e.pet&&e.pet.flower); if(fl&&!U.flower){ const s=grp(0,-0.075,0.235); s.add(rotZ(cyl(mat('#5f9a6a'),0.007,0.2,0.007,0,0,0),Math.PI/2)); const f=v3Flower(PET_FLOWER[e.id%3],1.9); f.position.set(0.12,0.01,0); f.rotation.z=-0.7; s.add(f); U.head.add(s); U.flower=s; } if(U.flower) U.flower.visible=fl;
   const ease=(n,w,r)=>U[n]=(U[n]||0)+(w-(U[n]||0))*r, S=ease('kSleep',e.sleep?1:0,0.05), W=ease('kWatch',e.watch?1:0,0.2), C=ease('kChoir',e.choirOn?1:0,0.1), O=ease('kOpen',e.choirOn&&G.time<(e.singUntil||0)?1:0,0.35), mix=(a,b,k)=>a+(b-a)*k, N=U.neck.rotation, H=U.head.rotation; let y=0;
@@ -562,7 +564,7 @@ function v3Grazer(e,sick){
   head.add(ball(H,0.11,0.1,0.14,0,0,0.05)); head.add(ball(N,0.075,0.065,0.09,0,-0.03,0.17));
   for(const k of [-1,1]){ head.add(ball(eyeM,0.038,0.044,0.04,k*0.085,0.03,0.09)); if(!sick) head.add(ball(glow('#ffffff'),0.008,0.008,0.008,k*0.1,0.05,0.12));
     const ear=grp(k*0.075,0.07,-0.04); ear.add(ball(Dk,0.07,0.014,0.035,k*0.06,0,0)); ear.add(ball(N,0.05,0.016,0.022,k*0.06,0.004,0.005)); ear.rotation.set(0,k*0.5,-k*0.35); ear.userData.bz=-k*0.35; head.add(ear); (U.ears||(U.ears=[])).push(ear);
-    const horn=part(GEO.claw,Hn,0.022,0.022,0.14,k*0.045,0.09,-0.0); horn.rotation.set(-2.5,k*0.25,0); head.add(horn); }
+    const horn=part(GEO.claw,Hn,0.022,0.022,0.14,k*0.045,0.09,-0.0); horn.rotation.set(-2.5,k*0.25,0); head.add(horn); (U.horns||(U.horns=[])).push(horn); }
   const jaw=grp(0,-0.07,0.12); jaw.add(box(Dk,0.09,0.03,0.11,0,0,0.04)); head.add(jaw); U.jaw=jaw;
   U.feelers=[]; for(let i=0;i<4;i++){ const f=grp((i-1.5)*0.03,-0.07,0.22); f.add(cyl(sick?glow('#c7f05a'):Hn,0.005,0.08,0.005,0,-0.04,0)); f.rotation.x=0.3; head.add(f); U.feelers.push(f); }
   /* legs with knees and broad flat hooves; order: front left, front right, back left, back right */

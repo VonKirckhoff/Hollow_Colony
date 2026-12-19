@@ -68,6 +68,8 @@ const SFX=(()=>{
     cowBell:   [0.12,v=>{ const p=0.96+Math.random()*0.08; for(const [f,a,d] of [[1760,0.05,0.5],[2640,0.03,0.35],[4210,0.016,0.2],[880,0.02,0.3]]) tone(f*p,f*p,d,'sine',a*v,0,{att:0.002}); }],
     calfMoo:   [0.5, v=>voice({ dur:0.62, p:1.0+Math.random()*0.12, f:[[0,255],[0.35,330],[1,235]], open:[[0,480],[0.35,1250],[1,420]], q:3, vol:0.17*v, att:0.05, hold:0.5 })],
     cowSnore:  [2,   v=>{ noise(1.1,260,'bandpass',2.5,0.1*v,0,420,0.5); noise(1.2,900,'lowpass',1,0.045*v,1.35,300,0.3); }],
+    bullPurr:  [0.8, v=>purrMoo(1.25*v,0,0.7)],   /* Endgame, the bull: the same contented moo, a good deal deeper */
+    calfSnore: [1.5, v=>{ noise(0.6,520,'bandpass',3,0.05*v,0,760,0.25); noise(0.6,1500,'lowpass',1,0.02*v,0.75,600,0.15); }],
     calfYap:   [0.14,v=>{ const p=0.95+Math.random()*0.14; voice({ dur:0.12, p, f:[[0,480],[0.3,820],[1,390]], open:[[0,900],[0.25,3400],[1,800]], q:3, vol:0.26*v, att:0.006, hold:0.4, breath:0.04*v, breathHz:2600 }); noise(0.035,2600,'bandpass',1,0.07*v,0,1300); },1.4],   /* the calf: a puppy's yap */
     cowBark:   [0.2, v=>{ const p=0.94+Math.random()*0.12; voice({ dur:0.2, p, f:[[0,190],[0.22,345],[1,140]], open:[[0,450],[0.2,2300],[0.6,1200],[1,350]], q:3, vol:0.42*v, att:0.008, hold:0.45, breath:0.07*v, breathHz:1500 }); noise(0.06,1300,'bandpass',0.9,0.16*v,0,500); },1.6],   /* a grazer that barks: a dog's woof out of a cow's chest */
     ...Object.fromEntries([['cowDo',130.8],['cowRe',146.8],['cowMi',164.8]].flatMap(([n,f])=>[['S',0.3],['',0.52],['L',1.0]].map(([k,dur])=>[n+k,[0.05,v=>voice({ dur, p:1, f:[[0,f*0.97],[0.12,f],[0.85,f],[1,f*0.97]], open:[[0,260],[0.25,900],[0.8,760],[1,260]], q:2.5, vol:0.28*v, att:0.04, hold:0.75 })]]))),

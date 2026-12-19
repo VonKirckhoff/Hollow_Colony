@@ -45,7 +45,7 @@ function petThink(u,dt){ const o=u.order, cow=o.target;
   o.t+=dt; o.moo-=dt; if(o.moo<=0){ o.moo=PET.moo*rand(0.85,1.2); petMoo(cow,1); }
   if(cow.pet) cow.pet.by=u;
   if(o.t>=(o.short?PET.pat:PET.time)){ if(!cow.pet) cow.pet={}; cow.pet.by=u; petTo(cow,o.short&&!cow.calf&&cow.pet.still>PETX.sleepAfter?'sleep':'romp'); petDone(u); } }
-function petMoo(c,v){ if(isVisible(c)) SFX.play(c.calf?'calfMoo':v<1?'grazerAsk':'grazerPurr',c.x,c.y); }
+function petMoo(c,v){ if(isVisible(c)) SFX.play(c.calf?'calfMoo':v<1?'grazerAsk':isBull(c)?'bullPurr':'grazerPurr',c.x,c.y); }
 /* ---------- the grazer's side; true = it has decided what she does this tick ---------- */
 function petLife(c,dt){
   if(c.petT>0) c.petT-=dt; if(c.callT>0) c.callT-=dt;

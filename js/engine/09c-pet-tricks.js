@@ -4,7 +4,7 @@
    · a drawing: pet one near the Evacuation Rover and a second child's drawing hangs on its dashboard, of a cow, signed with the name of the player's own soldier
      (e.cowNote on the rover; petNote shows it large for a moment)
    · the choir: three different grazers petted shortly after each other line up and sing Hot Cross Buns (traditional), each her own note (mode 'sing')
-   · the calf: two petted near each other slip away into the dark (a place you cannot see) and come back with a calf (mode 'love', then 'home'); the calf (c.calf) follows
+   · the calf: Blaar and Endgame, the bull (the first two names: PET_PAIR), petted shortly after each other slip away into the dark (a place you cannot see) and come back with a calf (mode 'love', then 'home'); the calf (c.calf) follows
      its mother, trips over now and then and can never be hurt; any click on it pets it
    · the conga: a soldier on the march with two or more pets is followed in a line (c.conga)
    · asleep: he has stood still for a long time: she lies down, her head on his boot, and snores (mode 'sleep')
@@ -12,9 +12,11 @@
    · on guard: she hears the Brood coming before you see it: she barks at it like a dog, turning along with it (c.watch, c.barkAt)
    · room: grazers never stand in each other (cowSpace: every body is three circles along its length)
    All state sits in G.petS and on the grazers, so it is saved with the game. Drawing: the 2D part below, 3D in v3PetTricks (33a-view3d-units.js). */
-const PETX = { nameIn:60, choirIn:75, choirNear:10, beat:0.5, loveIn:60, loveNear:6, lovePend:9, loveTime:12, calfSize:0.56, calfTrip:[9,22],
-  gap:1.9, marchT:1, sleepAfter:45, sleep:90, gift:0.4, giftLast:90, giftMax:8, hear:12, hearAgain:45, alarmEvery:14, alarm:4.2, barkGap:[0.34,0.7], yapNear:7, noteNear:5 };
-const PET_NAMES = ['Blaar','Bella','Clover','Daisy','Stella','Rosie','Buttercup','Mabel'];   /* handed out in this order, one per grazer */
+const PETX = { nameIn:60, choirIn:75, choirNear:10, beat:0.5, loveIn:90, loveNear:16, lovePend:9, loveTime:12, calfSize:0.56, calfTrip:[9,22],
+  gap:1.9, marchT:1, sleepAfter:45, sleep:90, gift:0.4, giftLast:90, giftMax:8, hear:12, hearAgain:45, alarmEvery:14, alarm:4.2, barkGap:[0.34,0.7], yapNear:7, calfBed:0.85, noteNear:5 };
+const PET_NAMES = ['Blaar','Endgame','Bella','Clover','Daisy','Stella','Rosie','Buttercup','Mabel'];   /* handed out in this order, one per grazer */
+const PET_PAIR = ['Blaar','Endgame'];   /* mother and father of the calf; the second is a bull: bigger, heavier horns, a ring in his nose, a deeper voice */
+const isBull=c=>!!c.named&&c.named===PET_PAIR[1];
 const isCow=c=>isGrazer(c)&&!c.calf;
 const petState=()=>G.petS||(G.petS={ recent:[], gifts:[], love:null, choir:null, names:0, alarmAt:0 });
 const petSide=c=>c.face<0?-Math.PI/2:Math.PI/2;
@@ -25,15 +27,15 @@ const petBusy=c=>!!c.pet&&['love','home','sing','fetch','gift'].includes(c.pet.m
 /* ---------- counting: called when a stroke begins (petThink) and when you click her again while it goes on (petOrder); short = he did it by himself ---------- */
 function petCounted(u,c,short){ const S=petState(), T=G.time;
   const site=G.ents.find(e=>!e.dead&&e.site==='evac'&&!e.cowNote&&dist(e,c)<PETX.noteNear*TILE); if(site){ site.cowNote=true; petNote(); }
-  if(c.calf){ SFX.play('calfMoo',c.x,c.y); return; } if(c.named) petSay(c,c.named,2.5); if(short) return;
+  if(c.calf){ c.stillT=0; SFX.play('calfMoo',c.x,c.y); return; }   /* first a frolic, then bed */ if(c.named) petSay(c,c.named,2.5); if(short) return;
   c.petTimes=(c.petTimes||[]).filter(t=>T-t<PETX.nameIn); c.petTimes.push(T);
   if(!c.named&&c.petTimes.length>=3){ c.named=PET_NAMES[S.names++%PET_NAMES.length]; petSay(c,c.named,6); SFX.play('cowBell',c.x,c.y);
     for(let i=0;i<14;i++) G.fx.push({k:'spark',x:c.x+rand(-10,10),y:c.y-rand(8,26),vx:rand(-40,40),vy:rand(-70,-10),t:0.9,max:0.9,col:pick(['#ffe27a','#ff9ac0','#ffffff','#b9a6ff'])}); }
-  S.recent=S.recent.filter(r=>r.c!==c&&!r.c.dead&&T-r.t<PETX.choirIn); S.recent.push({ c, t:T });
-  const near=S.recent.filter(r=>dist(r.c,c)<PETX.choirNear*TILE);
-  if(near.length>=3&&!S.choir&&!(S.love&&S.love.step!=='pend')){ S.choir={ cows:near.slice(-3).map(r=>r.c), step:'pend', t:0 }; S.recent=[]; }
-  const mate=S.recent.find(r=>r.c!==c&&T-r.t<PETX.loveIn&&dist(r.c,c)<PETX.loveNear*TILE&&!r.c.mum&&!c.mum);
-  if(mate&&!S.love) S.love={ a:mate.c, b:c, step:'pend', t:0, tries:0 }; }
+  S.recent=S.recent.filter(r=>r.c!==c&&!r.c.dead&&T-r.t<Math.max(PETX.choirIn,PETX.loveIn)); S.recent.push({ c, t:T });
+  const near=S.recent.filter(r=>!r.sung&&T-r.t<PETX.choirIn&&dist(r.c,c)<PETX.choirNear*TILE);
+  if(near.length>=3&&!S.choir&&!(S.love&&S.love.step!=='pend')){ S.choir={ cows:near.slice(-3).map(r=>r.c), step:'pend', t:0 }; for(const r of S.recent) r.sung=true; }
+  const pi=PET_PAIR.indexOf(c.named), mate=pi>=0&&S.recent.find(r=>r.c.named===PET_PAIR[1-pi]&&T-r.t<PETX.loveIn&&dist(r.c,c)<PETX.loveNear*TILE&&!r.c.mum&&!c.mum);
+  if(mate&&!S.love) S.love={ a:pi?mate.c:c, b:pi?c:mate.c, step:'pend', t:0, tries:0 }; }
 
 /* ---------- every tick (update, after separate) ---------- */
 function petTricksTick(dt){ if(!G) return; const cows=G.ents.filter(isGrazer); if(!cows.length) return; cowSpace(cows,dt); if(!G.petS&&!cows.some(c=>c.pet)) return; const S=petState();
@@ -138,7 +140,14 @@ function petLoveTick(c,by,p,dt){ const L=petState().love; if(!L){ petTo(c,'romp'
 /* its whole life: after its mother (or father, or whoever petted it last), frisking round her, tripping now and then */
 function calfLife(c,dt){ if(c.watch){ petStand(c); c.moving0=false; c.lookHd=c.watch.hd; return true; }   /* yapping at the Brood */
   const m=isCow(c.mum)?c.mum:isCow(c.dad)?c.dad:c.pet&&c.pet.by&&!c.pet.by.dead?c.pet.by:null; if(!m) return false;
-  c.order=null; if(c.tumble>0){ c.tumble-=dt; petStand(c); if(c.tumble<=0&&isVisible(c)) SFX.play('calfMoo',c.x,c.y); return true; }
+  c.order=null; { const u=isCow(m)?m.pet&&m.pet.by:m, quiet=u&&!u.dead&&!u.aboard&&!u.hidden&&!u.moving&&!(u.target&&!u.target.dead)&&!u.downed;   /* asleep at the soldier's foot: together with its mother, or when it has only him and he stands still long enough */
+    c.stillT=quiet?(c.stillT||0)+dt:0; const tired=quiet&&!(c.tumble>0)&&(isCow(m)?!!m.sleep:c.stillT>PETX.sleepAfter&&c.stillT<PETX.sleepAfter+PETX.sleep);
+    if(c.stillT>PETX.sleepAfter+PETX.sleep+40) c.stillT=0;
+    if(tired){ if(!c.bed||Math.hypot(c.bed.ux-u.x,c.bed.uy-u.y)>6){ const a0=Math.atan2(c.y-u.y,c.x-u.x); c.bed=null; for(const da of [0,0.6,-0.6,1.2,-1.2,1.8,-1.8,2.4,-2.4,3.1]){ const x=u.x+Math.cos(a0+da)*PETX.calfBed*TILE, y=u.y+Math.sin(a0+da)*PETX.calfBed*TILE; if(walkableP(x,y)&&!G.ents.some(o=>o!==c&&isGrazer(o)&&cowFixed(o)&&Math.hypot(o.x-x,o.y-y)<1.25*TILE)){ c.bed={ x, y, ux:u.x, uy:u.y, t:0 }; break; } } if(!c.bed) c.bed={ x:c.x, y:c.y, ux:u.x, uy:u.y, t:0 }; }
+      const b=c.bed, r=Math.hypot(c.x-b.x,c.y-b.y); if(!b.in&&r>4&&(b.t+=dt)<8){ c.hop=r>2*TILE; c.speedMul=1.9; c.go=false; c.moving0=false; goTo(c,b.x,b.y,dt,0.4); return true; }
+      if(!b.in){ b.in=true; b.snore=2; } petStand(c); c.go=false; c.moving0=false; c.sleep=true; c.lookHd=petHead(c,u); if(Math.abs(u.x-c.x)>2) c.face=u.x>c.x?1:-1; if((b.snore-=dt)<=0){ b.snore=rand(2.6,3.6); if(isVisible(c)) SFX.play('calfSnore',c.x,c.y); } return true; }
+    c.bed=null; }
+  if(c.tumble>0){ c.tumble-=dt; petStand(c); if(c.tumble<=0&&isVisible(c)) SFX.play('calfMoo',c.x,c.y); return true; }
   const d=dist(c,m), asleep=m.sleep&&d<1.9*TILE; if(asleep){ petStand(c); c.sleep=true; c.lookHd=c.hdg; return true; }
   if(c.moving0&&G.time>(c.tripAt||0)){ c.tripAt=G.time+rand(...PETX.calfTrip); c.tumble=1.5; c.go=false; return true; }   /* over its own feet */
   const far=d>2.6*TILE; if(far||c.go){ c.hop=true; c.speedMul=far?Math.max(2.4,speedOf(m)*1.3/c.def.speed):2; c.moving0=true; if(far){ c.go=false; goTo(c,m.x,m.y,dt,0.4); } else if(stepMove(c,dt)||(c.goT-=dt)<=0){ c.go=false; c.wait=rand(0.8,3.2); } return true; }
@@ -175,14 +184,14 @@ function petNote(){ SFX.play('pickup'); const old=document.getElementById('pet-n
 /* how far into a bark she is: 1 at the woof itself, gone after 0.22 s */
 const petBark=c=>c.barkAt!=null?Math.max(0,1-(G.time-c.barkAt)/0.22):0;
 /* ---------- 2D ---------- */
-function drawGrazer(u){ const sleep=u.sleep, tum=u.tumble>0?Math.sin(Math.min(1,(1.5-u.tumble)/0.35)*Math.PI/2)*(u.tumble<0.4?u.tumble/0.4:1):0, sing=u.choirOn, k=u.calf?PETX.calfSize:1;
-  if(!u.calf&&!sleep&&!tum&&!sing&&!u.watch){ drawUnit(u); return; }
+function drawGrazer(u){ const sleep=u.sleep, tum=u.tumble>0?Math.sin(Math.min(1,(1.5-u.tumble)/0.35)*Math.PI/2)*(u.tumble<0.4?u.tumble/0.4:1):0, sing=u.choirOn, k=u.calf?PETX.calfSize:isBull(u)?1.12:1;
+  if(k===1&&!sleep&&!tum&&!sing&&!u.watch){ drawUnit(u); return; }
   ctx.save(); ctx.translate(u.x,u.y+3); if(tum) ctx.rotate(tum*0.8*(u.face<0?-1:1)); if(sing) ctx.rotate(Math.sin(G.time*3.1+u.id)*0.06); if(u.watch) ctx.translate((u.face<0?-1:1)*petBark(u)*4,0);
   ctx.scale(k,k*(sleep?0.74+0.02*Math.sin(G.time*1.8):G.time<(u.singUntil||0)?1.1:u.watch?1+0.14*petBark(u):1)); ctx.translate(-u.x,-u.y-3); drawUnit(u); ctx.restore();
   if(sleep&&isVisible(u)){ ctx.font='9px "Chakra Petch", sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#dfe6f2'; for(let i=0;i<3;i++){ const q=(G.time*0.4+i/3)%1; ctx.globalAlpha=Math.sin(q*Math.PI)*0.8; ctx.fillText('z',u.x+(u.face<0?-20:14)+q*8,u.y-12-q*16); } ctx.globalAlpha=1; ctx.textAlign='center'; } }
 /* wreath, bell, the flower in her mouth, closed eyes asleep (from drawUnit, x,y,w,h = the sprite's box) */
 function drawPetExtras(u,x,y,w){ const s=u.def.scale||2, at=(a,b)=>[u.face>0?x+a*s:x+w-(a+1)*s,y+b*s], dot=(a,b,c,z=s)=>{ const [X,Y]=at(a,b); ctx.fillStyle=c; ctx.fillRect(Math.round(X),Math.round(Y),z,z); };
-  if(u.named){ for(const [a,b,c] of [[14,2,'#5f9a4a'],[15,3,'#ff9ac0'],[15,4,'#5f9a4a'],[16,5,'#ffe27a'],[16,6,'#5f9a4a'],[17,7,'#ffffff'],[17,8,'#b9a6ff']]) dot(a,b,c); const sw=u.moving&&Math.sin(G.time*14)>0?1:0; dot(17+sw,9,'#0a0b10',s+1); dot(17+sw,9,'#ffc83d'); }
+  if(u.named){ for(const [a,b,c] of [[14,2,'#5f9a4a'],[15,3,'#ff9ac0'],[15,4,'#5f9a4a'],[16,5,'#ffe27a'],[16,6,'#5f9a4a'],[17,7,'#ffffff'],[17,8,'#b9a6ff']]) dot(a,b,c); const sw=u.moving&&Math.sin(G.time*14)>0?1:0; dot(17+sw,9,'#0a0b10',s+1); dot(17+sw,9,'#ffc83d'); if(isBull(u)){ dot(18,0,'#0a0b10'); dot(19,-1,'#e8dcc0'); dot(20,0,'#0a0b10'); dot(21,-1,'#e8dcc0'); dot(22,6,'#ffd23f',2); } }
   if(u.sleep){ dot(19,3,'#a87a42'); dot(19,4,'#2e2218',2); }
   if(u.pet&&u.pet.flower){ const b=u.bow?8:5; dot(23,b,'#7fb27a'); dot(24,b-1,'#e6f4ff'); dot(25,b,'#bcd8ff'); dot(24,b,'#ffe27a',2); } }
 function drawPetGifts(now){ const S=G.petS; if(!S) return; for(const g of S.gifts){ if(!G.vis[Math.floor(g.y/TILE)*G.map.w+Math.floor(g.x/TILE)]) continue; const a=Math.min(1,g.t/6), c=PET_FLOWER[g.k], X=Math.round(g.x), Y=Math.round(g.y); ctx.globalAlpha=a; ctx.fillStyle='#5f9a6a'; ctx.fillRect(X-5,Y,7,1); ctx.fillStyle=c; for(const [i,j] of [[0,-2],[2,0],[0,2],[-2,0]]) ctx.fillRect(X+3+i,Y-1+j,2,2); ctx.fillStyle='#ffe27a'; ctx.fillRect(X+3,Y-1,2,2);
