@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- 2h-c. what petted grazers get up to (Dec 2026, hidden extras on top of 09b-pets.js; the game never mentions any of it) ----------
-   · a name: petted three times shortly after each other (PETX.nameIn s) she wears a wreath of flowers, a bell that tinkles and a name plate (PET_NAMES; c.named)
+   · a name: petted three times shortly after each other (PETX.nameIn s) she wears a wreath of flowers, a (silent) bell and a name plate (PET_NAMES; c.named)
    · a drawing: pet one near the Evacuation Rover and a second child's drawing hangs on its dashboard, of a cow, signed with the name of the player's own soldier
      (e.cowNote on the rover; petNote shows it large for a moment)
    · the choir: three different grazers petted shortly after each other line up and sing Hot Cross Buns (traditional), each her own note (mode 'sing')
@@ -16,11 +16,14 @@
 const PETX = { nameIn:60, choirIn:75, choirNear:10, beat:0.5, loveIn:90, loveNear:16, lovePend:9, loveTime:12, calfSize:0.56, calfTrip:[9,22],
   gap:1.9, marchT:1, sleepAfter:45, sleep:90, gift:0.4, giftLast:90, giftMax:8, hear:12, hearAgain:45, alarmEvery:14, alarm:4.2, barkGap:[0.34,0.7], yapNear:7, calfBed:0.85, calfFar:[4.5,7], calfClear:3, calfVisit:60, calfNapEach:3, calfNap:30,
   calfRun:3.2, calfLook:7, calfBack:5, scoutFar:13, scoutEvery:10, scoutMax:60, calfMedic:18, calfDrag:2.2, calfRope:0.85,
-  bullHp:4, bullLook:6, bullTurn:4, bullHerd:12, bullRun:5.2, bullRam:45, bullKick:25, bullDaze:1.1, ramEvery:3, pawEvery:0.85, kickEvery:0.8, noteNear:5 };
-const PET_NAMES = ['Blaar','Endgame','Bella','Clover','Daisy','Stella','Rosie','Buttercup','Mabel'];   /* handed out in this order, one per grazer */
+  bullHp:4, bullSoft:0.4, bullMan:0.5, bullHome:8, bullAnger:4, bullLook:6, bullTurn:4, bullHerd:12, bullRun:5.2, bullRam:45, bullKick:25, bullDaze:1.1, ramEvery:3, pawEvery:0.85, kickEvery:0.8, noteNear:5 };
+const PET_NAMES = ['Blaar','Bella','Clover','Daisy','Stella','Rosie','Buttercup','Mabel'];   /* handed out in this order, one per cow */
+const BULL_NAMES = ['Endgame','Bruno','Hector','Duke','Samson'];   /* and these to the bulls */
 const PET_PAIR = ['Blaar','Endgame'];   /* mother and father of the calf; the second is a bull: bigger, heavier horns, a ring in his nose, a deeper voice */
 const CALF_NAME = 'Pepper';   /* the calf: white */
-const isBull=c=>!!c.named&&c.named===PET_PAIR[1];
+const isBull=c=>!!c.bull||!!c.named&&c.named===PET_PAIR[1];   /* (the name: a save from before every herd had a bull) */
+/* every herd has a bull from the start: black with brown stripes, 4 × the health (startMission, 04-game-state.js, and The Graft) */
+function makeBull(c){ if(!c||c.bullHp) return c; c.bull=true; c.bullHp=true; c.sprite='grazerbull'; c.maxHp*=PETX.bullHp; c.hp*=PETX.bullHp; return c; }
 const isCow=c=>isGrazer(c)&&!c.calf;
 const petState=()=>G.petS||(G.petS={ recent:[], gifts:[], love:null, choir:null, names:0, alarmAt:0 });
 const petSide=c=>c.face<0?-Math.PI/2:Math.PI/2;
@@ -33,7 +36,7 @@ function petCounted(u,c,short){ const S=petState(), T=G.time;
   const site=G.ents.find(e=>!e.dead&&e.site==='evac'&&!e.cowNote&&dist(e,c)<PETX.noteNear*TILE); if(site){ site.cowNote=true; petNote(); }
   if(c.calf){ if(!short){ c.visit=null; c.nap=0; c.visitAt=T+PETX.calfVisit; } petSay(c,c.named||CALF_NAME,2.5); SFX.play('calfMoo',c.x,c.y); return; } if(c.named) petSay(c,c.named,2.5); if(short) return;
   c.petTimes=(c.petTimes||[]).filter(t=>T-t<PETX.nameIn); c.petTimes.push(T);
-  if(!c.named&&c.petTimes.length>=3){ c.named=PET_NAMES[S.names++%PET_NAMES.length]; petSay(c,c.named,6); SFX.play('cowBell',c.x,c.y);
+  if(!c.named&&c.petTimes.length>=3){ c.named=isBull(c)?BULL_NAMES[(S.bulls=(S.bulls||0)+1)-1]||'Endgame':PET_NAMES[S.names++%PET_NAMES.length]; petSay(c,c.named,6); petMoo(c,1);
     for(let i=0;i<14;i++) G.fx.push({k:'spark',x:c.x+rand(-10,10),y:c.y-rand(8,26),vx:rand(-40,40),vy:rand(-70,-10),t:0.9,max:0.9,col:pick(['#ffe27a','#ff9ac0','#ffffff','#b9a6ff'])}); }
   S.recent=S.recent.filter(r=>r.c!==c&&!r.c.dead&&T-r.t<Math.max(PETX.choirIn,PETX.loveIn)); S.recent.push({ c, t:T });
   const near=S.recent.filter(r=>!r.sung&&T-r.t<PETX.choirIn&&dist(r.c,c)<PETX.choirNear*TILE);
@@ -48,13 +51,13 @@ function petTricksTick(dt){ if(!G) return; const cows=G.ents.filter(isGrazer); i
     const t=u.petTrail||(u.petTrail=[]), l=t[t.length-1]; if(!l||Math.hypot(l[0]-u.x,l[1]-u.y)>10){ t.push([Math.round(u.x),Math.round(u.y)]); if(t.length>120) t.shift(); }
     const ps=cows.filter(c=>isCow(c)&&c.pet&&c.pet.by===u&&!petBusy(c)&&!(c.fleeT>0)&&!(c.petT>0)), go=u.marchT>PETX.marchT&&ps.length>=2; if(go){ ps.sort((a,b)=>(a.conga||99)-(b.conga||99)||dist(a,u)-dist(b,u)); for(let i=0;i+1<ps.length;i++) if(dist(ps[i+1],u)<dist(ps[i],u)-0.3*TILE){ const q=ps[i]; ps[i]=ps[i+1]; ps[i+1]=q; i++; } }   /* whoever is nearer goes first: nobody has to squeeze past */
     ps.forEach((c,i)=>{ c.conga=go?i+1:0; }); }
-  for(const c of cows){ if(c.named&&c.moving&&G.time>(c.bellAt||0)){ c.bellAt=G.time+(c.hop?0.38:0.9)*(c.calf?3:1)*rand(0.85,1.2); if(isVisible(c)) SFX.play('cowBell',c.x,c.y); } }
   for(const g of S.gifts) g.t-=dt; S.gifts=S.gifts.filter(g=>g.t>0);
   choirTick(S,dt); loveTick(S,dt); watchTick(S,cows,dt); }
 
 /* ---------- room: three circles along each body (tiles from her middle, radius), as she stands: in 2D her picture always lies sideways ---------- */
 const COW_BODY={ v3:[[-0.34,0.42],[0.22,0.42],[0.8,0.27]], d2:[[-0.46,0.36],[0,0.36],[0.46,0.36]] };
 function cowHd(c){ return V3.on?(c.hdg??petSide(c)):petSide(c); }
+const bullRam=c=>!!c.guard&&c.guard.step==='charge';   /* nothing stops him: who stands in his way steps aside */
 const cowFixed=c=>c.petT>0||c.callT>0||c.begging||c.sleep||!!(c.pet&&c.pet.mode==='sing'&&c.pet.at);
 function cowSpace(cows,dt){
   for(const c of cows){ if(c.lookHd!=null) c.hdg=c.lookHd; else if(c.moving&&c.path&&c.path[c.pi]){ const w=c.path[c.pi]; if(Math.hypot(w.x-c.x,w.y-c.y)>3) c.hdg=Math.atan2(w.x-c.x,w.y-c.y); } else if(c.hdg==null) c.hdg=petSide(c); }
@@ -62,9 +65,9 @@ function cowSpace(cows,dt){
   for(let i=0;i<cows.length;i++) for(let j=i+1;j<cows.length;j++){ const a=cows[i], b=cows[j]; if(Math.abs(a.x-b.x)>2.8*TILE||Math.abs(a.y-b.y)>2.8*TILE) continue;
     const ha=cowHd(a), hb=cowHd(b), ka=(a.calf?PETX.calfSize:1)*TILE, kb=(b.calf?PETX.calfSize:1)*TILE; let deep=0, nx=0, ny=0;
     for(const [oa,ra] of B) for(const [ob,rb] of B){ const dx=b.x+Math.sin(hb)*ob*kb-a.x-Math.sin(ha)*oa*ka, dy=b.y+Math.cos(hb)*ob*kb-a.y-Math.cos(ha)*oa*ka, d=Math.hypot(dx,dy), o=ra*ka+rb*kb-d; if(o>0){ deep=Math.max(deep,o); if(d>0.5){ nx+=dx/d*o; ny+=dy/d*o; } } }
-    if(deep<=0.5) continue; { const cx=b.x-a.x, cy=b.y-a.y, cd=Math.hypot(cx,cy); if(cd>1){ nx+=cx/cd*deep*0.5; ny+=cy/cd*deep*0.5; } let n=Math.hypot(nx,ny); if(n<0.3*deep){ const q=((a.id*7919+b.id*104729)%628)/100; nx=Math.cos(q); ny=Math.sin(q); n=1; } nx/=n; ny/=n;   /* all touching parts together decide which way they part */
-      for(const [c,o] of [[a,b],[b,a]]) if(deep>3&&c.moving&&!(c.fleeT>0)&&(c.pet?c.pet.go:c.order)&&Math.sin(c.hdg)*(o.x-c.x)+Math.cos(c.hdg)*(o.y-c.y)>0){ c.blockT=(c.blockT||0)+dt; if(c.blockT>0.4){ c.blockT=0; c.path=null; } } }   /* another one stands in her way: she stops instead of squeezing through */
-    const fa=cowFixed(a), fb=cowFixed(b), s=Math.min(deep,Math.max(1,deep*0.45)*Math.min(2,dt*30)), wa=fa===fb?0.5:fa?0:1, wb=1-wa;
+    if(deep<=0.5) continue; { const cx=b.x-a.x, cy=b.y-a.y, cd=Math.hypot(cx,cy); if(cd>1){ nx+=cx/cd*deep*0.5; ny+=cy/cd*deep*0.5; } let n=Math.hypot(nx,ny); if(n<0.3*deep){ const q=((a.id*7919+b.id*104729)%628)/100; nx=Math.cos(q); ny=Math.sin(q); n=1; } nx/=n; ny/=n; { const R=bullRam(a)?a:bullRam(b)?b:null; if(R){ const o=R===a?b:a, h=R.hdg, q=(Math.cos(h)*(o.x-R.x)-Math.sin(h)*(o.y-R.y)>=0?1:-1)*(R===a?1:-1); nx=Math.cos(h)*q; ny=-Math.sin(h)*q; } }   /* all touching parts together decide which way they part */
+      for(const [c,o] of [[a,b],[b,a]]) if(deep>3&&c.moving&&!bullRam(c)&&!(c.fleeT>0)&&(c.pet?c.pet.go:c.order)&&Math.sin(c.hdg)*(o.x-c.x)+Math.cos(c.hdg)*(o.y-c.y)>0){ c.blockT=(c.blockT||0)+dt; if(c.blockT>0.4){ c.blockT=0; c.path=null; } } }   /* another one stands in her way: she stops instead of squeezing through */
+    const fa=cowFixed(a)||bullRam(a), fb=cowFixed(b)||bullRam(b), s=Math.min(deep,Math.max(1,deep*0.45)*Math.min(2,dt*30)), wa=fa===fb?0.5:fa?0:1, wb=1-wa;
     for(const [c,w,k] of [[a,wa,-1],[b,wb,1]]){ if(!w) continue; const p=c.calf?1:w; moveBy(c,nx*s*p*k,ny*s*p*k); if(!c.moving&&!cowFixed(c)){ c.lookHd=c.hdg; c.moving=s*p>0.25; } } }   /* a step aside, still looking where she looked */
   for(const c of cows) if(!c.moving&&c.lookHd==null) c.lookHd=c.hdg; }
 /* is (x,y) free for her: no other grazer there or on the way there */
@@ -217,43 +220,47 @@ function calfLife(c,dt){ if(!c.named){ c.named=CALF_NAME; c.sprite='grazerwhite'
   if(u&&!(c.tumble>0)&&calfVisit(c,u,dt)) return true; if(!u){ c.visit=null; c.nap=0; }
   if(!u&&!m) return false; return calfRoam(c,u,m,dt); }
 
-/* ---------- Endgame keeps his herd (bullLife, called from petLife; only the bull, with or without a soldier) ----------
+/* ---------- Endgame keeps his herd (bullLife, called from petLife; every herd's bull, petted or not) ----------
    He hears the Brood as the cows do, but he does not bark: he goes and looks (go), then stands facing them, scrapes the ground with a front foot and snorts as if he
    is about to charge (paw). Come they closer than bullTurn, he turns his back and lashes out with his hind legs (kick). When a grazer of his herd is attacked, or he himself
-   from a distance, he charges whoever does it (charge): horns down, it flies and lies dazed. c.guard = { foe, step, t }; pawAt, snortAt, kickAt: the moves, for the drawing */
+   from a distance, he charges whoever does it (charge), a soldier who aims at the herd included: horns down, it flies and lies dazed. c.guard = { foe, step, t }; pawAt, snortAt, kickAt: the moves, for the drawing */
 function bullPrey(c){ let f=null, best=PETX.bullHerd*TILE; const near=(e,g)=>e&&!e.dead&&e.kind==='unit'&&e.faction==='swarm'&&!e.hidden&&!e.burrowed&&!e.under&&!(e.emergeT>0)&&dist(c,e)<best&&dist(e,g)<6*TILE;
+  const man=e=>e&&!e.dead&&!e.downed&&!e.aboard&&!e.hidden&&!e.knock&&dist(c,e)<best;   /* a soldier who shoots at the herd on purpose (g.aimedBy, damage in 08-combat.js); a stray bullet does not count */
   for(const g of G.ents){ if(!isGrazer(g)||dist(g,c)>PETX.bullHerd*TILE) continue; const by=g.shotBy&&G.time-(g.shotAt||0)<2.5?g.shotBy:null;
+    const m=g.aimedBy&&G.time-g.aimedAt<1.5?g.aimedBy:null; if(man(m)){ best=dist(c,m); f=m; }
     if(near(by,g)&&(g!==c||dist(by,c)>2*TILE)){ best=dist(c,by); f=by; }
     if(g!==c) for(const e of G.ents) if(e.target===g&&near(e,g)&&dist(e,g)<2.5*TILE){ best=dist(c,e); f=e; } } return f; }
 function bullDust(x,y,vx,vy,n,col){ if(!animOnScreen(x,y)) return; for(let i=0;i<n;i++) G.fx.push({k:'dust',x:x+rand(-3,3),y:y+rand(-2,2),vx:vx*rand(0.6,1.3)+rand(-5,5),vy:vy*rand(0.6,1.3)+rand(-8,-1),t:1.5,max:1.5,r0:rand(3,5),r1:rand(10,17),col:col||pick(['#b3a58f','#9a968e','#8a7a6a'])}); }
-function bullHit(c,e,amt,push){ const a=Math.atan2(e.y-c.y,e.x-c.x); damage(e,amt,c); if(e.dead||e.def.boss||e.type==='brute'||e.knock) return; let x1=e.x, y1=e.y;
+function bullHit(c,e,amt,push){ const a=Math.atan2(e.y-c.y,e.x-c.x); damage(e,amt*(G.side==='swarm'?PETX.bullSoft:e.faction==='swarm'?1:PETX.bullMan),c); if(e.dead||e.downed||e.def.boss||e.type==='brute'||e.knock) return; let x1=e.x, y1=e.y;
   for(let q=1;q<=8;q++){ const x=e.x+Math.cos(a)*push*TILE*q/8, y=e.y+Math.sin(a)*push*TILE*q/8; if(!walkableP(x,y)) break; x1=x; y1=y; }
-  e.knock={ x0:e.x, y0:e.y, x1, y1, k:0, fly:0.4 }; e.stunT=0.4+PETX.bullDaze; e.path=null; e.goal=null; e.target=c; e.face=Math.cos(a)>=0?-1:1; }   /* from now on it has eyes for him, not for the cow */
-function bullLife(c,dt){ if(!isBull(c)) return false; if(!c.bullHp){ c.bullHp=true; c.maxHp*=PETX.bullHp; c.hp*=PETX.bullHp; }
+  e.knock={ x0:e.x, y0:e.y, x1, y1, k:0, fly:0.4 }; e.stunT=0.4+PETX.bullDaze; e.path=null; e.goal=null; e.target=e.faction==='swarm'?c:null; e.face=Math.cos(a)>=0?-1:1; if(e.faction!=='swarm') soldierFalls(e); }   /* from now on it has eyes for him, not for the cow */
+const bullSfx=(c,n)=>{ if(c.pet||isVisible(c)) SFX.play(n,c.x,c.y); };   /* a wild bull you cannot see is not heard: it would give the Brood away */
+const bullFar=(c,k)=>!!c.home&&Math.hypot(c.x-c.home.x,c.y-c.home.y)>(PETX.bullHome+k)*TILE;   /* without a soldier he stays near the herd's own place */
+function bullLife(c,dt){ if(!isBull(c)) return false; if(!c.bull){ if(c.bullHp){ c.bull=true; c.sprite='grazerbull'; } else makeBull(c); }
   const p=c.pet, u=p&&p.by&&!p.by.dead&&!p.by.aboard&&!p.by.hidden?p.by:null; if(p&&(p.mode==='love'||p.mode==='home'||p.mode==='sing')) return false;
   let w=c.guard; c.huntT=(c.huntT||0)-dt;
-  if(c.huntT<=0&&G.time>(c.ramCd||0)&&!(w&&w.step==='charge')){ c.huntT=0.2; const f=bullPrey(c); if(f){ petDropFlare(c); petStand(c); w=c.guard={ foe:f, step:'charge', t:0, gone:0 }; petSay(c,'MOOOH!',1.5); SFX.play('bullCharge',c.x,c.y); } }
-  if(!w){ if(p&&p.mode==='fetch'||G.time<(c.guardAt||0)||(c.lookT=(c.lookT||0)-dt)>0) return false; c.lookT=0.4; const f=calfFoe(c,u); if(!f||u&&dist(c,u)>PETX.scoutFar*TILE) return false;
+  if(c.huntT<=0&&G.time>(c.ramCd||0)&&!(w&&w.step==='charge')){ c.huntT=0.2; const f=bullPrey(c); if(f){ if(f.faction!=='swarm') c.angryAt=G.time; petDropFlare(c); petStand(c); w=c.guard={ foe:f, step:'charge', t:0, gone:0 }; petSay(c,'MOOOH!',1.5); bullSfx(c,'bullCharge'); } }
+  if(!w){ if(p&&p.mode==='fetch'||G.time<(c.guardAt||0)||(c.lookT=(c.lookT||0)-dt)>0) return false; c.lookT=0.4; const f=calfFoe(c,u); if(!f||u&&dist(c,u)>PETX.scoutFar*TILE||!u&&bullFar(c,0)) return false;
     petStand(c); w=c.guard={ foe:f, step:'go', t:0, gone:0, look:0.5 }; if(p){ p.flower=false; petTo(c,'romp'); } }
-  c.order=null; c.watch=null; c.bow=false; c.begging=false; c.conga=0; c.sleep=false; w.t+=dt; const end=()=>{ c.guard=null; c.guardAt=G.time+(w.step==='charge'?1:PETX.scoutEvery*0.6); petStand(c); c.speedMul=1; c.home={ x:c.x, y:c.y }; if(p) petTo(c,'romp'); return true; };
+  c.order=null; c.watch=null; c.bow=false; c.begging=false; c.conga=0; c.sleep=false; w.t+=dt; const end=()=>{ c.guard=null; c.guardAt=G.time+(w.step==='charge'?1:PETX.scoutEvery*0.6); petStand(c); c.speedMul=1; if(p){ c.home={ x:c.x, y:c.y }; petTo(c,'romp'); } return true; };
   const f=w.foe;
-  if(w.step==='charge'){ if(f.dead||f.hidden||f.burrowed||w.t>6||dist(c,f)>PETX.bullHerd*1.5*TILE){ c.ramCd=G.time+0.6; w.foe=calfFoe(c,u)||f; if(w.foe.dead||w.foe===f) return end(); w.step='paw'; w.t=0; w.gone=0; petStand(c); return true; }
+  if(w.step==='charge'){ if(f.dead||f.downed||f.aboard||f.hidden||f.burrowed||w.t>6||dist(c,f)>PETX.bullHerd*1.5*TILE){ c.ramCd=G.time+0.6; w.foe=calfFoe(c,u)||f; if(w.foe.dead||w.foe.downed||w.foe===f) return end(); w.step='paw'; w.t=0; w.gone=0; petStand(c); return true; }
     c.hop=true; c.speedMul=PETX.bullRun; goTo(c,f.x,f.y,dt,0.25); if((w.puff=(w.puff||0)-dt)<=0){ w.puff=0.12; bullDust(c.x,c.y+4,0,-4,1); }
     if(dist(c,f)<c.r+f.r+8){ calfFace(c,f); for(const e of G.ents) if(e!==f&&!e.dead&&e.kind==='unit'&&e.faction==='swarm'&&!e.hidden&&!e.burrowed&&dist(e,f)<1.1*TILE) bullHit(c,e,PETX.bullRam*0.5,1.2);
-      bullHit(c,f,PETX.bullRam,2.2); SFX.play('bullStamp',c.x,c.y); if(animOnScreen(f.x,f.y)&&isVisible(c)){ G.fx.push({k:'shockring',x:f.x,y:f.y+2,t:0.5,max:0.5,r:1.6*TILE}); G.shake=Math.max(G.shake||0,0.3); } bullDust(f.x,f.y,0,-8,5);
+      bullHit(c,f,PETX.bullRam,2.2); bullSfx(c,'bullStamp'); if(animOnScreen(f.x,f.y)&&isVisible(c)){ G.fx.push({k:'shockring',x:f.x,y:f.y+2,t:0.5,max:0.5,r:1.6*TILE}); G.shake=Math.max(G.shake||0,0.3); } bullDust(f.x,f.y,0,-8,5);
       petStand(c); c.speedMul=1; c.ramCd=G.time+PETX.ramEvery; w.step='paw'; w.t=0; w.gone=0; w.look=0.2; w.next=0.5; } return true; }
-  if((w.look=(w.look||0)-dt)<=0||f.dead){ w.look=0.4; const q=calfFoe(c,u,f); if(q){ w.foe=q; w.gone=0; } else if(++w.gone>=3) return end(); }
-  if(w.t>PETX.scoutMax||u&&dist(c,u)>(PETX.scoutFar+3)*TILE) return end();
+  if((w.look=(w.look||0)-dt)<=0||f.dead){ w.look=0.4; const q=calfFoe(c,u,f)||(f.faction!=='swarm'&&!f.dead&&!f.downed&&!f.aboard&&G.time-(c.angryAt||0)<PETX.bullAnger?f:null); if(q){ w.foe=q; w.gone=0; } else if(++w.gone>=3) return end(); }
+  if(w.t>PETX.scoutMax||(u?dist(c,u)>(PETX.scoutFar+3)*TILE:bullFar(c,6))) return end();
   const e=w.foe, d=dist(c,e)/TILE;
   if(w.step!=='kick'&&d<PETX.bullTurn){ w.step='kick'; w.next=0.45; petStand(c); } else if(w.step==='kick'&&d>PETX.bullTurn+1.5){ w.step='paw'; w.next=0.4; }
-  if(w.step==='go'){ if(d>PETX.bullLook&&w.t<7&&(!u||dist(c,u)<PETX.scoutFar*TILE)){ c.hop=false; c.speedMul=PETX.calfRun; goTo(c,e.x,e.y,dt,0.4); return true; }
-    w.step='paw'; w.t=0; w.next=0; w.n=0; G.pings.push({ x:c.x, y:c.y, t:0, col:'#ff9a3c' }); }
+  if(w.step==='go'){ if(d>PETX.bullLook&&w.t<7&&(u?dist(c,u)<PETX.scoutFar*TILE:!bullFar(c,0))){ c.hop=false; c.speedMul=PETX.calfRun; goTo(c,e.x,e.y,dt,0.4); return true; }
+    w.step='paw'; w.t=0; w.next=0; w.n=0; if(p) G.pings.push({ x:c.x, y:c.y, t:0, col:'#ff9a3c' }); }
   petStand(c); c.speedMul=1; const a=Math.atan2(e.y-c.y,e.x-c.x);
-  if(w.step==='paw'){ calfFace(c,e); if((w.next-=dt)<=0){ w.n=(w.n||0)+1; w.next=PETX.pawEvery*rand(0.9,1.15); c.pawAt=G.time; bullDust(c.x+Math.cos(a)*9,c.y+Math.sin(a)*6+3,-Math.cos(a)*30,-Math.sin(a)*20,7); SFX.play('bullPaw',c.x,c.y);   /* scraping: the dust flies back under him */
-      if(w.n%3===1){ c.snortAt=G.time; petSay(c,'Snort!',1.3); SFX.play('bullSnort',c.x,c.y); bullDust(c.x+Math.cos(a)*24,c.y+Math.sin(a)*14-9,Math.cos(a)*34,Math.sin(a)*20,7,'#e2ded6'); } } return true; }
+  if(w.step==='paw'){ calfFace(c,e); if((w.next-=dt)<=0){ w.n=(w.n||0)+1; w.next=PETX.pawEvery*rand(0.9,1.15); c.pawAt=G.time; bullDust(c.x+Math.cos(a)*9,c.y+Math.sin(a)*6+3,-Math.cos(a)*30,-Math.sin(a)*20,7); bullSfx(c,'bullPaw');   /* scraping: the dust flies back under him */
+      if(w.n%3===1){ c.snortAt=G.time; petSay(c,'Snort!',1.3); bullSfx(c,'bullSnort'); bullDust(c.x+Math.cos(a)*24,c.y+Math.sin(a)*14-9,Math.cos(a)*34,Math.sin(a)*20,7,'#e2ded6'); } } return true; }
   c.lookHd=petHead(e,c); if(Math.abs(e.x-c.x)>3) c.face=e.x>c.x?-1:1;   /* his back towards them */
-  if((w.next-=dt)<=0){ w.next=PETX.kickEvery*rand(0.9,1.15); c.kickAt=G.time; w.hit=true; } if(w.hit&&G.time-c.kickAt>0.16){ w.hit=false; SFX.play('bullStamp',c.x,c.y); bullDust(c.x+Math.cos(a)*14,c.y+Math.sin(a)*9+3,Math.cos(a)*45,Math.sin(a)*28,8);
-    for(const o of G.ents){ if(o.dead||o.kind!=='unit'||o.faction!=='swarm'||o.hidden||o.burrowed||dist(o,c)>c.r+o.r+0.75*TILE) continue; const q=Math.atan2(o.y-c.y,o.x-c.x)-a; if(Math.cos(q)<0.3) continue; bullHit(c,o,PETX.bullKick,1.6); } }
+  if((w.next-=dt)<=0){ w.next=PETX.kickEvery*rand(0.9,1.15); c.kickAt=G.time; w.hit=true; } if(w.hit&&G.time-c.kickAt>0.16){ w.hit=false; bullSfx(c,'bullStamp'); bullDust(c.x+Math.cos(a)*14,c.y+Math.sin(a)*9+3,Math.cos(a)*45,Math.sin(a)*28,8);
+    for(const o of G.ents){ if(o.dead||o.kind!=='unit'||o.faction!=='swarm'&&o!==e||o.downed||o.hidden||o.burrowed||dist(o,c)>c.r+o.r+0.75*TILE) continue; const q=Math.atan2(o.y-c.y,o.x-c.x)-a; if(Math.cos(q)<0.3) continue; bullHit(c,o,PETX.bullKick,1.6); } }
   return true; }
 
 /* ---------- on guard ---------- */
@@ -295,7 +302,8 @@ function drawGrazer(u){ const sleep=u.sleep, tum=u.tumble>0?Math.sin(Math.min(1,
   if(sleep&&isVisible(u)){ ctx.font='9px "Chakra Petch", sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#dfe6f2'; for(let i=0;i<3;i++){ const q=(G.time*0.4+i/3)%1; ctx.globalAlpha=Math.sin(q*Math.PI)*0.8; ctx.fillText('z',u.x+(u.face<0?-20:14)+q*8,u.y-12-q*16); } ctx.globalAlpha=1; ctx.textAlign='center'; } }
 /* wreath, bell, the flower in her mouth, closed eyes asleep (from drawUnit, x,y,w,h = the sprite's box) */
 function drawPetExtras(u,x,y,w){ const s=u.def.scale||2, at=(a,b)=>[u.face>0?x+a*s:x+w-(a+1)*s,y+b*s], dot=(a,b,c,z=s)=>{ const [X,Y]=at(a,b); ctx.fillStyle=c; ctx.fillRect(Math.round(X),Math.round(Y),z,z); };
-  if(u.named){ for(const [a,b,c] of [[14,2,'#5f9a4a'],[15,3,'#ff9ac0'],[15,4,'#5f9a4a'],[16,5,'#ffe27a'],[16,6,'#5f9a4a'],[17,7,'#ffffff'],[17,8,'#b9a6ff']]) dot(a,b,c); const sw=u.moving&&Math.sin(G.time*14)>0?1:0; dot(17+sw,9,'#0a0b10',s+1); dot(17+sw,9,'#ffc83d'); if(isBull(u)){ dot(18,0,'#0a0b10'); dot(19,-1,'#e8dcc0'); dot(20,0,'#0a0b10'); dot(21,-1,'#e8dcc0'); dot(22,6,'#ffd23f',2); } }
+  if(u.named){ for(const [a,b,c] of [[14,2,'#5f9a4a'],[15,3,'#ff9ac0'],[15,4,'#5f9a4a'],[16,5,'#ffe27a'],[16,6,'#5f9a4a'],[17,7,'#ffffff'],[17,8,'#b9a6ff']]) dot(a,b,c); const sw=u.moving&&Math.sin(G.time*14)>0?1:0; dot(17+sw,9,'#0a0b10',s+1); dot(17+sw,9,'#ffc83d'); }
+  if(isBull(u)){ dot(18,0,'#0a0b10'); dot(19,-1,'#e8dcc0'); dot(20,0,'#0a0b10'); dot(21,-1,'#e8dcc0'); dot(22,6,'#ffd23f',2); }
   if(u.sleep){ dot(19,3,u.calf?'#e9e4da':'#a87a42'); dot(19,4,'#2e2218',2); }
   if(u.pet&&u.pet.flower){ const b=u.bow?8:5; dot(23,b,'#7fb27a'); dot(24,b-1,'#e6f4ff'); dot(25,b,'#bcd8ff'); dot(24,b,'#ffe27a',2); } }
 function drawPetGifts(now){ const S=G.petS; if(!S) return; for(const g of S.gifts){ if(!G.vis[Math.floor(g.y/TILE)*G.map.w+Math.floor(g.x/TILE)]) continue; const a=Math.min(1,g.t/6), c=PET_FLOWER[g.k], X=Math.round(g.x), Y=Math.round(g.y); ctx.globalAlpha=a; ctx.fillStyle='#5f9a6a'; ctx.fillRect(X-5,Y,7,1); ctx.fillStyle=c; for(const [i,j] of [[0,-2],[2,0],[0,2],[-2,0]]) ctx.fillRect(X+3+i,Y-1+j,2,2); ctx.fillStyle='#ffe27a'; ctx.fillRect(X+3,Y-1,2,2);

@@ -108,7 +108,7 @@ SWARM_MISSIONS.push(
           const f=freeTilesNear(Math.floor(h.x/TILE)+9,Math.floor(h.y/TILE)+1,1)[0]; makeBody({x:(f.x+.5)*TILE,y:(f.y+.5)*TILE,def:UNITS.trooper,face:-1});
           const b=G.ents[G.ents.length-1]; b.avatarBody=true; b.t=9999; g.vars.body=b;
           const d=makeUnit('drone','swarm',b.x+TILE*1.5,b.y); d.role='hunt'; d.claim=b; d.claimMode='haul';
-          g.spawn('grazer',{x:24,y:11},3,{faction:'wild'}); g.spawn('grazer',{x:28,y:13},3,{faction:'wild'});
+          for(const at of [{x:24,y:11},{x:28,y:13}]) makeBull(g.spawn('grazer',at,3,{faction:'wild'})[2]);
           centerOn(h.x+4*TILE,h.y+TILE); } },
       { when:g=>g.time>1, do:g=>g.brood_say('One of them comes home with us. When he lies in the hypha, the nest spits you onto him.') },
       { when:g=>g.vars.body&&g.vars.body.home&&!g.vars.hatched, do:g=>{ g.vars.hatched=true; const b=g.vars.body; setAvatar(b); centerOn(b.x,b.y);

@@ -172,7 +172,7 @@ function drawUnit(u){
   if(vl) ctx.globalAlpha=1;
   if(u.def.seed) seedTentacles(u,x,y,s,w,true);
   if(u.pet&&u.pet.flare&&u.pet.flare.by===u) drawPetFlare(u,x,y,w,h);
-  if(u.named||u.sleep||(u.pet&&u.pet.flower)) drawPetExtras(u,x,y,w);
+  if(u.named||u.sleep||u.bull||(u.pet&&u.pet.flower)) drawPetExtras(u,x,y,w);
   if(u.petK>0) drawPetHand(u,x,y,w,h);   /* petting (09b-pets.js) */
   if(u.leap) drawLeapClaws(u,x,y,w,h);   /* its claws open at the top of the leap */
   if(u.crew) drawTaintVeins(u,x,y,w,h,sp);   /* Rogue: the strain shows through */

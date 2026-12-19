@@ -65,7 +65,6 @@ const SFX=(()=>{
     grazerPurr:[0.8, v=>purrMoo(v,typeof PET!=='undefined'?PET.mooType:0)],
     grazerAsk: [0.8, v=>voice({ dur:0.6, p:1.0+Math.random()*0.12, f:[[0,104],[1,138]], open:[[0,220],[0.6,480],[1,300]], q:2.5, vol:0.15*v, att:0.1, hold:0.5 })],   /* a short, rising "hm?": she hopes for another stroke */
     /* the pets' tricks (09c-pet-tricks.js): a small bell, the calf, a snore, the alarm, and the choir's notes (do re mi; S short, L long) */
-    cowBell:   [0.12,v=>{ const p=0.96+Math.random()*0.08; for(const [f,a,d] of [[1760,0.05,0.5],[2640,0.03,0.35],[4210,0.016,0.2],[880,0.02,0.3]]) tone(f*p,f*p,d,'sine',a*v,0,{att:0.002}); }],
     calfMoo:   [0.5, v=>voice({ dur:0.62, p:1.0+Math.random()*0.12, f:[[0,255],[0.35,330],[1,235]], open:[[0,480],[0.35,1250],[1,420]], q:3, vol:0.17*v, att:0.05, hold:0.5 })],
     cowSnore:  [2,   v=>{ noise(1.1,260,'bandpass',2.5,0.1*v,0,420,0.5); noise(1.2,900,'lowpass',1,0.045*v,1.35,300,0.3); }],
     bullPurr:  [0.8, v=>purrMoo(1.25*v,0,0.7)],   /* Endgame, the bull: the same contented moo, a good deal deeper */

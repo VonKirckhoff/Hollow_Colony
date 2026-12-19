@@ -50,7 +50,7 @@ function newGame(mission, diffKey){
   for(const [type,at,n,opt] of st.units||[]) spawnAt(type,'corps',at,n).forEach(u=>{ u.home={x:u.x,y:u.y}; if(opt&&opt.carry) u.carry={type:opt.carry,hp:toughHp(opt.carry)}; });
   for(const [type,at,n] of st.swarmUnits||[]) spawnAt(type,'swarm',at,n).forEach(u=>{ u.role='guard'; u.guardAt={x:u.x,y:u.y}; u.order={type:'guard',x:u.x,y:u.y,wait:rand(0,4)}; });
   /* st.grazers: how many grazers at each of the map's fauna spots (W) in this mission, 2 if left out */
-  for(const w of map.wild) spawnAt('grazer','wild',w,st.grazers||2).forEach(u=>u.home={x:u.x,y:u.y});
+  for(const w of map.wild) spawnAt('grazer','wild',w,st.grazers||2).forEach((u,i,a)=>{ u.home={x:u.x,y:u.y}; if(i===a.length-1) makeBull(u); });   /* the last one of every herd is its bull (09c-pet-tricks.js) */
   /* st.moveCrates: [{from:{x,y},to:{x,y}}] lays a map crate on another tile in this mission only (Dead Man's Frequency: not under the crew's feet) */
   for(const c0 of map.crates){ const mv=(st.moveCrates||[]).find(m=>m.from.x===c0.x&&m.from.y===c0.y), c=mv?mv.to:c0; G.ents.push({ id:NEXT_ID++, kind:'crate', x:(c.x+.5)*TILE, y:(c.y+.5)*TILE, value:40+Math.floor(Math.random()*3)*10, r:8, faction:'none' }); }
   if(typeof spawnRelics==='function') spawnRelics(mission);

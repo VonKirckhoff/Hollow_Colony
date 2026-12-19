@@ -84,6 +84,7 @@ function damage(t,amt,src){
     if(sh.length){ const s=pick(sh), part=amt*t.def.shieldShare; damage(s,part,src); amt-=part; } }
   t.calm=0; t.hitAt=G.time;
   if(t.faction==='wild'&&src&&src.x!=null) t.scareFrom={x:src.x,y:src.y};   /* a grazer bolts away from what hit it (FAUNA in 09-unit-behaviour.js) */
+  if(t.type==='grazer'&&src&&src.kind==='unit'&&src.faction!=='swarm'&&src.faction!=='wild'&&[src.target,src.order&&src.order.target].some(isGrazer)){ t.aimedBy=src; t.aimedAt=G.time; }   /* shot at on purpose: the bull comes for him (bullPrey, 09c-pet-tricks.js) */
   if(t.type==='grazer'&&amt>0) grazerCry(t);   /* and bellows */
   const armor=t.armor!=null?t.armor:t.def.armor; if(armor) amt*=1-armor;   /* t.armor: per mission (mission.tough) */
   if(t.hitMul&&src&&src.faction==='corps') amt*=t.hitMul;   /* t.hitMul: a mission makes the Corps hit harder on this one (The Matron's Call: incendiary rounds, mcPace) */
@@ -105,7 +106,7 @@ function damage(t,amt,src){
   if(t.kind==='building') t.hitBy=src;
   else if(t.kind==='unit'&&src&&src.kind==='unit'){ t.shotBy=src; t.shotAt=G.time; }   /* who hit him last, and when (Needle and Thread's garrison reads it) */
   if(t.kind==='unit' && src && !src.dead){
-    if(t.def.passive){ const a=Math.atan2(t.y-src.y,t.x-src.x); t.order={type:'move',x:t.x+Math.cos(a)*120,y:t.y+Math.sin(a)*120}; setPath(t,t.order.x,t.order.y); }
+    if(t.def.passive){ if(!isBull(t)){ const a=Math.atan2(t.y-src.y,t.x-src.x); t.order={type:'move',x:t.x+Math.cos(a)*120,y:t.y+Math.sin(a)*120}; setPath(t,t.order.x,t.order.y); } }   /* a bull keeps on coming */
     else if((!t.target||t.target.kind==='building') && src.kind==='unit' && (!t.order||t.order.type!=='move') && t.def.damage && hostile(t.faction,src.faction) && !(t.truce&&src.faction===t.truce) && !(src.truce&&src.truce===t.faction)) t.target=src;
   }
   if(t.type==='hive' && src){ hiveAlarm(t,src); hiveSpatter(t,src); }   /* acid blood: soldiers too close get it back (HIVE_ACID, 12-brood-director.js) */

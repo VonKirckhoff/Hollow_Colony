@@ -543,7 +543,7 @@ function drawDownedMark(u,x,y,now){ const d=u.downed, blink=Math.floor(now/350)%
 /* fauna: a grazer the Mycelium killed leaves a carcass that goes the same way (dragged home, spat on, pulled under), but becomes a Bloater (Sporebag) */
 function makeBody(e,fauna){ const B=SQUAD.body;
   G.ents.push({ id:NEXT_ID++, kind:'body', type:'body', faction:'none', def:{ name:fauna?'Grazer carcass':'Fallen soldier' }, x:e.x, y:e.y, r:8, t:B.time, claim:0, burn:0, carrier:null,
-    sprite:e.sprite||e.def.sprite, face:e.face||1, supply:e.def.supply||1, name:e.vet?e.vet.name:null, fauna:fauna||undefined,
+    sprite:e.sprite||e.def.sprite, face:e.face||1, supply:e.def.supply||1, name:e.vet?e.vet.name:null, fauna:fauna||undefined, bull:e.bull||undefined,
     look:fauna?undefined:{ type:e.type||Object.keys(UNITS).find(k=>UNITS[k]===e.def)||'trooper', osp:e.faction==='osprey'||!!e.crew } }); }   /* look: how the 3D view dresses the body (33-view3d.js) */
 /* ---- Cremate (Dec 2026) ----
    Your own Pyro never burns a body by himself any more: only on an order (select a Pyro, press K or right-click a body).
