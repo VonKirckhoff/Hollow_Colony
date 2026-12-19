@@ -86,7 +86,8 @@ function v3PetTricks(e,g,U,T,mv){
   if(S+W+C>0.01||U.trickOn){ U.trickOn=S+W+C>0.01;
     N.y=mix(N.y,0,Math.max(S,W,C)); H.y=mix(H.y,0,Math.max(S,W,C)); H.z=mix(H.z,0,Math.max(S,W,C)); U.torso.rotation.z=C*Math.sin(T*3.1+e.id)*0.07;
     if(S>0.005){ U.torso.position.y-=0.375*S-Math.sin(T*1.8)*0.008*S; N.x=mix(N.x,0.5,S); H.x=mix(H.x,0.0,S); U.jaw.rotation.x*=1-S; U.legs.forEach((l,i)=>{ l.rotation.x=mix(l.rotation.x,i<2?-1.42:1.35,S); l.userData.knee.rotation.x=mix(l.userData.knee.rotation.x,i<2?2.75:-2.7,S); }); U.ears.forEach(r=>r.rotation.z=mix(r.rotation.z,r.userData.bz*2.6,S)); U.tail.rotation.y*=1-S; }
-    if(W>0.005){ N.x=mix(N.x,-0.8,W); H.x=mix(H.x,0.45,W); U.jaw.rotation.x=mix(U.jaw.rotation.x,0.15+0.3*Math.max(0,Math.sin(T*8)),W); const st=Math.max(0,Math.sin(T*9)), L=U.legs[Math.floor(T*9/6.283)%2]; L.rotation.x=(L.userData.bx||0)-st*0.9*W; L.userData.knee.rotation.x=st*1.1*W; U.torso.rotation.x=-0.05*st*W; }
+    if(W>0.005){ const k=petBark(e), L=U.legs; N.x=mix(N.x,-0.55+0.32*k,W); H.x=mix(H.x,0.5-0.62*k,W); U.jaw.rotation.x=mix(U.jaw.rotation.x,0.75*k,W); U.torso.rotation.x=(0.1-0.2*k)*W; y+=0.07*k*W;   /* head thrust out, jaw open, front feet off the ground at every woof; braced in between */
+      for(const i of [0,1]){ L[i].rotation.x=mix(L[i].rotation.x,(L[i].userData.bx||0)-0.3-0.35*k,W); L[i].userData.knee.rotation.x=mix(L[i].userData.knee.rotation.x,0.5*k,W); } U.ears.forEach(r=>r.rotation.z=mix(r.rotation.z,r.userData.bz-Math.sign(r.userData.bz)*0.8,W)); U.tail.rotation.x=mix(U.tail.rotation.x,0.7,W); }
     if(C>0.005){ N.x=mix(N.x,mix(-0.75,-1.05,O),C); H.x=mix(H.x,mix(0.5,0.1,O),C); U.jaw.rotation.x=mix(U.jaw.rotation.x,O*0.55,C); }
     if(!U.trickOn){ H.z=0; U.torso.rotation.z=0; U.legs.forEach(l=>{ l.userData.knee.rotation.x=0; }); U.jaw.rotation.x=0; } }
   if(S>0.5) v3Lids(U); if(U.lids&&S>0.5) U.lids.forEach(m=>m.visible=true); else if(U.lids&&S>0.01&&!(e.petK>0.3)) U.lids.forEach(m=>m.visible=false);
