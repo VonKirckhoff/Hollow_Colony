@@ -1032,6 +1032,8 @@ const DEV_HELP = {
   'SQUAD|flare.handLight':'Share of its light a flare gives while being struck in the hand.',
   'SQUAD|voice.gap':'Seconds between two spoken lines.',
   'SQUAD|moveFire.rate':'Time between shots while walking, × (higher = slower).',
+  'REPAIR_BACK|near':'Dust Landing: an Engineer you send to a repair remembers the squad members within this many tiles, to find them again afterwards.',
+  'REPAIR_BACK|moved':'Dust Landing: when those squad members went further than this many tiles meanwhile, he follows them instead of walking back to his old spot.',
   'REPAIR_SIDE|walk':'Engineer building or repairing: how much each tile of walking to a spot around the structure counts against it.',
   'REPAIR_SIDE|apart':'Engineer who keeps apart (Needle and Thread\'s garrison): penalty for a spot within NT_RING.supGap tiles of another Engineer or Medic of his side (one grenade never catches two of them).',
   'NT_SUPPORT|engineers':'Needle and Thread: how many Engineers a support drop (or a relief squad) brings when the garrison has none on his feet.',

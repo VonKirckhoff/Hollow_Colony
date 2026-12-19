@@ -356,7 +356,7 @@ function builderThink(u,dt){
   }
   const b=o.target;
   const done=b&&(b.kind==='unit'||b.built);
-  if(!alive(b) || (done && b.hp>=b.maxHp)){ u.order=null; u.home={x:u.x,y:u.y}; if(o.type==='repair') rejoinFormation(u); return; }   /* repair done: back into his place */
+  if(!alive(b) || (done && b.hp>=b.maxHp)){ u.order=null; u.home={x:u.x,y:u.y}; if(o.type==='repair'&&!rejoinFormation(u)&&o.back&&!formationSpot(u)) repairReturn(u,o.back); return; }   /* repair done: back into his place */
   const reach=(b.size||1)*TILE/2+u.r+18;
   if(b.kind==='building'){ const p=repairSpot(u,b,o,reach,dt);   /* the side of his squad, away from the Mycelium */
     if(p&&Math.hypot(u.x-p.x,u.y-p.y)>10&&!(o.spotWalk>6&&dist(u,b)<=reach)){ o.spotWalk=(o.spotWalk||0)+dt; goTo(u,p.x,p.y,dt); return; } }

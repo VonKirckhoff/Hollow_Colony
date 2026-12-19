@@ -1,4 +1,4 @@
-# Mending the station's gas supply in Dust Landing (Dec 2026): the first drop brings a second Engineer and a pack of flares; the torn tanks are mended before
+# Mending the station's gas supply in Dust Landing (Dec 2026): the first drop brings a pack of flares, the second drop the second Engineer; the torn tanks are mended before
 # the Breach point appears; the gas main runs through the tunnel to both hives and has four breaks: the one by the west hive opens when that hive is ash, the
 # others when both are; an Engineer never starts by himself; the noise brings a group; whole, the tiles change (2D, 3D, walking, cover); the Icarus only comes
 # once all four are done; a lost Engineer is replaced, nobody left = the Icarus risks it; save/load; a new game starts broken again. Must end with ALL OK.
@@ -16,11 +16,11 @@ HEAD='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{
     const r=makeBuilding('relay','corps',36,34,true); r.invuln=true; step(1.5); G.vars.relayUp=true; if(!G.vars.drop1){ G.vars.drop1=true; G.vars.drop1At=G.time; } G.vars.guardAsk=true; G.vars.guarded=true; step(0.6); return G; },
   click=(b,u)=>{ selectEntities([u||eng()]); smartCommand((b.box[0]+b.box[2]/2)*TILE,(b.box[1]+b.box[3]/2)*TILE); },
   mend=(t)=>{ const b=site(t), e=eng(); tp(e,b.box[0]+(b.box[2]>1?1:-1)*1,b.box[1]+b.box[3]); click(b,e); let s=0; for(;s<40&&site(t);s+=0.5){ calm(); step(0.5); } return s; },
-  nests=(both)=>{ const G=__hc.G; G.vars.tanksOk=true; G.vars.breach=true; G.charges={breach:{state:'blown'}}; for(const d of G.ents) if(d.type==='door') { d.dead=true; setBlock(d,0); } G.vars.open=true; kill(hive(true),null); step(1); calm(); if(both){ kill(hive(false),null); step(1); calm(); } }; try{ '''
+  nests=(both)=>{ const G=__hc.G; G.vars.tanksOk=true; G.vars.breach=true; G.charges={breach:{state:'blown'}}; for(const d of G.ents) if(d.type==='door') { d.dead=true; setBlock(d,0); } G.vars.open=true; kill(hive(true),null); step(1); calm(); if(both) kill(hive(false),null); for(let i=0;i<7;i++){ calm(); step(1); } calm(); }; try{ '''
 TAIL=''' }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }'''
 CASES=[
 ('the first drop','''__hc.startMission(MISSIONS.find(m=>m.id==='dust-landing')); const G=__hc.G; step(0.5); calm(); for(const u of corps()){ u.invuln=true; tp(u,44,34); } G.vars.ambushAt=null; G.vars.ambush=[]; step(0.5); const r=makeBuilding('relay','corps',36,34,true); step(1);
-  const c=lz().flight.cargo.slice().sort().join(','); ok(c==='engineer,pyro,trooper,trooper,trooper','three Troopers, a Pyro and a second Engineer ('+c+')');
+  const c=lz().flight.cargo.slice().sort().join(','); ok(c==='pyro,trooper,trooper,trooper','three Troopers and a Pyro, no second Engineer yet ('+c+')');
   for(let i=0;i<60&&!G.ents.some(e=>!e.dead&&e.flarePack);i++){ calm(); step(1); } const k=G.ents.find(e=>!e.dead&&e.flarePack); ok(!!k,'a pack of flares on the pad'); const f0=G.flares;
   if(k){ tp(corps().find(u=>u.type==='trooper'),k.x/TILE-0.5,k.y/TILE-0.5); step(0.5); ok(G.flares===f0+DUST_FLARES&&k.dead,'a Trooper takes it: '+f0+' -> '+G.flares); }'''),
 ('the tanks, before the doors','''const G=start(); const b=site('tanks'); ok(b&&b.size===2&&obj('tanks')&&obj('tanks').state==='active','site and objective'); ok(tile(30,33)==='U','torn');
@@ -37,7 +37,7 @@ CASES=[
   ok(walkableT(41,20),'you walk under it'); ok(!!findPath(44*TILE,34*TILE,20*TILE,12*TILE),'path stays'); const near=p=>Math.min(...G.ents.filter(h=>h.type==='hive').map(h=>Math.hypot(h.x/TILE-p.at.x,h.y/TILE-p.at.y)));
   ok(near(DUST_PIPES[0])<13&&near(DUST_PIPES[1])<13,'a break by each hive ('+near(DUST_PIPES[0]).toFixed(1)+', '+near(DUST_PIPES[1]).toFixed(1)+' tiles)');'''),
 ('after the nests: four breaks, then the Icarus','''const G=start(); nests(false); ok(site('pipe-west')&&!site('pipe-mouth')&&!site('pipe-east'),'west nest ash: only the break beside it'); ok(obj('pipes').state==='active','objective: '+obj('pipes').text);
-  kill(hive(false),null); step(1); calm(); ok(['west','east','tunnel','mouth'].every(k=>site('pipe-'+k)),'both ash: all four'); ok(said(/cover on the platform/),'Kessler warns about the cover'); ok(!G.vars.homeward&&!G.vars.extract&&!(lz().flight&&lz().flight.pickup),'no pickup yet');
+  kill(hive(false),null); step(2); calm(); ok(!site('pipe-mouth')&&!site('pipe-east'),'nothing marked while the hive dies'); step(5); calm(); ok(['west','east','tunnel','mouth'].every(k=>site('pipe-'+k)),'both ash: all four'); ok(said(/cover on the platform/),'Kessler warns about the cover'); ok(!G.vars.homeward&&!G.vars.extract&&!(lz().flight&&lz().flight.pickup),'no pickup yet');
   ok(!walkableT(44,31),'the break at the tunnel mouth still covers'); for(const k of ['east','west','tunnel']){ const s=mend('pipe-'+k); ok(!site('pipe-'+k),k+' mended ('+s+' s)'); ok(G.vars['noise-'+k],k+': noise'); } step(1); ok(/3\\/4/.test(obj('pipes').text)&&!G.vars.extract,obj('pipes').text);
   mend('pipe-mouth'); ok(tile(44,31)==='H'&&walkableT(44,31),'the mouth: high again, you walk under it'); step(1); ok(obj('pipes').state==='done'&&G.pipesOk&&G.map.struct.ok,'all done, green lamp'); step(1); ok(G.vars.extract&&lz().flight&&lz().flight.pickup,'now the Icarus comes'); ok(!G.over,'mission runs on');'''),
 ('no Engineer left','''const G=start(); nests(true); for(const u of corps()) if(u.type==='engineer') u.dead=true; step(1); ok(!G.over&&lz().flight&&lz().flight.cargo.includes('engineer'),'with the tower up a new one flies in'); for(let i=0;i<40&&!eng();i++){ calm(); step(1); } ok(!!eng(),'he lands');

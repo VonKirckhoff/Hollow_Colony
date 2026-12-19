@@ -10,6 +10,7 @@
               waves:{ first, every, budget, growth, types:[types] }, unlock:{ type:seconds }, burrows
    start.hives: map points, or { at:'a', hp, guardMax, guardEvery, guards, aggro, aggroBrood, aggroCooldown, brood, rage, creep } per hive
    dark:      optional { sight }: the mission plays in the dark (sight × sight; running generators give light)
+   repairStay: true = a repair ordered with the whole squad selected sends only the Engineers, who walk back afterwards (Dust Landing)
    flares:    optional number of flares (default 3, or 6 in a dark mission)
    objectives: shown in the HUD. optional:true = not required.
    triggers:  { when:g=>bool, do:g=>{...}, repeat:true? } checked 4× per second.

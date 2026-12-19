@@ -51,6 +51,11 @@ function dustFindBreaks(){ const R=MAPS.canyons.layout, at=(x,y)=>(R[y]||'')[x]|
   const take=(L,n)=>{ const p=pos(n), q=L.slice().sort((a,b)=>Math.hypot(a.at.x-p.x,a.at.y-p.y)-Math.hypot(b.at.x-p.x,b.at.y-p.y))[0]; if(q) L.splice(L.indexOf(q),1); return q; };
   Object.assign(DUST_TANKS,take(U,DUST_TANKS.near)); for(const p of DUST_PIPES) Object.assign(p,take(Z,p.near)); }
 dustFindBreaks();
+/* Dec 2026: seconds (game time) between a nest burning and its breaks being marked, so the marks do not pop up in the middle of the hive's death (HIVE_DEATH.time) */
+const DUST_MEND_WAIT=6;
+/* the second drop: a Medic, two rifles and the second Engineer (he came with the first drop before) */
+const DUST_DROP2=[['trooper',2],['medic',1],['engineer',1]];
+const dustEngComing=()=>{ const p=dustPad(); return !!(p&&p.flight&&p.flight.cargo.includes('engineer')); };
 const dustPipe=(g,p)=>g.mended('pipe-'+p.id), dustPipesLeft=g=>DUST_PIPES.filter(p=>p.box&&dustPipe(g,p)!=='done');
 function dustPipeSite(g,p){ if(!p.box||dustPipe(g,p)) return; g.mendSite('pipe-'+p.id,p.box,p.ch); g.marker('pipe-'+p.id,p.at,'Repair'); g.reveal(p.at,3,8); g.ping(p.at); }
 /* the noise of the repair: once per break, a group climbs out of a shaft */
@@ -111,6 +116,7 @@ MISSIONS.push(
     /* Dec 2026: while the tower still waits for its Sentry Gun, a Sentry Gun only goes up within DUST_GUARD.r tiles of it (built or set down) */
     placeRule:(type,tx,ty)=>{ const t=dustGuardOpen(); if(type!=='sentry'||!t) return null; return Math.hypot((tx+.5)*TILE-t.x,(ty+.5)*TILE-t.y)>DUST_GUARD.r*TILE?`First the tower's guard: set this Sentry Gun within ${DUST_GUARD.r} tiles of the Relay Tower.`:null; },
     placeZone:type=>{ const t=dustGuardOpen(); return type==='sentry'&&t?{x:t.x,y:t.y,r:DUST_GUARD.r*TILE}:null; },
+    repairStay:true,   /* Dec 2026: a repair ordered with the whole squad selected sends only the Engineers, the rest keep their places (smartCommand in 19) */
     buildFirst:'relay',   /* Dec 2026: nothing else is built until the Relay Tower has stood, so the crate salvage cannot go to a Sentry Gun first */
     swarm:{ biomass:95, rate:2.3, guardMax:7, guardEvery:16, hiveRage:4, aggro:0, waves:null,
       unlock:{ spitter:300, brute:9999 } },   /* aggro:0 until the blast doors open */
@@ -160,8 +166,8 @@ MISSIONS.push(
           g.say('Sgt. Kessler','There is a spare parts locker in the station. Not much, but with what we have it is enough for one tower. Do not lose it.'); } },
       { when:g=>g.vars.relayAsk && dustRelay(), do:g=>{
           g.complete('relay'); g.unmark('relay'); g.vars.relayUp=true; g.vars.relayWas=true; g.vars.drop1=true; g.vars.drop1At=g.time;
-          g.say('Cmdr. Varga','Relay is up, Icarus has your signal. She is inbound with three rifles, a Pyro and a second Engineer, the breaching kit for those doors and a pack of flares. Hold the platform.');
-          g.airdrop([['trooper',3],['pyro',1],['engineer',1]],18);   /* Dec 2026: a second Engineer, there is more to mend */ g.addObjective('drop','Wait for reinforcements on the landing pad'); g.marker('lz',{x:46,y:38},'Landing pad');
+          g.say('Cmdr. Varga','Relay is up, Icarus has your signal. She is inbound with three rifles and a Pyro, the breaching kit for those doors and a pack of flares. Hold the platform.');
+          g.airdrop([['trooper',3],['pyro',1]],18); g.addObjective('drop','Wait for reinforcements on the landing pad'); g.marker('lz',{x:46,y:38},'Landing pad');
           g.vars.relayNoteAt=g.time+8; g.vars.guardAsk=true; g.vars.guardHintAt=g.time+16;
           g.addObjective('guard',`Engineer: set up a Sentry Gun beside the Relay Tower (within ${DUST_GUARD.r} tiles)`); } },
       /* Dec 2026: the tower gets a Sentry Gun before the doors are blown */
@@ -204,7 +210,7 @@ MISSIONS.push(
       /* once the ship is off the pad again (so the kit does not lie under her hull) */
       { when:g=>{ const lz=G.ents.find(e=>!e.dead&&e.def&&e.def.reinforce&&!e.noOrders); return g.vars.drop1 && ((g.has('pyro')>0 && !(lz&&(lz.ship||lz.flight))) || g.time>g.vars.drop1At+90); }, do:g=>{
           g.complete('drop'); g.unmark('lz'); const lz=G.ents.find(e=>!e.dead&&e.def&&e.def.reinforce&&!e.noOrders), c=lz?{x:lz.x/TILE-0.5,y:lz.y/TILE-0.5}:{x:46,y:38};
-          /* the kit and the flares go where nobody stands, else they are gone before you see them (the second Engineer has just walked off the ramp) */
+          /* the kit and the flares go where nobody stands, else they are gone before you see them */
           const free=q=>Math.min(99,...G.ents.filter(u=>!u.dead&&u.kind==='unit').map(u=>Math.hypot(u.x/TILE-0.5-q.x,u.y/TILE-0.5-q.y)));
           const spots=[[0,0.3],[2.5,0],[-2.5,0],[2.5,1.5],[-2.5,1.5],[0,2.5]].map(([dx,dy])=>({x:c.x+dx,y:c.y+dy})).sort((a,b)=>free(b)-free(a)), p={x:(spots[0].x+0.5)*TILE,y:(spots[0].y+0.5)*TILE};
           dropKit(p.x,p.y,{...DUST_KIT}); g.vars.kitAt={x:p.x,y:p.y}; g.marker('kit',{x:p.x/TILE-0.5,y:p.y/TILE-0.5},'Breaching kit');
@@ -244,27 +250,28 @@ MISSIONS.push(
       // 4. the two hives
       { when:g=>g.vars.open && !g.hiveAt('c'), do:g=>{
           g.complete('nest'); g.unmark('nest'); g.unmark('tunnel');
-          if(dustDrop(g,[['trooper',2],['medic',1]],20,DUST_HOLD)) g.say('Cmdr. Varga','The nest burns. But we have a second signature, bigger, in the eastern cavern. Icarus is bringing a Medic and two rifles. They will hold the station platform and guard the tower.');
-          else { g.vars.drop2Due=true; dustFlareTopUp(g); g.say('Cmdr. Varga','The nest burns. But we have a second signature, bigger, in the eastern cavern. I have a Medic and two rifles for you, but without a relay Icarus cannot find the pad. Get that tower back up, or light the pad for her: one flare on the landing pad is enough.');
+          if(dustDrop(g,DUST_DROP2,20,DUST_HOLD)) g.say('Cmdr. Varga','The nest burns. But we have a second signature, bigger, in the eastern cavern. Icarus is bringing a Medic, two rifles and a second Engineer. They will hold the station platform and guard the tower.');
+          else { g.vars.drop2Due=true; dustFlareTopUp(g); g.say('Cmdr. Varga','The nest burns. But we have a second signature, bigger, in the eastern cavern. I have a Medic, two rifles and a second Engineer for you, but without a relay Icarus cannot find the pad. Get that tower back up, or light the pad for her: one flare on the landing pad is enough.');
             g.marker('flare',{x:46,y:38},'Flare here'); }
           g.addObjective('nest2','Destroy the hive in the eastern cavern'); g.marker('nest2','a','Hive'); g.vars.second=true; g.vars.westAt=g.time+25;
-          /* Dec 2026: the break by this nest can be mended now, or on the way back */
-          dustPipeSite(g,DUST_PIPES[0]); g.addObjective('pipes','Repair the gas main'); g.vars.pipes=true; g.vars.pipeSayAt=g.time+9; } },
+          /* Dec 2026: the break by this nest can be mended now, or on the way back; marked DUST_MEND_WAIT s later (last triggers below) */
+          g.vars.pipesAt=g.time+DUST_MEND_WAIT; g.vars.pipeSayAt=g.time+DUST_MEND_WAIT+3; } },
       { when:g=>g.vars.pipeSayAt && g.time>g.vars.pipeSayAt, do:g=>g.say('Sgt. Kessler','That pipe is the gas main from the wells up here to the station. It is broken just east of the burnt nest. If an Engineer is with us, right-click the break and he mends it. Or do it on the way back.') },
       { repeat:true, when:g=>g.vars.pipes && !g.vars.pipesDone, do:g=>{ const left=dustPipesLeft(g), n=DUST_PIPES.length-left.length;
           for(const p of DUST_PIPES){ const s=dustPipe(g,p); if(s==='busy') dustNoise(g,p.id,p.wave,p.from); if(s==='done') g.unmark('pipe-'+p.id); }
           g.setText('pipes',!g.vars.nestsOut?`Engineer: repair the gas main (${n}/${DUST_PIPES.length}). ${dustPipe(g,DUST_PIPES[0])==='done'?'The rest once the eastern hive is ash':'Now: west cavern (it can wait)'}`:`Engineer: repair the gas main (${n}/${DUST_PIPES.length}). Left: ${left.map(p=>p.name).join(', ')||'none'}`);
           if(!left.length){ g.vars.pipesDone=true; g.complete('pipes'); g.pipesOk(); g.say('Sgt. Kessler','Pressure is climbing, the lamp on the manifold is green. There is gas on the pad again.'); } } },
       /* nobody left to mend it: a new Engineer flies in while a tower or a flare shows the pad; with nobody to throw one either, the Icarus risks it */
-      { repeat:true, when:g=>g.vars.nestsOut && !g.vars.pipesDone && g.has('engineer')===0 && !(g.vars.engCalled&&g.inbound()>0), do:g=>{
+      { repeat:true, when:g=>g.vars.nestsOut && !g.vars.pipesDone && g.has('engineer')===0 && !(g.vars.engCalled&&g.inbound()>0) && !dustEngComing()
+          && !(g.vars.drop2Due&&(dustRelay()||dustPadFlare()||dustCanFlare())), do:g=>{   /* the second drop, on its way or still waiting for a signal, brings one */
           if(dustRelay()||dustPadFlare()){ g.vars.engCalled=true; g.unmark('flare'); g.say('Cmdr. Varga','You have no Engineer left to mend that main. Icarus is dropping one on the pad. Look after this one.'); g.airdrop([['engineer',1]],20); return; }
           if(dustCanFlare()){ dustFlareTopUp(g); if(!g.vars.engFlare){ g.vars.engFlare=true; g.marker('flare',{x:46,y:38},'Flare here'); g.say('Cmdr. Varga','You have no Engineer left, and no relay. Throw a flare on the landing pad, then Icarus can drop one.'); } return; }
           g.vars.pipesDone=true; g.fail('pipes'); for(const p of DUST_PIPES){ g.mendOff('pipe-'+p.id); g.unmark('pipe-'+p.id); }
           g.say('Dropship Icarus','Nobody left down there to mend the main? Then I come in on what I have in my own tanks. It has to be enough.'); } },
       { repeat:true, when:g=>g.vars.drop2Due && !g.vars.extract, do:g=>{ const flare=!dustRelay()&&dustPadFlare();
           if(!dustRelay()&&!flare){ dustFlareTopUp(g); return; }
-          g.vars.drop2Due=false; g.unmark('flare'); g.airdrop([['trooper',2],['medic',1]],20,DUST_HOLD);
-          g.say('Cmdr. Varga',flare?'Icarus sees your flare. She is on her way with the Medic and two rifles. They will hold the station platform.':'Relay is back. Icarus is on her way with the Medic and two rifles. They will hold the station platform.'); } },
+          g.vars.drop2Due=false; g.unmark('flare'); g.airdrop(DUST_DROP2,20,DUST_HOLD);
+          g.say('Cmdr. Varga',flare?'Icarus sees your flare. She is on her way with the Medic, two rifles and the Engineer. They will hold the station platform.':'Relay is back. Icarus is on her way with the Medic, two rifles and the Engineer. They will hold the station platform.'); } },
       { when:g=>g.vars.westAt && g.time>g.vars.westAt, do:g=>{ g.reveal(DUST_SHAFT_W,3,6);
           g.say('Sgt. Kessler','Contact behind the burnt nest! There is a mine shaft in the west wall, they are climbing out of it.'); dustShaftWave(g,DUST_SHAFT_W,40); g.vars.westNext=g.time+75; } },
       // while the second hive lives, the west shaft keeps sending a few after the squad
@@ -276,10 +283,7 @@ MISSIONS.push(
          one there and the Icarus comes in on it, so a lost Engineer no longer leaves the squad stuck. Nobody left who can throw one and no Engineer:
          the Icarus comes in blind, slower (DUST_BLIND s) */
       { when:g=>g.vars.second && !g.hiveAt('a'), do:g=>{
-          g.complete('nest2'); g.unmark('nest2'); g.vars.nestsOut=true; for(const p of DUST_PIPES) dustPipeSite(g,p); const n=dustPipesLeft(g).length;
-          g.addObjective('pipes','Repair the gas main'); g.vars.pipes=true; if(g.vars.pipesDone) return;
-          g.say('Cmdr. Varga',`Both nests are ash. But Icarus cannot take you home yet: there is no gas on the pad, and without it she does not lift off again. The main is still broken in ${n} place${n===1?'':'s'}. Mend it, then I send her.`);
-          g.say('Sgt. Kessler','Right-click a break with an Engineer. The one at the tunnel mouth is our cover on the platform: once it hangs up there again, we have nothing left to duck behind. You choose when.'); } },
+          g.complete('nest2'); g.unmark('nest2'); g.vars.nestsAt=g.time+DUST_MEND_WAIT; } },
       { when:g=>g.vars.nestsOut && g.vars.pipesDone, do:g=>{
           g.vars.homeward=true; g.vars.drop2Due=false;   /* going home: the second drop is called off */
           if(dustRelay()) return;
@@ -312,7 +316,14 @@ MISSIONS.push(
       /* the pickup (Nov 2026): the Icarus lands a minute later and waits 90 seconds; the Brood goes for its hull; late is lost */
       { when:g=>g.vars.extract && g.shipDown(null) && !g.vars.landed, do:g=>{ g.vars.landed=true; g.setTimer(g.shipLeft(null),'Lift-off'); g.say('Dropship Icarus','Wheels down on Kappa pad. Ninety seconds, Dust, then I am gone.'); } },
       { when:g=>g.vars.landed && !g.vars.won && g.shipGone(null), do:g=>{ g.clearTimer(); g.lose(g.shipGone(null)==='hull'?'The Mycelium\'s Brood swarmed the Icarus and she had to pull out. Squad Dust is left behind at Kappa Station.':'The Icarus could not wait. Squad Dust is left behind at Kappa Station.'); } },
-      { when:g=>g.vars.landed && g.troops()>0 && g.aboard(null)>=g.troops(), do:g=>{ g.vars.won=true; g.clearTimer(); g.liftOff(null); g.complete('extract'); g.unmark('ex'); g.win('Squad Dust is aboard. Kappa Station is ours again, for now.'); } }
+      { when:g=>g.vars.landed && g.troops()>0 && g.aboard(null)>=g.troops(), do:g=>{ g.vars.won=true; g.clearTimer(); g.liftOff(null); g.complete('extract'); g.unmark('ex'); g.win('Squad Dust is aboard. Kappa Station is ours again, for now.'); } },
+      /* marking the breaks, DUST_MEND_WAIT s after a nest burns (Dec 2026). Last in the list on purpose: a save keeps the triggers by their place */
+      { when:g=>g.vars.pipesAt && g.time>g.vars.pipesAt, do:g=>{ dustPipeSite(g,DUST_PIPES[0]); g.addObjective('pipes','Repair the gas main'); g.vars.pipes=true; } },
+      { when:g=>g.vars.nestsAt && g.time>g.vars.nestsAt, do:g=>{
+          g.vars.nestsOut=true; for(const p of DUST_PIPES) dustPipeSite(g,p); const n=dustPipesLeft(g).length;
+          g.addObjective('pipes','Repair the gas main'); g.vars.pipes=true; if(g.vars.pipesDone) return;
+          g.say('Cmdr. Varga',`Both nests are ash. But Icarus cannot take you home yet: there is no gas on the pad, and without it she does not lift off again. The main is still broken in ${n} place${n===1?'':'s'}. Mend it, then I send her.`);
+          g.say('Sgt. Kessler','Right-click a break with an Engineer. The one at the tunnel mouth is our cover on the platform: once it hangs up there again, we have nothing left to duck behind. You choose when.'); } }
     ]
   }
 );

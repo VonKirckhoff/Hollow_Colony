@@ -69,10 +69,24 @@ function smartCommand(wx,wy){ if(G.side==='swarm'){ swarmRight(wx,wy); return; }
   if(cb){ cremateOrder(units,cb,!!ui.shift); const rest=units.filter(u=>!isCremator(u)); if(rest.length){ leaveFormation(rest); moveGroup(rest,wx,wy,'move'); } return; }   /* Cremate: the Pyros burn it, the rest go and stand by it */
   if(t && t.faction==='corps' && t.kind==='building' && t.type==='sentry' && t.built && t.hp>=t.maxHp && units.some(u=>u.def.builder&&!u.carry)){ packSentry(t); const rest=units.filter(u=>!u.def.builder); if(rest.length) moveGroup(rest,wx,wy,'move'); return; }
   if(t && t.faction==='corps' && t.kind==='building' && (t.hp<t.maxHp||!t.built)){ const eng=units.filter(u=>u.def.builder);
-    if(eng.length){ for(const u of eng){ u.order={type:'repair',target:t}; u.path=null; u.goal=null; } const rest=units.filter(u=>!u.def.builder); if(rest.length) moveGroup(rest,wx,wy,'move'); return; } }
+    if(eng.length){ const stay=G.mission.repairStay; for(const u of eng){ const back=stay?repairPlace(u):null; u.order={type:'repair',target:t}; if(back) u.order.back=back; u.path=null; u.goal=null; }
+      if(stay){ anyBarker(eng,'build'); G.pings.push({x:t.x,y:t.y,t:2.2,col:'#ffb347'}); return; }   /* mission.repairStay: the rest keep their places and orders */
+      const rest=units.filter(u=>!u.def.builder); if(rest.length) moveGroup(rest,wx,wy,'move'); return; } }
   leaveFormation(units); moveGroup(units,wx,wy,'move'); SFX.play('ack'); startFollow();
   if(ANIM.orderMark) orderMark(wx,wy,false); else G.pings.push({x:wx,y:wy,t:2.5,col:'#5fe3b0'});
 }
+/* mission.repairStay (Dust Landing, Dec 2026): where an Engineer belongs before he walks off to a repair: the spot he stands on or was heading for, and how
+   he stands to the squad members near him, so he finds them again when they moved on meanwhile. (In a formation his place there counts, rejoinFormation.) */
+const REPAIR_BACK={ near:10, moved:3 };   /* near: squad members within this many tiles count as his company · moved: they went further than this, so he follows them instead of going back to the old spot */
+function orderSpot(u){ const o=u.order; return o&&(o.type==='move'||o.type==='amove')&&o.x!=null?{x:o.x,y:o.y}:{x:u.x,y:u.y}; }
+function repairPlace(u){ if(u.order&&u.order.back) return u.order.back;   /* sent on from one repair to the next */
+  const p=orderSpot(u), mates=G.ents.filter(m=>m!==u&&!m.dead&&m.kind==='unit'&&m.faction===u.faction&&!m.def.builder&&!m.def.escort&&!m.aboard&&dist(m,u)<REPAIR_BACK.near*TILE).sort((a,b)=>dist(a,u)-dist(b,u));
+  return { x:p.x, y:p.y, mates:mates.map(m=>{ const q=orderSpot(m); return { id:m.id, x:q.x, y:q.y }; }) }; }
+function repairReturn(u,back){ let {x,y}=back;
+  for(const q of back.mates){ const m=G.ents.find(e=>e.id===q.id&&!e.dead&&!e.downed&&!e.aboard); if(!m) continue;
+    const s=orderSpot(m), dx=s.x-q.x, dy=s.y-q.y; if(Math.hypot(dx,dy)>REPAIR_BACK.moved*TILE){ x+=dx; y+=dy; if(!walkableP(x,y)||!lineClear(s.x,s.y,x,y)){ x=s.x; y=s.y; } } break; }
+  if(!walkableP(x,y)){ const t=nearestWalkable(Math.floor(x/TILE),Math.floor(y/TILE)); if(!t) return; x=(t.x+.5)*TILE; y=(t.y+.5)*TILE; }
+  if(Math.hypot(u.x-x,u.y-y)<TILE*0.5) return; u.order={type:'move',x,y,rejoin:true}; u.target=null; setPath(u,x,y); }
 /* what an Engineer can fold up (U) and what he can take apart (G): your own finished structures under the mouse */
 function packableAt(wx,wy){ return entityAt(wx,wy,x=>x.faction==='corps'&&x.kind==='building'&&x.def.portable&&x.built); }
 function dismantlableAt(wx,wy){ return entityAt(wx,wy,x=>x.faction==='corps'&&x.kind==='building'&&x.def.salvageBack>0&&x.built); }
