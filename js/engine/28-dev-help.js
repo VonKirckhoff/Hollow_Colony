@@ -817,6 +817,7 @@ const DEV_HELP = {
   'PETX|hearAgain':'Seconds before she warns about the same creatures again.',
   'PETX|alarmEvery':'At least this many seconds between two warnings.',
   'PETX|alarm':'Seconds she barks at them.',
+  'PETX|yapNear':'A calf within this many tiles of a barking grazer yaps along.',
   'PETX|barkGap':'Seconds between two woofs: within a pair, and between pairs.',
   'PETX|noteNear':'Tiles from the Evacuation Rover within which petting puts the drawing on its dashboard.',
   'FAUNA|answer':'A grazer within this many tiles of a bellowing one answers it, quieter.',
