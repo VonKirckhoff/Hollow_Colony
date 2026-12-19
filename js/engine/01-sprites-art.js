@@ -2,14 +2,15 @@
 /* ---------- 2a. sprites & art ---------- */
 const SPR = {};
 function mirror(src){ const c=document.createElement('canvas'); c.width=src.width; c.height=src.height; const x=c.getContext('2d'); x.translate(src.width,0); x.scale(-1,1); x.drawImage(src,0,0); return c; }
-function buildSprite(rows){
+function buildSprite(rows,pal){
   const h=rows.length, w=Math.max(...rows.map(r=>r.length));
   const mk=fn=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
     for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const ch=rows[j][i]; if(!ch||ch==='.') continue; x.fillStyle=fn(ch); x.fillRect(i,j,1,1); } return c; };
-  const img=mk(ch=>PALETTE[ch]||'#ff00ff'), flash=mk(()=>'#ffffff');
+  const img=mk(ch=>(pal&&pal[ch])||PALETTE[ch]||'#ff00ff'), flash=mk(()=>'#ffffff');
   return { img, flip:mirror(img), flash, flashFlip:mirror(flash), w, h, url:img.toDataURL() };
 }
 for(const k in SPRITES) SPR[k]=buildSprite(SPRITES[k]);
+SPR.grazerwhite=buildSprite(SPRITES.grazer,{ u:'#f3f0ea', U:'#aaa49c', n:'#ffffff', N:'#cfc8bd' });   /* the white calf (09c-pet-tricks.js) */
 
 /* a canvas kept in normal memory instead of on the GPU: its picture survives when the GPU resets (WebGL context lost) */
 const CPU2D={ willReadFrequently:true };

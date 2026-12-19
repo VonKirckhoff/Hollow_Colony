@@ -425,10 +425,15 @@ De Medic draagt een **licht pistool** (bereik 3, 2 schade). Genezen gaat altijd 
     - **Tekening:** aai er een binnen 5 tegels van de Evacuation Rover (Night Shift) en er hangt een tweede kindertekening op het dashboard, met de naam van de eigen soldaat; ze verschijnt ook even groot in beeld.
     - **Koor:** drie verschillende koeien aaien binnen 75 seconden: ze gaan op een rij staan en zingen Hot Cross Buns (volksliedje), elk haar eigen noot.
     - **Kalfje:** alleen Blaar en Endgame (`PET_PAIR`): aai ze binnen 90 seconden na elkaar en ze trekken samen naar een plek die je niet kunt zien (`petDark`) en komen terug met een kalfje. Kom je kijken, dan zoeken ze een andere plek. Het kalfje struikelt af en toe en kan nooit gewond raken; elke klik erop is aaien. Eén kalfje per missie. 
+    - **Endgame verdedigt zijn kudde:** (`bullLife`, alleen de stier; hij heeft 4 × zoveel leven als een koe en blaft niet)
+      - **Dreigen:** hoort hij Brood binnen 12 tegels, dan gaat hij kijken. Op 6 tegels schraapt hij met een voorpoot over de grond en snuift hij, met stofwolkjes.
+      - **Trappen:** komen ze binnen 4 tegels, dan draait hij zijn achterste naar hen toe en trapt met zijn achterpoten (25 schade, ze vliegen achteruit en liggen versuft).
+      - **Chargeren:** valt de Brood een koe aan binnen 12 tegels van hem, dan chargeert hij de aanvaller (45 schade). Voor de Brood vlucht hij niet, voor jouw kogels wel.
     - **Waakkalfje:** (`calfLife`) zijn baas is wie het zelf aaide, anders wie zijn moeder of vader aaide. Een wees die niemand aaide heeft geen baas.
       - **Rondlopen:** het trekt in een ring van 4,5 tot 7 tegels rond zijn baas, minstens 3 tegels van elke soldaat. Elke minuut komt het bij hem langs als hij niets te doen heeft (wie het zelf aaide, geeft een aai); na elk derde bezoek doet het 30 seconden een dutje aan zijn voet.
       - **Redden:** ligt zijn baas neer en is er nog geen Medic met hem bezig, dan sleept het hem naar de dichtstbijzijnde Medic binnen 18 tegels (`calfRescue`). Zonder Medic in de buurt blijft het keffend bij hem.
       - **Op verkenning:** hoort het Brood binnen 12 tegels, dan gaat het kijken, keft het op 7 tegels in die richting, en rent het keffend terug naar zijn baas zodra ze binnen 5 tegels komen (`calfScout`).
+      - **Pepper:** zo heet het, en het is wit (`CALF_NAME`, sprite `grazerwhite`).
       - **Flares:** het brengt ook flares terug, om de beurt met de koeien.
     - **Polonaise:** loopt hun soldaat een eind, dan volgen twee of meer huisdieren hem op een rij over zijn spoor.
     - **Slapen:** staat hij al een tijd stil (45 seconden, dus normaal bij haar eerste terugkeer van het grazen), dan legt ze zich na haar aaitje naast hem, kop op zijn laars, en snurkt.
