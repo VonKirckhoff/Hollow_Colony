@@ -429,6 +429,7 @@ De Medic draagt een **licht pistool** (bereik 3, 2 schade). Genezen gaat altijd 
     - **Maanbloem:** 40% kans dat ze er na het grazen een meebrengt en voor hem neerlegt.
     - **Waakkoe:** nadert er Brood die jij nog niet ziet (tot 12 tegels), dan loeit en stampt ze die kant op, met een oranje ping op haar plaats.
   - **Aantal:** elke faunaplek (W) op een kaart geeft 2 koeien; `start.grazers` in een missie verandert dat (Dust Landing: 3, genoeg voor het koor).
+  - **Op de motion tracker:** koeien zijn amberkleurige stippen, een kalfje een kleinere. Ze tellen niet mee als contact: geen piep, geen afstand. Een kalfje verschijnt pas nadat je het een keer gezien hebt (`trackerFauna`, 22-squad-life.js).
   - **Ruimte:** koeien staan nooit meer in elkaar (`cowSpace`: drie cirkels langs elk lichaam; in 2D volgens het liggende plaatje). Geldt voor alle fauna.
   - Ze duwt nooit een soldaat opzij. Aait een andere soldaat haar, dan volgt ze hem. Sterft haar soldaat, dan blijft ze daar grazen. Ze blijft kwetsbaar: wordt ze geraakt, dan vlucht ze en komt ze terug als ze gekalmeerd is.
   - Instellingen: `PET` in js/engine/09b-pets.js (ook in het dev panel). Geluiden `grazerPurr` (Von koos loei A, `PET.mooType` 0: één lange zachte loei) en `grazerAsk` (het vragende "hm?" als ze bij hem komt). Wordt mee opgeslagen, ook met een flare in haar bek. Werkt in 2D en 3D (`PET3D`). Test: `pets.py`.

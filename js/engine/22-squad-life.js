@@ -27,6 +27,12 @@ function trackerContacts(ref){
     const d=Math.hypot(e.x-ref.x,e.y-ref.y); if(d<R) out.push({e,d,a:Math.atan2(e.y-ref.y,e.x-ref.x)}); }
   return out;
 }
+/* lunar fauna on the tracker (Dec 2026): amber blips, a small one for a calf; they never count as a contact (no beep, no distance).
+   A calf only shows once you have seen it: no peeking into the dark (09c-pet-tricks.js) */
+function trackerFauna(ref){ const R=SQUAD.tracker.range*TILE, out=[];
+  for(const e of G.ents){ if(!isGrazer(e)) continue; if(e.calf&&!e.seenOnce){ if(!isVisible(e)) continue; e.seenOnce=true; }
+    const d=Math.hypot(e.x-ref.x,e.y-ref.y); if(d<R) out.push({e,d,a:Math.atan2(e.y-ref.y,e.x-ref.x)}); }
+  return out; }
 function drawTracker(now){
   if(!ui.tracker||!G||G.over) return;
   if(G.side==='swarm') return drawHiveSense(now);   /* playing the Mycelium: Hive Sense instead (26-brood-command.js) */
@@ -37,7 +43,9 @@ function drawTracker(now){
   ctx.beginPath(); ctx.moveTo(cx-S,cy); ctx.lineTo(cx+S,cy); ctx.moveTo(cx,cy-S); ctx.lineTo(cx,cy+S); ctx.stroke();
   const g=ctx.createConicGradient?ctx.createConicGradient(sweep-0.9,cx,cy):null;
   if(g){ g.addColorStop(0,'rgba(95,227,176,0)'); g.addColorStop(0.14,'rgba(95,227,176,.28)'); g.addColorStop(0.145,'rgba(95,227,176,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,S,0,Math.PI*2); ctx.fill(); }
-  const R=SQUAD.tracker.range*TILE;
+  const R=SQUAD.tracker.range*TILE, fauna=trackerFauna(ref);
+  for(const c of fauna){ let da=(sweep-c.a)%(Math.PI*2); if(da<0) da+=Math.PI*2; const glow=Math.max(0.35,1-da/(Math.PI*1.6)), z=c.e.calf?2:4, px=Math.round(cx+Math.cos(c.a)*c.d/R*S), py=Math.round(cy+Math.sin(c.a)*c.d/R*S);
+    ctx.fillStyle=`rgba(232,163,61,${glow*0.35})`; ctx.fillRect(px-z,py-z,z*2,z*2); ctx.fillStyle=`rgba(255,200,110,${glow})`; ctx.fillRect(px-z/2,py-z/2,z,z); }
   for(const c of cs){ let da=(sweep-c.a)%(Math.PI*2); if(da<0) da+=Math.PI*2; const glow=Math.max(0.25,1-da/(Math.PI*1.6));
     const px=cx+Math.cos(c.a)*c.d/R*S, py=cy+Math.sin(c.a)*c.d/R*S;
     ctx.fillStyle=`rgba(190,255,215,${glow})`; ctx.fillRect(Math.round(px)-2,Math.round(py)-2,4,4);
