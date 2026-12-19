@@ -61,6 +61,13 @@ function dustPipeSite(g,p){ if(!p.box||dustPipe(g,p)) return; g.mendSite('pipe-'
 /* the noise of the repair: once per break, a group climbs out of a shaft */
 function dustNoise(g,key,wave,from){ const k='noise-'+key; if(g.vars[k]) return; g.vars[k]=true; if(g.swarmCount()<30) dustShaftWave(g,from,wave);
   if(!g.vars.noiseSaid){ g.vars.noiseSaid=true; g.say('Sgt. Kessler','They hear the hammering! Movement in the shafts. Cover the Engineer until it is done.'); } }
+/* the ambush is over once all seven are dead, or (Dec 2026) once those left have given up: a Scuttler that drags a body or a dead grazer to the northern hive ends up behind the
+   shut blast doors and never comes back, and the objective waited for it for ever. Given up = for away s, at least min s after the start, none within near tiles of a soldier (further than any of them can see) */
+const DUST_AMBUSH={ min:30, away:15, near:10 };
+function dustAmbushOver(g){ const left=g.vars.ambush.filter(e=>!e.dead), V=g.vars; if(!left.length) return true;
+  const men=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'&&!e.downed);
+  if(!men.length||g.time<V.ambushAt+DUST_AMBUSH.min||left.some(e=>men.some(m=>dist(m,e)<DUST_AMBUSH.near*TILE))){ V.ambushFar=0; return false; }
+  if(!V.ambushFar) V.ambushFar=g.time; return g.time-V.ambushFar>=DUST_AMBUSH.away; }
 const dustReady=g=>g.vars.guarded&&g.vars.tanksOk;   /* the doors wait for the tower's Sentry Gun and the tanks */
 const DUST_FLARES=6;   /* the pack of flares the first drop brings */
 const dustRelay=()=>G.ents.find(e=>!e.dead&&e.kind==='building'&&e.type==='relay'&&e.faction==='corps'&&e.built);
@@ -151,7 +158,7 @@ MISSIONS.push(
           toast('Containment Order 1: select a Pyro and press K (Cremate), then click a body. Or right-click a body with a Pyro selected.',true); } },
 
       // 2. the Relay Tower (Nov 2026): no tower, no dropship. The Engineer builds it on the station's relay pad with salvage from the crates
-      { when:g=>g.vars.ambush && g.alive(g.vars.ambush)===0, do:g=>{
+      { when:g=>g.vars.ambush && dustAmbushOver(g), do:g=>{
           g.complete('ambush'); g.vars.relayAsk=true;
           if(dustRelay()){ g.say('Cmdr. Varga','Good work, Dust. And you already have a relay up: Icarus has your signal.'); return; }
           g.say('Cmdr. Varga','Good work, Dust. Icarus is standing by with reinforcements, but she cannot find the pad: the station\'s relay mast is slag. No relay, no landing. Engineer, put up a Relay Tower on the relay pad at the west end of the platform.');
