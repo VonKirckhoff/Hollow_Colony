@@ -68,14 +68,12 @@ function v3PetGrazer(e,g,U,T,mv){ v3PetStick(e,U); const ease=(n,w,r)=>U[n]=(U[n
   U.torso.rotation.x=-c*0.2*hop; N.x=mix(N.x,-0.75-c*0.1,hop);
   U.legs.forEach((l,i)=>{ l.rotation.x=mix(l.rotation.x,(l.userData.bx||0)+(i<2?-1:1)*(0.15+0.5*a)*(mv?1:0.6),hop); l.userData.knee.rotation.x=mix(l.userData.knee.rotation.x,a*0.9,hop); });
   return a*PET3D.hopUp*hop; }
-/* ---------- the pets' tricks in 3D (09c-pet-tricks.js): wreath, bell and name plate; the flower in her mouth; asleep (e.sleep), on guard (e.watch), singing (e.choirOn, e.singUntil);
+/* ---------- the pets' tricks in 3D (09c-pet-tricks.js): wreath; the flower in her mouth; asleep (e.sleep), on guard (e.watch), singing (e.choirOn, e.singUntil);
    the calf (smaller, a bigger head, longer legs) and its tumble. Comes after v3PetGrazer and returns how far she is moved up or down. ---------- */
 function v3Flower(col,k=1){ const f=grp(); for(let i=0;i<5;i++){ const a=i*1.257; f.add(ball(glow(col),0.026*k,0.008*k,0.018*k,Math.cos(a)*0.026*k,0,Math.sin(a)*0.026*k)); f.children[i].rotation.y=-a; } f.add(ball(glow('#ffd23f'),0.014*k,0.012*k,0.014*k,0,0.004*k,0)); return f; }
-function v3Wreath(U,name){ const w=grp(0,0.0,0.1), cs=['#ff7aa8','#ffe27a','#ffffff','#b48cff','#ff9d5c']; w.rotation.x=0.15;
+function v3Wreath(U){ const w=grp(0,0.0,0.1), cs=['#ff7aa8','#ffe27a','#ffffff','#b48cff','#ff9d5c']; w.rotation.x=0.15;
   for(let i=0;i<14;i++){ const a=i/14*6.283, r=0.125; w.add(ball(mat('#4f8a3f'),0.034,0.034,0.034,Math.cos(a)*r,Math.sin(a)*r*0.95,0)); if(i%2===0){ const f=v3Flower(cs[(i/2)%5],1.35); f.position.set(Math.cos(a)*r*1.22,Math.sin(a)*r*1.16,0.012); f.rotation.set(Math.PI/2,0,0); f.rotation.order='ZXY'; f.rotation.z=a-Math.PI/2; f.rotation.x=0.5; w.add(f); } }
-  const b=grp(0,-0.15,0.03); b.add(cyl(shiny('#e0a92e'),0.036,0.06,0.052,0,-0.03,0)); b.add(ball(mat('#5a4010'),0.014,0.014,0.014,0,-0.066,0)); w.add(b); U.bell=b;
-  const t=new THREE.CanvasTexture((()=>{ const c=document.createElement('canvas'); c.width=128; c.height=48; const x=c.getContext('2d'); x.fillStyle='#e8c46a'; x.fillRect(0,0,128,48); x.strokeStyle='#6a4a14'; x.lineWidth=5; x.strokeRect(3,3,122,42); x.fillStyle='#2a1c08'; x.textAlign='center'; x.textBaseline='middle'; let z=30; do x.font=`bold ${z}px Michroma, sans-serif`; while(x.measureText(name.toUpperCase()).width>108&&--z>8); x.fillText(name.toUpperCase(),64,25); return c; })());
-  const p=new THREE.Mesh(GEO.petPlate||(GEO.petPlate=new THREE.PlaneGeometry(0.19,0.072)),v3Fogify(new THREE.MeshLambertMaterial({ map:t, side:THREE.DoubleSide }))); p.position.set(0,-0.1,0.085); p.rotation.x=0.1; w.add(p); U.neck.add(w); U.wreath=w; }
+  U.neck.add(w); U.wreath=w; }
 function v3Lids(U){ if(U.lids) return; U.lids=[]; const eyes=U.head.children.filter(o=>o.isMesh&&Math.abs(Math.abs(o.position.x)-0.085)<0.001&&Math.abs(o.position.z-0.09)<0.001);
   for(const o of eyes){ const m=new THREE.Mesh(o.geometry,mat(U.calfOn?'#e6e1d7':U.bull?'#a87a42':'#96693a')), l=new THREE.Mesh(o.geometry,mat('#2e2218')), x=Math.sign(o.position.x); m.position.copy(o.position); m.position.x+=x*0.006; m.scale.copy(o.scale).multiplyScalar(1.2); l.position.copy(m.position); l.position.y-=0.012; l.position.x+=x*0.004; l.scale.set(o.scale.x*1.24,0.006,o.scale.z*1.24); U.head.add(m,l); U.lids.push(m,l); } }
 /* another hide: white (Pepper) or black (the bull), both with stripes in the brown the cows wear */
@@ -90,7 +88,7 @@ function v3PetTricks(e,g,U,T,mv){
     v3Hide(g,U,true); }
   if(isBull(e)&&!U.bull){ U.bull=true; U.s0=(U.s0||g.scale.x)*1.12; g.scale.setScalar(U.s0); U.top*=1.12; U.horns.forEach((h,i)=>{ h.scale.set(0.034,0.034,0.24); h.rotation.set(-2.2,(i?1:-1)*0.75,0); });   /* the bull: heavier horns swept outwards, a thick neck, a ring in his nose */
     U.neck.add(ball(mat('#96693a'),0.13,0.13,0.17,0,0.0,0.06)); const r=new THREE.Mesh(GEO.bullRing||(GEO.bullRing=new THREE.TorusGeometry(0.032,0.007,6,14)),shiny('#e8b83a')); r.position.set(0,-0.088,0.232); r.rotation.x=0.25; U.head.add(r); v3Hide(g,U,false); }
-  if(e.named&&!U.wreath) v3Wreath(U,e.named); if(U.bell) U.bell.rotation.z=(mv?Math.sin(T*13)*0.6:Math.sin(T*1.7)*0.06);
+  if(e.named&&!U.wreath) v3Wreath(U);
   const fl=!!(e.pet&&e.pet.flower); if(fl&&!U.flower){ const s=grp(0,-0.075,0.235); s.add(rotZ(cyl(mat('#5f9a6a'),0.007,0.2,0.007,0,0,0),Math.PI/2)); const f=v3Flower(PET_FLOWER[e.id%3],1.9); f.position.set(0.12,0.01,0); f.rotation.z=-0.7; s.add(f); U.head.add(s); U.flower=s; } if(U.flower) U.flower.visible=fl;
   const ease=(n,w,r)=>U[n]=(U[n]||0)+(w-(U[n]||0))*r, S=ease('kSleep',e.sleep?1:0,0.05), W=ease('kWatch',e.watch?1:0,0.2), C=ease('kChoir',e.choirOn?1:0,0.1), O=ease('kOpen',e.choirOn&&G.time<(e.singUntil||0)?1:0,0.35), mix=(a,b,k)=>a+(b-a)*k, N=U.neck.rotation, H=U.head.rotation; let y=0;
   if(S+W+C>0.01||U.trickOn){ U.trickOn=S+W+C>0.01;

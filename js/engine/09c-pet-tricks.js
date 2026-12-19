@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- 2h-c. what petted grazers get up to (Dec 2026, hidden extras on top of 09b-pets.js; the game never mentions any of it) ----------
-   · a name: petted three times shortly after each other (PETX.nameIn s) she wears a wreath of flowers, a (silent) bell and a name plate (PET_NAMES; c.named)
+   · a name: petted three times shortly after each other (PETX.nameIn s) she wears a wreath of flowers and has a name (PET_NAMES; c.named)
    · a drawing: pet one near the Evacuation Rover and a second child's drawing hangs on its dashboard, of a cow, signed with the name of the player's own soldier
      (e.cowNote on the rover; petNote shows it large for a moment)
    · the choir: three different grazers petted shortly after each other line up and sing Hot Cross Buns (traditional), each her own note (mode 'sing')
@@ -18,7 +18,7 @@ const PETX = { nameIn:60, choirIn:75, choirNear:10, beat:0.5, loveIn:90, loveNea
   calfRun:3.2, calfLook:7, calfBack:5, scoutFar:13, scoutEvery:10, scoutMax:60, calfMedic:18, calfDrag:2.2, calfRope:0.85,
   bullHp:4, bullSoft:0.4, bullMan:0.5, bullHome:8, bullAnger:4, bullLook:6, bullTurn:4, bullHerd:12, bullRun:5.2, bullRam:45, bullKick:25, bullDaze:1.1, ramEvery:3, pawEvery:0.85, kickEvery:0.8, noteNear:5 };
 const PET_NAMES = ['Blaar','Bella','Clover','Daisy','Stella','Rosie','Buttercup','Mabel'];   /* handed out in this order, one per cow */
-const BULL_NAMES = ['Endgame','Bruno','Hector','Duke','Samson'];   /* and these to the bulls */
+const BULL_NAMES = ['Endgame','Bruno','Hector','Hannibal','Samson'];   /* and these to the bulls */
 const PET_PAIR = ['Blaar','Endgame'];   /* mother and father of the calf; the second is a bull: bigger, heavier horns, a ring in his nose, a deeper voice */
 const CALF_NAME = 'Pepper';   /* the calf: white */
 const isBull=c=>!!c.bull||!!c.named&&c.named===PET_PAIR[1];   /* (the name: a save from before every herd had a bull) */
@@ -32,11 +32,22 @@ const petsOf=u=>G.ents.filter(c=>isCow(c)&&c.pet&&c.pet.by===u);
 const petBusy=c=>!!c.pet&&['love','home','sing','fetch','gift'].includes(c.pet.mode);
 
 /* ---------- counting: called when a stroke begins (petThink) and when you click her again while it goes on (petOrder); short = he did it by himself ---------- */
+/* the soldier says the name out loud when he gives it (Von picked the lines, Dec 2026): Blaar has her own line, the other cows, the other bulls and Pepper
+   go round their lines (kept in the browser, so the next mission goes on where this one stopped); Pepper's very first time is always the first line.
+   {n} = the name. An English voice reads "Blaar" wrong, so it gets the spelling in SAY_AS. Spoken by nameSay (22-squad-life.js) */
+const NAME_LINES={ Blaar:["Good girl. I'll call you {n}."],
+  cow:["I'm gonna call you {n}.","You need a name. How about... {n}?","{n}. Yeah... that suits you."],
+  bull:["I'm gonna call you {n}.","Easy, big guy. I'll call you {n}.","Look at those horns. {n} it is."],
+  calf:["White as salt... so I'll call you {n}.","Hey, little one. I'm gonna call you {n}.","Aww, look at you! Hello, {n}."] };
+const SAY_AS={ Blaar:'Blahr' };
+function nameSpeech(u,name,bull){ if(!u||u.dead) return; if(name==='Endgame'){ nameSay(u,'Look at the size of you... ENDGAME.',[['Look at the size of you.'],['Endgame.',true]]); return; }
+  const k=NAME_LINES[name]?name:name===CALF_NAME?'calf':bull?'bull':'cow', L=NAME_LINES[k], said=store.get('hc-name-lines',{}), i=said[k]||0; said[k]=i+1; store.set('hc-name-lines',said);
+  nameSay(u,L[i%L.length].replace('{n}',name),[[L[i%L.length].replace('{n}',SAY_AS[name]||name)]]); }
 function petCounted(u,c,short){ const S=petState(), T=G.time;
   const site=G.ents.find(e=>!e.dead&&e.site==='evac'&&!e.cowNote&&dist(e,c)<PETX.noteNear*TILE); if(site){ site.cowNote=true; petNote(); }
-  if(c.calf){ if(!short){ c.visit=null; c.nap=0; c.visitAt=T+PETX.calfVisit; } petSay(c,c.named||CALF_NAME,2.5); SFX.play('calfMoo',c.x,c.y); return; } if(c.named) petSay(c,c.named,2.5); if(short) return;
+  if(c.calf){ if(!short){ c.visit=null; c.nap=0; c.visitAt=T+PETX.calfVisit; if(!c.met){ c.met=true; nameSpeech(u,CALF_NAME); } } petSay(c,c.named||CALF_NAME,2.5); SFX.play('calfMoo',c.x,c.y); return; } if(c.named) petSay(c,c.named,2.5); if(short) return;
   c.petTimes=(c.petTimes||[]).filter(t=>T-t<PETX.nameIn); c.petTimes.push(T);
-  if(!c.named&&c.petTimes.length>=3){ c.named=isBull(c)?BULL_NAMES[(S.bulls=(S.bulls||0)+1)-1]||'Endgame':PET_NAMES[S.names++%PET_NAMES.length]; petSay(c,c.named,6); petMoo(c,1);
+  if(!c.named&&c.petTimes.length>=3){ c.named=isBull(c)?BULL_NAMES[(S.bulls=(S.bulls||0)+1)-1]||'Endgame':PET_NAMES[S.names++%PET_NAMES.length]; petSay(c,c.named,6); nameSpeech(u,c.named,isBull(c));
     for(let i=0;i<14;i++) G.fx.push({k:'spark',x:c.x+rand(-10,10),y:c.y-rand(8,26),vx:rand(-40,40),vy:rand(-70,-10),t:0.9,max:0.9,col:pick(['#ffe27a','#ff9ac0','#ffffff','#b9a6ff'])}); }
   S.recent=S.recent.filter(r=>r.c!==c&&!r.c.dead&&T-r.t<Math.max(PETX.choirIn,PETX.loveIn)); S.recent.push({ c, t:T });
   const near=S.recent.filter(r=>!r.sung&&T-r.t<PETX.choirIn&&dist(r.c,c)<PETX.choirNear*TILE);
@@ -300,9 +311,9 @@ function drawGrazer(u){ const sleep=u.sleep, tum=u.tumble>0?Math.sin(Math.min(1,
   if(u.guard){ const f=u.face<0?-1:1, pw=bullMove(u.pawAt,0.6), ki=bullMove(u.kickAt,0.45); if(u.guard.step==='paw'){ ctx.rotate(f*(0.1+0.05*pw)); ctx.translate(-f*pw*3,0); } else if(u.guard.step==='kick') ctx.rotate(f*0.42*ki); else if(u.guard.step==='charge') ctx.rotate(f*0.14); }   /* the bull: scraping, kicking, charging */
   ctx.scale(k,k*(sleep?0.74+0.02*Math.sin(G.time*1.8):G.time<(u.singUntil||0)?1.1:u.watch?1+0.14*petBark(u):1)); ctx.translate(-u.x,-u.y-3); drawUnit(u); ctx.restore();
   if(sleep&&isVisible(u)){ ctx.font='9px "Chakra Petch", sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#dfe6f2'; for(let i=0;i<3;i++){ const q=(G.time*0.4+i/3)%1; ctx.globalAlpha=Math.sin(q*Math.PI)*0.8; ctx.fillText('z',u.x+(u.face<0?-20:14)+q*8,u.y-12-q*16); } ctx.globalAlpha=1; ctx.textAlign='center'; } }
-/* wreath, bell, the flower in her mouth, closed eyes asleep (from drawUnit, x,y,w,h = the sprite's box) */
+/* wreath, the flower in her mouth, closed eyes asleep (from drawUnit, x,y,w,h = the sprite's box) */
 function drawPetExtras(u,x,y,w){ const s=u.def.scale||2, at=(a,b)=>[u.face>0?x+a*s:x+w-(a+1)*s,y+b*s], dot=(a,b,c,z=s)=>{ const [X,Y]=at(a,b); ctx.fillStyle=c; ctx.fillRect(Math.round(X),Math.round(Y),z,z); };
-  if(u.named){ for(const [a,b,c] of [[14,2,'#5f9a4a'],[15,3,'#ff9ac0'],[15,4,'#5f9a4a'],[16,5,'#ffe27a'],[16,6,'#5f9a4a'],[17,7,'#ffffff'],[17,8,'#b9a6ff']]) dot(a,b,c); const sw=u.moving&&Math.sin(G.time*14)>0?1:0; dot(17+sw,9,'#0a0b10',s+1); dot(17+sw,9,'#ffc83d'); }
+  if(u.named){ for(const [a,b,c] of [[14,2,'#5f9a4a'],[15,3,'#ff9ac0'],[15,4,'#5f9a4a'],[16,5,'#ffe27a'],[16,6,'#5f9a4a'],[17,7,'#ffffff'],[17,8,'#b9a6ff']]) dot(a,b,c); }
   if(isBull(u)){ dot(18,0,'#0a0b10'); dot(19,-1,'#e8dcc0'); dot(20,0,'#0a0b10'); dot(21,-1,'#e8dcc0'); dot(22,6,'#ffd23f',2); }
   if(u.sleep){ dot(19,3,u.calf?'#e9e4da':'#a87a42'); dot(19,4,'#2e2218',2); }
   if(u.pet&&u.pet.flower){ const b=u.bow?8:5; dot(23,b,'#7fb27a'); dot(24,b-1,'#e6f4ff'); dot(25,b,'#bcd8ff'); dot(24,b,'#ffe27a',2); } }

@@ -796,7 +796,7 @@ const DEV_HELP = {
   'PET|pastFar':'A pet grazer grazes at most this many tiles from her soldier.',
   'PET|pastSquad':'A pet grazer grazes at least this many tiles from every soldier.',
   'PET|grazeLeash':'A pet grazer that grazes: further than this many tiles from her soldier she runs to catch up.',
-  'PETX|nameIn':'Three pettings within this many seconds give a grazer her wreath, bell and name.',
+  'PETX|nameIn':'Three pettings within this many seconds give a grazer her wreath and name.',
   'PETX|choirIn':'Three different grazers petted within this many seconds sing together.',
   'PETX|choirNear':'They must be within this many tiles of each other to sing.',
   'PETX|beat':'The choir: seconds per beat.',

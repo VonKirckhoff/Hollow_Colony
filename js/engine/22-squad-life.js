@@ -265,6 +265,15 @@ function speak(u,line,kind){
     setTimeout(()=>{ try{ speechSynthesis.speak(ut); }catch(e){} },90);   // after the radio click
   }catch(e){}
 }
+/* a soldier gives a grazer its name (nameSpeech, 09c-pet-tricks.js): his own voice, whatever else he was saying; parts = [text, deep?]. Deep: as low and slow as the voice
+   goes, with a dark rumble under it (Endgame) */
+function nameSay(u,text,parts){ G.barkNext=G.time+5; G.barks=G.barks.filter(b=>b.u!==u); G.barks.push({ u, text, t:4.5 }); if(G.barks.length>3) G.barks.shift(); SFX.play('chirp');
+  const deepAt=s=>setTimeout(()=>{ if(G&&!G.paused) SFX.play('endgame'); },s);
+  if(!window.speechSynthesis||SFX.muted||!ui.voices||!VOICES_EN.length){ if(parts.some(p=>p[1])) deepAt(700); return; }
+  try{ speechSynthesis.cancel(); const h=nameHash(u.vet?u.vet.name:u.id), sex=u.vet&&u.vet.sex, list=sex==='f'?VOICES_F:sex==='m'?VOICES_M:VOICES_EN, pool=list.length?list:VOICES_EN, v=pool[h%pool.length], tn=u.crew?crewTone(u,false):null;
+    const uts=parts.map(([line,deep])=>{ const ut=new SpeechSynthesisUtterance(line.replace(/\.\.\./g,',')); ut.voice=v;
+      ut.pitch=deep?0:tn?tn.pitch:sex==='f'?(VOICES_F.length?1.05:1.5)+(h%3)*0.05:sex==='m'?0.75+(h%4)*0.05:0.8+(h%7)*0.06; ut.rate=deep?0.5:tn?tn.rate:1; ut.volume=clamp(ui.voiceVol*(deep?1.8:1.2),0,1); if(deep) ut.onstart=()=>deepAt(0); return ut; });
+    setTimeout(()=>{ try{ for(const ut of uts) speechSynthesis.speak(ut); nameSay.last=uts; }catch(e){} },90); }catch(e){} }   /* .last: kept, or Chrome may drop the onstart */
 /* a short line in the chosen voice, when you pick man or woman for your own soldier */
 function voiceSample(sex){ if(!window.speechSynthesis||SFX.muted||!ui.voices) return;
   try{ speechSynthesis.cancel(); const ut=new SpeechSynthesisUtterance(pick(['Reporting for duty.','Ready when you are.','Point me at them.']));
