@@ -141,6 +141,8 @@ function groupChips(sel){ const ks=Object.keys(G.groups||{}).sort(), out=[];
   return out.length?`<div class="gchips"><span class="lbl">Groups</span>${out.join('')}</div>`:''; }
 function unitTitle(e){ return e.vet ? `${RANKS[e.vet.rank].abbr} ${e.vet.name}${e.vet.risen?' (risen)':''} · ${e.def.name}` : e.stageName ? `${e.stageName} (turning into a Husk)` : e.def.name; }
 function rankBadge(e){ return e.vet&&e.vet.rank>0 ? `<span class="rank">${RANKS[e.vet.rank].mark}</span>` : ''; }
+/* the names shown before the rows; the label column is narrow (66 px), so a long row name gets a short one (Dec 2026) */
+const ROW_LABEL={ Formation:'Form.', Dropship:'Drop' };
 const CMD_ROWS=['Brood','Batch','Orders','Formation','Build','Carry','Train','Dropship','Placing'];
 /* The Corps card has a fixed place for every button (Dec 2026), whoever is selected: a whole squad, one soldier, a building or nobody.
    A command the selection cannot use stays in its place as a dark button without a click or a hotkey (a "ghost": not in CMDS); its tooltip
@@ -166,7 +168,7 @@ function renderCmdCard(){ CMDS=cmdButtons();
   const face=c=>(c.img?`<img alt="" src="${c.img}">`:`<span class="glyph">${c.glyph}</span>`)+`<span class="key">${c.key}</span>`;
   const btn=(c,i)=>`<button type="button" class="cmd ${c.off?'off':''} ${c.active?'active':''} ${hl&&hl.includes(String(c.key).toLowerCase())?'tut-hl':''}" data-cmd="${i}" data-key="${c.key||''}" data-tip="${c.tip}">${face(c)}${c.cost?`<span class="cost">${c.cost}</span>`:''}</button>`;
   const ghost=s=>s.need==null?'<span class="cmd gap"></span>':`<span class="cmd ghost" data-ghost="${s.at}" data-tip="${s.name}|${ui.placing?'First place the building, or press Esc.':s.need}">${face(s)}</span>`;
-  const row=(r,html)=>`<div class="cmdrow"><span class="cmdlbl">${r}</span><div class="cmdbtns">${html}</div></div>`;
+  const row=(r,html)=>`<div class="cmdrow"><span class="cmdlbl">${ROW_LABEL[r]||r}</span><div class="cmdbtns">${html}</div></div>`;
   const all=CMDS.map((c,i)=>[c,i]), plain=r=>all.filter(([c])=>(c.row||'Orders')===r).map(([c,i])=>btn(c,i)).join('');
   let html;
   if(G.side==='swarm') html=CMD_ROWS.map(r=>{ const b=plain(r); return b?row(r,b):''; }).join('');

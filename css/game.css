@@ -70,7 +70,7 @@ button{font:inherit;color:inherit;}
 #selection{background:var(--panel);border:1px solid var(--line);padding:12px 14px;overflow:hidden;min-width:0;}
 #cmdcard{display:flex;flex-direction:column;gap:5px;align-content:start;min-width:250px;overflow:auto;}
 .cmdrow{display:grid;grid-template-columns:66px auto;align-items:center;gap:6px;}
-.cmdlbl{font-family:var(--f-display);font-size:10px;letter-spacing:.1em;color:var(--dim);text-transform:uppercase;text-align:right;}
+.cmdlbl{font-family:var(--f-display);font-size:10px;letter-spacing:.07em;color:var(--dim);text-transform:uppercase;text-align:right;}
 .cmdbtns{display:flex;gap:4px;flex-wrap:wrap;}
 .cmdbtns .cmd{width:46px;height:46px;}
 .cmdbtns .cmd img{width:26px;height:26px;margin-top:-2px;}
