@@ -61,7 +61,7 @@ function renderSelection(){
     if(e.def.armTime) stats+=`<span>Armed <b>${Math.floor((e.arm||0)*100)}%</b></span>`;
     if(e.type==='beacon') stats+=`<span>Status <b>${e.owned?'Online':e.wrecked?'Torn down':'Offline'}</b></span>`+(e.owned?'':`<span>Set up <b>${Math.round((e.cap||0)*100)}%</b></span><span>Now <b>${e.state==='ours'?'Engineer at work':e.state==='contested'?'Mycelium too close':'needs an Engineer'}</b></span>`);
     else if(e.def.capture) stats+=`<span>Status <b>${e.owned?'Secured':'Not secured'}</b></span><span>Control <b>${Math.round((e.cap||0)*100)}%</b></span><span>Now <b>${({ours:'capturing',theirs:'Mycelium taking it',contested:'contested',idle:'quiet'})[e.state||'idle']}</b></span>`;
-    if(e.def.reinforce){ const fl=e.flight; stats+= fl ? `<span>Dropship <b>${fl.cargo.length} aboard, ${Math.ceil(fl.t)}s</b></span>` : `<span>Dropship <b>standing by</b></span>`; if(!dropSignal(e)) stats+=`<span><b style="color:#ff9a3c">No signal: build a Relay Tower next to the Command Post</b></span>`; if(troopCap()<Infinity) stats+=`<span>Troops <b>${troopCount()}/${troopCap()}</b></span>`; }
+    if(e.def.reinforce){ const fl=e.flight; stats+= fl ? `<span>Dropship <b>${fl.cargo.length} aboard, ${Math.ceil(fl.t)}s</b></span>` : `<span>Dropship <b>standing by</b></span>`; if(!dropSignal(e)) stats+=`<span><b style="color:#ff9a3c">No signal: build a Relay Tower next to the Command Post</b></span>`; if(!dropGas(e)) stats+=`<span><b style="color:#ff9a3c">No gas: an Engineer must repair the gas tanks</b></span>`; if(troopCap()<Infinity) stats+=`<span>Troops <b>${troopCount()}/${troopCap()}</b></span>`; }
     if(e.def.reinforce && e.flight){ stats+='<div class="queue">'+e.flight.cargo.map(t=>`<div class="qslot" data-tip="${UNITS[t].name}|On the dropship."><img alt="" src="${iconUrl(t)}"><i style="width:${Math.floor((1-e.flight.t/e.flight.total)*100)}%"></i></div>`).join('')+'</div>'; }
     if(e.def.trains && G.mission.noTraining) stats+=`<span><b>Reinforcements come in through the Landing Zone.</b></span>`;
     let q=''; if(e.def.trains && e.faction==='corps' && !G.mission.noTraining){ q='<div class="queue">'+e.queue.map((t,i)=>`<div class="qslot" data-cancel="${i}" data-tip="${UNITS[t].name}|Click to cancel and refund ${UNITS[t].cost}."><img alt="" src="${iconUrl(t)}">${i===0?`<i style="width:${Math.floor(e.prodT/UNITS[t].buildTime*100)}%"></i>`:''}</div>`).join('')+'</div>'; }
@@ -125,8 +125,8 @@ function cmdButtons(){
     return out; }
   if(blds.length){ const b=blds[0];
     if(b.def.reinforce && b.built && !b.noOrders && !(G.mission.landingZone||{}).scripted){ const cap=troopCap(), full=troopCount()>=cap, fl=b.flight;
-      for(const t of b.def.orders){ const d=UNITS[t]; out.push({row:'Dropship',key:d.key,img:iconUrl(t),cost:d.cost,off:!dropSignal(b)||G.salvage<d.cost||full||(fl&&fl.cargo.length>=(b.def.cargo||6)),
-        tip:`Order ${d.name}|${d.desc} Cost ${d.cost}. Delivered by dropship.${dropSignal(b)?'':' Needs a Relay Tower on a pad next to the Command Post.'}${cap<Infinity?` Troops: ${troopCount()}/${cap}.`:''}`,act:()=>orderDrop(b,t)}); } }
+      for(const t of b.def.orders){ const d=UNITS[t]; out.push({row:'Dropship',key:d.key,img:iconUrl(t),cost:d.cost,off:!!dropWhy(b)||G.salvage<d.cost||full||(fl&&fl.cargo.length>=(b.def.cargo||6)),
+        tip:`Order ${d.name}|${d.desc} Cost ${d.cost}. Delivered by dropship.${dropWhy(b)?' '+dropWhy(b):''}${cap<Infinity?` Troops: ${troopCount()}/${cap}.`:''}`,act:()=>orderDrop(b,t)}); } }
     if(b.def.trains && b.built && !G.mission.noTraining){ const s=supply(); for(const t of b.def.trains){ const d=UNITS[t];
       out.push({row:'Train',key:d.key,img:iconUrl(t),cost:d.cost,off:G.salvage<d.cost||(!G.mission.landingZone&&s.used+d.supply>s.cap)||troopCount()>=troopCap(),tip:`${d.name}|${d.desc} Cost ${d.cost}, supply ${d.supply}.`,act:()=>{ for(const x of blds) if(x.def.trains){ train(x,t); break; } }}); } } }
   return out;

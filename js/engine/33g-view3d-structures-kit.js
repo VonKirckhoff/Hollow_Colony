@@ -2,7 +2,7 @@
 /* ---------- 3D: the map's structures (Dec 2026): pipe runs, the Pressure Manifold, the Ruptured Main, hab wall panels, concrete ruin walls ----------
    Built once per map from G.map.struct (structLayout in js/content/maps/_structures.js, the same numbers the 2D picture is painted from).
    Everything that never moves is merged into one mesh per material (a whole station's pipework costs a handful of draw calls) and
-   follows the ground (v3HBase). What moves stays apart: the manifold's lamp and gauge needles; the leaks puff vapour into V3.smoke.
+   follows the ground (k3H: the ground without the foot of a rock next to it). What moves stays apart: the manifold's lamp and gauge needles; the leaks puff vapour into V3.smoke.
    Nothing here is an entity: it cannot be clicked, targeted or destroyed. */
 const STRUCT3D = {
   vapour:1,        /* vapour puffs a second from each leak (broken stretch, Ruptured Main) while it is in sight; 0 = none */
@@ -37,6 +37,15 @@ function k3Mats(){ if(K3.ok) return K3; const L=(o)=>v3Fogify(new THREE.MeshLamb
   K3.green=v3Fogify(new THREE.MeshLambertMaterial({map:k3Tex('#5f7458',0.5,0.35)})); K3.greenD=K3.green.clone(); K3.greenD.side=THREE.DoubleSide; v3Fogify(K3.greenD);
   K3.rustD=K3.rust.clone(); K3.rustD.side=THREE.DoubleSide; v3Fogify(K3.rustD); K3.jacketD=K3.jacket.clone(); K3.jacketD.side=THREE.DoubleSide; v3Fogify(K3.jacketD); K3.gasD=K3.gas.clone(); K3.gasD.side=THREE.DoubleSide; v3Fogify(K3.gasD);
   return K3; }
+/* the ground under a structure (Dec 2026). The terrain's slope up a rock starts a third of a tile out on the open tile beside it; a pipe that followed it was pulled
+   up on one side and swelled. So a height point on the edge of a rock takes the height of the open ground next to it instead (k3Node, kept per terrain). */
+const K3H={ hv:null, n:null };
+function k3Node(i,j){ const NX=V3.NX, NZ=V3.NZ; if(K3H.hv!==V3.hv){ K3H.hv=V3.hv; K3H.n=new Float32Array(NX*NZ).fill(NaN); } const k=j*NX+i; if(!Number.isNaN(K3H.n[k])) return K3H.n[k];
+  const rock=(a,b)=>{ const xs=a%V3S?[Math.floor(a/V3S)]:[a/V3S-1,a/V3S], ys=b%V3S?[Math.floor(b/V3S)]:[b/V3S-1,b/V3S]; return xs.some(x=>ys.some(y=>'#^*%'.includes(tileAt(G.map,x-V3B,y-V3B)))); };
+  let h=V3.hv[k]; if(rock(i,j)) for(let r=1;r<=V3S;r++){ let s=0,n=0; for(let b=-r;b<=r;b++) for(let a=-r;a<=r;a++){ const x=i+a, y=j+b; if(Math.max(Math.abs(a),Math.abs(b))!==r||x<0||y<0||x>=NX||y>=NZ||rock(x,y)) continue; s+=V3.hv[y*NX+x]; n++; } if(n){ h=s/n; break; } }
+  return K3H.n[k]=h; }
+function k3H(x,z){ if(!V3.hv) return 0; const gx=clamp((x+V3B)*V3S,0,V3.NX-1.001), gz=clamp((z+V3B)*V3S,0,V3.NZ-1.001), i=Math.floor(gx), j=Math.floor(gz), fx=gx-i, fz=gz-j;
+  return (k3Node(i,j)*(1-fx)+k3Node(i+1,j)*fx)*(1-fz)+(k3Node(i,j+1)*(1-fx)+k3Node(i+1,j+1)*fx)*fz; }
 const K3_LANE={ rust:'rust', jacket:'jacket', gas:'gas' };
 
 /* ---- collecting: every static piece goes into a list per material, merged at the end ---- */
@@ -46,7 +55,7 @@ function k3Bag(){ return { by:new Map(), add(geo,m,pos,rot,scl,quat){ const o=ne
 function k3Merge(bag,group){ for(const [m,list] of bag.by){ let n=0; for(const g of list) n+=g.attributes.position.count;
     const P=new Float32Array(n*3), N=new Float32Array(n*3), U=new Float32Array(n*2); let o=0;
     for(const g of list){ const c=g.attributes.position.count; P.set(g.attributes.position.array,o*3); N.set(g.attributes.normal.array,o*3); U.set(g.attributes.uv.array.subarray(0,c*2),o*2); o+=c; g.dispose(); }
-    for(let i=0;i<n;i++){ P[i*3+1]+=v3HBase(P[i*3],P[i*3+2]); }   /* follow the ground */
+    for(let i=0;i<n;i++){ P[i*3+1]+=k3H(P[i*3],P[i*3+2]); }   /* follow the ground */
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.BufferAttribute(N,3)); geo.setAttribute('uv',new THREE.BufferAttribute(U,2));
     const mesh=new THREE.Mesh(geo,m); mesh.castShadow=!m.transparent; mesh.receiveShadow=true; mesh.raycast=()=>{}; mesh.matrixAutoUpdate=false; group.add(mesh); } }
 const K3G={};   /* shared unit shapes */
@@ -113,10 +122,10 @@ function k3Manifold(B,M,Q,mf,grp){ const X=mf.x+1, Z=mf.y+1, box=(m,w,h,d,x,y,z)
     B.add(new THREE.TorusGeometry(0.11,0.02,6,16),M.red,[X+x,0.46,Z+s*0.68]); }
   /* gauges: their needles move, so they stay out of the merge */
   const needle=(x,y,z,broken)=>{ B.add(Q.cyl8,M.steel,[X+x,y-0.08,Z+z],null,[0.02,0.14,0.02]); B.add(Q.cyl16,M.steel,[X+x,y,Z+z],[Math.PI/2,0,0],[0.1,0.05,0.1]); B.add(Q.cyl16,M.face,[X+x,y,Z+z+0.026],[Math.PI/2,0,0],[0.085,0.01,0.085]);
-    const g=new THREE.BoxGeometry(0.012,0.07,0.006).translate(0,0.03,0), n=new THREE.Mesh(g,glow(broken?'#c0261c':'#111111')); n.position.set(X+x,y+v3HBase(X+x,Z+z),Z+z+0.034); n.raycast=()=>{}; grp.add(n); return n; };
+    const g=new THREE.BoxGeometry(0.012,0.07,0.006).translate(0,0.03,0), n=new THREE.Mesh(g,glow(broken?'#c0261c':'#111111')); n.position.set(X+x,y+k3H(X+x,Z+z),Z+z+0.034); n.raycast=()=>{}; grp.add(n); return n; };
   const g1=needle(-0.62,1.12,0.09,false), g2=needle(0.62,1.12,0.09,true); g2.rotation.z=-1.9;
   box(M.panelB,0.34,0.44,0.2,0.75,0.38,-0.62); box(M.dark,0.26,0.14,0.01,0.75,0.48,-0.515);
-  const lm=new THREE.MeshBasicMaterial({color:'#ff3a2a'}), lamp=new THREE.Mesh(new THREE.SphereGeometry(0.025,8,6),lm); lamp.position.set(X+0.7,0.31+v3HBase(X,Z),Z-0.51); lamp.raycast=()=>{}; grp.add(lamp);
+  const lm=new THREE.MeshBasicMaterial({color:'#ff3a2a'}), lamp=new THREE.Mesh(new THREE.SphereGeometry(0.025,8,6),lm); lamp.position.set(X+0.7,0.31+k3H(X,Z),Z-0.51); lamp.raycast=()=>{}; grp.add(lamp);
   V3.kit.anim.push({k:'manifold',g1,g2,lm,lamp,ok:mf.ok,seed:mf.x*7+mf.y});
   B.add(Q.plane,k3Stencil('MANIFOLD 3','#efe8d0'),[X,0.62,Z+0.272],null,[0.7,0.11,1]); B.add(Q.plane,k3Stencil('DO NOT OPERATE','#e2463a'),[X,0.5,Z+0.24],null,[0.58,0.08,1]);
   /* couplings for the runs that end here */
@@ -182,7 +191,7 @@ function v3KitTick(now,dt){ const K=V3.kit; if(!K) return; const T=now/1000;
   v3KitAnim(K,T);
   if(!STRUCT3D.vapour||!V3.smoke) return;
   const vc=viewCenter(), cx=vc.x/TILE, cz=vc.y/TILE;
-  for(const l of K.leaks){ if(!G.seen[Math.floor(l.z)*G.map.w+Math.floor(l.x)]) continue; const TK=STRUCT3D.tank, g0=v3HBase(l.x,l.z); if(Math.hypot(l.x-cx,l.z-cz)>TK.near) continue;
+  for(const l of K.leaks){ if(!G.seen[Math.floor(l.z)*G.map.w+Math.floor(l.x)]) continue; const TK=STRUCT3D.tank, g0=k3H(l.x,l.z); if(Math.hypot(l.x-cx,l.z-cz)>TK.near) continue;
     if(l.big){ /* a torn gas tank: a thick cold plume, bursts, and a mist that creeps along the ground */
       if(l.burst){ l.next=(l.next??rand(0.5,2))-dt; if(l.next<0){ l.next=rand(2,5); for(let i=0;i<TK.burst;i++) V3.smoke.push({x:l.x+rand(-0.15,0.15),y:l.y+g0,z:l.z+rand(-0.15,0.15),t:i*0.04,sz:TK.size*rand(0.9,1.6),col:pick(['#e6f2f8','#d4e6ee','#f2f8fb']),a:TK.alpha,rise:rand(2,3),life:rand(3,4.5)}); } }
       l.acc+=dt*TK.rate*STRUCT3D.vapour; while(l.acc>=1){ l.acc--; V3.smoke.push({x:l.x+l.dx*0.1+rand(-0.2,0.2),y:l.y+g0,z:l.z+l.dz*0.1+rand(-0.2,0.2),t:0,sz:TK.size*rand(0.7,1.2),col:pick(['#e6f2f8','#d4e6ee']),a:TK.alpha*0.85,rise:rand(1.6,2.6),life:rand(3,4.5)});
