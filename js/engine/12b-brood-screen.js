@@ -6,7 +6,8 @@
      (u.firedAt), once every shield is gone, once a shield has nothing more to do, or each one on its own when an enemy comes within
      SCREEN.loose tiles of it. A hit from far off does not let them loose: the shield is meant to take them through the fire.
    - without a shield the group marches as one pack at the pace of the slowest (PACK), the Spitters at the back.
-   - the Spitters do not wait for the strike (Dec 2026): once a shield comes within SCREEN.spitGo tiles of its reach to its foe, the
+   - the Spitters do not wait for the strike (Dec 2026): once a shield comes within SCREEN.spitGo tiles of its reach to its foe, a Brute starts his charge at it, or the way to
+     its own range takes a Spitter as long as the shield needs to its foe (spitTime), the
      Spitters behind it are let loose and go for that same foe from range (u.focusOf = the shield), so the shield and the acid land
      together. As long as their shield fights, a Spitter keeps spitting at whatever the shield is fighting (SCREEN.focus), if it can
      reach it from within its sight; when the shield's foe falls, the shield's next one.
@@ -15,10 +16,10 @@
    SCREEN: on = 1 shields and hiders · behind = tiles behind the shield the knot walks · spit = tiles behind the shield the Spitters walk
    · gap = tiles between the hiders in the knot · loose = tiles an enemy may come to a hider before it fights on its own
    · idle = seconds a shield may stand without order or target before the knot is let loose · spitFlee / spitBack: see above
-   · spitGo = tiles from its reach to its foe at which a shield lets its Spitters loose · focus = 1: Spitters spit at what their shield fights
+   · spitGo = tiles from its reach to its foe at which a shield lets its Spitters loose · spitLead = seconds the Spitters set off early (spitTime) · lane = tiles between the places they spit from (spitLanes) · focus = 1: Spitters spit at what their shield fights
    · spitLag = tiles a Spitter stays behind the middle of its pack · everywhere = 1: also the Brood the computer leads (0: only yours)
    · shield: the types that walk in front (1 = a shield). */
-const SCREEN = { on:1, behind:1.4, spit:3, gap:0.9, loose:1.6, idle:3, spitFlee:2.5, spitBack:1.5, spitLag:1.5, everywhere:1, spitGo:1, focus:1,
+const SCREEN = { on:1, behind:1.4, spit:3, gap:0.9, loose:1.6, idle:3, spitFlee:2.5, spitBack:1.5, spitLag:1.5, everywhere:1, spitGo:1, spitLead:0.2, lane:1.1, focus:1,
   shield:{ brute:1, husk:1, bloater:1 } };
 const screenOn=u=>SCREEN.on&&(SCREEN.everywhere||(G.side==='swarm'&&u.mine));
 const isShield=u=>!!SCREEN.shield[u.type];
@@ -42,7 +43,23 @@ function nearShield(u,S){ let s=null, bd=Infinity; for(const v of S.shields){ if
 /* the foe a shield is fighting, or about to: its target, or what its order points at */
 function shieldFoe(s){ const t=(s.target&&!s.target.dead?s.target:null)||(s.order&&s.order.target&&!s.order.target.dead?s.order.target:null); return t; }
 /* a shield is (nearly) in the close fight: its foe lies within SCREEN.spitGo tiles of its reach */
-function shieldClose(s){ const t=shieldFoe(s); if(!t) return null; const reach=(s.def.range+(s.rangeBonus||0))*TILE+s.r*0.5; return gapTo(s,t)<=reach+SCREEN.spitGo*TILE?t:null; }
+function shieldClose(s){ const t=shieldFoe(s); if(!t) return null; if(s.chargeOn) return t;   /* a charging Brute is there in a moment: the Spitters set off with him */
+  const reach=(s.def.range+(s.rangeBonus||0))*TILE+s.r*0.5; return gapTo(s,t)<=reach+SCREEN.spitGo*TILE?t:null; }
+/* every Spitter of the group its own place to spit from, SCREEN.lane tiles apart across the way to the foe, in the order they walk in:
+   without it they all head for the same spot and the first one there shoves the others back out of range */
+function spitLanes(S,s,t){ if(S.lanes) return; S.lanes=true; const a=Math.atan2(t.y-s.y,t.x-s.x), c=Math.cos(a), n=Math.sin(a), side=u=>(u.y-s.y)*c-(u.x-s.x)*n;
+  const sp=S.members.filter(u=>!u.dead&&u.def.attack==='acid').sort((p,q)=>side(p)-side(q)); sp.forEach((u,i)=>{ u.lane={a,off:(i-(sp.length-1)/2)*SCREEN.lane*TILE}; }); }
+/* where a Spitter walks to get at its shield's foe: its own lane (engage in 09-unit-behaviour.js), or null: straight at it */
+function spitLane(u,t,reach,s){ const L=u.lane; s=s||u.focusOf; if(!L||!s||t!==shieldFoe(s)) return null;
+  const off=Math.max(-reach*0.7,Math.min(reach*0.7,L.off)), back=Math.sqrt(Math.max(0,reach*reach*0.85-off*off)), c=Math.cos(L.a), n=Math.sin(L.a), x=t.x-c*back-n*off, y=t.y-n*back+c*off;
+  return walkableP(x,y)&&lineClear(x,y,t.x,t.y)&&Math.hypot(x-u.x,y-u.y)>6?{x,y}:null; }
+/* time for a Spitter to set off: it needs at least as long to come within range of the shield's foe as the shield needs to reach it
+   (a Brute that can charge covers the last BRUTE_CHARGE.max tiles faster) */
+function spitTime(u,s){ const t=shieldFoe(s); if(!t) return null; const C=BRUTE_CHARGE, v=Math.max(1,speedOf(s));
+  const way=Math.max(0,gapTo(s,t)-(s.def.range+(s.rangeBonus||0))*TILE-s.r*0.5), dash=C.on&&s.type==='brute'&&t.kind==='unit'&&t.def.bio&&!t.def.boss&&G.time>=(s.chargeCd||0)?Math.min(way,C.max*TILE):0;
+  const shield=(way-dash)/v+dash/(v*(1+C.speed)/2), p=way<12*TILE?(spitLanes(u.screen,s,t),spitLane(u,t,u.def.range*TILE+u.r*0.5,s)):null,
+    spit=(p?Math.hypot(p.x-u.x,p.y-u.y):Math.hypot(t.x-u.x,t.y-u.y)-t.r-u.def.range*TILE)/Math.max(1,speedOf(u));
+  return spit+SCREEN.spitLead>=shield?t:null; }
 /* a Spitter's foe: what its shield is fighting, if it can see to it */
 function spitFocus(u){ const s=u.focusOf; if(!s) return;
   if(s.dead||s.hidden||!SCREEN.focus){ u.focusOf=null; return; }
@@ -64,7 +81,7 @@ function screenThink(u,dt){ const S=u.screen;
   if(nearFoe(u,SCREEN.loose)){ screenFree(u); return false; }   /* the fight came to it: it fights */
   let s=null, bd=Infinity; for(const v of S.shields){ if(v.dead||v.downed||v.hidden) continue; const d=Math.hypot(v.x-u.x,v.y-u.y); if(d<bd){ bd=d; s=v; } }
   if(!s){ screenRelease(S); return false; }
-  if(u.def.attack==='acid'){ const f=shieldClose(s); if(f){ screenFree(u); u.focusOf=s; if(validTarget(u,f,false)) u.target=f; return false; } }   /* the shield is at its foe: the Spitters go for it at the same time */
+  if(u.def.attack==='acid'){ const f=shieldClose(s)||spitTime(u,s); if(f){ spitLanes(S,s,f); screenFree(u); u.focusOf=s; if(validTarget(u,f,false)) u.target=f; return false; } }   /* the shield is at its foe: the Spitters go for it at the same time */
   const rp=(s.target&&!s.target.dead?s.target:null)||(s.order&&s.order.target&&!s.order.target.dead?s.order.target:null)||(s.order&&s.order.x!=null?s.order:null)||S.goal||u.order;
   let dx=rp?rp.x-s.x:0, dy=rp?rp.y-s.y:0, L=Math.hypot(dx,dy);
   if(L<4){ if(s.screenDir){ dx=s.screenDir.x; dy=s.screenDir.y; L=1; } else { dx=s.x-u.x; dy=s.y-u.y; L=Math.hypot(dx,dy)||1; } }

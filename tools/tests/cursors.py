@@ -10,7 +10,7 @@ def check(n,c,v=''):
     global ok; print(n,'OK' if c else 'FAIL',v); ok&=bool(c)
 def start(pg,mid,rogue=False):
     J(pg,"()=>{ localStorage.removeItem('hc-view3d'); SKY3D.on=false; const L=[...MISSIONS,...SWARM_MISSIONS,...ROGUE_MISSIONS].find(m=>m.id==='%s'); __hc.startMission(L); }"%mid)
-    pg.wait_for_timeout(300); J(pg,"()=>{ if(ui.mode==='pause') pause(false); if(__hc.G.vars) __hc.G.vars.cardOpen=false; }"); pg.wait_for_timeout(150)
+    pg.wait_for_timeout(300); J(pg,"()=>{ if(ui.mode==='pause') pause(false); if(__hc.G.vars) __hc.G.vars.cardOpen=false; __hc.G.devPause=true; }")   # the game stands still: nobody walks off or takes the body between two looks; pg.wait_for_timeout(150)
 def kindAt(pg,wx,wy):
     # put the mouse on a world spot (2D) and let the cursor look again
     return J(pg,"""()=>{ const G=__hc.G, z=zoom2(); const sx=(%f-G.cam.x)*z, sy=(%f-G.cam.y)*z; ui.mouse.x=sx; ui.mouse.y=sy; ui.mouse.wx=%f; ui.mouse.wy=%f; ui.mouse.inWin=true;

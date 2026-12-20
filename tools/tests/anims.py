@@ -73,7 +73,7 @@ with sync_playwright() as p:
     check('landed (ring)', J(pg,"()=>!_lz.flight"), '')
     # 9. dev panel tab
     J(pg,"()=>{ devToggle(true); dev.tab='fx'; devRender(); }"); pg.wait_for_timeout(200)
-    check('dev tab', J(pg,"()=>document.querySelector('#dev .dv-body').innerText.includes('igniteDps')"), '')
+    check('dev tab', J(pg,"()=>document.querySelector('#dev .dv-body').textContent.includes('igniteDps')"), '')
     if SHOT: pg.screenshot(path=f'{SHOT}/dev.png')
     b.close()
 print(errs); print('ALL OK' if ok and not errs else 'FAIL')

@@ -117,7 +117,7 @@ CAMERA='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m
   const c=viewCenter(), live=brood.filter(b=>!b.dead), bx=live.reduce((a,b)=>a+b.x,0)/live.length, by=live.reduce((a,b)=>a+b.y,0)/live.length;
   ok(G.sel.every(e=>brood.includes(e))&&!G.sel.includes(sd),'after the kill the selection is still your brood');
   ok(Math.hypot(c.x-bx,c.y-by)<4*TILE,'the camera stays on that brood ('+(Math.hypot(c.x-bx,c.y-by)/TILE).toFixed(1)+' tiles off; Husk '+(Math.hypot(c.x-u.x,c.y-u.y)/TILE).toFixed(1)+')');
-  selectEntities([],false); G.following=true; step(3); const c2=viewCenter(); ok(Math.hypot(c2.x-u.x,c2.y-u.y)<4*TILE,'nothing selected: the camera follows your Husk again');
+  selectEntities([],false); endShowcase(); G.following=true; step(6); const c2=viewCenter(); const edge=(v,half,size)=>Math.max(half,Math.min(size*TILE-half,v)), ex=edge(u.x,viewW()/2,G.map.w), ey=edge(u.y,viewPlayH()/2,G.map.h);   /* the picture stops at the edge of the map */ ok(Math.hypot(c2.x-ex,c2.y-ey)<4*TILE,'nothing selected: the camera follows your Husk again');
   }catch(e){ out.push('FAIL error '+e.message+' '+e.stack.split('\\n')[1]); } return out.join('\\n'); }'''
 res=[]
 with sync_playwright() as p:

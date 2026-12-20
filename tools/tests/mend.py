@@ -11,6 +11,7 @@ HEAD='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{
   swarm=()=>__hc.G.ents.filter(e=>!e.dead&&e.faction==='swarm'&&e.kind==='unit').length, calm=()=>{ for(const e of __hc.G.ents) if(e.faction==='swarm'&&e.kind==='unit') e.dead=true; },
   eng=()=>__hc.G.ents.find(e=>!e.dead&&e.type==='engineer'), lz=()=>__hc.G.ents.find(e=>!e.dead&&e.def&&e.def.reinforce&&!e.noOrders),
   site=t=>__hc.G.ents.find(e=>!e.dead&&e.type==='mendsite'&&(!t||e.tag===t)), tile=(x,y)=>__hc.G.map.tiles[y*__hc.G.map.w+x], said=r=>__hc.G.msgs.some(m=>r.test(m.text||m.t||'')),
+  tank=c=>{ const [x,y,w,h]=DUST_TANKS.box; for(let j=0;j<h;j++) for(let i=0;i<w;i++) if(tile(x+i,y+j)!==c) return false; return true; },   /* the torn tanks, wherever Von put them on the map */
   obj=id=>__hc.G.objectives.find(o=>o.id===id), hive=w=>__hc.G.ents.find(h=>!h.dead&&h.type==='hive'&&(w?h.x/TILE<30:h.x/TILE>50)),
   start=()=>{ __hc.startMission(MISSIONS.find(m=>m.id==='dust-landing')); const G=__hc.G; step(0.5); calm(); for(const u of corps()){ u.invuln=true; tp(u,44,34); } G.vars.ambushAt=null; G.vars.ambush=[];
     const r=makeBuilding('relay','corps',36,34,true); r.invuln=true; step(1.5); G.vars.relayUp=true; if(!G.vars.drop1){ G.vars.drop1=true; G.vars.drop1At=G.time; } G.vars.guardAsk=true; G.vars.guarded=true; step(0.6); return G; },
@@ -23,11 +24,11 @@ CASES=[
   const c=lz().flight.cargo.slice().sort().join(','); ok(c==='pyro,trooper,trooper,trooper','three Troopers and a Pyro, no second Engineer yet ('+c+')');
   for(let i=0;i<60&&!G.ents.some(e=>!e.dead&&e.flarePack);i++){ calm(); step(1); } const k=G.ents.find(e=>!e.dead&&e.flarePack); ok(!!k,'a pack of flares on the pad'); const f0=G.flares;
   if(k){ tp(corps().find(u=>u.type==='trooper'),k.x/TILE-0.5,k.y/TILE-0.5); step(0.5); ok(G.flares===f0+DUST_FLARES&&k.dead,'a Trooper takes it: '+f0+' -> '+G.flares); }'''),
-('the tanks, before the doors','''const G=start(); const b=site('tanks'); ok(b&&b.size===2&&obj('tanks')&&obj('tanks').state==='active','site and objective'); ok(tile(30,33)==='U','torn');
-  const e=eng(); tp(e,29,35); for(let i=0;i<20;i++){ calm(); step(0.5); } ok(b.hp===0&&!e.order,'he stands next to it and does not start by himself');
+('the tanks, before the doors','''const G=start(); const b=site('tanks'); ok(b&&b.size===2&&obj('tanks')&&obj('tanks').state==='active','site and objective'); ok(tank('U'),'torn');
+  const e=eng(); tp(e,DUST_TANKS.box[0]-1,DUST_TANKS.box[1]+2); for(let i=0;i<20;i++){ calm(); step(0.5); } ok(b.hp===0&&!e.order,'he stands next to it and does not start by himself');
   e.kit={tag:'breach',name:'Breaching kit'}; G.vars.kitOut=true; step(4); ok(G.api.charge('breach')===null,'kit in hand, tanks torn: no Breach point'); ok(said(/First the gas tanks/),'Varga says why');
   calm(); click(b); ok(e.order&&e.order.type==='repair','right-click: he goes to work'); step(3); ok(swarm()>0,'the noise brings a group ('+swarm()+')'); calm(); ok(b.status&&/REPAIR/.test(b.status.txt),'label '+(b.status&&b.status.txt));
-  let s=3; for(;s<40&&site('tanks');s+=0.5){ calm(); step(0.5); } ok(s>13&&s<20,'about 15 s ('+s+')'); ok(tile(30,33)==='G'&&tile(31,34)==='G','whole again'); ok(!G.map.struct.silos.some(q=>q.dmg),'drawn whole'); ok(!walkableT(30,33),'still blocks');
+  let s=3; for(;s<40&&site('tanks');s+=0.5){ calm(); step(0.5); } ok(s>13&&s<20,'about 15 s ('+s+')'); ok(tank('G'),'whole again'); ok(!G.map.struct.silos.some(q=>q.dmg),'drawn whole'); ok(!walkableT(DUST_TANKS.box[0],DUST_TANKS.box[1]),'still blocks');
   step(1); ok(obj('tanks').state==='done','objective done'); step(4); ok(G.api.charge('breach')==='site','now the Breach point appears');'''),
 ('the main runs to both hives','''const G=start(); const L=G.map.struct; ok(L.mains.length>=6,'breaks on the map: '+L.mains.length); const P=Object.fromEntries(DUST_PIPES.map(p=>[p.id,p])); ok(DUST_PIPES.every(p=>{ for(let j=0;j<p.box[3];j++) for(let i=0;i<p.box[2];i++) if(tile(p.box[0]+i,p.box[1]+j)!=='Z') return false; return true; })&&tile(DUST_TANKS.box[0],DUST_TANKS.box[1])==='U','every break of the mission lies on a break of the map: '+DUST_PIPES.map(p=>p.id+' '+p.at.x+','+p.at.y).join(' · '));
   ok(P.mouth.at.y>28&&P.tunnel.at.y>15&&P.tunnel.at.y<30&&P.west.at.y<14&&P.west.at.x<35&&P.east.at.y<14&&P.east.at.x>50,'each in its own place');
@@ -44,8 +45,8 @@ CASES=[
   for(const r of G.ents) if(r.type==='relay') { r.invuln=false; kill(r,null); } lz().flight=null; for(const u of corps()) if(u.type==='engineer') u.dead=true; step(1); ok(!G.vars.pipesDone&&G.markers.some(m=>m.id==='flare'),'no tower: a flare is asked');
   for(const u of corps()) if(u.type!=='medic') u.dead=true; step(2); ok(!G.over&&G.vars.pipesDone&&obj('pipes').state==='failed'&&!G.ents.some(e=>!e.dead&&/^pipe-/.test(e.tag||'')),'only a Medic left: the repair is let go'); step(1); ok(G.vars.extract,'and the Icarus comes anyway');'''),
 ('save and load, and a new game','''const G=start(); mend('tanks'); nests(true); mend('pipe-mouth'); const b=site('pipe-tunnel'); b.hp=b.maxHp*0.5; ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame(),'loaded'); const G2=__hc.G; step(0.3);
-  ok(tile(30,33)==='G'&&tile(44,31)==='H'&&walkableT(44,31)&&tile(...Object.values(DUST_PIPES.find(p=>p.id==='tunnel').at))==='Z','mended stays mended, the rest broken'); const b2=site('pipe-tunnel'); ok(b2&&b2.hp>=b2.maxHp*0.5,'half done stays half done'); ok(G2.map.struct.mains.length===MAPS.canyons.layout.join('').replace(/[^Z]/g,'').length/3-1,'drawn so');
-  goMenu('menu'); __hc.startMission(MISSIONS.find(m=>m.id==='dust-landing')); ok(tile(30,33)==='U'&&tile(44,31)==='Z'&&!walkableT(44,31),'a new game starts broken'); ok(!__hc.G.map.struct.ok,'red lamp');
+  ok(tank('G')&&tile(44,31)==='H'&&walkableT(44,31)&&tile(...Object.values(DUST_PIPES.find(p=>p.id==='tunnel').at))==='Z','mended stays mended, the rest broken'); const b2=site('pipe-tunnel'); ok(b2&&b2.hp>=b2.maxHp*0.5,'half done stays half done'); ok(G2.map.struct.mains.length===MAPS.canyons.layout.join('').replace(/[^Z]/g,'').length/3-1,'drawn so');
+  goMenu('menu'); __hc.startMission(MISSIONS.find(m=>m.id==='dust-landing')); ok(tank('U')&&tile(44,31)==='Z'&&!walkableT(44,31),'a new game starts broken'); ok(!__hc.G.map.struct.ok,'red lamp');
   mendTiles([43,31,3,1],'H'); __hc.startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-waking')); ok(tile(44,31)==='Z','and so does The Waking'); goMenu('menu');'''),
 ]
 res=[]
@@ -64,7 +65,7 @@ with sync_playwright() as p:
             pg.evaluate(f"()=>{{ const G=__hc.G; G.seen.fill(1); G.vis.fill(1); G.cam.x={x}*TILE-viewW()/2; G.cam.y={y}*TILE-viewPlayH()/2; clampCam(); }}"); pg.wait_for_timeout(900); pg.screenshot(path=f'/tmp/mend/{view}-{nm}.png')
     r=pg.evaluate("""()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), G=__hc.G; ok(V3.on&&V3.kit,'3D on'); const b=G.ents.find(e=>!e.dead&&e.tag==='pipe-tunnel'), g=V3.objs.get(b); ok(!!g,'the site is there in 3D');
       const s=v3Screen(b.x,b.y,0.4), w=toWorld(s.x,s.y), t=entityAt(w.x,w.y,e=>e.kind!=='crate'); ok(t===b,'a click on the pipe in 3D finds it ('+(t&&t.type)+')'); const k0=V3.kit, n0=V3.kit.leaks.length;
-      const t0=performance.now(); for(const q of G.ents.filter(e=>!e.dead&&e.type==='mendsite')){ q.dead=true; mendTiles(q.box,q.ch); } mendTiles([30,33,2,2],'G'); G.api.pipesOk(); out.push('     rebuilt 6 times in '+Math.round(performance.now()-t0)+' ms');
+      const t0=performance.now(); for(const q of G.ents.filter(e=>!e.dead&&e.type==='mendsite')){ q.dead=true; mendTiles(q.box,q.ch); } mendTiles(DUST_TANKS.box,'G'); G.api.pipesOk(); out.push('     rebuilt 6 times in '+Math.round(performance.now()-t0)+' ms');
       ok(V3.kit!==k0&&V3.kit.leaks.length<n0&&V3.kit.anim[0].ok,'the 3D pipes are built again: fewer leaks ('+n0+' -> '+V3.kit.leaks.length+'), green lamp'); return out.join('\\n'); }""")
     print('-- 3D'); print(r); res.append(r)
     for nm,x,y in (('mouth',44,32),('tanks',32,34),('west',29,9),('split',42,9),('east',60,9)):

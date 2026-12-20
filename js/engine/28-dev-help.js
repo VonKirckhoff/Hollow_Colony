@@ -862,6 +862,8 @@ const DEV_HELP = {
   'SCREEN|idle':'Seconds a shield may stand with nothing to do before the ones behind it are let loose.',
   'SCREEN|spitFlee':'A Spitter backs off once an enemy fighter comes within this many tiles.',
   'SCREEN|spitBack':'Tiles further a Spitter backs off, past spitFlee, before it spits again.',
+  'SCREEN|spitLead':'Seconds a Spitter sets off early, so that its acid lands with the first blow of the Brute it walks behind.',
+  'SCREEN|lane':'Tiles between the places the Spitters of one group spit from, so they do not shove each other out of range.',
   'SCREEN|spitGo':'Spitters are let loose once their shield is this many tiles from striking its foe, so the acid lands with the first blow.',
   'SCREEN|focus':'1 = a Spitter spits at whatever its shield is fighting (0 = at the nearest enemy).',
   'SCREEN|spitLag':'Tiles a Spitter stays behind the middle of its pack (a group without a shield).',

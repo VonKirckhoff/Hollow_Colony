@@ -110,7 +110,7 @@ function engage(u,dt,hold){
   if(dd<=reach){ u.path=null; u.goal=null; if(u.cd<=0) fire(u,t); }
   else if(hold){ u.target=null; }
   else if(u.slotLeash!=null&&!(u.order&&u.order.type==='attack')&&slotLeashed(u,t)){ u.target=null; }   /* a squad that keeps its shape (The Hollow Choir): no chasing far from his place */
-  else goTo(u,t.x,t.y,dt,0.5);
+  else { const p=u.lane?spitLane(u,t,reach):null; goTo(u,p?p.x:t.x,p?p.y:t.y,dt,0.5); }   /* a Spitter behind a Brute: its own place to spit from (12b-brood-screen.js) */
 }
 /* u.slotLeash: a soldier in formation only goes after a target he can shoot from at most that many tiles from his place */
 function slotLeashed(u,t){ const s=formationSpot(u), f=u.formation, p=s||(f&&f.at); if(!p) return false; const rg=(u.def.range+(u.rangeBonus||0))*TILE+u.r*0.5, L=(u.slotLeash+(s?0:3))*TILE;   /* no place of his own (it lies under a structure): the middle of the squad, a bit wider */

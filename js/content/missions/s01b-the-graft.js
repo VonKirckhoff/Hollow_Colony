@@ -107,11 +107,11 @@ SWARM_MISSIONS.push(
       { when:g=>g.time>0.2, do:g=>{ const h=hives()[0]; g.vars.hive=h;
           const f=freeTilesNear(Math.floor(h.x/TILE)+9,Math.floor(h.y/TILE)+1,1)[0]; makeBody({x:(f.x+.5)*TILE,y:(f.y+.5)*TILE,def:UNITS.trooper,face:-1});
           const b=G.ents[G.ents.length-1]; b.avatarBody=true; b.t=9999; g.vars.body=b;
-          const d=makeUnit('drone','swarm',b.x+TILE*1.5,b.y); d.role='hunt'; d.claim=b; d.claimMode='haul';
+          const d=makeUnit('drone','swarm',b.x+TILE*1.5,b.y); d.role='hunt'; d.claim=b; d.claimMode='haul'; d.invuln=true; g.vars.bearer=d;   /* nothing may stop it on the way (a bull used to gore it now and then, and the body never came home) */
           for(const at of [{x:24,y:11},{x:28,y:13}]) makeBull(g.spawn('grazer',at,3,{faction:'wild'})[2]);
           centerOn(h.x+4*TILE,h.y+TILE); } },
       { when:g=>g.time>1, do:g=>g.brood_say('One of them comes home with us. When he lies in the hypha, the nest spits you onto him.') },
-      { when:g=>g.vars.body&&g.vars.body.home&&!g.vars.hatched, do:g=>{ g.vars.hatched=true; const b=g.vars.body; setAvatar(b); centerOn(b.x,b.y);
+      { when:g=>g.vars.body&&g.vars.body.home&&!g.vars.hatched, do:g=>{ g.vars.hatched=true; const b=g.vars.body; if(g.vars.bearer) g.vars.bearer.invuln=false; setAvatar(b); centerOn(b.x,b.y);
           g.brood_say('The nest spits you onto him. The threads crawl over him and pull him under. If the soft ones come close, it stops: keep them away.'); } },
       // the life, stage by stage
       { repeat:true, when:()=>true, do:g=>{ const st=avatarStage(), u=G.avatar, last=g.vars.stage;
@@ -154,7 +154,10 @@ SWARM_MISSIONS.push(
       // the hunters go where they last saw it, if it is close enough to track
       { repeat:true, when:g=>g.vars.hunters&&g.time>(g.vars.huntAt||0), do:g=>{ g.vars.huntAt=g.time+8; const sd=graftSeedling(), u=avatarAlive()&&G.avatar.kind==='unit'?(sd&&sd.rootT!=null?sd:G.avatar):sd; if(!u) return;   /* the Husk, the Seedling once it roots or the Husk is gone */
           const hs=g.vars.hunters.filter(h=>!h.dead&&!h.downed); if(!hs.length) return; const near=hs.some(h=>dist(h,u)<16*TILE);
-          g.orderCorps(hs,near?{x:Math.floor(u.x/TILE),y:Math.floor(u.y/TILE)}:'3','amove'); } }
+          g.orderCorps(hs,near?{x:Math.floor(u.x/TILE),y:Math.floor(u.y/TILE)}:'3','amove'); } },
+      // nobody brings the body home any more (an old save in which its Scuttler had died): the nest sends another one (last in the list: a save keeps the triggers by index)
+      { repeat:true, when:g=>g.time>1&&g.vars.body&&!g.vars.hatched&&!g.vars.body.dead&&!g.vars.body.home&&!(g.vars.bearer&&!g.vars.bearer.dead&&g.vars.bearer.claim===g.vars.body), do:g=>{ const b=g.vars.body, h=g.vars.hive, f=h&&!h.dead&&freeTilesNear(Math.floor(h.x/TILE)+3,Math.floor(h.y/TILE)+1,1)[0]; if(!f) return;
+          const d=makeUnit('drone','swarm',(f.x+.5)*TILE,(f.y+.5)*TILE); d.role='hunt'; b.carrier=null; d.claim=b; d.claimMode='haul'; d.invuln=true; g.vars.bearer=d; } }
     ]
   }
 );
