@@ -102,6 +102,12 @@ with sync_playwright() as p:
     o=r[0]; check('he says the name out loud: Blaar her own line, the others take turns, ENDGAME deep, Pepper at the first petting only', [x[1] for x in o]==["Good girl. I'll call you Blaar.","I'm gonna call you Bella.","You need a name. How about... Clover?","Look at the size of you... ENDGAME.","I'm gonna call you Bruno.","White as salt... so I'll call you Pepper.","Hey, little one. I'm gonna call you Pepper.","Aww, look at you! Hello, Pepper.","White as salt... so I'll call you Pepper."] and o[0][2]=="Good girl. I'll call you Blahr." and o[3][2]=='Look at the size of you.|Endgame.' and o[3][3]==0 and r[1]==0 and r[2] and 'Duke' not in r[3] and 'Hannibal' in r[3], r)
     r=J(pg,"""()=>{ const bad=[]; let n=0; for(const L of [MISSIONS,SWARM_MISSIONS,ROGUE_MISSIONS]) for(const m of L){ SKY3D.on=false; startMission(m); G.skyHold=false; G.devPause=true; ui.mode='game'; for(let i=0;i<30;i++) __hc.update(1/30); const g=G.ents.filter(isGrazer), b=g.filter(isBull); if(!g.length) continue; n++; if(b.length<Math.max(1,G.map.wild.length)||b.length>=g.length||b.some(q=>q.sprite!=='grazerbull'||q.maxHp!==160)) bad.push([m.id,g.length,b.length]); } return [n,bad]; }""")
     check('every mission with a herd has a bull for each herd, black, 4 x the health', r[0]>=9 and not r[1], r)
+    for kase in ('cut short','on loan'):
+        start('C','hold-kappa')
+        r=J(pg,"""()=>{ const loan=%s; _c.dead=true; const k=cow(-2,0.5); Object.assign(k,{calf:true,named:CALF_NAME,sprite:'grazerwhite',mum:_c,dad:_c,r:5,met:true,tripAt:G.time+99}); const a=calfBoss(k); if(loan) k.pet={by:_s,loan:true};
+          petOrder([_s],k); let on=0; run(14,()=>{ if(_s.order&&_s.order.on) on+=1/30; if(!loan&&on>1) _s.order=null; return !!(_s.order&&_s.order.type==='pet'); }); const own=calfBoss(k)===_s; let q=null,bl=0; for(let i=0;i<300;i++){ const x=_s.x+rand(-16,16)*TILE,y=_s.y+rand(-16,16)*TILE; if(!walkableP(x,y)) continue; const p=findPath(_s.x,_s.y,x,y), d=Math.hypot(x-_s.x,y-_s.y); if(p&&p.length&&d>bl){ bl=d; q={x,y}; } }
+          moveGroup([_s],q.x,q.y,'move'); run(30); return [!!a,own,+(bl/TILE).toFixed(0),+(dist(_s,k)/TILE).toFixed(1)]; }""" % ('true' if kase=='on loan' else 'false'))
+        check(f'an orphan calf is his from the first stroke and follows him ({kase})', not r[0] and r[1] and r[2]>11 and r[3]<10.5, r)
     start('C','hold-kappa')
     pg.evaluate("()=>{ window._ro=ui.roster&&ui.roster.self; if(ui.roster) ui.roster.self={ name:'Testa Rossa' }; }")
     start('C','night-shift')

@@ -43,9 +43,12 @@ const SAY_AS={ Blaar:'Blahr' };
 function nameSpeech(u,name,bull){ if(!u||u.dead) return; if(name==='Endgame'){ nameSay(u,'Look at the size of you... ENDGAME.',[['Look at the size of you.'],['Endgame.',true]]); return; }
   const k=NAME_LINES[name]?name:name===CALF_NAME?'calf':bull?'bull':'cow', L=NAME_LINES[k], said=store.get('hc-name-lines',{}), i=said[k]||0; said[k]=i+1; store.set('hc-name-lines',said);
   nameSay(u,L[i%L.length].replace('{n}',name),[[L[i%L.length].replace('{n}',SAY_AS[name]||name)]]); }
+/* the calf is his from the very first stroke (Dec 2026): also when the stroking is cut short (the Brood in sight, a hit, a new order), and no longer on loan
+   for a flare (petFetch), or it would go on listening to whoever petted its parents, and to nobody once they are dead */
+function calfBind(u,c){ if(!c.pet) c.pet={}; c.pet.by=u; delete c.pet.loan; if(c.pet.mode!=='fetch') petTo(c,'romp'); }
 function petCounted(u,c,short){ const S=petState(), T=G.time;
   const site=G.ents.find(e=>!e.dead&&e.site==='evac'&&!e.cowNote&&dist(e,c)<PETX.noteNear*TILE); if(site){ site.cowNote=true; petNote(); }
-  if(c.calf){ if(!short){ c.visit=null; c.nap=0; c.visitAt=T+PETX.calfVisit; if(!c.met){ c.met=true; nameSpeech(u,CALF_NAME); } } petSay(c,c.named||CALF_NAME,2.5); SFX.play('calfMoo',c.x,c.y); return; } if(c.named) petSay(c,c.named,2.5); if(short) return;
+  if(c.calf){ if(!short){ calfBind(u,c); c.visit=null; c.nap=0; c.visitAt=T+PETX.calfVisit; if(!c.met){ c.met=true; nameSpeech(u,CALF_NAME); } } petSay(c,c.named||CALF_NAME,2.5); SFX.play('calfMoo',c.x,c.y); return; } if(c.named) petSay(c,c.named,2.5); if(short) return;
   c.petTimes=(c.petTimes||[]).filter(t=>T-t<PETX.nameIn); c.petTimes.push(T);
   if(!c.named&&c.petTimes.length>=3){ c.named=isBull(c)?BULL_NAMES[(S.bulls=(S.bulls||0)+1)-1]||'Endgame':PET_NAMES[S.names++%PET_NAMES.length]; petSay(c,c.named,6); nameSpeech(u,c.named,isBull(c));
     for(let i=0;i<14;i++) G.fx.push({k:'spark',x:c.x+rand(-10,10),y:c.y-rand(8,26),vx:rand(-40,40),vy:rand(-70,-10),t:0.9,max:0.9,col:pick(['#ffe27a','#ff9ac0','#ffffff','#b9a6ff'])}); }
