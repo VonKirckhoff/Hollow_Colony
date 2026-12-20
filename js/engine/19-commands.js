@@ -69,7 +69,9 @@ function smartCommand(wx,wy){ if(G.side==='swarm'){ swarmRight(wx,wy); return; }
   if(cb){ cremateOrder(units,cb,!!ui.shift); const rest=units.filter(u=>!isCremator(u)); if(rest.length){ leaveFormation(rest); moveGroup(rest,wx,wy,'move'); } return; }   /* Cremate: the Pyros burn it, the rest go and stand by it */
   if(t && t.faction==='corps' && t.kind==='building' && t.type==='sentry' && t.built && t.hp>=t.maxHp && units.some(u=>u.def.builder&&!u.carry)){ packSentry(t); const rest=units.filter(u=>!u.def.builder); if(rest.length) moveGroup(rest,wx,wy,'move'); return; }
   if(t && t.faction==='corps' && t.kind==='building' && (t.hp<t.maxHp||!t.built)){ const eng=units.filter(u=>u.def.builder);
-    if(eng.length){ const stay=G.mission.repairStay; for(const u of eng){ const back=stay?repairPlace(u):null; u.order={type:'repair',target:t}; if(back) u.order.back=back; u.path=null; u.goal=null; }
+    if(eng.length){ const stay=G.mission.repairStay, first=eng.slice().sort((a,b)=>dist(a,t)-dist(b,t))[0];
+      for(const u of eng){ const back=stay?repairPlace(u):null; u.order={type:'repair',target:t}; if(back) u.order.back=back;
+        if(u!==first&&!t.def.noBlock){ u.order.auto=true; u.order.from={x:t.x,y:t.y}; }   /* the nearest one mends it; the others look for work of their own near it, and help when there is none (pickRepair in 09; not at a mendsite, where two work twice as fast) */ u.path=null; u.goal=null; }
       if(stay){ anyBarker(eng,'build'); G.pings.push({x:t.x,y:t.y,t:2.2,col:'#ffb347'}); return; }   /* mission.repairStay: the rest keep their places and orders */
       const rest=units.filter(u=>!u.def.builder); if(rest.length) moveGroup(rest,wx,wy,'move'); return; } }
   leaveFormation(units); moveGroup(units,wx,wy,'move'); SFX.play('ack'); startFollow();

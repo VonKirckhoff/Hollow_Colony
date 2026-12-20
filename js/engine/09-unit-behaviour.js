@@ -55,8 +55,8 @@ function updateUnit(u,dt){
   if(d.heal){ medicThink(u,dt); return; }
   if(d.builder && (!u.order||u.order.type==='hold')){ u.repScan=(u.repScan||0)-dt;   /* Engineers keep looking after structures, also when defensive */ if(u.repScan<=0){ u.repScan=0.5;
       // Idle engineers repair damaged structures (and finish construction sites) nearby on their own.
-      const b=nearestOf(u,e=>e.kind==='building'&&!e.def.noBlock&&e.faction===u.faction&&(e.hp<e.maxHp||(e.kind==='building'&&!e.built))&&!(e.ntSite&&!e.built)&&!(u.spread&&G.ents.some(o=>o!==u&&!o.dead&&o.def&&o.def.builder&&o.order&&o.order.target===e))&&dist(u,e)<d.autoRepair*TILE);   /* a spread-out Engineer (Needle and Thread) never works on what another one is on */   /* a site Needle and Thread's garrison rebuilds: only through ntRebuild (it stops under fire) */
-      if(b){ u.order={type:'repair',target:b,auto:true}; u.target=null; u.path=null; u.goal=null; } } }
+      const b=pickRepair(u);   /* the most urgent one no other Engineer is on (REPAIR_FIRST) */
+      if(b){ u.order={type:'repair',target:b,auto:true,from:{x:u.x,y:u.y}}; u.target=null; u.path=null; u.goal=null; } } }
   if(d.builder && u.order && (u.order.type==='build'||u.order.type==='repair'||u.order.type==='pack'||u.order.type==='dismantle')){ builderThink(u,dt); return; }
   if(u.order && u.order.type==='cremate'){ cremateThink(u,dt); return; }   /* a Pyro on a Cremate order (22-squad-life.js) */
   let o=u.order;
@@ -354,6 +354,8 @@ function builderThink(u,dt){
     }
     goTo(u,cx,cy,dt); return;
   }
+  if(o.auto){ u.repScan=(u.repScan||0)-dt; if(u.repScan<=0){ u.repScan=0.5; const n=pickRepair(u);   /* something more urgent, or work of his own: he switches */
+    if(n){ u.order={type:'repair',target:n,auto:true,from:o.from}; if(o.back) u.order.back=o.back; u.path=null; u.goal=null; return; } } }
   const b=o.target;
   const done=b&&(b.kind==='unit'||b.built);
   if(!alive(b) || (done && b.hp>=b.maxHp)){ u.order=null; u.home={x:u.x,y:u.y}; if(o.type==='repair'&&!rejoinFormation(u)&&o.back&&!formationSpot(u)) repairReturn(u,o.back); return; }   /* repair done: back into his place */
@@ -372,6 +374,28 @@ function builderThink(u,dt){
     if(b.progress>=1){ b.built=true; b.progress=1; sentryUnfolds(b); const mine=b.faction===G.side; if(!b.deploy&&mine){ G.stats.built++; gainXP(u,VET_XP.build); G.builtDone=G.builtDone||{}; G.builtDone[b.type]=true; } b.deploy=false; if(mine||isVisible(b)) SFX.play('complete',b.x,b.y); if(mine) say('Engineer',`${bd.name} online.`,'sys'); G.selDirty=true; }   /* another side's (Needle and Thread's garrison rebuilding): no message, no stats */
   } else { const rr=Math.min(b.maxHp-b.hp,d.repair*dt*(hasPerk(u)?PERKS.engineer.speed:1)); b.hp+=rr; if(u.vet){ u.vet.repaired=(u.vet.repaired||0)+rr; u.vet.rb=(u.vet.rb||0)+rr; if(u.vet.rb>=VET_XP.repairPerXp){ u.vet.rb-=VET_XP.repairPerXp; gainXP(u,1); } } }
 }
+
+/* Which structure an Engineer sees to by himself (Dec 2026). The lowest number in REPAIR_FIRST goes first, then the nearest. Every Engineer takes
+   work of his own: what another one is on (building, mending, folding up, taking apart) is left to him, and only when nothing else needs
+   mending does he lend a hand (never a spread-out one, Needle and Thread). While he works on something he chose himself (order.auto) he
+   looks again every half second: something more urgent, or two of them on one thing while another needs mending, and he switches.
+   A better placed Engineer who is free for it goes instead. A repair the player orders (no order.auto) is always finished first.
+   order.from: where he started; he looks within autoRepair tiles of that, so he does not wander off from one repair to the next. */
+const REPAIR_FIRST = { sentry:1, relay:2, other:3, barricade:4 };
+function repairRank(b){ return REPAIR_FIRST[b.type]??REPAIR_FIRST.other; }
+function needsRepair(u,e){ return !e.dead&&e.kind==='building'&&!e.def.noBlock&&e.faction===u.faction&&(e.hp<e.maxHp||!e.built)&&!(e.ntSite&&!e.built); }   /* a site Needle and Thread's garrison rebuilds: only through ntRebuild (it stops under fire) */
+function repairReach(u,e){ const p=u.order&&u.order.from||u; return Math.hypot(p.x-e.x,p.y-e.y)<u.def.autoRepair*TILE; }
+function pickRepair(u){
+  const todo=G.ents.filter(e=>needsRepair(u,e)&&repairReach(u,e)); if(!todo.length) return null;
+  const eng=G.ents.filter(o=>o!==u&&!o.dead&&!o.downed&&!o.aboard&&!o.hidden&&o.kind==='unit'&&o.faction===u.faction&&o.def.builder);
+  const on=(o,e)=>!!o.order&&o.order.target===e, taken=e=>eng.some(o=>on(o,e));
+  const wants=(o,e)=>{ const q=o.order; if(!q||q.type==='hold') return true;   /* idle: anything */
+    if(q.type!=='repair'||!q.auto||q.target===e) return false; if(!alive(q.target)) return true;
+    return repairRank(e)<repairRank(q.target)||(o!==u&&on(u,q.target))||eng.some(x=>x!==o&&on(x,q.target)); };
+  const free=todo.filter(e=>!taken(e)&&wants(u,e)).sort((a,b)=>repairRank(a)-repairRank(b)||dist(u,a)-dist(u,b));
+  const own=free.find(e=>!eng.some(o=>!(o.feral>0)&&!(o.stunT>0)&&wants(o,e)&&repairReach(o,e)&&dist(o,e)<dist(u,e)));
+  if(own||free.length||u.spread||(u.order&&u.order.type==='repair')) return own||null;
+  return todo.filter(e=>!eng.some(o=>on(o,e)&&(o.order.type==='pack'||o.order.type==='dismantle'))).sort((a,b)=>repairRank(a)-repairRank(b)||dist(u,a)-dist(u,b))[0]||null; }
 
 /* Where an Engineer stands to build or repair a structure: on a free spot around it, as far as possible on the side of
    his squad and away from the Mycelium, without a long walk round. Every spot within reach of the structure gets a score:
