@@ -40,6 +40,10 @@ with sync_playwright() as p:
     check('the message sounds out', r['heard'].startswith('.'+'.-'+'.-.'+'-'+'....'),r['heard'])
     check('a beacon torn down takes its beams along', r['down']==['0-2'],r['down'])
     check('help for every number in the dev panel', J("()=>[['BEACON',BEACON],['UPLINK_FX',UPLINK_FX],['HIGH_GROUND',HIGH_GROUND]].every(([k,o])=>DEV_ROOTS[k]===o&&Object.keys(o).every(q=>DEV_HELP[k+'|'+q]))"))
+    # the dev panel's button
+    r=J("""()=>{ const bs=HG(false), press=()=>document.querySelector('#dev [data-dv="beacons"]'); devToggle(true); dev.tab='live'; devRender(); const b=press(); bs[1].wrecked=true; const n0=roamCount(); b.click(); T(20); const up=bs.every(b=>b.owned&&!b.wrecked), sends=netFade('up')>0.9&&G.netAt!=null&&G.vars.phase2, calm=roamCount()<=n0;
+      startMission(MISSIONS.find(m=>m.id==='hold-kappa')); G.paused=true; devToggle(true); devRender(); const none=!press(); devToggle(false); return { up, sends, calm, none }; }""")
+    check('dev panel: All beacons online starts the transmission, only where there are beacons', all(r.values()),r)
     # Signal in the Dark and Hunted
     r=J("""()=>{ startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-signal')); G.paused=true; T(1); const bs=beacons(), on=bs.length===3&&bs.every(b=>b.owned), eng=G.api.corps().find(u=>u.def.builder); const u=G.api.corps().filter(u=>dist(u,bs[0])<8*TILE); G.ents.filter(e=>e.type==='sentry'&&dist(e,bs[0])<6*TILE).concat(u).forEach(e=>e.dead=true); T(0.1);
       const ds=[0,1,2,3,4].map(i=>makeUnit('drone','swarm',bs[0].x+80+i*14,bs[0].y+60)); ds.forEach(d=>{ d.role='brood'; d.mine=true; }); G.sel=ds; swarmRight(bs[0].x,bs[0].y); let t=0; while(bs[0].owned&&t<90){ T(1); t++; } const down=!bs[0].owned, txt=G.objectives[0].text; ds.forEach(d=>d.dead=true); let k=0; while(!bs[0].owned&&k<150){ T(1); k++; } const back=bs[0].owned; G.sel=[];
