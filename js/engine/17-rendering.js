@@ -9,7 +9,15 @@ function resize(){
   if(G) sizeMinimap();
 }
 function sizeMinimap(){ const wrap=$('#minimap-wrap').getBoundingClientRect(); const box=Math.max(60,Math.min(wrap.width,wrap.height)-6);
-  const s=Math.min(box/G.map.w,box/G.map.h); mm.width=Math.floor(G.map.w*s); mm.height=Math.floor(G.map.h*s); mm.style.width=mm.width+'px'; mm.style.height=mm.height+'px'; G.mmScale=s; }
+  const s=Math.min(box/G.map.w,box/G.map.h); mm.width=mm.height=Math.floor(box); mm.style.width=mm.style.height=mm.width+'px'; G.mmScale=s; }
+/* The minimap turns along with the 3D camera (Dec 2026): what is up on the screen is up on the minimap, and on the motion tracker and
+   Hive Sense. viewTurn() = how far (radians, 0 in 2D); mmView() = where the map lies in the square canvas: shrunk just enough to keep every
+   corner in view (full size at each quarter turn); mmTo: map px → canvas px, mmFrom: canvas px → map px. */
+function viewTurn(){ const a=(typeof v3Active==='function'&&v3Active())?(V3.yawR||0):0, q=Math.round(a/(Math.PI/2))*Math.PI/2; return Math.abs(a-q)<0.004?q:a; }   /* the last bit of a quarter turn snaps, so the map lies sharp */
+function mmView(){ const a=viewTurn(), c=Math.cos(a), n=Math.sin(a), w=G.map.w, h=G.map.h, bw=w*Math.abs(c)+h*Math.abs(n), bh=w*Math.abs(n)+h*Math.abs(c);
+  const s=Math.min(mm.width/bw,mm.height/bh); return { a, c, n, s, cx:mm.width/2, cy:mm.height/2, hw:bw*s/2, hh:bh*s/2 }; }
+function mmTo(v,x,y){ const dx=(x/TILE-G.map.w/2)*v.s, dy=(y/TILE-G.map.h/2)*v.s; return { x:v.cx+dx*v.c-dy*v.n, y:v.cy+dx*v.n+dy*v.c }; }
+function mmFrom(v,px,py){ const dx=(px-v.cx)/v.s, dy=(py-v.cy)/v.s; return { x:(dx*v.c+dy*v.n+G.map.w/2)*TILE, y:(-dx*v.n+dy*v.c+G.map.h/2)*TILE }; }
 /* Camera height: + and − (numpad too) raise or lower the camera, 0 puts it back; remembered in hc-zoom (2D) and hc-dist3d (3D).
    In 2D the map is drawn at scale ui.zoom (1 = normal, below 1 = higher up, more map, smaller units). G.cam stays the top-left
    corner in map pixels; viewW/viewH/viewPlayH are how much map the screen shows. In 3D the camera distance (VIEW3D.dist) does it. */
@@ -253,19 +261,21 @@ function drawPlacement(){
 }
 /* the menu's background: renderMenuBg in 17b-menu-sky.js (Dec 2026: a crescent Earth over the lunar horizon; was a sliding map) */
 function renderMinimap(){
-  if(!G||!G.mmScale) return; const m=G.map, s=G.mmScale;
-  mctx.imageSmoothingEnabled=false; mctx.drawImage(m.mini,0,0,mm.width,mm.height);
+  if(!G||!G.mmScale) return; const m=G.map, v=mmView(), s=v.s, sq=Math.abs(v.c*v.n)<1e-6;   /* sq: the map lies square, so keep its pixels hard */
+  const lay=(pic,smooth)=>{ mctx.save(); mctx.translate(v.cx,v.cy); mctx.rotate(v.a); mctx.imageSmoothingEnabled=smooth; mctx.drawImage(pic,-m.w*s/2,-m.h*s/2,m.w*s,m.h*s); mctx.restore(); };
+  mctx.clearRect(0,0,mm.width,mm.height); lay(m.mini,!sq);
   for(const e of G.ents){ if(e.dead||e.kind==='crate'||e.kind==='body'||e.ospTunnel) continue;   /* ospTunnel: underground (32-osprey.js) */
     if(e.faction!==G.side){ if(e.kind==='unit'&&!isVisible(e)) continue; if(e.kind==='building'&&!G.seen[Math.floor(e.y/TILE)*m.w+Math.floor(e.x/TILE)]) continue; }
     mctx.fillStyle=e.def.capture?(e.owned?'#5fe3b0':e.state==='theirs'?'#ff5a4f':'#ffffff'):e.faction==='corps'?(e.def.escort?'#ffffff':'#ffb347'):e.faction==='swarm'?'#a6ff4a':e.faction==='loyal'?'#7fb2ff':e.faction==='osprey'?'#e2556b':e.faction==='grey'?'#7ff6ff':'#d3c3a6';
-    const sz=e.kind==='building'?Math.max(3,e.size*s):Math.max(2,s*0.9);
-    mctx.fillRect(Math.round(e.x/TILE*s-sz/2),Math.round(e.y/TILE*s-sz/2),Math.ceil(sz),Math.ceil(sz)); }
-  mctx.imageSmoothingEnabled=true; mctx.drawImage(fogCanvas||m.mini,0,0,mm.width,mm.height); mctx.imageSmoothingEnabled=false;
-  for(const p of G.pings){ const r=3+p.t*6; mctx.strokeStyle=p.col; mctx.globalAlpha=Math.max(0,1-p.t/3); mctx.strokeRect(p.x/TILE*s-r,p.y/TILE*s-r,r*2,r*2); mctx.globalAlpha=1; }
-  for(const mk of G.markers){ const on=Math.floor(performance.now()/400)%2; mctx.fillStyle=on?(mk.col||'#ffb347'):'#fff'; mctx.fillRect(Math.round(mk.x/TILE*s)-3,Math.round(mk.y/TILE*s)-3,6,6); }
+    const sz=e.kind==='building'?Math.max(3,e.size*s):Math.max(2,s*0.9), p=mmTo(v,e.x,e.y);
+    mctx.fillRect(Math.round(p.x-sz/2),Math.round(p.y-sz/2),Math.ceil(sz),Math.ceil(sz)); }
+  lay(fogCanvas||m.mini,true); mctx.imageSmoothingEnabled=false;
+  for(const p of G.pings){ const r=3+p.t*6, q=mmTo(v,p.x,p.y); mctx.strokeStyle=p.col; mctx.globalAlpha=Math.max(0,1-p.t/3); mctx.strokeRect(q.x-r,q.y-r,r*2,r*2); mctx.globalAlpha=1; }
+  for(const mk of G.markers){ const on=Math.floor(performance.now()/400)%2, q=mmTo(v,mk.x,mk.y); mctx.fillStyle=on?(mk.col||'#ffb347'):'#fff'; mctx.fillRect(Math.round(q.x)-3,Math.round(q.y)-3,6,6); }
   if(ui.hover){ const on=Math.floor(performance.now()/250)%2; mctx.strokeStyle=on?'#ffd23f':'#fff'; mctx.lineWidth=1;   /* hovered soldier(s) on the minimap too */
-    for(const e of G.sel){ if(e.dead||e.kind!=='unit'||!(ui.hover.id===e.id||ui.hover.type===e.type)) continue; mctx.strokeRect(Math.round(e.x/TILE*s)-3.5,Math.round(e.y/TILE*s)-3.5,7,7); } }
-  { const x0=clamp(Math.round(G.cam.x/TILE*s),0,mm.width-1), y0=clamp(Math.round(G.cam.y/TILE*s),0,mm.height-1), x1=clamp(Math.round((G.cam.x+viewW())/TILE*s),x0+1,mm.width-1), y1=clamp(Math.round((G.cam.y+viewPlayH())/TILE*s),y0+1,mm.height-1);   /* the view frame, kept inside the minimap when you look from high up */
+    for(const e of G.sel){ if(e.dead||e.kind!=='unit'||!(ui.hover.id===e.id||ui.hover.type===e.type)) continue; const q=mmTo(v,e.x,e.y); mctx.strokeRect(Math.round(q.x)-3.5,Math.round(q.y)-3.5,7,7); } }
+  { const o=viewCenter(), q=mmTo(v,o.x,o.y), fw=viewW()/TILE*s/2, fh=viewPlayH()/TILE*s/2, L=Math.round(v.cx-v.hw), T=Math.round(v.cy-v.hh), R=Math.round(v.cx+v.hw)-1, B=Math.round(v.cy+v.hh)-1;
+    const x0=clamp(Math.round(q.x-fw),L,R), y0=clamp(Math.round(q.y-fh),T,B), x1=clamp(Math.round(q.x+fw),x0+1,Math.max(x0+1,R)), y1=clamp(Math.round(q.y+fh),y0+1,Math.max(y0+1,B));   /* the view frame stays upright (map and camera turn together), kept inside the minimap when you look from high up */
     mctx.strokeStyle='#fff'; mctx.lineWidth=1; mctx.strokeRect(x0+.5,y0+.5,x1-x0,y1-y0); }
 }
 

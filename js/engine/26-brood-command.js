@@ -239,7 +239,7 @@ function swarmBrood(){ for(const u of G.ents) if(!u.dead&&u.kind==='unit'&&u.fac
    or a drill soldier lured out of his ring (training) · yellow = a fallen soldier or carcass in the field, waiting for H.
    It beats like a heart, faster the closer the nearest soldier is.
    HIVE_SENSE: range = tiles it reaches · alone / aloneMax = what counts as easy prey · size = radius on screen (px). */
-const HIVE_SENSE = { range:30, alone:6, aloneMax:2, size:64 };
+const HIVE_SENSE = { range:30, alone:6, aloneMax:2, size:80 };
 function senseRef(){ const us=selSwarm(); if(us.length) return { x:us.reduce((s,u)=>s+u.x,0)/us.length, y:us.reduce((s,u)=>s+u.y,0)/us.length };
   if(G.swarm.rally) return G.swarm.rally; return viewCenter(); }
 /* a soldier who is easy prey: lured out of a drill ring, or alone / in a small knot */
@@ -254,7 +254,7 @@ function senseContacts(ref){ const R=HIVE_SENSE.range*TILE, out=[];
     else if(e.kind==='body'&&!e.home&&!e.carrier) kind='fallen';
     if(!kind) continue; const d=Math.hypot(e.x-ref.x,e.y-ref.y); if(d<R) out.push({e,d,a:Math.atan2(e.y-ref.y,e.x-ref.x),kind}); }
   return out; }
-function drawHiveSense(now){ const H=HIVE_SENSE, S=H.size, cx=ui.vw-S-22, cy=ui.vh-ui.hudH-S-22, ref=senseRef(), cs=senseContacts(ref), R=H.range*TILE;
+function drawHiveSense(now){ const H=HIVE_SENSE, S=H.size, cx=ui.vw-S-22, cy=ui.vh-ui.hudH-S-22, ref=senseRef(), cs=senseContacts(ref), R=H.range*TILE, turn=viewTurn(); for(const c of cs) c.a+=turn;   /* turns along with the 3D camera, as the motion tracker does */
   const live=cs.filter(c=>c.kind!=='fallen'), near=live.length?Math.min(...live.map(c=>c.d)):null, k=near==null?1:near/R, period=0.45+1.4*k;
   const beat=((now/1000)%period)/period, pulse=beat<0.12?beat/0.12:Math.max(0,1-(beat-0.12)/0.5);   /* lub: a quick swell, then it eases off */
   ctx.save();

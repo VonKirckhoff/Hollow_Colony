@@ -5,7 +5,7 @@ const SQUAD = {
                                                                      // hitTime: seconds of bleeding a hit of his full max health costs him · minLeft: hits never bring his clock below this (only bleeding does)
   body:{ time:35, fetch:8, infect:3.5, seek:8, guard:1.6, burn:1.2, escorts:2, haulSpeed:0.7, biomass:20, heal:0.1, huskHatch:1.6 },   // seconds a body lies / seconds a Grafter needs to infect it / tiles a Swarm unit comes from (×1.8 when you play the Mycelium) / tiles a soldier guards it / seconds a Pyro needs to burn it / Swarm guards per body / carrier speed / biomass and share of hive health when a body is brought home / Husk cocoon takes this × longer   // a body never rots away: time only fades it in; fetch = seconds a body lies unclaimed before the nearest nest sends a Crawler for it, wherever it lies
   medic:{ leash:4, downedLeash:8 },                                  // tiles a Medic without orders goes from his place (in the formation, or where you left him) to heal someone; further for a downed soldier
-  tracker:{ range:20, size:64 },                                     // range in tiles, radius on screen in px
+  tracker:{ range:20, size:80 },                                     // range in tiles, radius on screen in px
   acid:{ splash:1.2, splashDmg:6, pool:3, poolDps:5, poolR:14 },     // tiles / hp / seconds / hp per second / px
   cover:{ factor:0.6 },                                              // ranged damage taken in cover (×)
   suppress:{ time:1.4, slow:0.55 },                                  // seconds, speed factor
@@ -37,13 +37,14 @@ function drawTracker(now){
   if(!ui.tracker||!G||G.over) return;
   if(G.side==='swarm') return drawHiveSense(now);   /* playing the Mycelium: Hive Sense instead (26-brood-command.js) */
   const S=SQUAD.tracker.size, cx=ui.vw-S-22, cy=ui.vh-ui.hudH-S-22, ref=trackerRef(), cs=trackerContacts(ref), sweep=(now/1000*2.2)%(Math.PI*2);
+  const turn=viewTurn(); for(const c of cs) c.a+=turn;   /* up on the tracker = up on the screen, also with the 3D camera turned */
   ctx.save();
   ctx.fillStyle='rgba(6,14,10,.82)'; ctx.beginPath(); ctx.arc(cx,cy,S,0,Math.PI*2); ctx.fill();
   ctx.strokeStyle='rgba(95,227,176,.35)'; ctx.lineWidth=1; for(const r of [S/3,S*2/3,S]){ ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke(); }
   ctx.beginPath(); ctx.moveTo(cx-S,cy); ctx.lineTo(cx+S,cy); ctx.moveTo(cx,cy-S); ctx.lineTo(cx,cy+S); ctx.stroke();
   const g=ctx.createConicGradient?ctx.createConicGradient(sweep-0.9,cx,cy):null;
   if(g){ g.addColorStop(0,'rgba(95,227,176,0)'); g.addColorStop(0.14,'rgba(95,227,176,.28)'); g.addColorStop(0.145,'rgba(95,227,176,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,S,0,Math.PI*2); ctx.fill(); }
-  const R=SQUAD.tracker.range*TILE, fauna=trackerFauna(ref);
+  const R=SQUAD.tracker.range*TILE, fauna=trackerFauna(ref); for(const c of fauna) c.a+=turn;
   for(const c of fauna){ let da=(sweep-c.a)%(Math.PI*2); if(da<0) da+=Math.PI*2; const glow=Math.max(0.35,1-da/(Math.PI*1.6)), z=c.e.calf?2:4, px=Math.round(cx+Math.cos(c.a)*c.d/R*S), py=Math.round(cy+Math.sin(c.a)*c.d/R*S);
     ctx.fillStyle=`rgba(232,163,61,${glow*0.35})`; ctx.fillRect(px-z,py-z,z*2,z*2); ctx.fillStyle=`rgba(255,200,110,${glow})`; ctx.fillRect(px-z/2,py-z/2,z,z); }
   for(const c of cs){ let da=(sweep-c.a)%(Math.PI*2); if(da<0) da+=Math.PI*2; const glow=Math.max(0.25,1-da/(Math.PI*1.6));

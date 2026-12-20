@@ -74,8 +74,9 @@ window.addEventListener('pointerup',e=>{
 });
 // minimap
 let mmDrag=false;
-function minimapPointer(e){ const r=mm.getBoundingClientRect(); const x=(e.clientX-r.left)/G.mmScale*TILE, y=(e.clientY-r.top)/G.mmScale*TILE; return {x,y,move:()=>{ stopFollow(); centerOn(x,y); }}; }
-mm.addEventListener('pointerdown',e=>{ if(!G) return; e.preventDefault(); const p=minimapPointer(e); if(e.button===2){ if(!G.over) smartCommand(p.x,p.y); return; } mmDrag=true; p.move(); });
+function minimapPointer(e){ const r=mm.getBoundingClientRect(), p=mmFrom(mmView(),e.clientX-r.left,e.clientY-r.top), W=G.map.w*TILE, H=G.map.h*TILE;   /* turned along with the 3D camera (mmView in 17-rendering.js) */
+  const x=clamp(p.x,0,W), y=clamp(p.y,0,H); return { x, y, on:p.x>=0&&p.y>=0&&p.x<=W&&p.y<=H, move:()=>{ stopFollow(); centerOn(x,y); } }; }
+mm.addEventListener('pointerdown',e=>{ if(!G) return; e.preventDefault(); const p=minimapPointer(e); if(!p.on) return; if(e.button===2){ if(!G.over) smartCommand(p.x,p.y); return; } mmDrag=true; p.move(); });   /* the black beside the map does nothing */
 mm.addEventListener('pointermove',e=>{ if(mmDrag&&G) minimapPointer(e).move(); });
 // HUD clicks (delegated, on pointerdown so rebuilt markup never swallows a click)
 $('#cmdcard').addEventListener('pointerdown',e=>{ const b=e.target.closest('[data-cmd]'); if(!b) return; e.preventDefault(); const c=CMDS[+b.dataset.cmd]; if(c){ flashCmd(c); c.act(e); } G.selDirty=true; });
