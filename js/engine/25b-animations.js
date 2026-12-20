@@ -12,7 +12,7 @@ const FIRE = { burn:3, dps:6, radius:0.75, ignite:3, igniteDps:6, max:40, merge:
 /* burn: seconds a patch burns · dps: damage per second to the Mycelium standing in it · radius: tiles · ignite: seconds a Swarm unit keeps
    burning after it leaves the fire · igniteDps: damage per second while it burns · max: patches at once · merge: a new flame within this many tiles
    of a patch feeds that patch (it burns longer and grows up to `grow` times its radius) */
-const ANIM = { prints:80, printLife:7, casings:60, casingLife:14, melt:1.8, glint:1.4, meteorEvery:35, bruteShake:0.05, acid:2.2, flyover:true,
+const ANIM = { prints:80, printLife:7, casings:60, casingLife:14, melt:1.8, glint:1.4, meteorEvery:35, meteorMin:0.3, meteorMax:1.2, meteorSkew:2.5, bruteShake:0.05, acid:2.2, flyover:true,
   spitCharge:0.5, emerge:1, idle:true, strays:0.25, dragLife:25, hurtEdge:60, lamps:true, lampRange:5, lampGlow:0.1, muzzleLight:true, orderMark:true, unfold:1.2, devilEvery:45, devilDust:7, devilReach:22, glints:true, lowGravity:45 };
 /* spitCharge: seconds a Spitter's throat swells before the acid leaves (you can step aside; 0 = at once) · emerge: seconds the ground bulges
    before a burrowing wave breaks out (0 = at once) · hurtEdge: damage within about a second that makes the screen edge glow red on the side of
@@ -88,31 +88,34 @@ function stepAnims(u){ const step=Math.floor(u.anim*8)%2; if(u.lastStep===step) 
   if(Math.random()<0.7) G.fx.push({k:'dust',x:u.x+side*2,y:u.y+1,vx:rand(-6,6),vy:rand(-10,-4),t:1.8,max:1.8,r0:1,r1:4,col:'#9a968e'}); }   /* low gravity: the dust hangs */
 function drawPrints(){ for(const p of G.prints||[]){ if(!animOnScreen(p.x,p.y)) continue; ctx.fillStyle=`rgba(14,15,18,${0.45*Math.min(1,p.t/2)})`; ctx.fillRect(Math.round(p.x)-1,Math.round(p.y),3,2); } }
 
-/* ---- meteorites: now and then one comes down where you can see it (harmless) ---- */
+/* ---- meteorites: now and then one comes down where you can see it (harmless) ----
+   f.sz: its size, drawn at random between ANIM.meteorMin and meteorMax (1 = the sizes in IMPACT and AMBIENT3D), small ones far more often than big ones (meteorSkew); stone, streak, flash, debris, thud and crater all follow it */
+function meteorSize(){ const lo=clamp(ANIM.meteorMin,0.1,2), hi=clamp(ANIM.meteorMax,lo,2); return lo+(hi-lo)*Math.pow(Math.random(),Math.max(0.1,ANIM.meteorSkew)); }
 function meteorTick(dt){ if(!(ANIM.meteorEvery>0)) return; G.meteorT=(G.meteorT??rand(8,ANIM.meteorEvery))-dt; if(G.meteorT>0) return;
   G.meteorT=ANIM.meteorEvery*rand(0.6,1.4);
   for(let i=0;i<20;i++){ const x=G.cam.x+rand(60,viewW()-60), y=G.cam.y+rand(80,viewPlayH()-40), tx=Math.floor(x/TILE), ty=Math.floor(y/TILE);
     if(tx<0||ty<0||tx>=G.map.w||ty>=G.map.h||!walkableT(tx,ty)||!animSeen(x,y)) continue;
-    const ang=rand(0,Math.PI*2); G.fx.push({k:'meteor',x,y,t:1.6,max:1.6,dx:Math.cos(ang)<0?-1:1,ang}); SFX.play('meteor',x,y); return; } }   /* the whistle starts with the streak, the thud lands with it */
-function meteorFx(f){ const tt=f.max-f.t; if(tt>=0.55&&!f.hit){ f.hit=true; addImpact(f);
-    for(let i=0;i<4;i++) G.fx.push({k:'spark',x:f.x,y:f.y-2,vx:rand(-70,70),vy:rand(-90,-20),t:0.5,max:0.5,col:pick(['#ffe2a8','#ffffff'])});
-    debrisBurst(f.x,f.y,10,['#d3c3a6','#8a7a6a','#5a4632'],80); } }
+    const ang=rand(0,Math.PI*2), sz=meteorSize(); G.fx.push({k:'meteor',x,y,t:1.6,max:1.6,dx:Math.cos(ang)<0?-1:1,ang,sz}); SFX.play('meteor',x,y,0.4+0.6*sz); return; } }   /* the whistle starts with the streak, the thud lands with it */
+function meteorFx(f){ const tt=f.max-f.t; if(tt>=0.55&&!f.hit){ f.hit=true; addImpact(f); const s=f.sz||1;
+    for(let i=0;i<Math.max(2,Math.round(4*s));i++) G.fx.push({k:'spark',x:f.x,y:f.y-2,vx:rand(-70,70),vy:rand(-90,-20),t:0.5,max:0.5,col:pick(['#ffe2a8','#ffffff'])});
+    debrisBurst(f.x,f.y,Math.max(3,Math.round(10*s)),['#d3c3a6','#8a7a6a','#5a4632'],80*(0.4+0.6*s),s); } }
 function meteorAng(f){ return f.ang??(f.dx<0?Math.PI*0.75:Math.PI*0.25); }   /* the way it flies (map x, y); an old fx without one comes in from the north */
-function drawMeteor(f){ const tt=f.max-f.t, a=meteorAng(f), cx=Math.cos(a), cy=Math.sin(a);
+function drawMeteor(f){ const s=f.sz||1, w=s<0.6?1:2, tt=f.max-f.t, a=meteorAng(f), cx=Math.cos(a), cy=Math.sin(a);
   const at=k=>[f.x-cx*150*(1-k), f.y-sy0*(1-k)-cy*150*(1-k)], sy0=200;
   if(tt<0.55){ const k=tt/0.55, [sx,sy]=at(k);
-    for(let i=0;i<8;i++){ const b=Math.max(0,k-i*0.035), [px,py]=at(b); ctx.globalAlpha=1-i*0.12; ctx.fillStyle=i<2?'#ffffff':'#7ff6ff'; ctx.fillRect(Math.round(px),Math.round(py),2,2); }
-    ctx.globalAlpha=1; ctx.fillStyle='#fff'; ctx.fillRect(Math.round(sx)-1,Math.round(sy)-1,3,3); }
+    for(let i=0;i<8;i++){ const b=Math.max(0,k-i*0.035), [px,py]=at(b); ctx.globalAlpha=1-i*0.12; ctx.fillStyle=i<2?'#ffffff':'#7ff6ff'; ctx.fillRect(Math.round(px),Math.round(py),w,w); }
+    ctx.globalAlpha=1; ctx.fillStyle='#fff'; ctx.fillRect(Math.round(sx)-1,Math.round(sy)-1,w+1,w+1); }
   else { const h=tt-0.55;
-    if(h<0.12){ ctx.fillStyle='rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(f.x,f.y,10,0,Math.PI*2); ctx.fill(); }
-    const c=Math.max(0,1-h/(f.max-0.55)); if(c>0){ ctx.globalCompositeOperation='lighter'; ctx.fillStyle=`rgba(255,${90+Math.round(90*c)},30,${0.55*c})`; ctx.beginPath(); ctx.arc(f.x,f.y,2+4*c,0,Math.PI*2); ctx.fill(); ctx.globalCompositeOperation='source-over'; } } }   /* the bowl glows a moment in 2D too */
+    if(h<0.12){ ctx.fillStyle='rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(f.x,f.y,10*s,0,Math.PI*2); ctx.fill(); }
+    const c=Math.max(0,1-h/(f.max-0.55)); if(c>0){ ctx.globalCompositeOperation='lighter'; ctx.fillStyle=`rgba(255,${90+Math.round(90*c)},30,${0.55*c})`; ctx.beginPath(); ctx.arc(f.x,f.y,(2+4*c)*s,0,Math.PI*2); ctx.fill(); ctx.globalCompositeOperation='source-over'; } } }   /* the bowl glows a moment in 2D too */
 
 /* ---- the impact crater (Dec 2026): one shape for 2D and 3D, from the decal's seed and the way the stone flew ----
    Slanted: stretched along the flight, a high rim and the ejecta on the far side, almost nothing on the near side.
    Bright rays of fresh regolith and a few small pits from flung stones; a deep bowl with a glowing core and cracks that cool (3D).
    The scar stays: in 2D as the decal, in 3D the ground keeps the bowl (the newest IMPACT.keep; an older one sinks back flat). */
 const IMPACT = { R:0.42, depth:0.19, rim:0.06, rough:0.14, rimVar:0.45, slant:0.25, rimSkew:0.7, fall:3.2, out:2.4, rays:8, rayLen:3.2, pits:4, keep:8, sink:4 };
-/* R: radius of the bowl (tiles) · depth: how deep the bowl is (tiles) · rim: how high its rim stands (tiles) · rough: how far the outline wanders
+/* for a meteorite of size 1; another one's crater is the same shape times its size (d.sz, see ANIM.meteorMin and meteorMax).
+   R: radius of the bowl (tiles) · depth: how deep the bowl is (tiles) · rim: how high its rim stands (tiles) · rough: how far the outline wanders
    (share of R) · rimVar: how much the rim's height wanders · slant: how much longer it is along the flight · rimSkew: how much higher the far rim
    stands than the near one · fall: how fast the ejecta's rise falls off outside the rim · out: how far the dug ground reaches (× R) · rays: bright
    rays of fresh regolith · rayLen: the longest ray (× R) · pits: small pits from flung stones · keep: how many craters keep their bowl in 3D ·
@@ -123,7 +126,7 @@ const impAdiff=(a,b)=>{ let d=(a-b)%(Math.PI*2); if(d>Math.PI) d-=Math.PI*2; if(
 const impSS=(a,b,v)=>{ const t=clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); };
 const IMP_SHAPES=new WeakMap();
 /* the shape in tiles round the crater's middle: Rth(th) the bowl's edge, h(x,z) the height (0 at the edge of the dug ground), ej(th) the ejecta's share */
-function impactShape(d){ let F=IMP_SHAPES.get(d); if(F) return F; const P=IMPACT, rng=impRng(Math.floor(d.seed*1000)+7), ang=d.ang||0;
+function impactShape(d){ let F=IMP_SHAPES.get(d); if(F) return F; const sz=d.sz||1, P={ ...IMPACT, R:IMPACT.R*sz, depth:IMPACT.depth*sz, rim:IMPACT.rim*sz }, rng=impRng(Math.floor(d.seed*1000)+7), ang=d.ang||0;
   const rn=impAngNoise(rng,2,9), hn=impAngNoise(rng,2,7), en=impAngNoise(rng,3,11);
   const notch=[rng()*Math.PI*2,0.25+rng()*0.25,0.5+rng()*0.4];
   const rays=[]; for(let i=0;i<P.rays;i++){ const near=Math.cos((i/P.rays)*Math.PI*2); rays.push([ang+(i/P.rays)*Math.PI*2+(rng()-0.5)*0.6, 0.08+rng()*0.1, 1.6+rng()*(P.rayLen-1.6)*(0.55+0.45*near), 0.6+rng()*0.4]); }
@@ -136,24 +139,24 @@ function impactShape(d){ let F=IMP_SHAPES.get(d); if(F) return F; const P=IMPACT
     let v; if(q<1) v=-P.depth*(1-Math.pow(q,1.8))+rim*Math.pow(q,6); else v=rim*Math.exp(-(q-1)*P.fall)*(0.35+0.65*ej(th));
     for(const [px,pz,pr] of pits){ const e=Math.hypot(x-px,z-pz)/pr; if(e<1.6) v+=e<1?-pr*0.4*(1-e*e):pr*0.12*Math.sin((e-1)/0.6*Math.PI); }
     return v*impSS(out,out*0.7,r); };
-  F={ ang, Rth, rimAt, ej, rays, pits, h, out, seed:d.seed }; IMP_SHAPES.set(d,F); return F; }
-function addImpact(f){ G.decals.push({ k:'impact', x:f.x, y:f.y, r:IMPACT.R*IMPACT.rayLen*TILE, col:'', seed:Math.random()*1000, ang:meteorAng(f), t:G.time }); if(G.decals.length>180) G.decals.shift(); }
+  F={ sz, R:P.R, ang, Rth, rimAt, ej, rays, pits, h, out, seed:d.seed }; IMP_SHAPES.set(d,F); return F; }
+function addImpact(f){ const sz=f.sz||1; G.decals.push({ k:'impact', x:f.x, y:f.y, sz, r:IMPACT.R*sz*IMPACT.rayLen*TILE, col:'', seed:Math.random()*1000, ang:meteorAng(f), t:G.time }); if(G.decals.length>180) G.decals.shift(); }
 /* the scar on the ground, drawn on the 2D map and in the 3D ground layer (soft=true: the 3D bowl has its own shading, so it is painted lighter) */
 function drawImpactDecal(d,soft){ const F=impactShape(d), T=TILE, N=48, poly=(rf,dx=0,dy=0)=>{ ctx.beginPath(); for(let i=0;i<=N;i++){ const th=i/N*Math.PI*2, r=rf(th)*T; i?ctx.lineTo(d.x+dx+Math.cos(th)*r,d.y+dy+Math.sin(th)*r):ctx.moveTo(d.x+dx+Math.cos(th)*r,d.y+dy+Math.sin(th)*r); } ctx.closePath(); };
   ctx.save();
   /* the ejecta blanket: fresh, lighter regolith, mostly on the far side */
   for(const [k,a] of [[2.3,0.07],[1.8,0.08],[1.4,0.1]]){ poly(th=>F.Rth(th)*(1+(k-1)*F.ej(th))); ctx.fillStyle=`rgba(214,204,184,${a})`; ctx.fill(); }
   /* bright rays */
-  for(const [a,w,len,st] of F.rays){ const r0=F.Rth(a)*T*0.95, r1=IMPACT.R*len*T, wd=Math.tan(w)*r0*1.4, ca=Math.cos(a), sa=Math.sin(a);
+  for(const [a,w,len,st] of F.rays){ const r0=F.Rth(a)*T*0.95, r1=F.R*len*T, wd=Math.tan(w)*r0*1.4, ca=Math.cos(a), sa=Math.sin(a);
     ctx.beginPath(); ctx.moveTo(d.x+ca*r0-sa*wd,d.y+sa*r0+ca*wd); ctx.lineTo(d.x+ca*r1,d.y+sa*r1); ctx.lineTo(d.x+ca*r0+sa*wd,d.y+sa*r0-ca*wd); ctx.closePath();
     ctx.fillStyle=`rgba(224,214,194,${0.22*st})`; ctx.fill(); }
   /* small pits */
-  for(const [px,pz,pr] of F.pits){ ctx.fillStyle='rgba(226,216,196,.22)'; ctx.beginPath(); ctx.arc(d.x+px*T,d.y+pz*T,pr*T*1.7,0,7); ctx.fill(); ctx.fillStyle='rgba(20,18,18,.45)'; ctx.beginPath(); ctx.arc(d.x+px*T,d.y+pz*T,Math.max(0.8,pr*T*0.8),0,7); ctx.fill(); }
+  for(const [px,pz,pr] of F.pits){ ctx.fillStyle='rgba(226,216,196,.22)'; ctx.beginPath(); ctx.arc(d.x+px*T,d.y+pz*T,pr*T*1.7,0,7); ctx.fill(); ctx.fillStyle='rgba(20,18,18,.45)'; ctx.beginPath(); ctx.arc(d.x+px*T,d.y+pz*T,Math.max(0.8*F.sz,pr*T*0.8),0,7); ctx.fill(); }
   /* the raised rim catches the light, the bowl is dark and burnt in the middle */
   poly(th=>F.Rth(th)*1.06); ctx.fillStyle=`rgba(212,202,182,${soft?0.12:0.3})`; ctx.fill();
   poly(th=>F.Rth(th)*0.96); ctx.fillStyle=`rgba(22,20,22,${soft?0.22:0.55})`; ctx.fill();
   poly(th=>F.Rth(th)*0.55); ctx.fillStyle=`rgba(8,8,10,${soft?0.28:0.4})`; ctx.fill();
-  if(!soft){ poly(th=>F.Rth(th)*0.92,-1.5,-1.5); ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fill(); }   /* 2D: the bowl's own shadow on its sunny side */
+  if(!soft){ poly(th=>F.Rth(th)*0.92,-1.5*F.sz,-1.5*F.sz); ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fill(); }   /* 2D: the bowl's own shadow on its sunny side */
   ctx.restore(); }
 /* every decal: the old ones are a few dark blots, an impact draws its own scar */
 function drawDecal(d,soft){ if(d.k==='impact'){ drawImpactDecal(d,soft); return; }
@@ -308,10 +311,10 @@ function drawGlints(now,vx0,vy0,vx1,vy1){ if(!ANIM.glints) return; const m=G.map
 /* debris in low gravity: it rises, hangs, and comes down slowly; then lies a while */
 /* Dec 2026 (moon physics, MOON_FX in 25c-animations4.js): every piece has its spot on the ground (x, y) and a height h, so it flies
    the same arc in 2D and 3D; no air: no drag, clean parabolas with a faint trail, and the fine dust stays low as a haze */
-function debrisBurst(x,y,n,cols,sp=110){ if(!animOnScreen(x,y)) return; const g=Math.max(5,ANIM.lowGravity);
+function debrisBurst(x,y,n,cols,sp=110,haze=1){ if(!animOnScreen(x,y)) return; const g=Math.max(5,ANIM.lowGravity);
   for(let i=0;i<n;i++){ const a=rand(0,Math.PI*2), v=rand(0.25,1)*sp*0.55, vh=rand(0.45,1)*sp*0.85, fly=2*vh/g;
     G.fx.push({k:'debris',x:x+rand(-6,6),y:y+rand(-3,3),vx:Math.cos(a)*v,vy:Math.sin(a)*v*0.6,h:2,vh,t:fly+rand(1.5,3),max:fly+3,col:pick(cols),rest:false,tr:[]}); }
-  moonHaze(x,y,Math.max(18,sp*0.22)); }
+  moonHaze(x,y,Math.max(18,sp*0.22)*haze); }
 function debrisTick(f,dt){ if(f.rest) return; if(f.h==null){ f.rest=true; return; }   /* (an old one without a height) */
   f.x+=f.vx*dt; f.y+=f.vy*dt; f.h+=f.vh*dt; f.vh-=ANIM.lowGravity*dt; if(f.h<=0){ f.h=0; f.rest=true; f.tr=null; return; }
   if(MOON_FX.trails&&f.tr){ f.tr.push(f.x,f.y,f.h); if(f.tr.length>MOON_FX.trail*3) f.tr.splice(0,3); } }

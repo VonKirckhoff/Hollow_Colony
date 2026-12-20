@@ -21,38 +21,38 @@ function v3Ambient(now,put,lights){ const A=AMBIENT3D; V3.meteors=V3.meteors||ne
   v3Impacts(now,lights); V3.put=put; v3Devils(); }
 const METEOR_HIT=0.55;   /* seconds of the fall, as in 2D (meteorFx) */
 function v3MeteorDone(M){ if(M.g){ V3.fxg.remove(M.g); } }
-function v3Meteor(M,now,dt,put,lights){ const A=AMBIENT3D, f=M.f, ix=f.x/TILE, iz=f.y/TILE, gy=v3H(ix,iz);
+function v3Meteor(M,now,dt,put,lights){ const A=AMBIENT3D, f=M.f, s=f.sz||1, R=A.meteorSize*s, ix=f.x/TILE, iz=f.y/TILE, gy=v3H(ix,iz);
   if(!G.seen[Math.floor(f.y/TILE)*G.map.w+Math.floor(f.x/TILE)]){ if(M.g) M.g.visible=false; return; }
   if(!M.g){ const g=M.g=new THREE.Group(); V3.fxg.add(g);
-    M.head=new THREE.Mesh(GEO.lowball,glow('#fff1d6')); M.head.scale.set(A.meteorSize,A.meteorSize*0.8,A.meteorSize*1.2); g.add(M.head);
+    M.head=new THREE.Mesh(GEO.lowball,glow('#fff1d6')); M.head.scale.set(R,R*0.8,R*1.2); g.add(M.head);
     M.rocks=[]; }
   M.g.visible=true; const tt=M.tt, dx=Math.cos(M.ang)*A.meteorSlant, dz=Math.sin(M.ang)*A.meteorSlant;
   const at=k=>({ x:ix-dx*(1-k), y:gy+A.meteorHigh*(1-k), z:iz-dz*(1-k) });   /* it flies along M.ang: the crater's far side is that way */
   if(tt<METEOR_HIT){ const k=tt/METEOR_HIT, p=at(k);
     M.head.visible=true; M.head.position.set(p.x,p.y,p.z); M.head.rotation.x+=M.spin.x*dt; M.head.rotation.y+=M.spin.y*dt; M.head.rotation.z+=M.spin.z*dt;
-    put(p.x,p.y,p.z,0.75,'#ffb347',0.8); put(p.x,p.y,p.z,0.35,'#ffffff',1);
+    put(p.x,p.y,p.z,0.75*s,'#ffb347',0.8); put(p.x,p.y,p.z,0.35*s,'#ffffff',1);
     const N=A.meteorTrail; for(let i=1;i<=N;i++){ const ki=k-i*0.022; if(ki<0) break; const q=at(ki), w=1-i/N;
-      put(q.x,q.y,q.z,0.08+0.3*w,i<3?'#ffffff':i<6?'#ffe2a8':'#7ff6ff',w*0.9); }
-    if(Math.random()<0.6) V3.smoke.push({ x:p.x, y:p.y, z:p.z, t:0, sz:0.14, col:'#a7a4a8', a:0.22, rise:0.2 });   /* a thin trail of smoke hangs behind it */
-    lights.push({ x:p.x, y:p.y, z:p.z, i:0.6+1.6*k, c:0xffc080, d:4+3*k });
+      put(q.x,q.y,q.z,(0.08+0.3*w)*s,i<3?'#ffffff':i<6?'#ffe2a8':'#7ff6ff',w*0.9); }
+    if(Math.random()<0.6) V3.smoke.push({ x:p.x, y:p.y, z:p.z, t:0, sz:0.14*s, col:'#a7a4a8', a:0.22, rise:0.2 });   /* a thin trail of smoke hangs behind it */
+    lights.push({ x:p.x, y:p.y, z:p.z, i:(0.6+1.6*k)*s, c:0xffc080, d:(4+3*k)*(0.5+0.5*s) });
     return; }
   /* the hit */
   const h=tt-METEOR_HIT; M.head.visible=false;
-  if(!M.hit){ M.hit=true; const n=A.meteorRocks;
-    for(let i=0;i<n;i++){ const a=M.ang+(Math.random()<0.75?rand(-1.1,1.1):rand(-Math.PI,Math.PI)), sp=rand(0.5,1.7)*(0.75+0.45*Math.cos(a-M.ang)),   /* thrown out mostly on the far side */ m=new THREE.Mesh(GEO.lowball,mat(pick(['#6a5a48','#8a7a6a','#4e4034','#b0a28a'])));
-      const s=rand(0.035,0.08); m.scale.set(s,s*0.8,s); m.castShadow=true; m.position.set(ix,gy+0.05,iz); M.g.add(m);
-      M.rocks.push({ m, vx:Math.cos(a)*sp, vy:rand(1.2,2.6), vz:Math.sin(a)*sp, r:rand(-8,8), rest:false }); }
-    for(let i=0;i<10;i++){ const a=i/10*Math.PI*2, far=0.3+0.25*Math.max(0,Math.cos(a-M.ang)); V3.smoke.push({ x:ix+Math.cos(a)*far, y:gy+0.1, z:iz+Math.sin(a)*far, t:0, sz:0.55, col:'#8a8276' }); } }
+  if(!M.hit){ M.hit=true; const n=Math.max(3,Math.round(A.meteorRocks*s)), far0=0.4+0.6*s;   /* a small one throws fewer, smaller stones, less far */
+    for(let i=0;i<n;i++){ const a=M.ang+(Math.random()<0.75?rand(-1.1,1.1):rand(-Math.PI,Math.PI)), sp=far0*rand(0.5,1.7)*(0.75+0.45*Math.cos(a-M.ang)),   /* thrown out mostly on the far side */ m=new THREE.Mesh(GEO.lowball,mat(pick(['#6a5a48','#8a7a6a','#4e4034','#b0a28a'])));
+      const k=rand(0.035,0.08)*far0; m.scale.set(k,k*0.8,k); m.castShadow=true; m.position.set(ix,gy+0.05,iz); M.g.add(m);
+      M.rocks.push({ m, vx:Math.cos(a)*sp, vy:rand(1.2,2.6)*far0, vz:Math.sin(a)*sp, r:rand(-8,8), rest:false }); }
+    for(let i=0;i<10;i++){ const a=i/10*Math.PI*2, far=(0.3+0.25*Math.max(0,Math.cos(a-M.ang)))*s; V3.smoke.push({ x:ix+Math.cos(a)*far, y:gy+0.1, z:iz+Math.sin(a)*far, t:0, sz:0.55*s, col:'#8a8276' }); } }
   const G3=A.meteorGravity;
   for(const r of M.rocks){ if(r.rest) continue; r.vy-=G3*dt; r.m.position.x+=r.vx*dt; r.m.position.y+=r.vy*dt; r.m.position.z+=r.vz*dt; r.m.rotation.x+=r.r*dt; r.m.rotation.z+=r.r*0.7*dt;
     const gh=v3H(r.m.position.x,r.m.position.z); if(r.m.position.y<=gh+0.02&&r.vy<0){ r.m.position.y=gh+0.02; r.rest=true; } }
   const fadeOut=Math.min(1,(A.meteorLife-tt)/0.8);
   for(const r of M.rocks) r.m.scale.y=r.m.scale.x*0.8*fadeOut+0.0001;
-  if(h<0.25) put(ix,gy+0.5,iz,2.4*(1-h/0.25)+0.4,'#fff3c4',1-h/0.25);   /* the flash */
-  if(h<0.5) lights.push({ x:ix, y:gy+0.8, z:iz, i:A.meteorLight*(1-h/0.5), c:0xffb070, d:7 });
-  for(let i=0;i<10&&h<1.6;i++){ const a=M.ang+(i/10-0.5)*Math.PI*1.5, far=0.6+0.4*Math.cos(a-M.ang), d=0.3+1.7*far*Math.min(1,h/1.2);   /* a fan of dust towards the far side */
-    put(ix+Math.cos(a)*d,gy+0.2+h*0.25,iz+Math.sin(a)*d,0.5+h*0.6,'#9a9080',0.4*(1-h/1.6),true); }
-  if(h<0.9) put(ix,gy+0.25,iz,0.9,'#ff9a40',0.6*(1-h/0.9)); }
+  if(h<0.25) put(ix,gy+0.5*s,iz,(2.4*(1-h/0.25)+0.4)*s,'#fff3c4',1-h/0.25);   /* the flash */
+  if(h<0.5) lights.push({ x:ix, y:gy+0.8, z:iz, i:A.meteorLight*s*(1-h/0.5), c:0xffb070, d:7*(0.5+0.5*s) });
+  for(let i=0;i<10&&h<1.6;i++){ const a=M.ang+(i/10-0.5)*Math.PI*1.5, far=0.6+0.4*Math.cos(a-M.ang), d=(0.3+1.7*far*Math.min(1,h/1.2))*s;   /* a fan of dust towards the far side */
+    put(ix+Math.cos(a)*d,gy+(0.2+h*0.25)*s,iz+Math.sin(a)*d,(0.5+h*0.6)*s,'#9a9080',0.4*(1-h/1.6),true); }
+  if(h<0.9) put(ix,gy+0.25*s,iz,0.9*s,'#ff9a40',0.6*(1-h/0.9)); }
 /* ---------- impact craters in 3D (Dec 2026) ----------
    Every 'impact' decal (addImpact in 25b) gets a patch of ground: a radial mesh with the terrain's own material (texture, fog of war,
    hypha, 2D ground layer, the scar painted on it), sunk into the shape impactShape gives. The terrain has a hole there (V3.u.holes,
@@ -76,19 +76,19 @@ function v3ImpBuild(d){ const F=impactShape(d), x0=d.x/TILE, z0=d.y/TILE, m=G.ma
   if(!GEO.impCore){ const cg=new THREE.IcosahedronGeometry(1,1), p=cg.attributes.position, v=new THREE.Vector3();
     for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); v.multiplyScalar(0.72+0.5*hash2(Math.round(v.x*9),Math.round(v.y*9+v.z*5),3)); p.setXYZ(i,v.x,v.y*0.7,v.z); } cg.computeVertexNormals(); GEO.impCore=cg; }
   const coreMat=v3Fogify(new THREE.MeshLambertMaterial({ color:'#2b2622', emissive:0xff5a10 })), core=new THREE.Mesh(GEO.impCore,coreMat);
-  core.scale.set(0.085,0.075,0.08); core.rotation.set(d.seed%3,d.seed%5,0); core.position.set(0,base[0]+off[0]+0.03,0); core.castShadow=true; g.add(core);
+  core.scale.set(0.085*F.sz,0.075*F.sz,0.08*F.sz); core.rotation.set(d.seed%3,d.seed%5,0); core.position.set(0,base[0]+off[0]+0.03*F.sz,0); core.castShadow=true; g.add(core);
   V3.fxg.add(g);
   return { d, F, g, geo, base, off, heat, core, coreMat, x:x0, z:z0, k:1, sinkAt:0 }; }
 function v3HeatMat(F){ return new THREE.ShaderMaterial({ transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2,
-  uniforms:{ cool:{value:0}, time:V3.u.time, seed:{value:(F.seed%50)}, v3Fog:V3.u.fog, v3Size:V3.u.size },
+  uniforms:{ cool:{value:0}, time:V3.u.time, seed:{value:(F.seed%50)}, fine:{value:1/F.sz}, v3Fog:V3.u.fog, v3Size:V3.u.size },
   vertexShader:`attribute float q; varying float vq; varying vec2 vw; void main(){ vq=q; vec4 w=modelMatrix*vec4(position+vec3(0.0,0.004,0.0),1.0); vw=w.xz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader:`uniform float cool,time,seed; uniform sampler2D v3Fog; uniform vec2 v3Size; varying float vq; varying vec2 vw;
+  fragmentShader:`uniform float cool,time,seed,fine; uniform sampler2D v3Fog; uniform vec2 v3Size; varying float vq; varying vec2 vw;
     vec2 h2(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return fract(sin(p+seed)*43758.5453); }
     float edges(vec2 p){ vec2 i=floor(p), f=fract(p); float d1=8.0,d2=8.0;
       for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); float d=length(g+h2(i+g)-f); if(d<d1){ d2=d1; d1=d; } else if(d<d2) d2=d; }
       return d2-d1; }
     vec3 ramp(float t){ return t>0.75? mix(vec3(1.0,0.55,0.15),vec3(1.0,0.95,0.7),(t-0.75)/0.25) : t>0.35? mix(vec3(0.7,0.12,0.02),vec3(1.0,0.55,0.15),(t-0.35)/0.4) : mix(vec3(0.0),vec3(0.7,0.12,0.02),t/0.35); }
-    void main(){ if(cool>=1.0) discard; float e=edges(vw*14.0)+0.35*edges(vw*31.0), cr=1.0-smoothstep(0.0,0.09,e);   /* thin cracks on the edges of a cell noise */
+    void main(){ if(cool>=1.0) discard; float e=edges(vw*14.0*fine)+0.35*edges(vw*31.0*fine), cr=1.0-smoothstep(0.0,0.09,e);   /* thin cracks on the edges of a cell noise */
       float hot=1.1*exp(-vq*vq*4.0)+1.25*cr*smoothstep(1.25,0.0,vq);
       float t=clamp(hot*(1.15-cool*1.25),0.0,1.0); t*=0.9+0.1*sin(time*9.0+vw.x*40.0);
       float dark=texture2D(v3Fog,vw/v3Size).a;
@@ -100,15 +100,15 @@ function v3Impacts(now,lights){ const A=AMBIENT3D, P=IMPACT; if(!V3.imp) v3ImpCl
   for(const d of list){ let c=V3.imp.get(d);
     if(!c){ if(!keep.has(d)) continue; c=v3ImpBuild(d); V3.imp.set(d,c); }
     if(!keep.has(d)){ c.k=Math.max(0,c.k-dt/Math.max(0.1,P.sink)); if(c.k<=0){ v3ImpDispose(c); V3.imp.delete(d); continue; }   /* an older one sinks back flat */
-      const p=c.geo.attributes.position; for(let i=0;i<p.count;i++) p.array[i*3+1]=c.base[i]+c.off[i]*c.k; p.needsUpdate=true; c.geo.computeVertexNormals(); c.core.position.y=c.base[0]+c.off[0]*c.k+0.03*c.k; c.core.scale.y=0.075*c.k+0.001; }
+      const p=c.geo.attributes.position; for(let i=0;i<p.count;i++) p.array[i*3+1]=c.base[i]+c.off[i]*c.k; p.needsUpdate=true; c.geo.computeVertexNormals(); c.core.position.y=c.base[0]+c.off[0]*c.k+0.03*c.F.sz*c.k; c.core.scale.y=0.075*c.F.sz*c.k+0.001; }
     const age=G.time-(d.t??-1e9), hot=clamp(1-age/Math.max(0.1,A.craterGlow),0,1), grow=clamp(age/0.18,0,1);
     c.heat.visible=hot>0; c.heat.material.uniforms.cool.value=1-hot;
     c.coreMat.emissiveIntensity=hot*hot*1.6; c.coreMat.emissive.setRGB(1,0.25+0.5*hot,0.05*hot);
     c.g.scale.set(1,1,1); if(grow<1){ const p=c.geo.attributes.position; for(let i=0;i<p.count;i++) p.array[i*3+1]=c.base[i]+c.off[i]*grow; p.needsUpdate=true; if(grow===0||Math.random()<0.5) c.geo.computeVertexNormals(); c.grew=false; }
     else if(!c.grew&&keep.has(d)){ const p=c.geo.attributes.position; for(let i=0;i<p.count;i++) p.array[i*3+1]=c.base[i]+c.off[i]; p.needsUpdate=true; c.geo.computeVertexNormals(); c.grew=true; }
-    if(hot>0&&G.seen[Math.floor(d.y/TILE)*G.map.w+Math.floor(d.x/TILE)]){ const gy=c.base[0]+c.off[0];
-      lights.push({ x:c.x, y:gy+0.35, z:c.z, i:0.7*hot, c:hot>0.6?0xffa040:0xff5a20, d:2.4 });
-      if(Math.random()<0.12*hot+0.03) V3.smoke.push({ x:c.x+rand(-0.15,0.15), y:gy+0.08, z:c.z+rand(-0.15,0.15), t:0, sz:0.16, col:'#8f8a86', a:0.25, rise:0.35 }); } }   /* it smoulders while hot */
+    if(hot>0&&G.seen[Math.floor(d.y/TILE)*G.map.w+Math.floor(d.x/TILE)]){ const gy=c.base[0]+c.off[0], s=c.F.sz;
+      lights.push({ x:c.x, y:gy+0.35*s, z:c.z, i:0.7*hot*s, c:hot>0.6?0xffa040:0xff5a20, d:2.4*(0.5+0.5*s) });
+      if(Math.random()<0.12*hot+0.03) V3.smoke.push({ x:c.x+rand(-0.15,0.15)*s, y:gy+0.08*s, z:c.z+rand(-0.15,0.15)*s, t:0, sz:0.16*s, col:'#8f8a86', a:0.25, rise:0.35 }); } }   /* it smoulders while hot */
   /* the holes in the ground and the heights units stand on */
   const H=V3.u.holes.value; let i=0; V3.impList=[];
   for(const c of V3.imp.values()){ if(i>=H.length) break; H[i++].set(c.x,c.z,c.F.out*0.97,1); V3.impList.push(c); }

@@ -163,12 +163,12 @@ const SFX=(()=>{
   };
   const WORK_MIX={ build:['weld','hammer','rivet'], buildTower:['arc','scaffold'], repair:['wrench','ratchet'], repairTower:['press'] }, lastWork={};
   function workMix(k,v){ const l=WORK_MIX[k]; let n=l[Math.floor(Math.random()*l.length)]; if(l.length>1&&n===lastWork[k]) n=l[(l.indexOf(n)+1)%l.length]; lastWork[k]=n; WORK[n](v); }
-  function play(name,x,y){
+  function play(name,x,y,vol=1){   /* vol: softer for a small one (a little meteorite) */
     if(!ac||muted||!DEF[name]) return; const now=ac.currentTime, [gap,fn,far=1]=DEF[name];   /* far: carries that many times farther (a hive's last scream) */
     if(last[name]!==undefined && now-last[name]<gap) return;
     let v=1;
     if(x!==undefined && G){ const {x:cx,y:cy}=viewCenter(), R=Math.max(viewW(),viewH())*0.9*far, d=Math.hypot(x-cx,y-cy); if(d>R) return; v=clamp(1-d/R,far>1?0.35:0.12,1); }
-    last[name]=now; try{ fn(v); }catch(e){}
+    last[name]=now; try{ fn(v*vol); }catch(e){}
   }
   /* the intercom line under the briefing voice: mains hum, line hiss and a crackle now and then (o = INTERCOM) */
   let bed=null;
