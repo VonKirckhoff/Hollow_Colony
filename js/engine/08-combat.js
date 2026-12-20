@@ -16,7 +16,7 @@ function fireBlocked(u,t){ const m=G.map, W=m.w, S=membraneTiles(), dx=t.x-u.x, 
     if(own&&tx>=own.tx&&tx<own.tx+own.size&&ty>=own.ty&&ty<own.ty+own.size) continue;   /* the structure you aim at */
     if(FIRE_BLOCK[m.tiles[k]]||(S.has(k)&&t.type!=='membrane')) return true; } return false; }
 const NEST_PARTS=new Set(['hive','egg','cocoon']);   /* what a squad with u.noNest leaves alone: the nest itself and what lies at its foot */
-function validTarget(u,t,explicit){ return t && !t.dead && !t.calf && !t.invuln && !deadGen(u,t) && !(t.downed&&spareDowned(u)) && !(u.truce&&t.faction===u.truce) && !(u.spare&&t===u.spare) && (explicit||!outLeash(u,t)) && !(t.truce&&t.truce===u.faction) && t.kind!=='crate' && !(t.clickOnly&&u.faction==='swarm'&&!explicit) && !(u.noNest&&NEST_PARTS.has(t.type)&&!explicit) && t.faction!==u.faction && (explicit||hostile(u.faction,t.faction)) && visibleTo(u.faction,t) && !(t.crew&&u.faction==='swarm'&&veiled(t)); }   /* Rogue: the veil (Among Them) */
+function validTarget(u,t,explicit){ return t && !t.dead && !t.calf && !petSafe(t) && !t.invuln && !deadGen(u,t) && !(t.downed&&spareDowned(u)) && !(u.truce&&t.faction===u.truce) && !(u.spare&&t===u.spare) && (explicit||!outLeash(u,t)) && !(t.truce&&t.truce===u.faction) && t.kind!=='crate' && !(t.clickOnly&&u.faction==='swarm'&&!explicit) && !(u.noNest&&NEST_PARTS.has(t.type)&&!explicit) && t.faction!==u.faction && (explicit||hostile(u.faction,t.faction)) && visibleTo(u.faction,t) && !(t.crew&&u.faction==='swarm'&&veiled(t)); }   /* Rogue: the veil (Among Them) */
 /* the Mycelium (except the Matron) leaves a downed soldier alone: it wants the body */
 function spareDowned(u){ return u.faction==='swarm'&&!(u.def&&u.def.boss)&&!u.avatar; }   /* the creature you steer may feed on the fallen */
 /* the Mycelium wants the escort (Dr. Maas) above all: in a fight it picks her over a soldier up to pull tiles closer, and hunters within hunt tiles of her go for her */
@@ -25,7 +25,7 @@ const SWARM_VIP = { pull:3, hunt:22 };
 const outLeash=(u,t)=>!!u.leash&&Math.hypot(t.x-u.leash.x,t.y-u.leash.y)>u.leash.r;
 function findTarget(u,rangeTiles,unitsOnly){
   const R=rangeTiles*TILE; let best=null, bs=Infinity;
-  for(const e of G.ents){ if(e.dead||e.calf||e.kind==='crate'||!hostile(u.faction,e.faction)) continue;   /* nothing ever harms the calf (09c-pet-tricks.js) */
+  for(const e of G.ents){ if(e.dead||e.calf||petSafe(e)||e.kind==='crate'||!hostile(u.faction,e.faction)) continue;   /* nothing ever harms the calf (09c-pet-tricks.js) */
     if(unitsOnly && (e.kind!=='unit'||e.def.passive)) continue;
     if(e.downed&&spareDowned(u)) continue;
     if(deadGen(u,e)) continue;
@@ -73,7 +73,7 @@ function fire(u,t){ u.firedAt=G.time;   /* a shield that strikes lets its hiders
   }
 }
 function damage(t,amt,src){
-  if(!t||t.dead||t.calf) return;
+  if(!t||t.dead||t.calf||petSafe(t)) return;
   if(t.kind==='building' && !t.built) amt*=1.25;
   if(t.def.ground) return;
   if(t.invuln){ if(Math.random()<0.05) G.fx.push({k:'text',x:t.x,y:t.y-12,t:0.8,max:0.8,txt:'SEALED',col:'#ff9a3c'}); return; }

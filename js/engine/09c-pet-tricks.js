@@ -13,7 +13,7 @@
    · room: grazers never stand in each other (cowSpace: every body is three circles along its length)
    · Endgame the bull scrapes and snorts at the Brood, kicks at what comes near and charges whatever attacks a grazer (bullLife); the calf is white and called Pepper
    All state sits in G.petS and on the grazers, so it is saved with the game. Drawing: the 2D part below, 3D in v3PetTricks (33a-view3d-units.js). */
-const PETX = { nameIn:60, choirIn:75, choirNear:10, beat:0.5, loveIn:90, loveNear:16, lovePend:9, loveTime:12, calfSize:0.56, calfTrip:[9,22],
+const PETX = { nameIn:60, choirIn:75, choirNear:10, beat:0.5, loveIn:90, loveNear:16, lovePend:9, loveTime:12, homeMax:120, calfSize:0.56, calfTrip:[9,22],
   gap:1.9, marchT:1, sleepAfter:45, sleep:90, gift:0.4, giftLast:90, giftMax:8, hear:12, hearAgain:45, alarmEvery:14, alarm:4.2, barkGap:[0.34,0.7], yapNear:7, calfBed:0.85, calfFar:[4.5,7], calfClear:3, calfVisit:60, calfNapEach:3, calfNap:30,
   stall:0.8, stallRest:[2.5,4.5], calfRun:3.2, calfLook:7, calfBack:5, scoutFar:13, scoutEvery:10, scoutMax:60, calfMedic:18, calfDrag:2.2, calfRope:0.85,
   bullHp:4, bullSoft:0.4, bullMan:0.5, bullHome:8, bullAnger:4, bullLook:6, bullTurn:4, bullHerd:12, bullRun:5.2, bullRam:45, bullKick:25, bullDaze:1.1, ramEvery:3, pawEvery:0.85, kickEvery:0.8, noteNear:5 };
@@ -30,6 +30,10 @@ const petSide=c=>c.face<0?-Math.PI/2:Math.PI/2;
 const petSay=(c,text,t)=>{ G.barks=G.barks.filter(b=>b.u!==c); G.barks.push({ u:c, text, t:t||3 }); };
 const petsOf=u=>G.ents.filter(c=>isCow(c)&&c.pet&&c.pet.by===u);
 const petBusy=c=>!!c.pet&&['love','home','sing','fetch','gift'].includes(c.pet.mode);
+
+/* the pair on its way to the dark, there, and back again until they stand by their soldier: nothing harms, targets or startles them (Dec 2026), or the Brood
+   you cannot see would spoil it. Read from the mode, so it can never stick to them; used in damage, findTarget, validTarget (08-combat.js) and wildThink (09) */
+const petSafe=c=>isCow(c)&&!!c.pet&&(c.pet.mode==='love'||c.pet.mode==='home');
 
 /* ---------- counting: called when a stroke begins (petThink) and when you click her again while it goes on (petOrder); short = he did it by himself ---------- */
 /* the soldier says the name out loud when he gives it (Von picked the lines, Dec 2026): Blaar has her own line, the other cows, the other bulls and Pepper
@@ -155,18 +159,18 @@ function petDark(c){ const m=G.map, W=m.w, s=Math.floor(c.y/TILE)*W+Math.floor(c
     for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+i, Y=y+j, n=Y*W+X; if(X<0||Y<0||X>=W||Y>=m.h||D[n]>=0||!walkableT(X,Y)) continue; D[n]=D[k]+1; Q.push(n); } }
   return null; }
 function loveTick(S,dt){ const L=S.love; if(!L) return; const {a,b}=L, two=[a,b]; L.t+=dt;
-  const end=()=>{ for(const c of two) if(isCow(c)&&c.pet&&(c.pet.mode==='love'||c.pet.mode==='home')) petTo(c,'romp'); S.love=null; };
+  const end=()=>{ for(const c of two) if(isCow(c)&&c.pet&&c.pet.mode==='love') petTo(c,'home'); S.love=null; };   /* whoever is still out there walks home first, safe all the way (petSafe) */
   if(two.some(c=>!isCow(c)||(!c.pet&&L.step!=='pend'))){ end(); return; }
   if(L.step==='pend'){ if(L.t<PETX.lovePend||S.choir||two.some(c=>!c.pet||c.petT>0||c.callT>0||petBusy(c)||c.fleeT>0||c.watch)){ if(L.t>120) S.love=null; return; }
     const q=petDark(a); if(!q){ L.t=0; if(++L.tries>6) S.love=null; return; } L.x=q.x; L.y=q.y; L.step='go'; L.t=0; for(const c of two) petTo(c,'love'); petMoo(a,0.5); return; }
-  if(two.some(c=>c.fleeT>0||c.pet.mode!=='love')&&L.step!=='back'){ for(const c of two) if(c.pet.mode==='love') petTo(c,'romp'); L.step='pend'; L.t=0; if(++L.tries>6) S.love=null; return; }   /* startled, or petted on the way: they try again a little later */
+  if(two.some(c=>c.fleeT>0||c.pet.mode!=='love')&&L.step!=='back'){ for(const c of two) if(c.pet.mode==='love') petTo(c,'home'); L.step='pend'; L.t=0; if(++L.tries>6) S.love=null; return; }   /* startled, or petted on the way: they try again a little later */
   if(L.step==='go'){ if(two.every(c=>Math.hypot(c.x-L.x,c.y-L.y)<1.9*TILE)){ L.step='wait'; L.t=0; } else if(L.t>70) end(); return; }
   if(L.step==='wait'){ if(two.some(c=>G.vis[Math.floor(c.y/TILE)*G.map.w+Math.floor(c.x/TILE)])){ const q=++L.tries>6?null:petDark(a); if(!q){ end(); return; } L.x=q.x; L.y=q.y; L.step='go'; L.t=0; return; }   /* no peeking: off to another place */
     if(L.t<PETX.loveTime) return; const k=makeUnit('grazer','wild',(a.x+b.x)/2,(a.y+b.y)/2); if(!walkableP(k.x,k.y)){ k.x=a.x; k.y=a.y; }
     Object.assign(k,{ calf:true, named:CALF_NAME, sprite:'grazerwhite', mum:a, dad:b, r:5, tripAt:G.time+6 }); a.mum=b.mum=true; L.calf=k; L.step='back'; L.t=0; for(const c of two) petTo(c,'home'); return; }
   if(L.step==='back'){ if(two.every(c=>c.pet&&c.pet.mode!=='home')||L.t>60){ if(L.calf&&isVisible(L.calf)) SFX.play('calfMoo',L.calf.x,L.calf.y); end(); } } }
-function petLoveTick(c,by,p,dt){ const L=petState().love; if(!L){ petTo(c,'romp'); return true; }
-  if(p.mode==='home'){ const d=dist(c,by); if(d<2.6*TILE){ petTo(c,'romp'); return true; } c.hop=true; c.speedMul=PET.hop*(c===L.a?0.85:1); goTo(c,by.x,by.y,dt,0.5); return true; }   /* the mother a little slower: the calf has short legs */
+function petLoveTick(c,by,p,dt){ const L=petState().love; if(!L&&p.mode!=='home'){ petTo(c,'home'); return true; }
+  if(p.mode==='home'){ const d=dist(c,by); p.t2+=dt; if(d<2.6*TILE||p.t2>PETX.homeMax){ petTo(c,'romp'); return true; } c.hop=true; c.speedMul=PET.hop*(L&&c===L.a?0.85:1); goTo(c,by.x,by.y,dt,0.5); return true; }   /* the mother a little slower: the calf has short legs */
   const o=c===L.a?-0.7:0.7, x=L.x+o*TILE, tx=walkableP(x,L.y)?x:L.x; if(Math.hypot(c.x-tx,c.y-L.y)>8&&!(Math.hypot(c.x-L.x,c.y-L.y)<1.6*TILE&&(p.stuck=(p.stuck||0)+dt)>1.5)){ c.hop=true; c.speedMul=PET.hop*1.1; goTo(c,tx,L.y,dt,0.5); } else petStand(c);
   return true; }
 /* ---------- the calf's whole life (calfLife, called from petLife): a little guard dog round the squad ----------

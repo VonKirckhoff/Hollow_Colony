@@ -239,7 +239,7 @@ function wildFlee(u,from){ const a0=Math.atan2(u.y-from.y,u.x-from.x);
     if(walkableP(x,y)){ u.order={type:'move',x,y}; setPath(u,x,y); u.fleeT=FAUNA.fleeTime; u.speedMul=FAUNA.fleeSpeed; u.wait=rand(3,6); return true; } } return false; }
 function wildThink(u,dt){
   u.flash=Math.max(0,u.flash-dt);
-  if(u.scareFrom){ const f=u.scareFrom; u.scareFrom=null; const bull=isBull(u);   /* the bull stands his ground */ if(!bull&&FAUNA.flee>0&&wildFlee(u,f)) for(const o of G.ents) if(o!==u&&!isBull(o)&&!o.dead&&o.faction==='wild'&&o.kind==='unit'&&!(o.calf&&(o.mum&&!o.mum.dead||calfBoss(o)))&&!(o.fleeT>0)&&dist(o,u)<FAUNA.herd*TILE) wildFlee(o,f); }
+  if(u.scareFrom){ const f=u.scareFrom; u.scareFrom=null; const bull=isBull(u);   /* the bull stands his ground */ if(!bull&&FAUNA.flee>0&&wildFlee(u,f)) for(const o of G.ents) if(o!==u&&!isBull(o)&&!petSafe(o)&&!o.dead&&o.faction==='wild'&&o.kind==='unit'&&!(o.calf&&(o.mum&&!o.mum.dead||calfBoss(o)))&&!(o.fleeT>0)&&dist(o,u)<FAUNA.herd*TILE) wildFlee(o,f); }
   if(u.fleeT>0){ u.fleeT-=dt; if(u.fleeT<=0||!u.order){ u.fleeT=0; u.speedMul=1; } }
   if(petRest(u,dt)) return; if(petLife(u,dt)){ petBlocked(u,dt); return; }   /* being petted, or somebody's pet (09b-pets.js); blocked: she waits a while (09c-pet-tricks.js) */
   if(u.order){ if(stepMove(u,dt)) u.order=null; return; }

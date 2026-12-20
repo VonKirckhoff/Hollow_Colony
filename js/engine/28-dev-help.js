@@ -804,6 +804,7 @@ const DEV_HELP = {
   'PETX|loveNear':'They must be within this many tiles of each other for a calf.',
   'PETX|lovePend':'Seconds before the two slip away.',
   'PETX|loveTime':'Seconds the two stay out of sight.',
+  'PETX|homeMax':'Longest time the way home may take, seconds; until they are back nothing can harm the two.',
   'PETX|calfSize':'Size of the calf (× a grazer).',
   'PETX|calfTrip':'The calf trips over its feet every so many seconds (from, to).',
   'PETX|stall':'Seconds a pet or the calf hurries without getting anywhere before it gives up and waits.',
