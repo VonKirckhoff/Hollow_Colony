@@ -109,7 +109,7 @@ function cmdButtons(){
       out.push({row:'Formation',key:'E',glyph:'↔',cost:all?gapName(cur)[0]:'',off:!all,tip:`Spacing${all?': '+gapName(cur):''}|Switches between normal, wide and tight. Wide is good against spit and blasts, tight in narrow tunnels.${all?'':' Pick a formation first.'}`,act:cmdGap}); }
     const eng=units.filter(u=>u.def.builder);
     const lim=t=>(limitOf(t)===Infinity?'':` (${fielded(t)}/${limitOf(t)} in the field)`)+(buildMaxOf(t)===Infinity?'':` ${buildsSpent(t)}/${buildMaxOf(t)} built this mission; a lost one is not replaced.`);
-    for(const t of loads){ const d=BUILDINGS[t]; out.push({row:'Carry',key:'D',img:ARTURL[d.art],off:atLimit(t),cost:limitOf(t)===Infinity?0:`${fielded(t)}/${limitOf(t)}`,tip:`${deployName(t)}|Set up the carried ${d.name}. Takes ${d.deployTime} seconds and keeps its damage.${lim(t)}`,act:()=>startPlacing(t,true)}); }
+    for(const t of loads){ const d=BUILDINGS[t]; out.push({row:'Carry',key:'D',load:t,img:ARTURL[d.art],off:atLimit(t),cost:limitOf(t)===Infinity?0:`${fielded(t)}/${limitOf(t)}`,tip:`${deployName(t)}|Set up the carried ${d.name}. Takes ${d.deployTime} seconds and keeps its damage.${lim(t)}`,act:()=>startPlacing(t,true)}); }
     const free=eng.filter(e=>!e.carry);
     /* an Engineer carrying a folded sentry still builds (Dec 2026): the Build row shows for every Engineer, only packing needs free hands */
     if(eng.length){ for(const bt of eng[0].def.builds){ const d=BUILDINGS[bt]; if(noBuild(bt)) continue;   /* this mission flies it in instead (mission.noBuild) */
@@ -143,9 +143,39 @@ function groupChips(sel){ const ks=Object.keys(G.groups||{}).sort(), out=[];
 function unitTitle(e){ return e.vet ? `${RANKS[e.vet.rank].abbr} ${e.vet.name}${e.vet.risen?' (risen)':''} · ${e.def.name}` : e.stageName ? `${e.stageName} (turning into a Husk)` : e.def.name; }
 function rankBadge(e){ return e.vet&&e.vet.rank>0 ? `<span class="rank">${RANKS[e.vet.rank].mark}</span>` : ''; }
 const CMD_ROWS=['Brood','Batch','Orders','Formation','Build','Carry','Train','Dropship','Placing'];
+/* The Corps card has a fixed place for every button (Dec 2026), whoever is selected: a whole squad, one soldier, a building or nobody.
+   A command the selection cannot use stays in its place as a dark button without a click or a hotkey (a "ghost": not in CMDS); its tooltip
+   says what it needs. The rows and the width of the card never change either, so the selection panel beside it keeps its size.
+   Slot: at = CMDS row|key (|load for D), name, need = the tooltip of the ghost; need:null = an empty place (the mission does not have it now).
+   The Mycelium's card keeps its own rows (swarmButtons): there every button is always in the list already. */
+function corpsSlots(){ const art=t=>ARTURL[BUILDINGS[t].art], one='Select one or more soldiers first.', two='Select two or more soldiers first.', eng='Select an Engineer first.';
+  const O=(key,glyph,name,need=one)=>({at:'Orders|'+key,key,glyph,name,need});
+  return [
+    ['Orders',[ O('A','⚔','Attack'), O('H','⛉','Defensive'), O('Q','⊘','Hold fire'), O('S','■','Cancel order'), O('L','✶','Flare','Select a Trooper, Gunner or Pyro first.'), O('^A','⊞','Select all',''),
+      isRogue()?O('J','✚','Stabilizer','Select the Medic first.'):O('K','♨','Cremate',cremateOn()?'Select a Pyro first.':null) ]],
+    ['Formation',[ ...Object.values(FORMATIONS).map(f=>({at:'Formation|'+f.key,key:f.key,glyph:f.glyph,name:f.name+' formation',need:two})),
+      {at:'Formation|F',key:'F',glyph:'⎘',name:'Save formation',need:two}, {at:'Formation|E',key:'E',glyph:'↔',name:'Spacing',need:two} ]],
+    ['Build',[ ...UNITS.engineer.builds.map(t=>({at:'Build|'+BUILDINGS[t].key,key:BUILDINGS[t].key,img:art(t),name:BUILDINGS[t].name,need:noBuild(t)?null:eng})),
+      {at:'Placing|Esc',key:'Esc',need:null} ]],
+    ['Carry',[ ...['sentry','barricade'].map(t=>({at:'Carry|D|'+t,key:'D',img:art(t),name:deployName(t),need:`Only for an Engineer who carries a folded ${BUILDINGS[t].name}.`})),
+      {at:'Carry|U',key:'U',glyph:'⇪',name:'Pack up',need:'Select an Engineer with free hands first.'}, {at:'Carry|G',key:'G',glyph:'⚒',name:'Dismantle',need:eng} ]] ]; }
+/* which slot a command belongs in; the building being placed lights up on its own Build or Carry button */
+function cmdSlot(c){ const placed=c.row==='Placing'&&c.key!=='Esc', row=placed?(ui.placing.deploy?'Carry':'Build'):c.row||'Orders';
+  return row+'|'+c.key+(row==='Carry'&&c.key==='D'?'|'+(placed?ui.placing.type:c.load):''); }
 function renderCmdCard(){ CMDS=cmdButtons();
   const hl=G.tutHL&&G.tutHL.keys;
-  const btn=(c,i)=>`<button type="button" class="cmd ${c.off?'off':''} ${c.active?'active':''} ${hl&&hl.includes(String(c.key).toLowerCase())?'tut-hl':''}" data-cmd="${i}" data-key="${c.key||''}" data-tip="${c.tip}">${c.img?`<img alt="" src="${c.img}">`:`<span class="glyph">${c.glyph}</span>`}<span class="key">${c.key}</span>${c.cost?`<span class="cost">${c.cost}</span>`:''}</button>`;
-  $('#cmdcard').innerHTML=CMD_ROWS.map(r=>{ const items=CMDS.map((c,i)=>[c,i]).filter(([c])=>(c.row||'Orders')===r); if(!items.length) return '';
-    return `<div class="cmdrow"><span class="cmdlbl">${r}</span><div class="cmdbtns">${items.map(([c,i])=>btn(c,i)).join('')}</div></div>`; }).join('');
+  const face=c=>(c.img?`<img alt="" src="${c.img}">`:`<span class="glyph">${c.glyph}</span>`)+`<span class="key">${c.key}</span>`;
+  const btn=(c,i)=>`<button type="button" class="cmd ${c.off?'off':''} ${c.active?'active':''} ${hl&&hl.includes(String(c.key).toLowerCase())?'tut-hl':''}" data-cmd="${i}" data-key="${c.key||''}" data-tip="${c.tip}">${face(c)}${c.cost?`<span class="cost">${c.cost}</span>`:''}</button>`;
+  const ghost=s=>s.need==null?'<span class="cmd gap"></span>':`<span class="cmd ghost" data-ghost="${s.at}" data-tip="${s.name}|${ui.placing?'First place the building, or press Esc.':s.need}">${face(s)}</span>`;
+  const row=(r,html)=>`<div class="cmdrow"><span class="cmdlbl">${r}</span><div class="cmdbtns">${html}</div></div>`;
+  const all=CMDS.map((c,i)=>[c,i]), plain=r=>all.filter(([c])=>(c.row||'Orders')===r).map(([c,i])=>btn(c,i)).join('');
+  let html;
+  if(G.side==='swarm') html=CMD_ROWS.map(r=>{ const b=plain(r); return b?row(r,b):''; }).join('');
+  else { const left=new Map(all.map(([c,i])=>[cmdSlot(c),[c,i]])), shop=['Train','Dropship'].filter(r=>CMDS.some(c=>c.row===r));
+    html=corpsSlots().map(([r,slots])=>{
+      if(r==='Build'&&shop.length) return shop.map(x=>row(x,plain(x))).join('');   /* a selected building: its orders take the place of the Build row */
+      let h=slots.map(s=>{ const hit=left.get(s.at); left.delete(s.at); return hit?btn(...hit):ghost(s); }).join('');
+      for(const [k,hit] of left) if(k.startsWith(r+'|')) h+=btn(...hit);   /* a command without a slot of its own goes last, so it moves nothing */
+      return row(r,h); }).join(''); }
+  $('#cmdcard').innerHTML=html;
   if(typeof paintCmdFlash==='function') paintCmdFlash(); }   /* a pressed button keeps its lit edge through the rebuild (20b-button-flash.js) */

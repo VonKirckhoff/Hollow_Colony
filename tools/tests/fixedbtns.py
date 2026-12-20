@@ -57,5 +57,39 @@ with sync_playwright() as p:
     check('graft: one row label each, no Avatar row', J(pg,"()=>[...document.querySelectorAll('#cmdcard .cmdlbl')].map(l=>l.textContent).join()")=='Brood,Batch,Orders')
     for nm,st in states:
         check('graft: buttons keep their place, '+nm, all(k in g0 and k in st and g0[k][:2]==st[k][:2] for k in gk), {k:(g0.get(k),st.get(k)) for k in gk if g0.get(k,[0,0])[:2]!=st.get(k,[1,1])[:2]})
+    # (Dec 2026) the Corps card has one fixed place per button, whoever is selected: the squad, one man, a building or nobody; the panel beside it keeps its size
+    CARD="""()=>{ const o={}, seen={}; for(const b of document.querySelectorAll('#cmdcard .cmd:not(.gap)')){ const r=b.getBoundingClientRect(), row=b.closest('.cmdrow').querySelector('.cmdlbl').textContent, k=row+'|'+b.querySelector('.key').textContent, n=seen[k]=(seen[k]||0)+1;
+      o[k+(n>1?n:'')]=[r.x,r.y,r.width,r.height].map(v=>Math.round(v*10)/10); } for(const s of ['#selection','#cmdcard']){ const r=document.querySelector(s).getBoundingClientRect(); o[s]=[r.x,r.y,r.width,r.height].map(Math.round); } const c=document.querySelector('#cmdcard'); o.scroll=c.scrollHeight-c.clientHeight; return o; }"""
+    for W in (1366,1920,1024,800):
+        pg.set_viewport_size({'width':W,'height':800})
+        for mid in ('hold-kappa','dust-landing','rogue-osprey-down'):
+            pg.evaluate("id=>{ startMission([...MISSIONS,...(typeof ROGUE_MISSIONS!=='undefined'?ROGUE_MISSIONS:[])].find(m=>m.id===id)); if(ui.mode==='pause') pause(false); G.salvage=2000; }",mid)
+            pg.wait_for_timeout(200)
+            st={}
+            def sel(name,f,after=''):
+                n=J(pg,"()=>{ ui.placing=null; ui.picking=null; const us=G.ents.filter(e=>!e.dead&&e.faction==='corps'&&("+f+")(e)); selectEntities(us,false); "+after+" renderSelection(); renderCmdCard(); return us.length; }")
+                if n or name=='nobody': st[name]=J(pg,CARD)
+            sel('squad',"e=>e.kind==='unit'"); sel('nobody',"e=>false")
+            for t in ('trooper','gunner','pyro','medic','engineer'): sel('one '+t,"e=>e===G.ents.find(x=>x.kind==='unit'&&x.faction==='corps'&&x.type==='"+t+"'&&!x.dead)")
+            sel('two troopers',"e=>G.ents.filter(x=>x.kind==='unit'&&x.faction==='corps'&&x.type==='trooper'&&!x.dead).slice(0,2).includes(e)")
+            sel('building',"e=>e===G.ents.find(x=>x.kind==='building'&&x.faction==='corps'&&!x.dead)")
+            sel('placing',"e=>e.type==='engineer'","ui.placing={type:'relay'};")
+            sel('carrying',"e=>e.type==='engineer'","for(const u of us) u.carry={type:'barricade',hp:100};")
+            sel('setting up',"e=>e.type==='engineer'","ui.placing={type:'barricade',deploy:true};")
+            ref=st['squad']; bad={}
+            for n,o in st.items():
+                for k,v in o.items():
+                    if k in ref and v!=ref[k]: bad[n+' '+k]=(ref[k],v)
+                miss=[k for k in ref if k not in o and not (n=='building' and k.startswith('Build|'))]
+                if miss: bad[n+' missing']=miss
+            check(f'{W} {mid}: every button in its place, {len(st)} selections', not bad, dict(list(bad.items())[:4]))
+            check(f'{W} {mid}: nothing to scroll', ref['scroll']<=0, ref['scroll'])
+            J(pg,"()=>{ for(const u of G.ents) if(u.carry) u.carry=null; ui.placing=null; }")
+    pg.set_viewport_size({'width':1366,'height':800})
+    pg.evaluate("()=>{ startMission(MISSIONS.find(m=>m.id==='hold-kappa')); if(ui.mode==='pause') pause(false); selectEntities([],false); renderCmdCard(); }")
+    g=J(pg,"""()=>{ const gh=k=>document.querySelector('#cmdcard .ghost[data-ghost="'+k+'"]'); const b=gh('Build|R'); b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+      const r=[!!b,!!ui.placing,!!CMDS.find(c=>c.key==='R'),b.dataset.tip]; const en=G.ents.find(e=>e.type==='engineer'&&!e.dead); G.salvage=500; selectEntities([en],false); ui.placing={type:'relay'}; renderCmdCard();
+      const lit=document.querySelector('#cmdcard .cmd.active'); r.push(lit.dataset.key,lit.closest('.cmdrow').querySelector('.cmdlbl').textContent,!!document.querySelector('#cmdcard [data-key="Esc"]')); ui.placing=null; return r; }""")
+    check('a dark button does nothing and says what it needs; placing lights the Build button itself', g==[True,False,False,'Relay Tower|Select an Engineer first.','R','Build',True], g)
     check('no errors', not errs, errs[:3])
     print('ALL OK' if ok else 'SOME FAILED')

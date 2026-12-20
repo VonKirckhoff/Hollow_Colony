@@ -84,6 +84,7 @@ button{font:inherit;color:inherit;}
 .tb-vol input{width:78px;accent-color:var(--corps);cursor:var(--hc-hand,pointer);}
 .cmd:hover,.cmd:focus-visible{border-color:var(--corps);outline:none;}
 .cmd.off{opacity:.38;}
+.cmd.ghost,.cmd.gap{box-sizing:border-box;} .cmd.ghost{opacity:.22;cursor:inherit;} .cmd.ghost:hover{border-color:var(--line);} .cmd.gap{visibility:hidden;}   /* a fixed place whose command the selection cannot use (18-hud.js) */
 .cmd.active{border-color:var(--corps);background:#2a2216;}
 
 .sel-single{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;height:100%;}
@@ -252,6 +253,18 @@ h2.h{margin:0;font-family:var(--f-display);font-weight:400;font-size:clamp(24px,
 .win{color:var(--ok);} .lose{color:var(--danger);}
 .foot{font-size:12px;color:var(--dim);}
 
+/* a narrower window: the command card always has its full width (fixed places), so smaller buttons and objectives leave room for the selection panel */
+@media (max-width:1300px) and (min-width:821px){
+  .cmdrow{grid-template-columns:58px auto;}
+  .cmdlbl{font-size:8px;letter-spacing:.06em;}
+  .cmdbtns{gap:3px;}
+  .cmdbtns .cmd{width:40px;height:44px;}
+  #objectives{width:205px;font-size:12px;}
+}
+@media (max-width:1120px) and (min-width:821px){
+  .sel-single{grid-template-columns:minmax(0,1fr);} .sel-single .portrait,.sel-single .sel-role{display:none;}
+  #selection{padding:8px 10px;} .stats{gap:2px 10px;}
+}
 @media (max-width:820px){
   #bottom{height:auto;grid-template-columns:auto minmax(0,1fr) auto;}
   #minimap-wrap{width:120px;height:120px;}
