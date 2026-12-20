@@ -441,6 +441,7 @@ De Medic draagt een **licht pistool** (bereik 3, 2 schade). Genezen gaat altijd 
     - **Polonaise:** loopt hun soldaat een eind, dan volgen twee of meer huisdieren hem op een rij over zijn spoor.
     - **Slapen:** staat hij al een tijd stil (45 seconden, dus normaal bij haar eerste terugkeer van het grazen), dan legt ze zich na haar aaitje naast hem, kop op zijn laars, en snurkt.
     - **Maanbloem:** 40% kans dat ze er na het grazen een meebrengt en voor hem neerlegt.
+    - **Geen vrije weg:** kan een kalfje of koe niet bij haar soldaat (barricades rondom, iemand in de weg), dan trappelt ze niet ter plaatse: ze blijft staan, kijkt naar hem en probeert het wat later opnieuw (`petBlocked`, `petRest`, `PETX.stall`, `PETX.stallRest`).
     - **Waakkoe:** nadert er Brood die jij nog niet ziet (tot 12 tegels), dan **blaft** ze als een hond die kant op (woef-woef, 4 seconden, ze draait mee met wat nadert), met een tekstwolkje en een oranje ping op haar plaats. Geluid `cowBark`. Een kalfje in de buurt keft mee (`calfYap`, "Yip! Yip!") en hoort de Brood ook zelf.
   - **Aantal:** elke faunaplek (W) op een kaart geeft 2 koeien; `start.grazers` in een missie verandert dat (Dust Landing: 3, genoeg voor het koor).
   - **Op de motion tracker:** koeien zijn amberkleurige stippen, een kalfje een kleinere. Ze tellen niet mee als contact: geen piep, geen afstand. Een kalfje verschijnt pas nadat je het een keer gezien hebt (`trackerFauna`, 22-squad-life.js).

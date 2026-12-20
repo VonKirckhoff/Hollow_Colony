@@ -806,6 +806,8 @@ const DEV_HELP = {
   'PETX|loveTime':'Seconds the two stay out of sight.',
   'PETX|calfSize':'Size of the calf (× a grazer).',
   'PETX|calfTrip':'The calf trips over its feet every so many seconds (from, to).',
+  'PETX|stall':'Seconds a pet or the calf hurries without getting anywhere before it gives up and waits.',
+  'PETX|stallRest':'How long it then waits, in seconds (from, to).',
   'PETX|gap':'The conga: tiles between two grazers in the line.',
   'PETX|marchT':'The conga: seconds he must be walking before they line up.',
   'PETX|sleepAfter':'Seconds he must have stood still before she lies down beside him.',
