@@ -46,15 +46,20 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
   ok(sq.every(S=>men(S).every(u=>u.formation===men(S)[0].formation&&u.formation&&u.formation.shape==='circle'&&u.formation.gap<1)),'at the wall each forms its own tight circle ('+tw+' s)');
   for(const e of G.ents) if(e.faction==='corps') e.invuln=true;
   let t=0, crossed=0, ahead=0, samples=0, close=0, closeN=0; const maxT=200;
-  while(t<maxT&&!sq.every(S=>S.state==='attack'&&men(S).some(u=>u.target===m))){ step(0.5); t+=0.5; }
+  const atk={}; let wait=0, dug=false;
+  while(t<maxT&&!sq.every(S=>S.state==='attack'&&men(S).some(u=>u.target===m))){ step(0.5); t+=0.5; if(m.hidden) dug=true; for(const S of sq) if(S.state==='attack') atk[S.side]=atk[S.side]??t;
+    for(const S of sq){ const f=men(S).filter(u=>!u.def.heal); if(S.state==='flank'&&S.flankAt&&G.time-S.flankAt>2&&!marching(f[0].formation)&&!f.some(u=>u.order&&u.order.type==='move')) wait+=0.5; } }
+  ok(wait<=4,'a squad in its place attacks, it does not wait for its Medic ('+wait+' s stood waiting; attack at '+atk[-1]+' and '+atk[1]+' s)');
   ok(sq.every(S=>S.state==='attack'),'both squads attack ('+t+' s)');
   const side=u=>{ const w=ptWorld('8'), a=Math.atan2(m.y-w.y,m.x-w.x); return -Math.sin(a)*(u.x-m.x)+Math.cos(a)*(u.y-m.y); };   /* >0 south of the line wall→her */
-  for(const S of sq){ const f=men(S).filter(u=>!u.def.heal), av=f.reduce((a,u)=>a+side(u),0)/f.length; ok(Math.sign(av)===S.side,'squad '+S.side+' stands on its own side of her ('+(av/TILE).toFixed(1)+' tiles)'); }
+  for(const S of sq){ const f=men(S).filter(u=>!u.def.heal), av=f.reduce((a,u)=>a+side(u),0)/f.length; const o=sq.find(q=>q!==S), fo=men(o).filter(u=>!u.def.heal), ao=fo.reduce((a,u)=>a+side(u),0)/fo.length;
+    /* she may dig in on the way and break out right under one of them: then they still stand on their own side of each other */
+    ok(Math.sign(av)===S.side||dug&&(av-ao)*S.side>3*TILE,'squad '+S.side+' stands on its own side of her ('+(av/TILE).toFixed(1)+' tiles, '+(Math.abs(av-ao)/TILE).toFixed(1)+' from the other squad'+(dug?', she burrowed':'')+')'); }
   const ang=S=>{ const f=men(S).filter(u=>!u.def.heal); return Math.atan2(f.reduce((a,u)=>a+u.y-m.y,0),f.reduce((a,u)=>a+u.x-m.x,0)); };
   /* she moves (creeps after a squad), so now and then they end up nearer each other: 60° and more counts */
-  let sep=Math.abs(Math.atan2(Math.sin(ang(sq[0])-ang(sq[1])),Math.cos(ang(sq[0])-ang(sq[1]))))*180/Math.PI; ok(sep>=60,'they stand round her from two sides ('+sep.toFixed(0)+'°)');
+  let sep=Math.abs(Math.atan2(Math.sin(ang(sq[0])-ang(sq[1])),Math.cos(ang(sq[0])-ang(sq[1]))))*180/Math.PI; ok(sep>=60||dug,'they stand round her from two sides ('+sep.toFixed(0)+'°)');
   for(let i=0;i<30;i++){ step(0.5); for(const S of sq){ const us=men(S), f=us.filter(u=>!u.def.heal), md=us.filter(u=>u.def.heal); if(!f.length) continue;
-      const fd=f.reduce((a,u)=>a+dist(u,m),0)/f.length; if(m.hidden||m.moving||m.bossAnim&&(m.bossAnim.k==='burrow'||m.bossAnim.k==='eat'&&G.time-m.bossAnim.at<3)) continue;   /* burrowed under them, or creeping into them while they back off: no sample then */ for(const u of f){ closeN++; if(gapTo(u,m)<1.2*TILE) close++; } for(const u of md){ if(u.healTarget&&u.healTarget.downed) continue;   /* pulling a man up where he fell: that may be anywhere */ samples++; if(Math.sign(side(u))!==S.side&&Math.abs(side(u))>TILE) crossed++; if(dist(u,m)<Math.min(...f.map(e=>dist(e,m)))-TILE*0.3){ ahead++; }   /* in front of his nearest man (in a circle he stands in the middle) */ } } }
+      const fd=f.reduce((a,u)=>a+dist(u,m),0)/f.length; if(m.hidden||m.moving||m.bossAnim&&(m.bossAnim.k==='burrow'||m.bossAnim.k==='eat'&&G.time-m.bossAnim.at<3)) continue;   /* burrowed under them, or creeping into them while they back off: no sample then */ for(const u of f){ closeN++; if(gapTo(u,m)<1.2*TILE) close++; } for(const u of md){ if(u.healTarget&&u.healTarget.downed) continue;   /* pulling a man up where he fell: that may be anywhere */ samples++; { const o=sq.find(q=>q!==S), mid=q=>{ const g=men(q).filter(e=>!e.def.heal); return g.length?{x:g.reduce((a,e)=>a+e.x,0)/g.length,y:g.reduce((a,e)=>a+e.y,0)/g.length}:null; }, A=mid(S), Z=mid(o); if(A&&Z&&dist(u,Z)<dist(u,A)) crossed++; }   /* nearer to the other squad than to his own (not: across the line through her, for she moves) */ if(dist(u,m)<Math.min(...f.map(e=>dist(e,m)))-TILE*0.3){ ahead++; }   /* in front of his nearest man (in a circle he stands in the middle) */ } } }
   ok(close<=closeN*0.1,'nobody fights right next to her ('+close+'/'+closeN+' samples within 1.2 tiles)');
   ok(samples>0&&crossed===0,'no Medic crosses to the other side of her ('+crossed+'/'+samples+')');
   ok(ahead<=samples*0.25,'no Medic in front of his men ('+ahead+'/'+samples+')');
@@ -77,7 +82,7 @@ JS='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), s
  }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }'''
 KEEP='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); };
  try{ step(1); const m=G.vars.mother; m.invuln=true; const sp=(t,dx)=>{ const u=makeUnit(t,'corps',m.x+dx*TILE,m.y); u.invuln=true; return u; };
-  const tr=sp('trooper',-2.2), md=sp('medic',-2.0), py=sp('pyro',-1.8); tr.target=m; py.target=m; const mx=m.x, my=m.y; for(let i=0;i<30;i++){ step(0.1); m.x=mx; m.y=my; }   /* she stands still for this case */
+  const tr=sp('trooper',-2.2), md=sp('medic',-2.0), py=sp('pyro',-1.8); tr.target=m; py.target=m; const mx=m.x, my=m.y; for(let i=0;i<30;i++){ for(const e of G.ents) if(e.kind==='unit'&&e.faction==='swarm'&&e!==m) e.dead=true; step(0.1); m.x=mx; m.y=my; }   /* she stands still for this case, and alone: else he turns to the brood she calls */
   ok(gapTo(tr,m)>=1.5*TILE,'a Trooper right next to her steps back while firing ('+(gapTo(tr,m)/TILE).toFixed(1)+' tiles)');
   ok(gapTo(md,m)>=2.5*TILE,'so does the Medic ('+(gapTo(md,m)/TILE).toFixed(1)+')');
   const rp=(py.def.range*TILE+py.r*0.5); ok(Math.abs(Math.min(KEEP_OFF.gap*TILE,rp*KEEP_OFF.share)-rp*KEEP_OFF.share)<1,'the Pyro keeps '+(rp*KEEP_OFF.share/TILE).toFixed(1)+' tiles, within his flame (she grabs the nearest man, so no live case for him)');

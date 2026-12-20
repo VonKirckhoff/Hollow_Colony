@@ -239,7 +239,7 @@ function mcTick(g){ const V=g.vars; if(!V.mcSqs||g.time<(V.mcT||0)) return; V.mc
       if(ready||(pair.every(o=>o.state==='wall'||!live(o).length)&&g.time-since>MC_SQUAD.wallMuster)){ for(const o of pair) if(o.state==='wall') o.state='flank'; } else continue; }
     if(S.state==='flank'){   /* a move, not an attack-move: they shoot on the way (snapFire) but do not stop for her until they stand on their side */
       if(!S.flankAt){ S.flankAt=g.time; const p=mcFlank(g,S); if(us.length>1&&sharedForm(us)) marchTo(us,p.x,p.y,'move',Math.atan2(M.y-p.y,M.x-p.x)); else corpsMove(us,p.x,p.y,'move'); continue; }
-      const busy=f&&marching(f)||up.some(u=>u.order&&u.order.type==='move');
+      const men=up.filter(u=>!u.def.heal), busy=f&&marching(f)||(men.length?men:up).some(u=>u.order&&u.order.type==='move');   /* not for the Medic: he keeps off her (KEEP_OFF) and may never reach his place (Dec 2026: the squad stood waiting for him up to 15 s while the other one fought alone) */
       if(!busy&&g.time-S.flankAt>1||g.time-S.flankAt>MC_SQUAD.flankMax){ S.state='go'; } else continue; }
     if(S.state==='go'){ if(tgt.hidden) continue; S.state='attack'; S.idleAt=null; mcGo(us,tgt); continue; }
     if(S.state==='attack'){ if(tgt.hidden){ S.idleAt=null; continue; }

@@ -847,6 +847,7 @@ const DEV_HELP = {
   'PETX|bullRam':'Damage of his charge (half to others right beside it).',
   'PETX|bullKick':'Damage of a kick.',
   'PETX|bullDaze':'Seconds the Brood lies dazed after his blow.',
+  'PETX|bullLet':'The Graft: seconds a bull leaves your own creature or the Seedling alone after a blow, as long as it walks away.',
   'PETX|ramEvery':'Seconds before he charges again.',
   'PETX|pawEvery':'Seconds between two scrapes.',
   'PETX|kickEvery':'Seconds between two kicks.',

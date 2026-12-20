@@ -52,6 +52,15 @@ LOSE='''()=>{ const G=__hc.G, V=G.vars, out=[], ok=(c,m)=>out.push((c?'OK   ':'F
   step(1); const u=G.avatar; u.hp=0; u.dead=true; step(1); ok(!G.over,'Husk dead, Seedling alive: still going');
   const sd=graftSeedling(); sd.hp=0; sd.dead=true; step(2); ok(G.over&&!G.won,'Husk and Seedling dead: lost');
   }catch(e){ out.push('FAIL error '+e.message); } return out.join('\\n'); }'''
+# Dec 2026: a bull lets your own creature go after a blow while it walks off (bullLets, PETX.bullLet), but not one that attacks the herd
+BULL='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); }; try{
+  step(1); const u=G.avatar; for(const e of G.ents) if(isGrazer(e)) e.dead=true; const c=makeBull(makeUnit('grazer','wild',u.x+TILE,u.y)); c.home={x:c.x,y:c.y};
+  const walk=()=>{ u.order={type:'move',x:u.x-9*TILE,y:u.y}; }; u.hp=u.maxHp; u.knock=null; walk(); let h=u.hp; bullHit(c,u,PETX.bullKick,0); ok(u.hp<h,'the first blow lands'); h=u.hp;
+  u.knock=null; walk(); bullHit(c,u,PETX.bullKick,0); ok(u.hp===h&&bullLets(u),'walking off: he lets it go');
+  u.order={type:'attack',target:c}; bullHit(c,u,PETX.bullKick,0); ok(u.hp<h,'attacking the herd: no mercy'); h=u.hp;
+  const s=makeUnit('drone','swarm',u.x,u.y); s.order={type:'move',x:0,y:0}; const hs=s.hp; bullHit(c,s,5,0); s.knock=null; bullHit(c,s,5,0); ok(s.dead||hs-s.hp>2,'the rest of the Brood gets no mercy either');
+  u.knock=null; walk(); G.time=u.bullLet+0.1; bullHit(c,u,PETX.bullKick,0); ok(u.hp<h,'after '+PETX.bullLet+' s he may strike again');
+  }catch(e){ out.push('FAIL error '+e.message+' '+e.stack.split('\\n')[1]); } return out.join('\\n'); }'''
 STAGES='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); }; try{
   ok(!HUSK_STAGES.some(s=>s.name==='Twitcher'),'no Twitcher stage left');
   { const st=ptWorld('1'), n=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'&&Math.hypot(e.x-st.x,e.y-st.y)<6*TILE).length; ok(n===14,'fourteen soldiers at the station ('+n+')'); }
@@ -125,6 +134,7 @@ with sync_playwright() as p:
     pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'TUNNEL' not in m.text else None)
     pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     pg.evaluate(JS_START); pg.wait_for_timeout(400); res.append(pg.evaluate(STAGES))
+    pg.evaluate(JS_START); pg.wait_for_timeout(400); pg.evaluate(JS_HUSK); res.append(pg.evaluate(BULL))
     pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
     pg.evaluate(JS_START); pg.wait_for_timeout(400); res.append(pg.evaluate(RELAY))
     for js in (CASES,LOSE,CAMERA):
