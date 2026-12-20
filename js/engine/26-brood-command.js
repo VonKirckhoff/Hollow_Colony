@@ -268,6 +268,7 @@ function drawHiveSense(now){ const H=HIVE_SENSE, S=H.size, cx=ui.vw-S-22, cy=ui.
     ctx.fillStyle=`rgba(${rgb},${0.25+0.25*pulse})`; ctx.beginPath(); ctx.arc(px,py,(4+3*pulse)*big,0,Math.PI*2); ctx.fill();
     ctx.fillStyle=`rgba(${rgb},.95)`; ctx.beginPath(); ctx.arc(px,py,2*big,0,Math.PI*2); ctx.fill(); }
   ctx.fillStyle='#a6ff4a'; ctx.beginPath(); ctx.arc(cx,cy,2.5,0,Math.PI*2); ctx.fill();
+  drawNorth(ctx,cx,cy,S-9,'#a6ff4a');
   const easy=cs.filter(c=>c.kind==='easy').length, fallen=cs.filter(c=>c.kind==='fallen').length;
   const txt=near==null?(fallen?`${fallen} FALLEN`:'NOTHING WARM'):easy?`${easy} EASY · ${Math.round(near/TILE*2)} M`:`${Math.round(near/TILE*2)} M`;
   ctx.font='10px Silkscreen, monospace'; ctx.textAlign='center'; ctx.fillStyle='#000'; ctx.fillText(txt,cx+1,cy+S+15);

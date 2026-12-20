@@ -44,6 +44,13 @@ with sync_playwright() as p:
     for a,want in [(0,(0,-1)),(90,(1,0)),(180,(0,1)),(45,(0.707,-0.707))]:
         J(pg,TURN,a); r=J(pg,BLIP); check(f'tracker at {a}: the blip turns along', len(r)==1 and abs(r[0][0]-want[0]*40)<2 and abs(r[0][1]-want[1]*40)<2, r)
         pg.evaluate("()=>{ const u=G.sel[0]; centerOn(u.x,u.y); }"); pg.wait_for_timeout(500); pg.screenshot(path=f'/tmp/mt/corps-{a}.png')
+    # the N: on the side where north lies, inside the frame, on the minimap and the tracker
+    NORTH="which=>{ const x=which==='mm'?mctx:ctx, f=x.fillText, out=[]; x.fillText=function(t,a,b){ if(t==='N') out.push([a,b]); return f.call(this,t,a,b); }; try{ which==='mm'?renderMinimap():drawTracker(performance.now()); }finally{ delete x.fillText; } const S=SQUAD.tracker.size, o=which==='mm'?[mm.width/2,mm.height/2,mm.width/2]:[ui.vw-S-22,ui.vh-ui.hudH-S-22,S]; return out.map(p=>[(p[0]-o[0])/o[2],(p[1]-o[1])/o[2]]); }"
+    for a,(wx,wy) in [(0,(0,-1)),(45,(.7,-.7)),(90,(1,0)),(180,(0,1)),(270,(-1,0))]:
+        J(pg,TURN,a)
+        for w in ['mm','tracker']:
+            r=J(pg,NORTH,w); m=max(abs(r[0][0]),abs(r[0][1])) if r else 0
+            check(f'N on {w} at {a}', len(r)==1 and r[0][0]*wx+r[0][1]*wy>0.8 and m<1, r)
     J(pg,TURN,0); J(pg,"()=>turnView3D(90)"); pg.wait_for_function("()=>Math.abs(viewTurn()-V3.yaw*Math.PI/180)<1e-9",timeout=30000); check('the turn button ends on a sharp quarter', J(pg,"()=>{ const v=mmView(); return Math.abs(v.c*v.n)<1e-6; }"))
     start(pg,'swarm-siege')
     J(pg,"()=>{ if(!V3.on) toggleView3D(); }"); J(pg,"""()=>{ for(const e of G.ents) if(e.kind==='unit'&&e.faction==='corps') e.dead=true; const h=hives()[0], u=makeUnit('drone','swarm',h.x+3*TILE,h.y); selectEntities([u],false); centerOn(u.x,u.y); makeUnit('trooper','corps',u.x,u.y-15*TILE); }""")

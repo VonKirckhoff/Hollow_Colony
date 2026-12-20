@@ -52,6 +52,7 @@ function drawTracker(now){
     ctx.fillStyle=`rgba(190,255,215,${glow})`; ctx.fillRect(Math.round(px)-2,Math.round(py)-2,4,4);
     ctx.fillStyle=`rgba(95,227,176,${glow*0.35})`; ctx.fillRect(Math.round(px)-4,Math.round(py)-4,8,8); }
   ctx.fillStyle='#5fe3b0'; ctx.fillRect(cx-1,cy-1,3,3);
+  drawNorth(ctx,cx,cy,S-9,'#5fe3b0');
   ctx.font='10px Silkscreen, monospace'; ctx.textAlign='center';
   const near=cs.length?Math.min(...cs.map(c=>c.d)):null;
   ctx.fillStyle='#000'; ctx.fillText(near==null?'NO MOTION':`${Math.round(near/TILE*2)} M`,cx+1,cy+S+15); ctx.fillStyle=near==null?'rgba(95,227,176,.6)':near<6*TILE?'#ff5a4f':'#5fe3b0'; ctx.fillText(near==null?'NO MOTION':`${Math.round(near/TILE*2)} M`,cx,cy+S+14);

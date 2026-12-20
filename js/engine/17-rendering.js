@@ -260,6 +260,9 @@ function drawPlacement(){
   if(d.range){ ctx.strokeStyle='rgba(255,179,71,.35)'; ctx.setLineDash([4,6]); ctx.beginPath(); ctx.arc((s.tx+d.size/2)*TILE,(s.ty+d.size/2)*TILE,d.range*TILE,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); }
 }
 /* the menu's background: renderMenuBg in 17b-menu-sky.js (Dec 2026: a crescent Earth over the lunar horizon; was a sliding map) */
+/* a small N where north lies (Dec 2026), on the minimap (box: along the square edge), the motion tracker and Hive Sense (along the circle); r = distance from the middle */
+function drawNorth(x,cx,cy,r,col,box){ const a=viewTurn(), dx=Math.sin(a), dy=-Math.cos(a), k=box?r/Math.max(Math.abs(dx),Math.abs(dy)):r, px=Math.round(cx+dx*k), py=Math.round(cy+dy*k);
+  x.save(); x.font='bold 10px Michroma, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.lineJoin='round'; x.lineWidth=3; x.strokeStyle='rgba(0,0,0,.85)'; x.strokeText('N',px,py); x.fillStyle=col; x.fillText('N',px,py); x.restore(); }
 function renderMinimap(){
   if(!G||!G.mmScale) return; const m=G.map, v=mmView(), s=v.s, sq=Math.abs(v.c*v.n)<1e-6;   /* sq: the map lies square, so keep its pixels hard */
   const lay=(pic,smooth)=>{ mctx.save(); mctx.translate(v.cx,v.cy); mctx.rotate(v.a); mctx.imageSmoothingEnabled=smooth; mctx.drawImage(pic,-m.w*s/2,-m.h*s/2,m.w*s,m.h*s); mctx.restore(); };
@@ -277,6 +280,7 @@ function renderMinimap(){
   { const o=viewCenter(), q=mmTo(v,o.x,o.y), fw=viewW()/TILE*s/2, fh=viewPlayH()/TILE*s/2, L=Math.round(v.cx-v.hw), T=Math.round(v.cy-v.hh), R=Math.round(v.cx+v.hw)-1, B=Math.round(v.cy+v.hh)-1;
     const x0=clamp(Math.round(q.x-fw),L,R), y0=clamp(Math.round(q.y-fh),T,B), x1=clamp(Math.round(q.x+fw),x0+1,Math.max(x0+1,R)), y1=clamp(Math.round(q.y+fh),y0+1,Math.max(y0+1,B));   /* the view frame stays upright (map and camera turn together), kept inside the minimap when you look from high up */
     mctx.strokeStyle='#fff'; mctx.lineWidth=1; mctx.strokeRect(x0+.5,y0+.5,x1-x0,y1-y0); }
+  drawNorth(mctx,v.cx,v.cy,mm.width/2-8,'#e8a33d',true);
 }
 
 /* is this soldier hovered in the selection panel (his own row, or the header of his group)? Used by 2D and 3D */
