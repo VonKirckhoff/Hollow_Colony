@@ -18,7 +18,7 @@ function update(dt){
   G.fx=G.fx.filter(f=>f.t>0);
   for(const p of G.pings) p.t+=dt; G.pings=G.pings.filter(p=>p.t<3);
   // crates
-  relicTick(dt); rogueTick(dt); ospreyTick(dt);
+  beaconNetTick(dt); relicTick(dt); rogueTick(dt); ospreyTick(dt);
   for(const c of G.ents){ if(c.kind!=='crate'||c.dead||c.relic||c.rogue) continue;   /* c.rogue: samples and caches (31-rogue.js) */
     if(c.supply){ supplyPickup(c); continue; }   /* a flown-in structure: only an Engineer takes it */
     if(c.kit){ kitPickup(c); continue; }   /* a mission kit (Dust Landing's breaching kit): only an Engineer takes it */

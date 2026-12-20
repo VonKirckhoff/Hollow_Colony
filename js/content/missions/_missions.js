@@ -1,7 +1,7 @@
 'use strict';
 /* 1g. MISSIONS — one file per mission; the campaign order is the order of the <script> lines in index.html.
    start:     what is on the map at t=0 (points refer to map markers)
-   landingZone: optional { tx, ty, max, delay, rally }: a pad where reinforcements are ordered and flown in; max = troop cap; rally = a map point (tile) they walk to once off the ship.
+   landingZone: optional { tx, ty, max, delay, rally }: a pad where reinforcements are ordered and flown in; max = troop cap; relay = [tiles]: orders only while a Relay Tower stands on one of these pads; rally = a map point (tile) they walk to once off the ship.
                 scripted:true = no order buttons; only the mission sends the dropship, with g.airdrop([[type,n],…], seconds)
    noTraining: true = the Command Post does not train in this mission
    limits:    optional cap per building type, e.g. { sentry:3 } (packed-up sentries do not count)
@@ -10,6 +10,7 @@
               waves:{ first, every, budget, growth, types:[types] }, unlock:{ type:seconds }, burrows
    start.hives: map points, or { at:'a', hp, guardMax, guardEvery, guards, aggro, aggroBrood, aggroCooldown, brood, rage, creep } per hive
    dark:      optional { sight }: the mission plays in the dark (sight × sight; running generators give light)
+   start.beacons: true = start.uplinks are beacons an Engineer sets up and the Brood tears down (10b-beacons.js); morse: their message (letters)
    repairStay: true = a repair ordered with the whole squad selected sends only the Engineers, who walk back afterwards (Dust Landing)
    flares:    optional number of flares (default 3, or 6 in a dark mission)
    objectives: shown in the HUD. optional:true = not required.

@@ -97,6 +97,8 @@ const BUILDINGS = {
                desc:'The dropship waiting on a pad for a pickup. Never drawn itself (the ship is): an invisible target over the pad that the enemy attacks. When it is spent the ship lifts off.' },
   uplink:    { name:'Uplink Beacon', faction:'corps', size:2, hp:1, sight:3, art:'uplink', noBlock:true, ground:true, capture:true, captureTime:20, loseTime:15,
                desc:'Stand next to it with none of the Mycelium\'s Brood close by to capture it. The Mycelium\'s Brood takes it back if it holds the beacon unopposed.' },
+  beacon:    { name:'Uplink Beacon', faction:'corps', size:2, hp:600, sight:4, art:'uplink', noDestroy:true, capture:true, captureTime:20, loseTime:15,   /* Dec 2026, 10b-beacons.js */
+               desc:'An Engineer sets it up in 20 seconds with none of the Mycelium\'s Brood close by. Once online the Mycelium\'s Brood tears it down if you let it; an Engineer can mend it or set it up again.' },
   /* Mission objects (placed by mission scripts, never built by the player) */
   shaft:     { name:'Brood Shaft', faction:'swarm', size:2, hp:1, sight:0, art:'shaft', noBlock:true, ground:true,
                desc:'A way down into the deep tunnels: the Mycelium digs its own, and takes over the old mine shafts in the rock. Once the hives are gone, the Mycelium\'s Brood keeps coming up out of it. It cannot be destroyed.' },

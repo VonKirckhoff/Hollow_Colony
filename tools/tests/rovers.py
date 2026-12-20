@@ -29,7 +29,7 @@ with sync_playwright() as p:
       return [Math.round(c.x/TILE*10)/10, Math.round(c.y/TILE*10)/10, foot.length, foot.every(([x,y])=>G.block[y*G.map.w+x]===2), c.found, n, rock, !!c.dead]; }""")
     check('LRV: stands at the end of its track on High Ground, blocks the tiles under it', r[0]==10.5 and r[1]==21.5 and r[2]>=2 and r[3] and r[4] is False, r)
     check('LRV: tracks, prints and claws in the dust, never painted on rock', r[5]>2000 and r[6]==0, r)
-    r=J(pg,"""()=>{ const G=__hc.G, d=relicDef('lrv'), S=RELIC_SITE.lrv, ups=G.ents.filter(e=>e.type==='uplink'); let near=99;
+    r=J(pg,"""()=>{ const G=__hc.G, d=relicDef('lrv'), S=RELIC_SITE.lrv, ups=G.ents.filter(e=>(e.def&&e.def.capture)); let near=99;
       for(const k of ['track','tracks2']) for(const p of siteSpline(d[k],0.1)) for(const u of ups) near=Math.min(near,Math.hypot(p.x-u.x/TILE,p.y-u.y/TILE)-S.gauge/2-S.tyre);
       return [ups.length, +near.toFixed(2)]; }""")
     check('LRV: its tracks keep clear of the uplink beacons (their capture ring and more)', r[0]==3 and r[1]>1.6, r)

@@ -94,6 +94,7 @@ function makeApi(){
         if(e.def.scenery){ e.dead=true; e.hp=0; setBlock(e,0); for(let i=0;i<8;i++) G.fx.push({k:'spark',x:e.x+rand(-12,12),y:e.y,vx:rand(-50,50),vy:rand(-60,0),t:0.5,max:0.5,col:'#ffd23f'}); SFX.play('ack',e.x,e.y); }
         else { e.invuln=false; kill(e,null); } } },
     swarmCount:()=>swarmCount(),
+    roamCount:()=>roamCount(),   /* without the guards at the hives */
     /* setSwarm({...}): change the mission's swarm settings mid-mission, e.g. g.setSwarm({ aggro:7 }) when the hives wake up */
     setSwarm(o){ Object.assign(G.swarm.cfg,o||{}); },
     diffBudget:()=>G.diff.budget,
@@ -128,7 +129,7 @@ function runTriggers(){
     if(ok){ t.fired=true; try{ t.do(G.api); }catch(e){ console.error('Trigger action error',e); } } }
   // default defeat: nothing left
   if(!G.over && G.side==='swarm'){ if(!G.ents.some(e=>!e.dead&&e.faction==='swarm'&&(e.kind==='unit'||e.type==='hive'||e.type==='cocoon'))) endGame(false,'The brood is ash. Nothing is left to remember the hunger.'); }
-  else if(!G.over && !G.ents.some(e=>!e.dead&&e.faction==='corps'&&(e.kind==='unit'||e.kind==='building')&&!e.def.ground) && !(G.rogue&&G.rogue.out&&G.rogue.out.length)) endGame(false,'Your forces have been wiped out.');   /* (Rogue: the crew that went down the shaft is safe) */
+  else if(!G.over && !G.ents.some(e=>!e.dead&&e.faction==='corps'&&(e.kind==='unit'||e.kind==='building')&&!e.def.ground&&!e.def.capture) && !(G.rogue&&G.rogue.out&&G.rogue.out.length)) endGame(false,'Your forces have been wiped out.');   /* (Rogue: the crew that went down the shaft is safe) */
 }
 /* After a defeat the battle carries on behind the report: the simulation keeps running (no more triggers), the fog lifts
    and you can pan around to watch what the Mycelium does next (23-main-loop.js, 13-fog-of-war.js, 20-input.js, showEnd). */

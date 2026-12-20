@@ -364,8 +364,10 @@ function builderThink(u,dt){
     if(p&&Math.hypot(u.x-p.x,u.y-p.y)>10&&!(o.spotWalk>6&&dist(u,b)<=reach)){ o.spotWalk=(o.spotWalk||0)+dt; goTo(u,p.x,p.y,dt); return; } }
   if(dist(u,b)>reach){ goTo(u,b.x,b.y,dt); return; }
   u.path=null; if(Math.abs(b.x-u.x)>2) u.face=b.x>u.x?1:-1;
-  u.anim+=dt*2; SFX.play((done?'repair':'build')+(b.type==='relay'?'Tower':''),b.x,b.y);   /* the Relay Tower has its own work sounds (02-sound.js, WORK_MIX) */
+  if(b.type==='beacon'&&!b.owned&&b.state!=='ours') return;   /* the Brood is too close: he waits with it */
+  u.anim+=dt*2; SFX.play((done?'repair':'build')+(b.type==='relay'||b.type==='beacon'?'Tower':''),b.x,b.y);   /* the Relay Tower has its own work sounds (02-sound.js, WORK_MIX) */
   if(Math.random()<dt*8) G.fx.push({k:'spark',x:b.x+rand(-b.r,b.r)*0.6,y:b.y+rand(-b.r,b.r)*0.6,vx:rand(-50,50),vy:rand(-70,-10),t:0.3,max:0.3,col:'#ffe2a8'});
+  if(b.type==='beacon'&&!b.owned) return;   /* setting it up: updateBeacon counts the seconds */
   if(!done){
     const bd=b.def;
     const sp=hasPerk(u)?PERKS.engineer.speed:1;   /* Lieutenant Engineer: twice as fast */ b.weldT=0.25;   /* welding sparks on the scaffolding */
@@ -381,9 +383,9 @@ function builderThink(u,dt){
    looks again every half second: something more urgent, or two of them on one thing while another needs mending, and he switches.
    A better placed Engineer who is free for it goes instead. A repair the player orders (no order.auto) is always finished first.
    order.from: where he started; he looks within autoRepair tiles of that, so he does not wander off from one repair to the next. */
-const REPAIR_FIRST = { sentry:1, relay:2, other:3, barricade:4 };
+const REPAIR_FIRST = { sentry:1, relay:2, beacon:2, other:3, barricade:4 };
 function repairRank(b){ return REPAIR_FIRST[b.type]??REPAIR_FIRST.other; }
-function needsRepair(u,e){ return !e.dead&&e.kind==='building'&&!e.def.noBlock&&e.faction===u.faction&&(e.hp<e.maxHp||!e.built)&&!(e.ntSite&&!e.built); }   /* a site Needle and Thread's garrison rebuilds: only through ntRebuild (it stops under fire) */
+function needsRepair(u,e){ return !e.dead&&e.kind==='building'&&!e.def.noBlock&&e.faction===u.faction&&(e.hp<e.maxHp||!e.built)&&!(e.ntSite&&!e.built)&&!(e.type==='beacon'&&!e.owned&&beaconFoes(e)); }   /* a site Needle and Thread's garrison rebuilds: only through ntRebuild (it stops under fire) */
 function repairReach(u,e){ const p=u.order&&u.order.from||u; return Math.hypot(p.x-e.x,p.y-e.y)<u.def.autoRepair*TILE; }
 function pickRepair(u){
   const todo=G.ents.filter(e=>needsRepair(u,e)&&repairReach(u,e)); if(!todo.length) return null;

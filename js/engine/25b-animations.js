@@ -185,7 +185,7 @@ function drawSite(b,art,x,y,w,h,now){ const p=Math.max(0,Math.min(1,b.progress||
   for(let yy=y0+S;yy>y0;yy-=7){ ctx.moveTo(x0,yy+.5); ctx.lineTo(x0+S,yy+.5); } ctx.moveTo(x0+.5,y0); ctx.lineTo(x0+.5,y0+S); ctx.moveTo(x0+S-.5,y0); ctx.lineTo(x0+S-.5,y0+S); ctx.stroke();
   if(b.weldT>0){ const wy=y+cut; for(let i=0;i<4;i++){ const ph=(now/1000*4+i*0.25)%1; ctx.fillStyle=ph<0.5?'#ffe2a8':'#ff8a2a'; ctx.fillRect(Math.round(b.x+(animRnd(i+Math.floor(now/90))-0.5)*w*0.7),Math.round(wy+ph*8),2,2); }
     ctx.globalCompositeOperation='lighter'; ctx.fillStyle=`rgba(180,230,255,${0.4+0.4*Math.sin(now/30)})`; ctx.beginPath(); ctx.arc(b.x+Math.sin(now/300)*w*0.25,wy,3,0,Math.PI*2); ctx.fill(); ctx.globalCompositeOperation='source-over'; } }
-function damageable(b){ return b.kind==='building'&&b.faction==='corps'&&b.built&&!b.dead&&!b.invuln&&!b.def.ground&&!b.def.noBlock&&!b.def.fuse&&!b.def.armTime&&b.maxHp>0; }
+function damageable(b){ return b.kind==='building'&&b.faction==='corps'&&b.built&&!b.dead&&!b.invuln&&!b.def.ground&&!b.def.noBlock&&!b.def.fuse&&!b.def.armTime&&b.maxHp>0&&(b.type!=='beacon'||b.owned||!!b.wrecked); }
 function drawDamage(b,now){ if(!damageable(b)) return; const f=b.hp/b.maxHp; if(f>=0.75) return; const S=b.size*TILE, x0=b.x-S/2, y0=b.y-S/2;
   ctx.strokeStyle='rgba(10,11,16,.9)'; ctx.lineWidth=1; ctx.beginPath(); const n=f<0.5?3:2;
   for(let c=0;c<n;c++){ let x=x0+S*(0.2+0.6*animRnd(b.id+c)), y=y0+S*(0.15+0.3*animRnd(b.id+c*5)); ctx.moveTo(x,y); for(let s=0;s<4;s++){ x+=(animRnd(b.id+c*9+s)-0.5)*S*0.25; y+=S*0.1+animRnd(b.id+c*3+s)*S*0.08; ctx.lineTo(x,y); } }

@@ -57,6 +57,7 @@ function render(now){
       ctx.strokeStyle=col; ctx.beginPath(); ctx.arc(e.x,e.y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*(e.cap||0)); ctx.stroke();
       if(e.label){ ctx.font='10px Silkscreen, monospace'; ctx.textAlign='center'; ctx.fillStyle='#000'; ctx.fillText(e.label.toUpperCase(),e.x+1,e.y+r+15); ctx.fillStyle=col; ctx.fillText(e.label.toUpperCase(),e.x,e.y+r+14); } }
     if(e.flight){ ctx.strokeStyle=`rgba(255,179,71,${0.4+0.4*Math.sin(now/150)})`; ctx.lineWidth=2; ctx.strokeRect(e.tx*TILE+2,e.ty*TILE+2,e.size*TILE-4,e.size*TILE-4); } }
+  drawBeaconRings(now,true);   /* 10b-beacons.js */
   // relay site hints during placement
   if(ui.placing && BUILDINGS[ui.placing.type].needsSite){ for(const s of relaySites()){ ctx.strokeStyle='rgba(255,179,71,.65)'; ctx.setLineDash([4,4]); ctx.strokeRect(s.x*TILE+2,s.y*TILE+2,TILE*2-4,TILE*2-4); ctx.setLineDash([]); } }
   // rally
@@ -65,7 +66,7 @@ function render(now){
   const list=[], shimmer=[]; for(const e of G.ents){ if(e.dead||e.hidden||!inView(e)) continue;   /* hidden: tunnelling through the rock */
     if(e.kind==='body'&&e.carrier){ if(isVisible(e.carrier)) list.push(e); continue; }   /* a body being dragged off is seen only with its carrier */
     if(e.kind==='crate'||e.kind==='body'){ if(G.seen[Math.floor(e.y/TILE)*m.w+Math.floor(e.x/TILE)]) list.push(e); continue; }
-    if(e.faction===G.side){ list.push(e); continue; }
+    if(e.faction===G.side||e.type==='beacon'){ list.push(e); continue; }
     if(e.kind==='building' && e.type!=='cocoon'){ if(G.seen[Math.floor(e.y/TILE)*m.w+Math.floor(e.x/TILE)]) list.push(e); continue; }
     if(isVisible(e)) list.push(e); else if(e.def&&e.def.cloak&&!e.retreating&&G.vis[Math.floor(e.y/TILE)*m.w+Math.floor(e.x/TILE)]) shimmer.push(e); }
   for(let i=list.length-1;i>=0;i--) if(list[i].def&&list[i].def.ground) list.splice(i,1);
@@ -95,6 +96,7 @@ function render(now){
   ctx.globalCompositeOperation='source-over';
   // fog
   paintFog(); ctx.imageSmoothingEnabled=true; ctx.drawImage(fogCanvas,0,0,m.w,m.h,0,0,m.w*TILE,m.h*TILE); ctx.imageSmoothingEnabled=false;
+  drawBeaconNet(now);   /* the beams between the beacons (10b-beacons.js) */
   drawRelicGlimmer(now);   /* a rover's lamp seen from afar in the dark (29-relics.js) */
   drawProxPings();   /* tracker pings of enemies in the dark close to what you see (22-squad-life.js) */
   drawFlaresAir(now); drawFlareAim(now);   /* a burning flare in the hand or in the air, and its arc while aiming (22-squad-life.js) */
@@ -213,6 +215,7 @@ function drawBuilding(b,now){
     if(b.husk){ drawHuskCocoon(b,now); const q=1-b.hatchT/b.hatchMax; p=1+0.05+0.14*(b.beat||0)+0.12*q; if(b.hatchT<1.5) jx=rand(-2,2); }
     const a2=b.husk?ARTC.huskcocoon:art, w2=a2.width*2, h2=a2.height*2;
     ctx.drawImage(a2,Math.round(b.x-w2*p/2+jx),Math.round(b.y-h2*p+6),Math.round(w2*p),Math.round(h2*p)); if(b.husk) drawHuskCracks(b); }
+  else if(b.type==='beacon'&&b.wrecked) drawBeaconWreck(b,x,y,w,h);
   else if(b.type==='wreck'){ drawWreck2D(b,art); }   /* Dec 2026: as big as the 3D wreck and the 2D/3D dropship, on the same heading */
   else if(!b.built) drawSite(b,art,x,y,w,h,now);   /* scaffolding: it rises from the ground */
   else { const pk=b.type!=='sentry'&&b.packing>0?Math.min(1,b.packing)*0.7:0; ctx.drawImage(art,x,y+Math.round(h*pk),w,Math.round(h*(1-pk))); /* a Barricade sinks as it is folded up or taken apart */ if(b.type==='sentry') drawSentryBarrel(b,x,y,w,h); }

@@ -109,6 +109,12 @@ const ART = {
     disc(x,16,16,14,P.k); disc(x,16,16,13,'#3a4150'); disc(x,16,16,9,'#2c323e');
     for(let a=0;a<8;a++){ const ang=a*Math.PI/4; x.fillStyle=a%2?P.y:P.k; x.fillRect(Math.round(16+Math.cos(ang)*11)-1,Math.round(16+Math.sin(ang)*11)-1,3,3); }
     x.fillStyle=P.k; x.fillRect(14,5,4,20); x.fillStyle=P.a; x.fillRect(15,5,2,20); oval(x,16,6,6,3,P.k); oval(x,16,6,5,2,P.a); x.fillStyle=P.v; x.fillRect(15,4,2,2); return c; },
+  /* an uplink beacon torn down (10b-beacons.js): the disc blackened and cracked, its mast lying across it */
+  beaconwreck(){ const [c,x]=pxCtx(32,32); const P=PALETTE; disc(x,16,16,14,P.k); disc(x,16,16,13,'#2a2e38'); disc(x,16,16,9,'#1b1e25');
+    for(let a=0;a<8;a++){ if(a===2||a===5) continue; const ang=a*Math.PI/4; x.fillStyle=a%2?'#8a6f2a':P.k; x.fillRect(Math.round(16+Math.cos(ang)*11)-1,Math.round(16+Math.sin(ang)*11)-1,3,3); }
+    x.fillStyle=P.k; for(const [px,py] of [[9,10],[10,11],[10,12],[11,13],[20,21],[21,22],[22,22],[23,23]]) x.fillRect(px,py,1,1);
+    for(let i=0;i<14;i++){ const px=12+i, py=19-Math.round(i*0.45); x.fillStyle=P.k; x.fillRect(px,py-1,1,5); x.fillStyle=i%5===3?'#5d4a3a':'#7d8794'; x.fillRect(px,py,1,2); }
+    oval(x,27,11,3,5,P.k); oval(x,27,11,2,4,'#8a94a0'); x.fillStyle=P.k; x.fillRect(27,9,1,4); oval(x,12,20,3,2,'#0a0b10'); return c; },
   /* a shaft the Mycelium dug (Dec 2026: no timber frame, nothing human about it): a pit that goes down forever, ringed by a lumpy lip
      of hardened resin and hypha, threads running out from it over the ground; the Mycelium comes up out of it */
   shaft(){ const [c,x]=pxCtx(32,32), H=(i,k)=>hash2(i,k,63);

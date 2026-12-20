@@ -178,7 +178,7 @@ function packUpdate(P){ if(G.time<P.t) return; P.t=G.time+PACK.every;
   if(live.length<2){ P.contact=true; return; }
   P.slow=Math.min(...live.map(u=>u.def.speed*(u.speedMul||1)));
   const mid=live.filter(u=>u.def.attack!=='acid'), m=mid.length?mid:live; P.mid=mid.length>0; P.cx=m.reduce((s,u)=>s+u.x,0)/m.length; P.cy=m.reduce((s,u)=>s+u.y,0)/m.length;   /* the middle of the fighters: the Spitters walk behind it */
-  const R=PACK.contact*TILE, foes=G.ents.filter(e=>!e.dead&&e.faction==='corps'&&(e.kind==='unit'||e.kind==='building')&&!e.def.ground&&!e.def.scenery&&!e.clickOnly&&!veiled(e));   /* a veiled crew member is no contact; nor is a tower the brood leaves alone (clickOnly) */
+  const R=PACK.contact*TILE, foes=G.ents.filter(e=>!e.dead&&e.faction==='corps'&&(e.kind==='unit'||e.kind==='building')&&!e.def.ground&&!e.def.scenery&&!e.clickOnly&&!deadGen(live[0],e)&&!veiled(e));   /* a veiled crew member is no contact; nor is a tower the brood leaves alone (clickOnly) */
   P.contact=live.some(u=>(u.target&&u.target.faction!=='wild'&&!u.target.dead&&dist(u,u.target)<R)||foes.some(e=>Math.abs(e.x-u.x)<R&&Math.abs(e.y-u.y)<R&&Math.hypot(e.x-u.x,e.y-u.y)<R));
   if(P.contact) for(const u of P.members) if(u.pack===P) u.pack=null; }   /* let loose for good: from here every one fights on its own */
 /* the pace a pack holds a unit to (0 = no limit) */

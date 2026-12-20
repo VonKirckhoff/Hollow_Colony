@@ -43,6 +43,9 @@ const SFX=(()=>{
     if(k===1){ voice({ dur:0.45, p, f:[[0,92],[1,98]], open:[[0,190],[1,230]], q:2, vol:0.2*v, att:0.12, hold:0.6 }); voice({ delay:0.38, dur:1.15, p, f:[[0,98],[0.3,112],[1,84]], open:[[0,230],[0.35,460],[1,200]], q:2.5, vol:0.24*v, att:0.16, hold:0.5, breath:0.012*v, breathHz:500 }); }
     else if(k===2){ for(let i=0;i<7;i++) voice({ delay:i*0.16, dur:0.2, p, f:[[0,78-i*1.5],[1,72-i*1.5]], open:[[0,260],[0.5,360-i*18],[1,220]], q:1.6, vol:(0.2-i*0.016)*v, att:0.05, hold:0.4 }); }
     else voice({ dur:1.5, p, f:[[0,88],[0.3,106],[0.6,102],[1,76]], open:[[0,200],[0.35,430],[0.7,380],[1,180]], q:2.5, vol:0.25*v, att:0.22, hold:0.45, breath:0.012*v, breathHz:500 }); }
+  function morseTone(n,v){ const len=n*(typeof UPLINK_FX!=='undefined'?UPLINK_FX.unit:0.13), k=v*(typeof UPLINK_FX!=='undefined'?UPLINK_FX.volume:1), t=ac.currentTime, o=ac.createOscillator(), g=ac.createGain();
+    o.type='sine'; o.frequency.value=640; g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.055*k,t+0.012); g.gain.setValueAtTime(0.055*k,t+Math.max(0.014,len-0.02)); g.gain.linearRampToValueAtTime(0.0001,t+len+0.01);
+    o.connect(g).connect(bus||master); o.start(t); o.stop(t+len+0.03); noise(len,2400,'bandpass',3,0.006*k); }
   function heartbeat(vol,delay){ for(const [d,k] of [[0,1],[0.22,0.72]]){ tone(62,38,0.18,'sine',vol*k,delay+d); noise(0.08,180,'lowpass',1,vol*k*0.4,delay+d); } }
   /* toll/beatsAt/beat: seconds between the three tolls, when the heart starts, between heartbeats.
      The zombie sounds go through their own bus: louder than the other effects (they play over the Requiem and the intercom voice)
@@ -59,6 +62,9 @@ const SFX=(()=>{
     /* zombie mode switched on: the bell tolls three times, a pause after each, then three heartbeats; switched off: one toll and a groan sinking back */
     zombieOn: [9,   ()=>onBus(()=>{ for(let i=0;i<3;i++) bell(150,0.3,i*ZOMBIE.toll); for(let i=0;i<3;i++) heartbeat(0.7,ZOMBIE.beatsAt+i*ZOMBIE.beat); })],
     zombieOff:[3,   ()=>onBus(()=>{ bell(150,0.32); groan(68,52,2.2,0.16,0.7,600); })],
+    /* the beacons' Morse (10b-beacons.js): a soft, round radio tone, a dot and a dash, with the faintest hiss of the carrier */
+    morseDit:  [0.02,v=>morseTone(1,v),1.2],
+    morseDah:  [0.02,v=>morseTone(3,v),1.2],
     /* lunar fauna (Dec 2026): a hit grazer bellows (FAUNA.cry s apart per grazer), one that falls gives a longer bellow, and the herd answers, quieter */
     grazerHit: [0.25,v=>bellow(0.8*v,false)],
     grazerDie: [0.2, v=>bellow(0.8*v,true)],

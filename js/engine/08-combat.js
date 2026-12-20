@@ -4,7 +4,7 @@ function hostile(a,b){ if(a===b||a==='none'||b==='none') return false; if(a==='w
 function visibleTo(faction,e){ if(faction!==(G?G.side:'corps')) return true; return isVisible(e); }   /* the computer's side sees everything its units could */
 function isVisible(e){ if(e.faction===G.side) return true; if(e.def&&e.def.cloak&&!(e.revealT>0)) return false; const tx=Math.floor(e.x/TILE), ty=Math.floor(e.y/TILE), i=ty*G.map.w+tx; return (e.kind==='building'&&e.type!=='cocoon') ? G.seen[i]>0 : G.vis[i]>0; }
 /* the Mycelium leaves a generator alone once it is off: there is nothing left in it to break (it cannot be destroyed) */
-function deadGen(u,t){ return u.faction==='swarm' && t.def && t.def.generator && !t.powered; }
+function deadGen(u,t){ return u.faction==='swarm' && !!t.def && (t.def.generator ? !t.powered : t.type==='beacon' && !t.owned); }   /* nor a beacon that is off (10b-beacons.js) */
 /* Line of fire: a rock wall (#, high rock ^, crystal *, cliff %) and a Swarm membrane stop gunfire, acid, flame, either way.
    Low rock does not: you shoot over a crater rim ( ) ). Lobbed things (grenades, the Matron's eggs and acid rain) fly over.
    The thing you aim at itself never blocks (you can shoot the membrane). Membrane tiles are gathered once per frame. */

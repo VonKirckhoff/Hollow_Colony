@@ -295,6 +295,7 @@ function v3Building(e){
   else if(t==='barricade') return v3Barricade(e);
   else if(t==='hive') return v3Hive(e);
   else if(t==='lz'){ U.lamps=[]; for(const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ g.add(cyl(dark,0.05,0.3,0.05,x*1.3,0.15,z*1.3)); const l=ball(glow('#ffb347'),0.05,0.05,0.05,x*1.3,0.32,z*1.3); g.add(l); U.lamps.push(l); } top=0.4; }
+  else if(t==='beacon') top=v3Beacon(g,U,metal,plate,dark,yel,steel);   /* 10b-beacons.js */
   else if(t==='uplink'){ g.add(box(metal,0.8,0.2,0.8,0,0.1,0)); g.add(cyl(plate,0.06,1.0,0.06,0,0.6,0)); g.add(rotX(part(GEO.half,steel,0.42,0.14,0.42,0,1.1,0.05),-0.8)); top=1.4; }
   else if(t==='shaft'){ if(e.wall){ U.top=0.5; return g; } v3ShaftLip(g,e); top=0.6; }   /* dug by the Mycelium (Dec 2026): a lip of resin, no timber frame */
   else if(t==='generator'){ g.add(box(metal,1.6,0.9,1.2,0,0.45,0)); for(let i=0;i<4;i++) g.add(box(dark,0.08,0.6,1.22,-0.5+i*0.33,0.5,0)); g.add(cyl(plate,0.12,0.5,0.12,0.55,1.1,-0.3)); const core=box(glow('#ffb347'),0.4,0.25,0.06,0,0.6,0.62); g.add(core); U.core=core; top=1.2; }

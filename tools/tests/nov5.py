@@ -42,14 +42,14 @@ with sync_playwright() as p:
     J(pg,"()=>{ startMission(MISSIONS.find(m=>m.id==='high-ground')); }"); pg.wait_for_timeout(500)
     r=J(pg,"()=>{ const m=__hc.G.map; let h=0; for(let i=0;i<m.w*m.h;i++) if(m.height[i]===1) h++; return [h, MAPS.high.layout.join('').split('').filter(c=>c==='&'||c==='%').length]; }")
     check('hg flat', r==[0,0], r)
-    r=J(pg,"""()=>{ const G=__hc.G, hq=G.ents.find(e=>e.type==='hq'); const up=G.ents.filter(e=>e.type==='uplink').map(u=>{ const q=findPath(hq.x,hq.y+3*TILE,u.x,u.y); return !!(q&&q.length); });
+    r=J(pg,"""()=>{ const G=__hc.G, hq=G.ents.find(e=>e.type==='hq'); const up=G.ents.filter(e=>(e.def&&e.def.capture)).map(u=>{ const q=findPath(hq.x,hq.y+3*TILE,u.x,u.y); return !!(q&&q.length); });
       const sh=shafts().map(s=>{ const q=findPath(s.x,s.y,hq.x,hq.y+3*TILE); return [s.wall||'-',Math.floor(s.x/TILE),Math.floor(s.y/TILE),!!(q&&q.length)]; }); return [up,sh]; }""")
     check('hg paths', all(r[0]) and len(r[1])==4 and all(x[3] for x in r[1]), r)
     for w,x,y,_ in r[1]:
         J(pg,f"()=>{{ centerOn({x}*TILE,{y}*TILE); }}"); pg.wait_for_timeout(200); pg.screenshot(path=SHOT+f'hg_{x}_{y}.png')
     r=J(pg,"""()=>{ const G=__hc.G; for(let i=0;i<30;i++) __hc.update(1/30); const h0=hives().length; for(const h of hives()) kill(h); for(let i=0;i<30;i++) __hc.update(1/30);
       const sp=spawners().map(s=>s.type); const before=new Set(G.ents.filter(e=>e.faction==='swarm'&&e.kind==='unit').map(e=>e.id));
-      const out=launchWave(150,G.ents.find(e=>e.type==='uplink')); return [h0,sp,out.length,out.map(u=>Math.round(Math.min(...shafts().map(s=>dist(u,s)))/TILE))]; }""")
+      const out=launchWave(150,G.ents.find(e=>(e.def&&e.def.capture))); return [h0,sp,out.length,out.map(u=>Math.round(Math.min(...shafts().map(s=>dist(u,s)))/TILE))]; }""")
     check('hg heirs', r[0]==4 and r[1]==['shaft']*4 and r[2]>0 and max(r[3])<6, r)
     # a guard grows at an heir shaft
     r=J(pg,"""()=>{ const G=__hc.G; G.swarm.biomass=500; for(let i=0;i<30*30;i++) __hc.update(1/30); return G.ents.filter(e=>!e.dead&&e.role==='guard'&&shafts().some(s=>s.id===e.homeHive)).length; }""")

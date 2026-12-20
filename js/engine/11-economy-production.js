@@ -18,9 +18,13 @@ function train(b,type){
   if(!G.mission.landingZone && s.used+d.supply>s.cap){ toast(s.cap>=MAX_SUPPLY?'Supply maximum reached.':'Supply limit reached. Build Relay Towers.'); return; }
   G.salvage-=d.cost; b.queue.push(type); G.selDirty=true;
 }
+/* mission.landingZone.relay:[{x,y}…] (High Ground, Dec 2026): a drop can only be ordered while a finished Relay Tower stands on one of these relay pads.
+   Anyone can order it, no Engineer needed for that; a ship already on its way still lands when the tower falls. */
+function dropSignal(b){ const R=(G.mission.landingZone||{}).relay; return !R||!!(b&&b.noOrders)||G.ents.some(e=>!e.dead&&e.type==='relay'&&e.faction==='corps'&&e.built&&R.some(p=>p.x===e.tx&&p.y===e.ty)); }
 function orderDrop(b,type){
   const d=UNITS[type], L=G.mission.landingZone||{}, cap=b.def.cargo||6;
   if(!b.built) return;
+  if(!dropSignal(b)){ toast('No signal. Build a Relay Tower on a pad next to the Command Post first.'); return; }
   if(troopCount()>=troopCap()){ toast(`Troop limit reached (${troopCap()}). Reinforcements replace losses only.`); return; }
   if(G.salvage<d.cost){ toast('Not enough salvage.'); return; }
   if(b.flight && b.flight.cargo.length>=cap){ toast('This dropship is full. Wait for the next one.'); return; }

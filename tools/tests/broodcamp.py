@@ -18,8 +18,8 @@ CASES={
  'swarm-signal':'''step(1); const bs=G.ents.filter(e=>!e.dead&&e.def&&e.def.capture); ok(bs.length===3&&bs.every(b=>b.owned),'they hold three beacons'); ok(G.timer&&G.timer.label==='Fleet','the fleet clock runs');
    for(const e of G.ents) if(e.kind==='unit'&&e.faction==='corps') e.dead=true; for(const e of G.ents) if(e.type==='sentry') e.dead=true;
    const brood=[]; for(const b of bs) for(let i=0;i<2;i++){ const u=makeUnit('crawler','swarm',b.x+i*10,b.y+20); u.role='brood'; u.mine=true; u.invuln=true; u.post={x:u.x,y:u.y}; u.order={type:'hold'}; brood.push(u); }
-   step(18); ok(bs.every(b=>!b.owned),'brood on all three: they go quiet'); step(30); const o=G.objectives.find(o=>o.id==='quiet'); ok(/to go/.test(o.text),'the hold clock counts ('+o.text+')');
-   step(35); ok(G.over&&G.over.win,'win after holding all three for a minute');''',
+   step(40); ok(bs.every(b=>!b.owned),'brood on all three: they tear them down'); step(20); const o=G.objectives.find(o=>o.id==='quiet'); ok(/to go/.test(o.text),'the hold clock counts ('+o.text+')');
+   step(45); ok(G.over&&G.over.win,'win after holding all three for a minute');''',
  'swarm-mother':'''step(1); const m=G.vars.mother; ok(m&&Math.abs(m.hp/m.maxHp-0.45)<0.02,'the Matron lies wounded (45%)'); ok(G.ents.some(e=>!e.dead&&e.type==='membrane'&&e.tag==='lair'),'the living wall stands');
    calm(); m.invuln=false; step(62); ok(G.vars.raids>=1,'a fire team came down the tunnels'); for(const h of hives()) h.dead=true; step(1); ok(!G.ents.some(e=>!e.dead&&e.type==='membrane'&&e.tag==='lair'),'all chambers gone: the wall opens');
    ok(m.def.regen===0&&m.def.feedHeal===MC_MATRON.feedHeal&&m.def.lairTimes===0,'she does not heal by herself, eats for 1%, never goes back to her lair'); ok(UNITS.broodmother.regen>0,'the Matron elsewhere keeps her own healing');

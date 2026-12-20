@@ -279,7 +279,7 @@ function v3Shown(e){ const m=G.map;
   if(e.kind==='body'&&e.carrier) return isVisible(e.carrier);
   const i=Math.floor(e.y/TILE)*m.w+Math.floor(e.x/TILE);
   if(e.kind==='crate'||e.kind==='body') return !!G.seen[i];
-  if(e.def&&e.def.ground) return true;
+  if(e.def&&(e.def.ground||e.type==='beacon')) return true;
   if(e.faction===G.side) return true;
   if(e.kind==='building'&&e.type!=='cocoon') return !!G.seen[i];
   return isVisible(e); }
