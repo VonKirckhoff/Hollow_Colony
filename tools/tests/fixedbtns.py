@@ -91,5 +91,17 @@ with sync_playwright() as p:
       const r=[!!b,!!ui.placing,!!CMDS.find(c=>c.key==='R'),b.dataset.tip]; const en=G.ents.find(e=>e.type==='engineer'&&!e.dead); G.salvage=500; selectEntities([en],false); ui.placing={type:'relay'}; renderCmdCard();
       const lit=document.querySelector('#cmdcard .cmd.active'); r.push(lit.dataset.key,lit.closest('.cmdrow').querySelector('.cmdlbl').textContent,!!document.querySelector('#cmdcard [data-key="Esc"]')); ui.placing=null; return r; }""")
     check('a dark button does nothing and says what it needs; placing lights the Build button itself', g==[True,False,False,'Relay Tower|Select an Engineer first.','R','Build',True], g)
+    # (Dec 2026) Save formation (F) and Your own (Y) are gone: the row closes up, E right after W, and the keys do nothing; an old save in that formation loads loose
+    for n,f in (('squad',"e=>e.kind==='unit'"),('nobody',"e=>false")):
+        r=J(pg,"()=>{ selectEntities(G.ents.filter(e=>!e.dead&&e.faction==='corps'&&("+f+")(e)),false); renderCmdCard(); const l=[...document.querySelectorAll('#cmdcard .cmdrow')].find(r=>r.querySelector('.cmdlbl').textContent==='Formation'); return [...l.querySelectorAll('.cmd')].map(b=>b.classList.contains('gap')?'gap':b.querySelector('.key').textContent).join(); }")
+        check('the Formation row is Z X V I W E, '+n, r=='Z,X,V,I,W,E', r)
+    J(pg,"()=>{ selectEntities(G.ents.filter(e=>!e.dead&&e.faction==='corps'&&e.kind==='unit'),false); renderCmdCard(); }"); pg.keyboard.press('z'); pg.wait_for_timeout(200)
+    pg.keyboard.press('f'); pg.keyboard.press('y'); pg.wait_for_timeout(200)
+    check('F and Y do nothing', J(pg,"()=>myUnits().every(u=>u.formation&&u.formation.shape==='circle')&&!localStorage.getItem('hc-myform')"))
+    g=J(pg,"""()=>{ const us=myUnits(), n=us.length; G.groups['1']=[...us]; us[0].formation.shape='custom'; G.groupForm={1:us[0].formation}; saveGame(); const ok=loadGame(); if(ui.mode==='pause') pause(false);
+      const me=G.ents.filter(e=>e.kind==='unit'&&e.faction==='corps'&&!e.dead); const loose=me.every(u=>!u.formation)&&!G.groupForm['1']; selectEntities(me,false); setFormation('wedge'); for(let i=0;i<50;i++) update(0.1); renderSelection(); renderCmdCard();
+      return [ok,me.length===n,loose,me.every(u=>u.formation&&u.formation.shape==='wedge')]; }""")
+    check('an old save in the own formation loads loose and can form up again', g==[True]*4, g)
+    pg.screenshot(path='/home/claude/fixed-formation-row.png')
     check('no errors', not errs, errs[:3])
     print('ALL OK' if ok else 'SOME FAILED')

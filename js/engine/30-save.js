@@ -75,6 +75,9 @@ function loadGame(){ const save=savedInfo(); if(!save){ toast('No saved game.');
     NEXT_ID=Math.max(NEXT_ID,save.nextId||0);
     G.paused=false; G.devPause=false; G.over=null; ui.mode='game'; delete G.realDeath;
     for(const e of G.ents){ if(e.kind==='unit'&&e.order&&(e.order.x!=null)&&!e.path) e.path=null; }
+    /* a formation that no longer exists (your own saved one, gone Dec 2026): the squad stands loose where it is */
+    for(const e of G.ents) if(e.formation&&!FORMATIONS[e.formation.shape]){ e.formation=null; e.slot=null; e.home={x:e.x,y:e.y}; }
+    for(const [k,f] of Object.entries(G.groupForm||{})) if(f&&!FORMATIONS[f.shape]) G.groupForm[k]=null;
     computeFog(); G.selDirty=true; G.objDirty=true; G.msgDirty=true; $('#btn-speed').textContent=(G.speed||1)+'×'; if(typeof setupSideHud==='function') setupSideHud();
     toast(`Continuing ${G.mission.title} at ${fmtTime(G.time)}.`,true); return true; }
   catch(err){ console.error(err);

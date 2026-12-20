@@ -102,9 +102,8 @@ function cmdButtons(){
     if(flareThrowers().length) out.push({row:'Orders',key:'L',glyph:'✶',cost:`${G.flares}`,off:!G.flares,tip:`Flare|A soldier throws a flare up to ${SQUAD.flare.range} tiles. It lights the ground for ${SQUAD.flare.time} seconds. ${G.flares} left this mission.`,act:startFlare,active:ui.flare});
     out.push(selAllBtn());
     if(units.length>1){ const cur=units[0].formation, all=cur&&units.every(u=>u.formation===cur);
-      for(const [shape,f] of Object.entries(FORMATIONS)) out.push({row:'Formation',key:f.key,glyph:f.glyph,active:all&&cur.shape===shape,off:shape==='custom'&&!customForm(),
+      for(const [shape,f] of Object.entries(FORMATIONS)) out.push({row:'Formation',key:f.key,glyph:f.glyph,active:all&&cur.shape===shape,
         tip:`${f.name} formation|${f.tip||'Medics, Engineers and escorts in the centre.'}${shape==='line'?' Attack (A) in a line is a Sweep: they advance together and fire on the move.':''} The squad marches in this shape on every move, with the front leading; pick another one while they walk and they take it up on the way. Hold the right mouse button and drag to choose where it faces. Press again to release.`,act:()=>setFormation(shape)});
-      out.push({row:'Formation',key:'F',glyph:'⎘',tip:'Save formation|Saves the squad as it stands now as your own formation (Y). Every place remembers its type: a Medic goes back to the Medic\'s place. Kept for later missions.',act:saveFormation});
       /* always shown (greyed out without a formation), so the buttons never shift when a formation is released */
       out.push({row:'Formation',key:'E',glyph:'↔',cost:all?gapName(cur)[0]:'',off:!all,tip:`Spacing${all?': '+gapName(cur):''}|Switches between normal, wide and tight. Wide is good against spit and blasts, tight in narrow tunnels.${all?'':' Pick a formation first.'}`,act:cmdGap}); }
     const eng=units.filter(u=>u.def.builder);
@@ -154,7 +153,7 @@ function corpsSlots(){ const art=t=>ARTURL[BUILDINGS[t].art], one='Select one or
     ['Orders',[ O('A','⚔','Attack'), O('H','⛉','Defensive'), O('Q','⊘','Hold fire'), O('S','■','Cancel order'), O('L','✶','Flare','Select a Trooper, Gunner or Pyro first.'), O('^A','⊞','Select all',''),
       isRogue()?O('J','✚','Stabilizer','Select the Medic first.'):O('K','♨','Cremate',cremateOn()?'Select a Pyro first.':null) ]],
     ['Formation',[ ...Object.values(FORMATIONS).map(f=>({at:'Formation|'+f.key,key:f.key,glyph:f.glyph,name:f.name+' formation',need:two})),
-      {at:'Formation|F',key:'F',glyph:'⎘',name:'Save formation',need:two}, {at:'Formation|E',key:'E',glyph:'↔',name:'Spacing',need:two} ]],
+      {at:'Formation|E',key:'E',glyph:'↔',name:'Spacing',need:two} ]],
     ['Build',[ ...UNITS.engineer.builds.map(t=>({at:'Build|'+BUILDINGS[t].key,key:BUILDINGS[t].key,img:art(t),name:BUILDINGS[t].name,need:noBuild(t)?null:eng})),
       {at:'Placing|Esc',key:'Esc',need:null} ]],
     ['Carry',[ ...['sentry','barricade'].map(t=>({at:'Carry|D|'+t,key:'D',img:art(t),name:deployName(t),need:`Only for an Engineer who carries a folded ${BUILDINGS[t].name}.`})),

@@ -123,7 +123,7 @@ window.addEventListener('keydown',e=>{
       G.selDirty=true; }
     else { const g=(G.groups[n]||[]).filter(x=>!x.dead); if(g.length){ const again=G.sel.length===g.length&&g.every(x=>G.sel.includes(x)); selectEntities(g,false); uiUsed('groupsel'); if(again) centerOn(g[0].x,g[0].y);
         /* the group remembers its formation: back into it if they are not in it now */
-        const f=(G.groupForm||{})[n], us=myUnits(); if(f&&us.length>1&&!us.every(u=>u.formation===f)&&(f.shape!=='custom'||customForm())){ groupFormUp(us,f); uiUsed('groupform'); toast(`Group ${n}: back in ${FORMATIONS[f.shape].name} formation.`,true); } } }
+        const f=(G.groupForm||{})[n], us=myUnits(); if(f&&us.length>1&&!us.every(u=>u.formation===f)){ groupFormUp(us,f); uiUsed('groupform'); toast(`Group ${n}: back in ${FORMATIONS[f.shape].name} formation.`,true); } } }
     return; }
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&k==='a'){ e.preventDefault(); selectAllUnits(); return; }   /* Ctrl+A: every unit of yours (by the letter, so AZERTY works too) */
   if(e.key===' '){ e.preventDefault(); if(G.side==='swarm'&&batchReleaseAll()) return; if(G.alert) centerOn(G.alert.x,G.alert.y); return; }   /* Swarm: Space hatches the batches now */
