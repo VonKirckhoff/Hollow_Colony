@@ -4,7 +4,7 @@
    a torn-down one stalls the upload until an Engineer has set it up again. Before the upload small groups test the beacons you hold (raid…).
    Drops only with a Relay Tower on one of the two pads next to the Command Post (landingZone.relay, HG_PADS). */
 const HIGH_GROUND = { cap:14, every:35, budget:55, grow:5, maxWave:110, second:0.7, counter:60, raidFirst:60, raidEvery:80, raidBudget:32 };
-const HG_PADS = [ {x:36,y:52}, {x:49,y:49} ];
+const HG_PADS = [ {x:36,y:52}, {x:49,y:48} ];
 const hgUp=()=>beacons().filter(b=>b.owned);
 const hgEngineer=()=>G.ents.some(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'&&e.def.builder)||G.ents.some(e=>!e.dead&&e.kind==='building'&&(e.queue||[]).includes('engineer'))||G.ents.some(e=>!e.dead&&e.flight&&e.flight.cargo.includes('engineer'));
 MISSIONS.push(
