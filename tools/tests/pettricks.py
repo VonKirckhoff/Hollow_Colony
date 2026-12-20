@@ -111,6 +111,16 @@ with sync_playwright() as p:
         return !(G.ents.some(e=>e.calf)&&!on(a)&&!on(b)); });
       out.far=[a,b].map(c=>+(dist(c,_s)/TILE).toFixed(1)); out.after=hurt(); out.aim=aim(); return out; }""")
     check('Blaar and Endgame: nothing harms, targets or startles them from leaving until they are back, then they can be hurt again', r['before']==[True,True] and r['n']>300 and r['bad']==0 and r['scare']==0 and r['steps'][-1]=='back' and max(r['far'])<5 and r['after']==[True,True] and r['aim']==[True,True], r)
+    for kase in ('cut short','clicked on','frantic'):   # no stroke is ever left to finish
+        start('C','hold-kappa')
+        r=J(pg,"""()=>{ const kase='%s', a=_c,b=makeBull(cow(1.5,1.5)), on=()=>_s.order&&_s.order.type==='pet'&&_s.order.on; let clicks=0;
+          for(const c of [a,b]){ if(kase==='cut short') for(let k=0;k<3;k++){ petOrder([_s],c); run(20,()=>!(on()&&_s.order.t>0.5)); _s.order=null; run(0.2); } else { petOrder([_s],c); run(20,()=>!on()); for(let k=0;k<(kase==='frantic'?16:2);k++){ run(kase==='frantic'?0.3:1.7); petOrder([_s],c); clicks++; } } }
+          const T=G.time; _s.order=null; run(150,()=>!G.ents.some(e=>e.calf)); return [a.named,b.named,!!a.pet,!!b.pet,G.ents.some(e=>e.calf),+(G.time-T).toFixed(0)]; }""" % kase)
+        check(f'Blaar and Endgame get a calf although the strokes are not left to finish ({kase})', r[:5]==['Blaar','Endgame',True,True,True], r)
+    start('C','hold-kappa')
+    r=J(pg,"""()=>{ const C=[_c,cow(1,2),cow(-1,2)], B=[makeBull(cow(2,0)),makeBull(cow(2,-2)),makeBull(cow(0,-2))], nm=c=>{ for(let i=0;i<3;i++) petCounted(_s,c); return c.named; }, o=[nm(C[0]),nm(B[0])]; petState().love=null;
+      B[0].dead=true; o.push(nm(B[1]),!!petState().love); petState().love=null; C[0].dead=true; o.push(nm(C[1]),!!petState().love,nm(C[2]),nm(B[2])); petState().love=null; const k=cow(3,3); k.calf=true; B[1].dead=true; o.push(nm(makeBull(cow(-2,-2)))); return o; }""")
+    check('Blaar or Endgame dead before there is a calf: the next one named takes the name and they can have one; not once there is a calf', r==['Blaar','Endgame','Endgame',True,'Blaar',True,'Bella','Bruno','Hector'], r)
     for kase in ('cut short','on loan'):
         start('C','hold-kappa')
         r=J(pg,"""()=>{ const loan=%s; _c.dead=true; const k=cow(-2,0.5); Object.assign(k,{calf:true,named:CALF_NAME,sprite:'grazerwhite',mum:_c,dad:_c,r:5,met:true,tripAt:G.time+99}); const a=calfBoss(k); if(loan) k.pet={by:_s,loan:true};

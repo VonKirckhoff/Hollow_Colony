@@ -21,7 +21,8 @@ function grazerAt(wx,wy){ const t=entityAt(wx,wy,e=>e.kind!=='crate'); return is
 function petOrder(units,cow){ if(!G||G.side!=='corps'||!isGrazer(cow)) return false; const us=units.filter(canPet); if(!us.length) return false;
   us.sort((a,b)=>dist(a,cow)-dist(b,cow)); const u=us[0];
   for(const o of G.ents) if(o!==u&&o.order&&o.order.type==='pet'&&o.order.target===cow) o.order=null;
-  if(u.order&&u.order.type==='pet'&&u.order.target===cow){ if(u.order.on&&u.order.t>1.5) petCounted(u,cow); u.order.t=0; u.order.short=false; } else { u.order={type:'pet',target:cow,t:0}; u.target=null; u.path=null; u.goal=null; }
+  if(u.order&&u.order.type==='pet'&&u.order.target===cow){ const o=u.order; if(!o.on||o.short||o.t>1.5){ if(o.on) petCounted(u,cow); o.t=0; o.short=false; } }   /* clicked again: one more stroke; faster than 1.5 s changes nothing (it used to start the count over) */
+  else { u.order={type:'pet',target:cow,t:0}; u.target=null; u.path=null; u.goal=null; }
   SFX.play('ack'); G.pings.push({x:cow.x,y:cow.y,t:2.2,col:'#e8c78a'}); return true; }
 /* every tick, before anything else a unit does: the pose eases out again, the heading is free */
 function petReset(u,dt){ if(u.petK>0) u.petK=Math.max(0,u.petK-dt*1.8); u.lookHd=u.glance&&G.time<u.glance.t?u.glance.hd:null; }   /* glance: he looks at her when she brings him something */
