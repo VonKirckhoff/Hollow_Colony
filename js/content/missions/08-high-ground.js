@@ -20,6 +20,7 @@ MISSIONS.push(
       'Train troops at the Command Post. The Landing Zone has no signal and no gas: before the Icarus can bring anyone, build a Relay Tower on one of the two pads next to the Command Post and have an Engineer repair the torn gas tanks. You can field at most twenty-four.'
     ],
     limits:{ sentry:8 },
+    repairStay:true,   /* Dec 2026: a repair (tanks, pipes, a beacon) ordered with the whole squad sends only the Engineers, the rest keep their places, as in Dust Landing */
     landingZone:{ tx:50, ty:53, max:24, delay:25, relay:HG_PADS, mended:'tanks' },
     start:{ salvage:400, camera:'P', beacons:true,
       units:[ ['engineer','P',2], ['trooper','P',6], ['gunner','P',2], ['pyro','P',1], ['medic','P',2] ],

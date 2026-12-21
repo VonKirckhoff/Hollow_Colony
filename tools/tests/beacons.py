@@ -44,6 +44,10 @@ with sync_playwright() as p:
     check('the message sounds out', r['heard'].startswith('.'+'.-'+'.-.'+'-'+'....'),r['heard'])
     check('a beacon torn down takes its beams along', r['down']==['0-2'],r['down'])
     check('help for every number in the dev panel', J("()=>[['BEACON',BEACON],['UPLINK_FX',UPLINK_FX],['HIGH_GROUND',HIGH_GROUND]].every(([k,o])=>DEV_ROOTS[k]===o&&Object.keys(o).every(q=>DEV_HELP[k+'|'+q]))"))
+    # repairStay: with the whole squad selected only the Engineers go
+    r=J("""()=>{ HG(true); T(6); const site=G.ents.find(e=>!e.dead&&e.type==='mendsite'), all=G.api.corps(); const at=all.map(u=>[u.x,u.y]); G.sel=all.slice(); smartCommand(site.x,site.y); T(4);
+      const eng=all.filter(u=>u.def.builder), rest=all.filter(u=>!u.def.builder); return { flag:!!G.mission.repairStay, eng:eng.every(u=>u.order&&u.order.type==='repair'), rest:rest.every(u=>Math.hypot(u.x-at[all.indexOf(u)][0],u.y-at[all.indexOf(u)][1])<TILE) }; }""")
+    check('a repair ordered with the whole squad sends only the Engineers', all(r.values()),r)
     # the dev panel's button
     r=J("""()=>{ const bs=HG(false), press=()=>document.querySelector('#dev [data-dv="beacons"]'); devToggle(true); dev.tab='live'; devRender(); const b=press(); bs[1].wrecked=true; const n0=roamCount(); b.click(); T(20); const up=bs.every(b=>b.owned&&!b.wrecked), sends=netFade('up')>0.9&&G.netAt!=null&&G.vars.phase2, calm=roamCount()<=n0;
       startMission(MISSIONS.find(m=>m.id==='hold-kappa')); G.paused=true; devToggle(true); devRender(); const none=!press(); devToggle(false); return { up, sends, calm, none }; }""")
