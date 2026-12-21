@@ -13,7 +13,7 @@ SETUP="""(a)=>{ const [list,id]=a; localStorage.removeItem('hc-view3d'); SKY3D.o
   for(const e of G.ents) if(e.kind==='unit'&&e.faction==='corps'&&e!==s){ e.away=1; e.x=best.x-5*TILE; e.y=best.y+2*TILE; e.order=null; e.home={x:e.x,y:e.y}; }
   s.x=best.x-3*TILE; s.y=best.y; s.order=null; s.formation=null; s.home={x:s.x,y:s.y}; const c=makeUnit('grazer','wild',best.x,best.y); c.home={x:c.x,y:c.y}; c.wait=99;
   window.heard=[]; if(!window._sfx){ window._sfx=SFX.play; SFX.play=function(n,...r){ heard.push(n); return _sfx.call(SFX,n,...r); }; }
-  window._s=s; window._c=c; window._b=best; window.peace=true; window.run=(t,f)=>{ for(let i=0;i<t*30;i++){ if(window.peace){ G.swarm.nextWave=G.time+999; for(const e of G.ents) if(e.faction==='swarm') e.dead=true; } window._in=true; __hc.update(1/30); window._in=false; if(f&&f(i)===false) return i/30; } return t; };
+  window._s=s; window._c=c; window._b=best; window.peace=true; window.run=(t,f)=>{ for(let i=0;i<t*30;i++){ if(window.peace){ G.swarm.nextWave=G.time+999; for(const e of G.ents) if(e.faction==='swarm') e.dead=true; } window._in=true; __hc.update(1/30); window._in=false; if(G.barks.some(b=>b.u.type==='grazer')) window._bub=true; if(f&&f(i)===false) return i/30; } return t; };
   if(!window._mk){ window._mk=makeUnit; makeUnit=function(t,f,...r){ const u=_mk(t,f,...r); if(window.peace&&window._in&&f==='swarm') u.dead=true; return u; }; }   /* peace: the mission's own Brood never turns up while the clock runs */
   selectEntities([s],false); centerOn(best.x,best.y); computeFog(); return [best.x,best.y,s.hp]; }"""
 POS="()=>{ const r=cv.getBoundingClientRect(); return [(_c.x-G.cam.x)/(ui.zoom||1)+r.left,(_c.y-8-G.cam.y)/(ui.zoom||1)+r.top]; }"
@@ -134,5 +134,6 @@ with sync_playwright() as p:
     check('a pet near the Evacuation Rover: the drawing, with his own soldier\'s name', r==[True,True,'TESTA ROSSA'], r)
     r=J(pg,"""()=>{ if(!V3.on) toggleView3D(); G.devReveal=true; computeFog(); const L=[_c,cow(1,1),cow(2,0)]; L[0].named='Luna'; L[1].sleep=true; L[2].pet={by:_s,flower:true,mode:'graze',left:9}; const k=cow(3,1); Object.assign(k,{calf:true,mum:L[0],tumble:1}); petState().gifts.push({x:_c.x,y:_c.y,t:50,k:1}); for(let i=0;i<30;i++){ L[1].sleep=true; render(performance.now()+i*33); } const U=L.concat(k).map(e=>V3.objs.get(e).userData), e=G.ents.find(c=>c.site==='evac'); return [!!U[0].wreath,U[1].torso.position.y<0.45,U[1].lids[0].visible,!!U[2].flower&&U[2].flower.visible,V3.objs.get(k).scale.x<V3.objs.get(L[0]).scale.x*0.7,!!V3.objs.get(e).userData.cowNote,V3.petGifts.length]; }""")
     check('3D: wreath, sleeping, flower, small calf, the drawing on the dashboard', all(r), r)
+    check('no speech bubble over any grazer in the whole test', not J(pg,"()=>!!window._bub"))
     J(pg,"()=>{ if(ui.roster) ui.roster.self=_ro; }"); check('no errors', not errs, errs[:4]); b.close()
 print('ALL OK' if ok else 'SOMETHING FAILED')
