@@ -14,7 +14,7 @@ SETUP="""(a)=>{ const [list,id]=a; localStorage.removeItem('hc-view3d'); SKY3D.o
   for(const e of G.ents) if(e.kind==='unit'&&e.faction==='corps'&&e!==s){ e.away=1; e.x=best.x-5*TILE; e.y=best.y+2*TILE; e.order=null; e.home={x:e.x,y:e.y}; }
   s.x=best.x-3*TILE; s.y=best.y; s.order=null; s.formation=null; s.home={x:s.x,y:s.y}; const c=makeUnit('grazer','wild',best.x,best.y); c.home={x:c.x,y:c.y}; c.wait=99;
   window.heard=[]; if(!window._sfx){ window._sfx=SFX.play; SFX.play=function(n,...r){ heard.push(n); return _sfx.call(SFX,n,...r); }; }
-  window._s=s; window._c=c; window._b=best; window.peace=true; window.run=(t,f)=>{ for(let i=0;i<t*30;i++){ if(window.peace){ G.swarm.nextWave=G.time+999; for(const e of G.ents) if(e.faction==='swarm') e.dead=true; } window._in=true; __hc.update(1/30); window._in=false; if(f&&f(i)===false) return i/30; } return t; };
+  window._s=s; window._c=c; window._b=best; window.peace=true; window.run=(t,f)=>{ for(let i=0;i<t*30;i++){ if(window.peace){ G.swarm.nextWave=G.time+999; for(const e of G.ents) if(e.faction==='swarm') e.dead=true; } window._in=true; __hc.update(1/30); window._in=false; if(G.barks.some(b=>b.u.calf)) window._bub=true; if(f&&f(i)===false) return i/30; } return t; };
   if(!window._mk){ window._mk=makeUnit; makeUnit=function(t,f,...r){ const u=_mk(t,f,...r); if(window.peace&&window._in&&f==='swarm') u.dead=true; return u; }; }   /* peace: the mission's own Brood never turns up while the clock runs */
   selectEntities([s],false); centerOn(best.x,best.y); computeFog(); return [best.x,best.y,s.hp]; }"""
 CALF="""()=>{ _c.dead=true; const k=makeUnit('grazer','wild',_s.x+40,_s.y); Object.assign(k,{calf:true,named:CALF_NAME,sprite:'grazerwhite',mum:_c,dad:_c,r:5,met:true,tripAt:1e9,visitAt:1e9,pet:{by:_s}}); petTo(k,'romp'); window._k=k; _s.invuln=true; _s.quiet=true; _s.order={type:'hold'}; peace=false;
@@ -48,5 +48,6 @@ with sync_playwright() as p:
         start()
         r=J(pg,"""()=>{ const near=%s, k=_k; k.x=_s.x+(near?1:5)*TILE; k.y=_s.y; const gx=k.x+10, R=PERKS.trooper.radius*TILE, s={k:'grenade',sx:gx+200,sy:k.y,tx:gx,ty:k.y,t:0,dur:1.0,src:null,dmg:0,splash:R,faction:'osprey'}; G.shots.push(s); const g0=Math.hypot(k.x-gx,k.y-s.ty); let at=null; run(4,()=>{ only(); if(at==null&&s.t>=s.dur*0.95) at=Math.hypot(k.x-gx,k.y-s.ty); }); return [g0<R,at/R,+(dist(k,_s)/TILE).toFixed(1),!!k.dread]; }"""%str(near).lower())
         check('a grenade about to land on him: out of the blast in time, then with his soldier%s'%(' (who stands in it too)' if near else ''), r[0] and r[1]>1 and r[2]<7.1 and not r[3], r)
+    check('no speech bubble over Pepper, not when he barks, snorts, flees or is petted', J(pg,"()=>{ petCounted(_s,_k,false); return !window._bub&&!G.barks.some(b=>b.u.calf); }"))
     check('no errors', not errs, errs[:4]); b.close()
 print('ALL OK' if ok else 'SOMETHING FAILED')

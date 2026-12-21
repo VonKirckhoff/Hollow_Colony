@@ -28,6 +28,7 @@ function makeBull(c){ if(!c||c.bullHp) return c; c.bull=true; c.bullHp=true; c.s
 const isCow=c=>isGrazer(c)&&!c.calf;
 const petState=()=>G.petS||(G.petS={ recent:[], gifts:[], love:null, choir:null, names:0, alarmAt:0 });
 const petSide=c=>c.face<0?-Math.PI/2:Math.PI/2;
+/* a speech bubble over a cow or a bull; Pepper gets none (Von, Dec 2026) */
 const petSay=(c,text,t)=>{ G.barks=G.barks.filter(b=>b.u!==c); G.barks.push({ u:c, text, t:t||3 }); };
 const petsOf=u=>G.ents.filter(c=>isCow(c)&&c.pet&&c.pet.by===u);
 const petBusy=c=>!!c.pet&&['love','home','sing','fetch','gift'].includes(c.pet.mode);
@@ -56,7 +57,7 @@ function petNewName(S,bull){ const name=PET_PAIR[bull?1:0]; if((bull?S.bulls:S.n
   return bull?BULL_NAMES[(S.bulls=(S.bulls||0)+1)-1]||'Endgame':PET_NAMES[S.names++%PET_NAMES.length]; }
 function petCounted(u,c,short){ const S=petState(), T=G.time;
   const site=G.ents.find(e=>!e.dead&&e.site==='evac'&&!e.cowNote&&dist(e,c)<PETX.noteNear*TILE); if(site){ site.cowNote=true; petNote(); }
-  if(c.calf){ if(!short){ petBind(u,c); c.visit=null; c.nap=0; c.visitAt=T+PETX.calfVisit; if(!c.met){ c.met=true; nameSpeech(u,CALF_NAME); } } petSay(c,c.named||CALF_NAME,2.5); SFX.play('calfMoo',c.x,c.y); return; } if(c.named) petSay(c,c.named,2.5); if(short) return; petBind(u,c);
+  if(c.calf){ if(!short){ petBind(u,c); c.visit=null; c.nap=0; c.visitAt=T+PETX.calfVisit; if(!c.met){ c.met=true; nameSpeech(u,CALF_NAME); } } SFX.play('calfMoo',c.x,c.y); return; } if(c.named) petSay(c,c.named,2.5); if(short) return; petBind(u,c);
   c.petTimes=(c.petTimes||[]).filter(t=>T-t<PETX.nameIn); c.petTimes.push(T);
   if(!c.named&&c.petTimes.length>=3){ c.named=petNewName(S,isBull(c)); petSay(c,c.named,6); nameSpeech(u,c.named,isBull(c));
     for(let i=0;i<14;i++) G.fx.push({k:'spark',x:c.x+rand(-10,10),y:c.y-rand(8,26),vx:rand(-40,40),vy:rand(-70,-10),t:0.9,max:0.9,col:pick(['#ffe27a','#ff9ac0','#ffffff','#b9a6ff'])}); }
@@ -196,7 +197,7 @@ function calfVoice(c,dt){ let V=c.vox; if(!V||G.time-V.at>3) V=c.vox={ t:0, huff
   if(c.moving){ V.huff=0; V.t+=dt; return false; }
   if(V.huff>0){ if((V.huff-=dt)<=0){ V.huff=0; V.t=0; return false; }
     if((V.next-=dt)<=0){ V.n++; V.next=0.5; const f=c.face<0?-1:1;
-      if(V.n%2){ c.snortAt=G.time; SFX.play('calfSnort',c.x,c.y); if(V.n===1) petSay(c,'Pffrrt!',1.6); bullDust(c.x+f*13,c.y-4,f*16,3,2,'#e2ded6'); }
+      if(V.n%2){ c.snortAt=G.time; SFX.play('calfSnort',c.x,c.y); bullDust(c.x+f*13,c.y-4,f*16,3,2,'#e2ded6'); }
       else { c.pawAt=G.time; bullDust(c.x+f*5,c.y+3,-f*14,-6,2); } }
     return true; }
   if((V.t+=dt)>=PETX.calfBark){ V.huff=rand(...PETX.calfHuff); V.next=0.25; V.n=0; return true; } return false; }
@@ -208,7 +209,7 @@ function calfSafe(c,u){ const L=[]; for(const r of [1.5,2.5,3.5,5,6.5]) for(let 
   L.sort((a,b)=>a.k-b.k); for(const q of L.slice(0,8)){ const p=findPath(c.x,c.y,q.x,q.y), e=p&&p[p.length-1]; if(e&&Math.hypot(e.x-q.x,e.y-q.y)<TILE) return { x:q.x, y:q.y }; } return null; }
 function calfFlee(c,u,dt){ let F=c.dread; if(!u||u.downed){ c.dread=null; return false; }
   if(!F){ if(!calfHot(c.x,c.y)) return false; F=c.dread={ spot:null, shut:0 }; petDropFlare(c); if(c.pet&&c.pet.loan) c.pet=null; if(u.order&&u.order.type==='pet'&&u.order.target===c) petDone(u);
-    c.petT=c.callT=0; c.restT=0; c.tumble=0; c.scout=c.watch=c.visit=c.bed=null; c.nap=0; c.go=false; petStand(c); petSay(c,'Yipe!',1.5); calfYapNow(c); }
+    c.petT=c.callT=0; c.restT=0; c.tumble=0; c.scout=c.watch=c.visit=c.bed=null; c.nap=0; c.go=false; petStand(c); calfYapNow(c); }
   c.bow=false; const d=dist(c,u), shy=calfHot(u.x,u.y,PETX.calfShy), run=(x,y)=>{ c.watch=null; c.lookHd=null; c.ghostT=0.1; return calfRun(c,x,y,PETX.calfFlee,dt,0.25); };
   if(!shy&&!(F.shut>G.time)){ F.spot=null; if(d>1.7*TILE||calfHot(c.x,c.y)){ if(run(u.x,u.y)&&d>1.7*TILE) F.shut=G.time+4; return true; } }
   else { if(!F.spot||Math.hypot(F.spot.x-u.x,F.spot.y-u.y)>8*TILE||calfHot(F.spot.x,F.spot.y,0.2)) F.spot=calfSafe(c,u);
@@ -224,7 +225,7 @@ function calfRescue(c,u,dt){ if(!u||!u.downed||u.aboard){ if(c.drag){ c.drag=nul
   const stay=()=>{ if(R.hold){ R.hold=false; } petStand(c); calfFace(c,u); if(!(u.downed.tended>0)&&(R.yap-=dt)<=0){ R.yap=rand(1.1,1.8); calfYapNow(c); } return true; };
   const d=dist(c,u); if(!R.hold&&d>0.95*TILE){ calfRun(c,u.x,u.y,3.6,dt,0.3); return true; }   /* to him first, as fast as it can */
   if(u.downed.tended>0||!med||best<med.def.healRange*TILE*0.8) return stay();   /* in good hands, nobody to bring him to, or near enough: it stays with him */
-  if(!R.hold){ R.hold=true; u.dragHd=u.dragHd||0; R.yap=0; calfYapNow(c); petSay(c,'Grrr…',1.6); }
+  if(!R.hold){ R.hold=true; u.dragHd=u.dragHd||0; R.yap=0; calfYapNow(c); }
   c.hop=false; c.sleep=false; c.speedMul=PETX.calfDrag; goTo(c,med.x,med.y,dt,0.5);
   const l=dist(c,u), rope=PETX.calfRope*TILE; if(l>rope){ const k=Math.min(l-rope,c.def.speed*PETX.calfDrag*1.6*dt), nx=u.x+(c.x-u.x)/l*k, ny=u.y+(c.y-u.y)/l*k; if(walkableP(nx,ny)){ u.x=nx; u.y=ny; } else if(walkableP(nx,u.y)) u.x=nx; else if(walkableP(u.x,ny)) u.y=ny; }
   calfFace(c,u); c.bow=true; { const h=petHead(c,u)-u.dragHd; u.dragHd+=Math.atan2(Math.sin(h),Math.cos(h))*Math.min(1,dt*6); }   /* on his back, head towards the calf */ return true; }
@@ -234,9 +235,9 @@ function calfScout(c,u,dt){ let w=c.scout; if(!w){ if(G.time<(c.scoutAt||0)||(c.
     w=c.scout={ foe:f, step:'go', t:0, next:0, look:0.5 }; c.visit=null; c.nap=0; c.bed=null; c.go=false; petStand(c); calfYapNow(c); }
   w.t+=dt; if((w.look-=dt)<=0||w.foe.dead){ w.look=0.5; const f=calfFoe(c,u); if(f) w.foe=f; else w.gone=(w.gone||0)+1; if(f) w.gone=0; if(w.gone>=3||w.t>PETX.scoutMax){ c.scout=null; c.watch=null; c.scoutAt=G.time+PETX.scoutEvery; petStand(c); return false; } }
   const f=w.foe, d=dist(c,f)/TILE, home=dist(c,u)/TILE, yap=gap=>{ if(calfVoice(c,dt)){ w.next=0; return; } if((w.next-=dt)<=0){ w.n=(w.n||0)+1; w.next=gap||PETX.barkGap[w.n%2?0:1]*0.72*rand(0.92,1.1); calfYapNow(c); } };
-  if(w.step!=='back'&&w.step!=='guard'&&d<PETX.calfBack){ w.step='back'; c.watch=null; petSay(c,'Yip! Yip!',2.5); w.next=0; }
+  if(w.step!=='back'&&w.step!=='guard'&&d<PETX.calfBack){ w.step='back'; c.watch=null; w.next=0; }
   if(w.step==='go'){ if(d>PETX.calfLook&&home<PETX.scoutFar&&w.t<6&&!calfHot(c.x,c.y,1)){ calfRun(c,f.x,f.y,PETX.calfRun*0.85,dt); return true; }
-    w.step='bark'; petSay(c,'Yip! Yip!',2.6); w.next=0; w.b=0; G.pings.push({ x:c.x, y:c.y, t:0, col:'#ff9a3c' }); if(!isVisible(f)) for(const e of G.ents) if(e.faction==='swarm'&&e.kind==='unit'&&dist(e,f)<7*TILE) e.cowHeard=G.time; }   /* the whole group: the cows need not say it again */
+    w.step='bark'; w.next=0; w.b=0; G.pings.push({ x:c.x, y:c.y, t:0, col:'#ff9a3c' }); if(!isVisible(f)) for(const e of G.ents) if(e.faction==='swarm'&&e.kind==='unit'&&dist(e,f)<7*TILE) e.cowHeard=G.time; }   /* the whole group: the cows need not say it again */
   if(w.step==='back'){ if(home>1.7&&!(calfRun(c,u.x,u.y,PETX.calfRun*1.15,dt,0.3)&&(w.shut=G.time+3))){ yap(0.42); return true; } w.step='guard'; w.b=0; w.next=0; }
   petStand(c); calfFace(c,f); c.watch={ t:1, hd:c.lookHd, foe:f, mine:true }; w.b+=dt;
   if(w.step==='guard'&&home>3.2&&!(w.shut>G.time)){ w.step='back'; c.watch=null; return true; }   /* he moved on: after him */
@@ -328,7 +329,7 @@ function bullLife(c,dt){ if(!isBull(c)) return false; if(!c.bull){ if(c.bullHp){
   return true; }
 
 /* ---------- on guard ---------- */
-function petWarn(c,f,wait){ petStand(c); c.go=false; c.watch={ t:PETX.alarm+wait, hd:petHead(c,f), foe:f, next:wait }; petSay(c,c.calf?'Yip! Yip!':'Woof! Woof!',2.2+wait); if(Math.abs(f.x-c.x)>4) c.face=f.x>c.x?1:-1; }
+function petWarn(c,f,wait){ petStand(c); c.go=false; c.watch={ t:PETX.alarm+wait, hd:petHead(c,f), foe:f, next:wait }; if(!c.calf) petSay(c,'Woof! Woof!',2.2+wait); if(Math.abs(f.x-c.x)>4) c.face=f.x>c.x?1:-1; }
 function watchTick(S,cows,dt){ for(const c of cows){ const w=c.watch; if(!w||w.mine) continue; if((w.t-=dt)<=0||c.fleeT>0){ c.watch=null; continue; }
     if(w.foe&&!w.foe.dead){ w.hd=petHead(c,w.foe); if(Math.abs(w.foe.x-c.x)>4) c.face=w.foe.x>c.x?1:-1; }   /* she keeps facing it as it comes */
     if((w.next-=dt)<=0&&w.t>0.4){ w.n=(w.n||0)+1; w.next=PETX.barkGap[w.n%2?0:1]*rand(0.92,1.1)*(c.calf?0.72:1); c.barkAt=G.time; SFX.play(c.calf?'calfYap':'cowBark',c.x,c.y); } }   /* woof-woof, woof-woof */
