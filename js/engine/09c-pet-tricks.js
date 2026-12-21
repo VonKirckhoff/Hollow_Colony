@@ -16,7 +16,8 @@
 const PETX = { nameIn:60, choirIn:75, choirNear:10, beat:0.5, loveIn:90, loveNear:16, lovePend:9, loveTime:12, homeMax:120, calfSize:0.56, calfTrip:[9,22],
   gap:1.9, marchT:1, sleepAfter:45, sleep:90, gift:0.4, giftLast:90, giftMax:8, hear:12, hearAgain:45, alarmEvery:14, alarm:4.2, barkGap:[0.34,0.7], yapNear:7, calfBed:0.85, calfFar:[4.5,7], calfClear:3, calfVisit:60, calfNapEach:3, calfNap:30,
   stall:0.8, stallRest:[2.5,4.5], calfRun:3.2, calfLook:7, calfBack:5, scoutFar:13, scoutEvery:10, scoutMax:60, calfMedic:18, calfDrag:2.2, calfRope:0.85,
-  bullHp:4, bullSoft:0.4, bullMan:0.5, bullHome:8, bullAnger:4, bullLook:6, bullTurn:4, bullHerd:12, bullRun:5.2, bullRam:45, bullKick:25, bullDaze:1.1, bullLet:6, ramEvery:3, pawEvery:0.85, kickEvery:0.8, noteNear:5 };
+  bullHp:4, bullSoft:0.4, bullMan:0.5, bullHome:8, bullAnger:4, bullLook:6, bullTurn:4, bullHerd:12, bullRun:5.2, bullRam:45, bullKick:25, bullDaze:1.1, bullLet:6, ramEvery:3, pawEvery:0.85, kickEvery:0.8, noteNear:5,
+  calfBark:10, calfHuff:[2.4,3.4], calfFlee:4, calfShy:1, nadeRoom:0.8 };
 const PET_NAMES = ['Blaar','Bella','Clover','Daisy','Stella','Rosie','Buttercup','Mabel'];   /* handed out in this order, one per cow */
 const BULL_NAMES = ['Endgame','Bruno','Hector','Hannibal','Samson'];   /* and these to the bulls */
 const PET_PAIR = ['Blaar','Endgame'];   /* mother and father of the calf; the second is a bull: bigger, heavier horns, a ring in his nose, a deeper voice */
@@ -90,7 +91,7 @@ function petBlocked(c,dt){ const p=c.pet, f=p&&p.mode==='fetch'?p.flare:null;
   S.t+=dt; S.end=c.moving?0:S.end+dt; if(S.end>0.12){ petHalt(c); }   /* the way ends here */
   if(S.t<=PETX.stall) return; c.stall=null; petHalt(c); if(f){ p.t2=1e9; return; }   /* the flare stays where it is */
   c.restT=rand(...PETX.stallRest); c.go=false; if(c.visit){ c.visit=null; c.visitAt=Math.max(c.visitAt||0,G.time+20); } if(p) p.go=null; }
-function petRest(c,dt){ if(!(c.restT>0)) return false; const u=petBossOf(c); if(!u||c.fleeT>0||c.petT>0||c.callT>0||u.downed||c.pet&&c.pet.mode==='fetch'){ c.restT=0; return false; } c.restT-=dt; petHalt(c); return true; }
+function petRest(c,dt){ if(!(c.restT>0)) return false; const u=petBossOf(c); if(!u||c.fleeT>0||c.petT>0||c.callT>0||u.downed||c.pet&&c.pet.mode==='fetch'||c.calf&&calfHot(c.x,c.y)){ c.restT=0; return false; } c.restT-=dt; petHalt(c); return true; }
 function cowSpace(cows,dt){
   for(const c of cows){ if(c.lookHd!=null) c.hdg=c.lookHd; else if(c.moving&&c.path&&c.path[c.pi]){ const w=c.path[c.pi]; if(Math.hypot(w.x-c.x,w.y-c.y)>3) c.hdg=Math.atan2(w.x-c.x,w.y-c.y); } else if(c.hdg==null) c.hdg=petSide(c); }
   const B=V3.on?COW_BODY.v3:COW_BODY.d2;
@@ -180,6 +181,7 @@ function petLoveTick(c,by,p,dt){ const L=petState().love; if(!L&&p.mode!=='home'
    Its soldier (calfBoss) is whoever petted it itself, else the one who petted its mother or father. First thing that applies:
    1 rescue   he is down and nobody is patching him up: it drags him to the nearest Medic (calfRescue)
    2 fetch    the flare he threw (petFetch, 09b-pets.js); it takes turns with the grown ones
+   0 fright   in reach of a hive's acid blood, or where a grenade is about to land: it runs to its soldier (calfFlee); only a rescue comes before it
    3 scout    the Brood is near: it goes and has a look, barks at it, and runs back barking when it comes too close (calfScout)
    4 visit    once a minute, when he has nothing to do, it comes to him for a stroke; after every third visit it naps at his foot
    5 roam     otherwise it wanders round the squad, at some distance, and now and then past its mother; with no soldier it stays with her */
@@ -187,6 +189,33 @@ function calfBoss(c){ const live=u=>u&&!u.dead?u:null, own=c.pet&&!c.pet.loan&&l
   for(const m of [c.mum,c.dad]) if(isCow(m)&&m.pet&&live(m.pet.by)) return m.pet.by; return null; }
 function calfRun(c,x,y,k,dt,rep){ c.hop=k>1.5; c.speedMul=k; c.sleep=false; return goTo(c,x,y,dt,rep||0.4); }
 function calfYapNow(c){ c.barkAt=G.time; SFX.play('calfYap',c.x,c.y); }
+/* its voice at the Brood: PETX.calfBark s of barking, then a few seconds of snorting and scraping like its father, only small and silly, then barking again.
+   Returns true while it snorts. c.vox = { t: barked so far, huff: snorting left, at: last used }. It never snorts while it runs. */
+const calfHuffs=c=>!!c.vox&&c.vox.huff>0&&G.time-c.vox.at<0.2;
+function calfVoice(c,dt){ let V=c.vox; if(!V||G.time-V.at>3) V=c.vox={ t:0, huff:0, next:0, n:0, at:0 }; V.at=G.time;
+  if(c.moving){ V.huff=0; V.t+=dt; return false; }
+  if(V.huff>0){ if((V.huff-=dt)<=0){ V.huff=0; V.t=0; return false; }
+    if((V.next-=dt)<=0){ V.n++; V.next=0.5; const f=c.face<0?-1:1;
+      if(V.n%2){ c.snortAt=G.time; SFX.play('calfSnort',c.x,c.y); if(V.n===1) petSay(c,'Pffrrt!',1.6); bullDust(c.x+f*13,c.y-4,f*16,3,2,'#e2ded6'); }
+      else { c.pawAt=G.time; bullDust(c.x+f*5,c.y+3,-f*14,-6,2); } }
+    return true; }
+  if((V.t+=dt)>=PETX.calfBark){ V.huff=rand(...PETX.calfHuff); V.next=0.25; V.n=0; return true; } return false; }
+/* where it does not want to be: within the acid zone of a hive (HIVE_ACID, as for a soldier) or in the circle of a grenade still in the air; m = tiles more */
+function calfHot(x,y,m=0){ const q={ x, y, r:0 }; return G.ents.some(h=>h.type==='hive'&&hiveAcidOn(h)&&gapTo(q,h)<(HIVE_ACID.zone+m)*TILE)
+  ||G.shots.some(s=>s.k==='grenade'&&!s.done&&s.t<s.dur&&Math.hypot(s.tx-x,s.ty-y)<s.splash+(PETX.nadeRoom+m)*TILE); }
+/* 0: off to its soldier u. Does he stand in it himself (or right next to it), or is there no way to him, then to the nearest safe place by him, and it waits there. On the run it slips past everybody (ghostT). c.dread = { spot, shut } */
+function calfSafe(c,u){ const L=[]; for(const r of [1.5,2.5,3.5,5,6.5]) for(let i=0;i<12;i++){ const a=i*Math.PI/6, x=u.x+Math.cos(a)*r*TILE, y=u.y+Math.sin(a)*r*TILE; if(walkableP(x,y)&&!calfHot(x,y,0.5)) L.push({ x, y, k:Math.hypot(x-c.x,y-c.y)+r*TILE*0.7 }); }
+  L.sort((a,b)=>a.k-b.k); for(const q of L.slice(0,8)){ const p=findPath(c.x,c.y,q.x,q.y), e=p&&p[p.length-1]; if(e&&Math.hypot(e.x-q.x,e.y-q.y)<TILE) return { x:q.x, y:q.y }; } return null; }
+function calfFlee(c,u,dt){ let F=c.dread; if(!u||u.downed){ c.dread=null; return false; }
+  if(!F){ if(!calfHot(c.x,c.y)) return false; F=c.dread={ spot:null, shut:0 }; petDropFlare(c); if(c.pet&&c.pet.loan) c.pet=null; if(u.order&&u.order.type==='pet'&&u.order.target===c) petDone(u);
+    c.petT=c.callT=0; c.restT=0; c.tumble=0; c.scout=c.watch=c.visit=c.bed=null; c.nap=0; c.go=false; petStand(c); petSay(c,'Yipe!',1.5); calfYapNow(c); }
+  c.bow=false; const d=dist(c,u), shy=calfHot(u.x,u.y,PETX.calfShy), run=(x,y)=>{ c.watch=null; c.lookHd=null; c.ghostT=0.1; return calfRun(c,x,y,PETX.calfFlee,dt,0.25); };
+  if(!shy&&!(F.shut>G.time)){ F.spot=null; if(d>1.7*TILE||calfHot(c.x,c.y)){ if(run(u.x,u.y)&&d>1.7*TILE) F.shut=G.time+4; return true; } }
+  else { if(!F.spot||Math.hypot(F.spot.x-u.x,F.spot.y-u.y)>8*TILE||calfHot(F.spot.x,F.spot.y,0.2)) F.spot=calfSafe(c,u);
+    if(!F.spot){ run(u.x,u.y); return true; } if(Math.hypot(c.x-F.spot.x,c.y-F.spot.y)>8){ if(run(F.spot.x,F.spot.y)&&Math.hypot(c.x-F.spot.x,c.y-F.spot.y)>0.5*TILE) F.spot=null; return true; } }
+  const f=calfFoe(c,u); petStand(c); c.moving0=false;
+  if(shy){ calfFace(c,f||u); c.watch=f?{ t:1, hd:c.lookHd, foe:f, mine:true }:null; if(f&&!calfVoice(c,dt)&&(F.next=(F.next||0)-dt)<=0){ F.next=rand(1.2,2.2); calfYapNow(c); } return true; }   /* it waits for him at a safe distance */
+  c.dread=null; if(f) c.scout={ foe:f, step:'guard', t:0, next:0.6, look:0.5, b:0 }; return false; }   /* beside him: on guard there */
 function calfFace(c,o){ c.lookHd=petHead(c,o); if(Math.abs(o.x-c.x)>3) c.face=o.x>c.x?1:-1; }
 /* 1: take hold of him, walk backwards to the Medic, and let go within the Medic's reach or as soon as somebody is at work on him */
 function calfRescue(c,u,dt){ if(!u||!u.downed||u.aboard){ if(c.drag){ c.drag=null; petStand(c); if(u) u.dragHd=null; if(u&&!u.dead&&!u.aboard) c.visit={ extra:true, t:0 }; } return false; }
@@ -204,9 +233,9 @@ function calfFoe(c,u,cur){ cur=cur||c.scout&&c.scout.foe; let f=null, best=PETX.
 function calfScout(c,u,dt){ let w=c.scout; if(!w){ if(G.time<(c.scoutAt||0)||(c.lookT=(c.lookT||0)-dt)>0) return false; c.lookT=0.4; const f=calfFoe(c,u); if(!f) return false;
     w=c.scout={ foe:f, step:'go', t:0, next:0, look:0.5 }; c.visit=null; c.nap=0; c.bed=null; c.go=false; petStand(c); calfYapNow(c); }
   w.t+=dt; if((w.look-=dt)<=0||w.foe.dead){ w.look=0.5; const f=calfFoe(c,u); if(f) w.foe=f; else w.gone=(w.gone||0)+1; if(f) w.gone=0; if(w.gone>=3||w.t>PETX.scoutMax){ c.scout=null; c.watch=null; c.scoutAt=G.time+PETX.scoutEvery; petStand(c); return false; } }
-  const f=w.foe, d=dist(c,f)/TILE, home=dist(c,u)/TILE, yap=gap=>{ if((w.next-=dt)<=0){ w.n=(w.n||0)+1; w.next=gap||PETX.barkGap[w.n%2?0:1]*0.72*rand(0.92,1.1); calfYapNow(c); } };
+  const f=w.foe, d=dist(c,f)/TILE, home=dist(c,u)/TILE, yap=gap=>{ if(calfVoice(c,dt)){ w.next=0; return; } if((w.next-=dt)<=0){ w.n=(w.n||0)+1; w.next=gap||PETX.barkGap[w.n%2?0:1]*0.72*rand(0.92,1.1); calfYapNow(c); } };
   if(w.step!=='back'&&w.step!=='guard'&&d<PETX.calfBack){ w.step='back'; c.watch=null; petSay(c,'Yip! Yip!',2.5); w.next=0; }
-  if(w.step==='go'){ if(d>PETX.calfLook&&home<PETX.scoutFar&&w.t<6){ calfRun(c,f.x,f.y,PETX.calfRun*0.85,dt); return true; }
+  if(w.step==='go'){ if(d>PETX.calfLook&&home<PETX.scoutFar&&w.t<6&&!calfHot(c.x,c.y,1)){ calfRun(c,f.x,f.y,PETX.calfRun*0.85,dt); return true; }
     w.step='bark'; petSay(c,'Yip! Yip!',2.6); w.next=0; w.b=0; G.pings.push({ x:c.x, y:c.y, t:0, col:'#ff9a3c' }); if(!isVisible(f)) for(const e of G.ents) if(e.faction==='swarm'&&e.kind==='unit'&&dist(e,f)<7*TILE) e.cowHeard=G.time; }   /* the whole group: the cows need not say it again */
   if(w.step==='back'){ if(home>1.7&&!(calfRun(c,u.x,u.y,PETX.calfRun*1.15,dt,0.3)&&(w.shut=G.time+3))){ yap(0.42); return true; } w.step='guard'; w.b=0; w.next=0; }
   petStand(c); calfFace(c,f); c.watch={ t:1, hd:c.lookHd, foe:f, mine:true }; w.b+=dt;
@@ -233,7 +262,7 @@ function calfVisit(c,u,dt){ const idle=petIdle(u)||!!(u.order&&u.order.type==='p
 function calfSpot(c,u){ const men=G.ents.filter(e=>e.kind==='unit'&&!e.dead&&e.faction==='corps'), a0=Math.atan2(c.y-u.y,c.x-u.x); if(!c.way||Math.random()<0.12) c.way=Math.random()<0.5?-1:1;
   const m=isCow(c.mum)?c.mum:isCow(c.dad)?c.dad:null, near=m&&Math.random()<0.3&&dist(m,u)<PETX.calfFar[1]*1.5*TILE;
   for(const [k,sq] of [[1,PETX.calfClear],[0.8,PETX.calfClear*0.7],[0.6,1.2]]) for(let i=0;i<10;i++){ const a=near&&i<4?rand(0,6.283):a0+c.way*rand(0.4,1.3+i*0.2), r=(near&&i<4?rand(1.4,2.2):rand(...PETX.calfFar)*k)*TILE, o=near&&i<4?m:u, x=o.x+Math.cos(a)*r, y=o.y+Math.sin(a)*r;
-    if(!walkableP(x,y)||men.some(e=>Math.hypot(e.x-x,e.y-y)<sq*TILE)||G.ents.some(e=>e!==c&&isGrazer(e)&&Math.hypot(e.x-x,e.y-y)<1.2*TILE)) continue; const p=findPath(c.x,c.y,x,y); if(!p||!p.length) continue; let L=0, q=c; for(const w of p){ L+=Math.hypot(w.x-q.x,w.y-q.y); q=w; } if(L<14*TILE) return { x, y }; }
+    if(!walkableP(x,y)||calfHot(x,y,0.5)||men.some(e=>Math.hypot(e.x-x,e.y-y)<sq*TILE)||G.ents.some(e=>e!==c&&isGrazer(e)&&Math.hypot(e.x-x,e.y-y)<1.2*TILE)) continue; const p=findPath(c.x,c.y,x,y); if(!p||!p.length) continue; let L=0, q=c; let hot=false; for(const w of p){ const l=Math.hypot(w.x-q.x,w.y-q.y), n=Math.ceil(l/(0.7*TILE)); for(let j=1;j<=n&&!hot;j++) hot=calfHot(q.x+(w.x-q.x)*j/n,q.y+(w.y-q.y)*j/n,0.2); L+=l; q=w; } if(!hot&&L<14*TILE) return { x, y }; }   /* nor right through a hive's acid */
   c.way=-c.way; return null; }
 function calfRoam(c,u,m,dt){   /* u = its soldier, or null: then it stays with its mother */
   if(c.tumble>0){ c.tumble-=dt; petStand(c); if(c.tumble<=0&&isVisible(c)) SFX.play('calfMoo',c.x,c.y); return true; }
@@ -245,7 +274,7 @@ function calfRoam(c,u,m,dt){   /* u = its soldier, or null: then it stays with i
     c.go=false; if(q){ setPath(c,q.x,q.y); c.go=!!(c.path&&c.path.length); c.goT=u?7:3; } if(!c.go) c.wait=1; else if(Math.random()<0.12&&isVisible(c)) SFX.play('calfMoo',c.x,c.y); }
   return true; }
 function calfLife(c,dt){ if(!c.named){ c.named=CALF_NAME; c.sprite='grazerwhite'; } c.begging=false; c.bow=false; const L=petState().love, born=L&&L.calf===c, u0=calfBoss(c), u=u0&&!u0.aboard&&!u0.hidden&&!born?u0:null, m=isCow(c.mum)?c.mum:isCow(c.dad)?c.dad:null;
-  if(u||m) c.order=null; if(calfRescue(c,u,dt)) return true;
+  if(u||m) c.order=null; if(calfRescue(c,u,dt)) return true; if(!born&&calfFlee(c,u||m,dt)) return true;
   const p=c.pet; if(p&&p.mode==='fetch'){ c.watch=null; c.scout=null; if(p.by&&!p.by.dead&&u){ petFetchTick(c,p.by,p,dt); } else petDropFlare(c); if(p.mode==='fetch') return true; petStand(c); c.hop=false; if(p.loan) c.pet=null; if(p.mode==='beg') c.visit={ extra:true, t:0 }; p.mode='romp'; return true; }
   if(u&&calfScout(c,u,dt)) return true; if(!u) c.scout=null;
   if(c.watch&&!c.watch.mine){ petStand(c); c.moving0=false; c.lookHd=c.watch.hd; return true; } if(c.watch) c.watch=null;   /* (no soldier) yapping at the Brood where it stands */
@@ -333,6 +362,7 @@ function drawGrazer(u){ const sleep=u.sleep, tum=u.tumble>0?Math.sin(Math.min(1,
   if(k===1&&!sleep&&!tum&&!sing&&!u.watch&&!u.guard){ drawUnit(u); return; }
   ctx.save(); ctx.translate(u.x,u.y+3); if(tum) ctx.rotate(tum*0.8*(u.face<0?-1:1)); if(sing) ctx.rotate(Math.sin(G.time*3.1+u.id)*0.06); if(u.watch) ctx.translate((u.face<0?-1:1)*petBark(u)*4,0);
   if(u.guard){ const f=u.face<0?-1:1, pw=bullMove(u.pawAt,0.6), ki=bullMove(u.kickAt,0.45); if(u.guard.step==='paw'){ ctx.rotate(f*(0.1+0.05*pw)); ctx.translate(-f*pw*3,0); } else if(u.guard.step==='kick') ctx.rotate(f*0.42*ki); else if(u.guard.step==='charge') ctx.rotate(f*0.14); }   /* the bull: scraping, kicking, charging */
+  if(u.calf&&calfHuffs(u)){ const f=u.face<0?-1:1, sn=bullMove(u.snortAt,0.4), pw=bullMove(u.pawAt,0.35); ctx.rotate(f*(0.1+0.2*sn)+Math.sin(G.time*45)*0.05*sn); ctx.translate(-f*3*pw,-3*sn); }   /* Pepper: a nod, a shake and a little hop */
   ctx.scale(k,k*(sleep?0.74+0.02*Math.sin(G.time*1.8):G.time<(u.singUntil||0)?1.1:u.watch?1+0.14*petBark(u):1)); ctx.translate(-u.x,-u.y-3); drawUnit(u); ctx.restore();
   if(sleep&&isVisible(u)){ ctx.font='9px "Chakra Petch", sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#dfe6f2'; for(let i=0;i<3;i++){ const q=(G.time*0.4+i/3)%1; ctx.globalAlpha=Math.sin(q*Math.PI)*0.8; ctx.fillText('z',u.x+(u.face<0?-20:14)+q*8,u.y-12-q*16); } ctx.globalAlpha=1; ctx.textAlign='center'; } }
 /* wreath, the flower in her mouth, closed eyes asleep (from drawUnit, x,y,w,h = the sprite's box) */

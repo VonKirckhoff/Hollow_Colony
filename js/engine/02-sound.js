@@ -76,6 +76,8 @@ const SFX=(()=>{
     bullPurr:  [0.8, v=>purrMoo(1.25*v,0,0.7)],   /* Endgame, the bull: the same contented moo, a good deal deeper */
     calfSnore: [1.5, v=>{ noise(0.6,520,'bandpass',3,0.05*v,0,760,0.25); noise(0.6,1500,'lowpass',1,0.02*v,0.75,600,0.15); }],
     bullSnort: [0.5, v=>{ noise(0.26,900,'bandpass',0.8,0.34*v,0,320); noise(0.34,700,'bandpass',0.8,0.4*v,0.3,240); voice({ dur:0.3, delay:0.3, p:0.6, f:[[0,95],[1,70]], open:[[0,400],[1,250]], q:2, vol:0.16*v, att:0.03, hold:0.5, breath:0.1*v, breathHz:700 }); }],   /* the bull: two blasts through the nose */
+    calfSnort: [0.3, v=>{ const p=0.92+Math.random()*0.16; noise(0.09,2300*p,'bandpass',0.9,0.2*v,0,1200); for(let i=0;i<7;i++) noise(0.035,(1500-i*110)*p,'bandpass',1.4,(0.2-i*0.02)*v,0.1+i*0.036,700);   /* Pepper: his father's snort in small, with fluttering lips and a squeak at the end */
+      voice({ dur:0.13, delay:0.34, p, f:[[0,420],[0.6,700],[1,620]], open:[[0,700],[0.5,2200],[1,900]], q:3, vol:0.09*v, att:0.02, hold:0.4 }); },1.3],
     bullPaw:   [0.3, v=>{ noise(0.22,420,'lowpass',0.7,0.22*v,0,1100); tone(70,48,0.08,'sine',0.14*v); },1.2],   /* a hoof scraping over the ground */
     bullStamp: [0.15,v=>{ tone(95,38,0.16,'sine',0.5*v); noise(0.1,260,'lowpass',0.8,0.4*v,0,90); noise(0.2,900,'bandpass',0.6,0.08*v,0.03,300); },1.5],
     endgame:   [1, v=>{ tone(58,29,1.9,'sine',0.55*v); tone(87,43,1.6,'triangle',0.2*v); noise(1.7,130,'lowpass',0.8,0.4*v,0,55,0.15); tone(41,27,1.2,'sine',0.35*v,0.5); }],   /* the rumble under the name of Endgame */
