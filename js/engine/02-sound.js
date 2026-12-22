@@ -76,6 +76,10 @@ const SFX=(()=>{
     bullPurr:  [0.8, v=>purrMoo(1.25*v,0,0.7)],   /* Endgame, the bull: the same contented moo, a good deal deeper */
     calfSnore: [1.5, v=>{ noise(0.6,520,'bandpass',3,0.05*v,0,760,0.25); noise(0.6,1500,'lowpass',1,0.02*v,0.75,600,0.15); }],
     bullSnort: [0.5, v=>{ noise(0.26,900,'bandpass',0.8,0.34*v,0,320); noise(0.34,700,'bandpass',0.8,0.4*v,0.3,240); voice({ dur:0.3, delay:0.3, p:0.6, f:[[0,95],[1,70]], open:[[0,400],[1,250]], q:2, vol:0.16*v, att:0.03, hold:0.5, breath:0.1*v, breathHz:700 }); }],   /* the bull: two blasts through the nose */
+    calfSniff: [0.2, v=>{ for(let i=0;i<3;i++) noise(0.05,1900+i*250,'bandpass',2,0.07*v,i*0.1,2700); }],
+    calfBonk:  [0.3, v=>{ tone(210,90,0.12,'sine',0.35*v); noise(0.05,900,'lowpass',1,0.3*v,0,200); for(let i=0;i<4;i++) tone(1500+i*330,1700+i*300,0.09,'triangle',0.05*v,0.16+i*0.1); },1.2],   /* head first into a crate, and the little birds */
+    calfHowl:  [0.3, v=>{ const p=0.86+Math.random()*0.34; voice({ dur:0.55, p, f:[[0,330],[0.35,560],[0.8,520],[1,400]], open:[[0,450],[0.35,1500],[1,500]], q:4, vol:0.15*v, att:0.06, hold:0.7 }); }],   /* never the cows' note */
+    calfHowlL: [1, v=>{ voice({ dur:1.6, p:1.05, f:[[0,300],[0.2,610],[0.45,560],[0.7,640],[1,330]], open:[[0,420],[0.25,1800],[0.8,1300],[1,420]], q:4, vol:0.19*v, att:0.08, hold:0.75 }); }],
     calfSnort: [0.3, v=>{ const p=0.92+Math.random()*0.16; noise(0.09,2300*p,'bandpass',0.9,0.2*v,0,1200); for(let i=0;i<7;i++) noise(0.035,(1500-i*110)*p,'bandpass',1.4,(0.2-i*0.02)*v,0.1+i*0.036,700);   /* Pepper: his father's snort in small, with fluttering lips and a squeak at the end */
       voice({ dur:0.13, delay:0.34, p, f:[[0,420],[0.6,700],[1,620]], open:[[0,700],[0.5,2200],[1,900]], q:3, vol:0.09*v, att:0.02, hold:0.4 }); },1.3],
     bullPaw:   [0.3, v=>{ noise(0.22,420,'lowpass',0.7,0.22*v,0,1100); tone(70,48,0.08,'sine',0.14*v); },1.2],   /* a hoof scraping over the ground */

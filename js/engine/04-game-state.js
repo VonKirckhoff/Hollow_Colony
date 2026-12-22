@@ -59,6 +59,7 @@ function newGame(mission, diffKey){
   const cp=pt(st.camera||'P'); centerOn((cp.x+.5)*TILE,(cp.y+.5)*TILE);
   deployRoster();
   if(mission.rogue) rogueDeploy();   /* the Osprey crew (31-rogue.js) */
+  if(!spawnPepper()) G.pepperDue=1;   /* Pepper comes along once he has been aboard (09d-pepper.js); no soldier yet: a little later */
   G.api=makeApi(); Object.assign(G.api,ospreyApi()); if(mission.rogue) Object.assign(G.api,rogueApi());
   computeFog();
 }

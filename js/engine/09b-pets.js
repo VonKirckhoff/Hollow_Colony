@@ -122,7 +122,7 @@ function petFetchTick(c,by,p,dt){ const f=p.flare; p.t2+=dt;
     else if(by.moving){ petStand(c); c.lookHd=petHead(c,by); }   /* he is still walking: she keeps it and trots along */
     else { petStand(c); p.step='lay'; p.t=0; } }
   if(p.step==='lay'){ p.t+=dt; c.bow=true; if(petIdle(by)) by.glance={ hd:petHead(by,c), t:G.time+1.2 }; c.lookHd=petHead(c,by);
-    if(p.t>=0.55){ const a=petHead(by,c), k=dist(c,by)*0.55; f.x=by.x+Math.sin(a)*k; f.y=by.y+Math.cos(a)*k; f.by=null; p.flare=null; f.fetched=true; if(Math.abs(c.x-by.x)>2&&petIdle(by)) by.face=c.x>by.x?1:-1; petTo(c,'beg'); return true; } }
+    if(p.t>=0.55){ const a=petHead(by,c), k=dist(c,by)*0.55; f.x=by.x+Math.sin(a)*k; f.y=by.y+Math.cos(a)*k; f.by=null; p.flare=null; f.fetched=true; if(c.calf) pepState().flares++; if(Math.abs(c.x-by.x)>2&&petIdle(by)) by.face=c.x>by.x?1:-1; petTo(c,'beg'); return true; } }
   if(f.by===c){ const a=c.lookHd!=null?c.lookHd:c.face<0?-Math.PI/2:Math.PI/2; f.x=c.x+Math.sin(a)*16; f.y=c.y+Math.cos(a)*(c.lookHd!=null?10:0); }   /* the light goes with her */
   return true; }
 function petStand(c){ c.sleep=false; c.order=null; c.path=null; c.goal=null; c.moving=false; c.hop=false; c.begging=false; }

@@ -371,7 +371,7 @@ function pickupHull(b){ const s=b.ship; return s&&s.hull&&!s.hull.dead?s.hull:nu
 function boardShip(u,b){ u.aboard=b; u.hidden=true; u.invuln=true; u.order=null; u.path=null; u.target=null; u.moving=false; u.boarding=null; u.x=b.x; u.y=b.y;
   if(u.haul){ const body=u.haul; dropBody(body); }
   G.sel=G.sel.filter(x=>x!==u); G.selDirty=true; SFX.play('ready'); }
-function pickupTick(b,s,dt){ const h=s.hull, who=s.name||'Dropship Icarus', F=rampFoot(b);
+function pickupTick(b,s,dt){ if(shipHold(b,s,dt)) return;   /* all aboard, only Pepper is still running */ const h=s.hull, who=s.name||'Dropship Icarus', F=rampFoot(b);
   s.t-=dt; if(Math.random()<dt*2) dustPuff(b.x,b.y,1);
   const hp=h?h.hp/h.maxHp:1;
   if(h&&hp<0.5&&!s.said.h50){ s.said.h50=true; say(who,'Taking hits on the hull! Get them off me!','alert'); }

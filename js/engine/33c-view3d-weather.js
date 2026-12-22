@@ -157,6 +157,7 @@ function render3D(now){
     if(g.userData.memb&&(V3.frame+e.id)%20===0&&v3MembKey(e)!==g.userData.nkey){ V3.g.remove(g); for(const o of g.userData.own||[]) o.dispose(); g=v3Model(e); V3.objs.set(e,g); V3.g.add(g); }   /* a neighbour died: grow anew */
     g.visible=true; g.userData.f=V3.frame; v3Pose(e,g,T);
     if(e.kind==='unit'&&G.mission.dark&&e.faction===G.side&&e.def.bio&&!e.downed) lights.push({x:g.position.x+Math.sin(g.userData.yaw)*1.4,y:g.position.y+1.1,z:g.position.z+Math.cos(g.userData.yaw)*1.4,i:VIEW3D.lamp,c:0xe4ecff,d:7,lamp:1,U:g.userData});
+    if(e.calf&&pepperLit(e)) lights.push({x:g.position.x+Math.sin(g.userData.yaw)*0.45,y:g.position.y+0.55,z:g.position.z+Math.cos(g.userData.yaw)*0.45,i:VIEW3D.lamp*0.55,c:0xffdf9a,d:PEPPER.lamp*1.7});   /* his little lamp */
     if(e.kind==='building'&&e.def.generator&&e.powered) lights.push({x:g.position.x,y:g.position.y+1.7,z:g.position.z,i:VIEW3D.genLight*(0.92+0.08*Math.sin(now/90+e.id)),c:0xffd690,d:(e.def.light||8)*1.1}); }
   for(const [e,g] of V3.objs){ if(g.userData.f!==V3.frame){ g.visible=false; if(e.dead||V3.frame-g.userData.f>600){ V3.g.remove(g); for(const o of g.userData.own||[]) o.dispose(); V3.objs.delete(e); } } }
   v3HiveDeaths(T); v3HuskBits(dt);

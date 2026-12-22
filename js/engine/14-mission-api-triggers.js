@@ -78,9 +78,9 @@ function makeApi(){
        ('time', 'hull' or 'done'); liftOff(tag) send it off now (the mission is won); shipLeft(tag) seconds until it goes; hullLeft(tag) 0…1.
        tag null: the mission's own Landing Zone. */
     shipDown:tag=>{ const b=shipPad(tag); return !!(b&&b.ship&&b.ship.phase==='parked'&&b.ship.pickup); },
-    aboard:tag=>{ const b=shipPad(tag); return b?G.ents.filter(e=>!e.dead&&e.aboard===b).length:0; },
+    aboard:tag=>{ const b=shipPad(tag); return b?G.ents.filter(e=>!e.dead&&e.aboard===b&&!e.calf).length:0; },
     shipGone:tag=>{ const b=shipPad(tag); return b?b.shipLeft||null:null; },
-    liftOff(tag){ const b=shipPad(tag); if(b&&b.ship&&b.ship.phase==='parked'&&b.ship.pickup) pickupLeave(b,b.ship,'done'); },
+    liftOff(tag){ const b=shipPad(tag); if(b&&b.ship&&b.ship.phase==='parked'&&b.ship.pickup){ if(pepperComing(b)){ b.ship.calfT=PEPPER.shipWait; if(b.ship.hull) b.ship.hull.invuln=true; } else pickupLeave(b,b.ship,'done'); } },
     shipLeft:tag=>{ const b=shipPad(tag); return b&&b.ship&&b.ship.pickup&&b.ship.phase==='parked'?Math.max(0,b.ship.t):0; },
     hullLeft:tag=>{ const b=shipPad(tag), h=b&&pickupHull(b); return h?h.hp/h.maxHp:0; },
     /* supplyDrop(type, tag, seconds): the dropship flies a folded-up structure (e.g. 'sentry') to a pad (g.pad tag, or the mission's
@@ -135,7 +135,7 @@ function runTriggers(){
    and you can pan around to watch what the Mycelium does next (23-main-loop.js, 13-fog-of-war.js, 20-input.js, showEnd). */
 function afterDefeat(){ return !!(G&&G.over&&!G.over.win); }
 /* Nov 2026: a pickup that ends the mission (won or lost) first lets the dropship lift off and fly away; the end comes after */
-const shipLeaving=()=>G.ents.some(b=>!b.dead&&b.ship&&b.ship.pickup&&b.ship.phase==='takeoff');
+const shipLeaving=()=>G.ents.some(b=>!b.dead&&b.ship&&b.ship.pickup&&(b.ship.phase==='takeoff'||b.ship.calfT>0));
 function endGame(win,text){
   if(G.over||G.endWait) return; if(shipLeaving()){ G.endWait={win,text}; return; } G.over={win,text,at:performance.now()}; SFX.play(win?'win':'lose');
   if(win){ settleRoster(); if(G.mission.rogue) rogueSettle(); }   /* Rogue: the crew, its samples and its taint (31-rogue.js) */
@@ -143,6 +143,7 @@ function endGame(win,text){
     const rogueWas=typeof rogueUnlocked==='function'&&rogueUnlocked(); G.flawless=flawlessRun(); recordWin(G.mission.id,G.diffKey,Math.round(G.time),G.flawless); G.flawlessWon=G.flawless?checkFlawless():[]; G.grandWon=checkGrand(); G.swarmWon=G.mission.side==='swarm'?checkSwarmTrophies():[]; G.rogueOpened=!rogueWas&&typeof rogueUnlocked==='function'&&rogueUnlocked();   /* the last Corps mission on Normal+ opens Rogue Strain */
     if(G.mission.rogue) G.rogueWon=(G.rogueWon||[]).concat(checkRogueTrophies()); }   /* the difficulty trophies need this win recorded first */
   if(win && G.mission.id==='skirmish') G.skirmishWon=skirmishWin();   /* best win per map and the Skirmish trophies (21e) */
+  pepperSettle(win);   /* aboard for good, his trophy, his line on the end screen (09d-pepper.js) */
   ui.placing=null; ui.amove=false;
   setTimeout(()=>{ if(G&&G.over) showEnd(); },1800);
 }
