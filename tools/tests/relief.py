@@ -41,6 +41,9 @@ with sync_playwright() as p:
     J(pg,"()=>{ if(ui.mode==='pause') pause(false); G.devReveal=true; ui.follow=false; }"); pg.keyboard.press('F3'); pg.wait_for_timeout(2500)
     r=J(pg,"""()=>{ const u=G.ents.find(e=>e.kind==='unit'&&e.faction==='corps'); G.paused=true; const y=(x,z)=>{ u.x=x*TILE; u.y=z*TILE; u.path=null; u.order=null; render(performance.now()); return V3.objs.get(u).position.y; }; const R={ pools:V3.pools.length, patches:V3.fxg.children.filter(o=>o.name==='relief').length, rock:y(61,40), pool:y(55,40), flat:y(40,52) }; G.paused=false; return R; }""")
     check('3D: patches and water, soldiers up and down',r['pools']==4 and r['patches']==8 and r['rock']>r['flat']+0.15 and r['pool']<r['flat']-0.2,r)
+    # the dust wisps and the hypha's mist lie over rock and water, not under them
+    r=J(pg,"""()=>{ const low=[]; const chk=(o,n)=>{ const A=o.geometry.attributes.position; for(let k=0;k<A.count;k++){ const x=A.getX(k), z=A.getZ(k), q=reliefSpotAt(G.map.relief,x,z); if(!q) continue; const top=v3HBase(x,z)+Math.max(reliefGrid(q,q.H,x,z),q.liquid?-RELIEF.level:0); if(A.getY(k)<top-0.01){ low.push(n); return; } } }; chk(V3.scen.wisp,'wisps'); V3.myc.mist.forEach((o,i)=>chk(o,'mist'+i)); return low; }""")
+    check('3D: dust wisps and hypha mist lie over the rock and the pools',r==[],r)
     J(pg,"()=>{ centerOn(28*TILE,54*TILE); VIEW3D.dist=12; VIEW3D.pitch=48; }"); pg.wait_for_timeout(900); pg.screenshot(path='/tmp/relief/3d.png')
     # the Map Editor
     ed=b.new_page(viewport={'width':1366,'height':860}); ed.on('pageerror',lambda e: errs.append('editor '+str(e))); ed.goto('file:///home/claude/hollow_colony/map-editor/index.html'); ed.wait_for_timeout(600)

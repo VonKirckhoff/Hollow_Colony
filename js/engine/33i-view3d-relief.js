@@ -40,7 +40,7 @@ const RF3_FS=`varying vec3 vW; uniform float uT,uLum,uWave,uEarth,uGlow; uniform
   #endif
   gl_FragColor=vec4((c*uLum+g)*(1.0-fog.a),min(a,1.0)*smoothstep(0.0,0.006,d)); }`;
 /* built with the terrain, for each map once */
-function v3ReliefBuild(){ V3.pools=[]; const L=G.map.relief; if(!L||!V3.terrain) return; const m=G.map, P=V3.terrain.geometry.attributes.position, S=clamp(Math.round(RELIEF3D.detail),4,32), sunk=new Uint8Array(P.count), ok=(x,y)=>{ for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++) if(!RELIEF_OK[tileAt(m,x+i,y+j)]) return false; return true; };
+function v3ReliefBuild(){ V3.pools=[]; V3.hazeGeo=null; const L=G.map.relief; if(!L||!V3.terrain) return; const m=G.map, P=V3.terrain.geometry.attributes.position, S=clamp(Math.round(RELIEF3D.detail),4,32), sunk=new Uint8Array(P.count), ok=(x,y)=>{ for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++) if(!RELIEF_OK[tileAt(m,x+i,y+j)]) return false; return true; };
   const patches=[];
   for(const q of L){ const N=Math.round(q.half*2*S), n1=N+1, pos=new Float32Array(n1*n1*3), uv=new Float32Array(n1*n1*2), idx=new Uint32Array(N*N*6); let p=0;
     for(let j=0;j<=N;j++) for(let i=0;i<=N;i++){ const k=j*n1+i, x=q.x-q.half+2*q.half*i/N, z=q.y-q.half+2*q.half*j/N, rim=i===0||j===0||i===N||j===N;
@@ -49,6 +49,8 @@ function v3ReliefBuild(){ V3.pools=[]; const L=G.map.relief; if(!L||!V3.terrain)
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setAttribute('v3Pt',new THREE.BufferAttribute(new Float32Array(n1*n1).fill(1),1)); g.setIndex(new THREE.BufferAttribute(idx,1)); g.computeVertexNormals();
     { const A=g.attributes.normal, c2=v=>clamp(v,2,N-2); for(let j=0;j<=N;j++) for(let i=0;i<=N;i++) if(i<2||j<2||i>N-2||j>N-2){ const k=c2(j)*n1+c2(i); A.setXYZ(j*n1+i,A.getX(k),A.getY(k),A.getZ(k)); } }   /* the outer edge takes the light of the ground beside it: no line round the patch */
     const o=new THREE.Mesh(g,V3.terrain.material); o.receiveShadow=o.castShadow=true; o.raycast=()=>{}; o.name='relief'; V3.fxg.add(o); patches.push(q); if(q.liquid) v3PoolBuild(q); }
+  /* the dust wisps and the hypha's mist are drawn on the coarse ground's shape: they get their own copy, over the rock and the water, not sunk under them */
+  { const H=V3.terrain.geometry.clone(), A=H.attributes.position, B=new Float32Array(A.count); for(let k=0;k<A.count;k++){ const x=A.getX(k), z=A.getZ(k), q=reliefSpotAt(L,x,z); if(!q) continue; const h=reliefGrid(q,q.H,x,z); A.setY(k,A.getY(k)+Math.max(h,q.liquid?-RELIEF.level:0)); B[k]=clamp(Math.abs(h)/0.08,0,1); } H.setAttribute('aRel',new THREE.BufferAttribute(B,1)); V3.hazeGeo=H; }
   /* the coarse ground sinks away under the patches (a third of a tile inside their edge, and not next to rock walls) */
   for(let k=0;k<P.count;k++){ const x=P.getX(k), z=P.getZ(k); for(const q of patches) if(Math.abs(x-q.x)<q.half-0.36&&Math.abs(z-q.y)<q.half-0.36){ const a=Math.floor(x-0.01), b=Math.floor(x+0.01), c=Math.floor(z-0.01), d=Math.floor(z+0.01); if(ok(a,c)&&ok(b,c)&&ok(a,d)&&ok(b,d)) sunk[k]=1; break; } }
   for(let k=0;k<P.count;k++) if(sunk[k]) P.setY(k,P.getY(k)-0.7); P.needsUpdate=true; }

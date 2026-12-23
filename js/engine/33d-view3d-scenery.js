@@ -286,7 +286,7 @@ function v3ScWisps(){ const U=v3ScU();
         float a=smoothstep(0.52,0.8,n)*(0.55+0.6*n2)*(1.0-smoothstep(0.7,1.7,vW.y-uW.w));   /* thin streaks along the wind, not on high rock */
         gl_FragColor=vec4(uC*uB*(1.0+0.25*f.g),a*uW.x*0.32*(1.0-f.a)); }` });
   m.transparent=true; m.depthWrite=false;
-  const o=new THREE.Mesh(V3.terrain.geometry,m); o.renderOrder=3; o.raycast=()=>{}; o.name='scenery-wisps'; return o; }
+  const o=new THREE.Mesh(V3.hazeGeo||V3.terrain.geometry,m); o.renderOrder=3; o.raycast=()=>{}; o.name='scenery-wisps'; return o; }
 
 /* ---------- every frame: light of the mood, dimming, lamps, smoke ---------- */
 function v3SceneryTick(now,dt){ const S=V3.scen, C=SCENERY3D, M=sceneryMood(), U=v3ScU(), T=now/1000, dark=!!G.mission.dark;

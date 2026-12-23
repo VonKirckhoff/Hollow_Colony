@@ -210,16 +210,18 @@ function v3MycSetup(){ const M=V3.myc={ veins:new Map() };
       float x=fract((vS-v3Time*uP.x)/uP.y+vPh); x=min(x,1.0-x)*uP.y; c+=vec3(0.55,1.0,0.25)*exp(-x*x*7.0)*uP.z;
       gl_FragColor=vec4(c*(1.0+0.2*f.g)*(1.0-f.a),uA*smoothstep(0.3,0.7,f.r)); }`,{ uP:{ value:new THREE.Vector3(2.4,6,1.5) }, uA:{ value:0.6 } });
   M.veinMat.transparent=true; M.veinMat.depthWrite=false;
-  const mistVs=`uniform float uLift; void main(){ vec3 p=position; p.y+=uLift; vec4 w=modelMatrix*vec4(p,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
-  const mistFs=`uniform float uL; uniform vec2 uM;
+  const mistVs=`uniform float uLift; attribute float aRel; varying float vRel; void main(){ vRel=aRel; vec3 p=position; p.y+=uLift; vec4 w=modelMatrix*vec4(p,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+  const mistFs=`varying float vRel; uniform float uL; uniform vec2 uM;
     float h1(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
     float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
     float fbm(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=a*vn(p); p*=2.1; a*=0.5; } return s; }
-    void main(){ vec4 f=texture2D(v3Fog,vW.xz/v3Size); float m=smoothstep(0.3,0.75,f.r); if(m<=0.0) discard;
+    void main(){ vec4 f=texture2D(v3Fog,vW.xz/v3Size); float m=smoothstep(0.3,0.75,f.r);
+      if(vRel>0.01&&m<1.0){ float o=0.0; for(int i=0;i<8;i++){ float a=float(i)*0.7854; vec2 d=vec2(cos(a),sin(a)); o+=smoothstep(0.2,0.75,texture2D(v3Fog,(vW.xz+d*1.3)/v3Size).r)+smoothstep(0.2,0.75,texture2D(v3Fog,(vW.xz+d*2.6)/v3Size).r); } m=max(m,min(1.0,o/6.0)*vRel); }   /* slab rock and pools (aRel, 33i) carry no hypha: the mist of the hypha beside them drifts over */
+      if(m<=0.0) discard;
       float t=v3Time*uM.y, n=smoothstep(0.35,0.85,fbm(vW.xz*0.45+vec2(t*0.05+uL*3.0,t*0.03)));
       gl_FragColor=vec4(mix(vec3(0.45,0.32,0.55),vec3(0.45,0.7,0.4),uL*0.6),n*m*uM.x*(1.0-f.a)); }`;
   M.mist=[0,1,2].map(L=>{ const m=v3MycShader(mistVs,mistFs,{ uLift:{value:0.28+L*0.2}, uL:{value:L/3}, uM:{value:new THREE.Vector2(0.45,1)} });
-    m.transparent=true; m.depthWrite=false; const o=new THREE.Mesh(V3.terrain.geometry,m); o.renderOrder=3; o.raycast=()=>{}; V3.fxg.add(o); return o; });
+    m.transparent=true; m.depthWrite=false; const o=new THREE.Mesh(V3.hazeGeo||V3.terrain.geometry,m); o.renderOrder=3; o.raycast=()=>{}; V3.fxg.add(o); return o; });
   const N=400, g=new THREE.BufferGeometry(); M.sp=new Float32Array(N*3); M.sc=new Float32Array(N*3); M.life=[];
   for(let i=0;i<N;i++) M.life.push({ t:0, max:0, v:0, ph:Math.random()*6 });
   g.setAttribute('position',new THREE.BufferAttribute(M.sp,3)); g.setAttribute('color',new THREE.BufferAttribute(M.sc,3));
