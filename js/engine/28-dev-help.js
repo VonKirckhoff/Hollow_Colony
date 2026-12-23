@@ -161,6 +161,7 @@ const DEV_HELP = {
   'RELIEF|depth':'How deep a pool\'s bed lies under the ground (tiles). Next map load.',
   'RELIEF|level':'How far the water lies under the ground (tiles); depth minus level = how deep they wade. Next map load.',
   'RELIEF3D|detail':'3D slab rock and pools: vertices per tile (fewer = lighter). Next map load.',
+  'RELIEF3D|shore':'3D pools: pixels per tile of the picture of the shore (grit, damp ground, slime); fewer = quicker to load. Reload the page.',
   'RELIEF3D|waves':'3D pools: height of the small waves and the rings round walkers.',
   'RELIEF3D|earth':'3D mirror pool: how bright the sky of the mission\'s opening shot shines in it (0 = plain black water).',
   'RELIEF3D|skyDeg':'3D mirror pool: how wide the piece of sky in it is (degrees).',
