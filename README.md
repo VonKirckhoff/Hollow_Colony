@@ -340,6 +340,7 @@ Dec 2026. Lage rots waar je over wandelt, en ondiepe poelen waar je tot aan je e
 - Er kan niets op of in gebouwd worden, de schimmel groeit er niet over en er vallen geen meteorieten op.
 - **Formaties:** staat één man in een poel, dan neemt de hele squad zijn tempo over, zodat de vorm niet uitrekt (`marchStep` in 19b-formations.js).
 - **2D:** soldaten worden iets hoger of lager getekend, hun voeten onder water, met kringen. **3D** (`33i-view3d-relief.js`, `RELIEF3D`): een fijn stuk grond in dezelfde vorm en een wateroppervlak met golfjes, kringen en weerspiegeling. In donkere missies blijft het sap gloeien.
+- **Weerspiegeling (3D):** een spiegelpoel toont dezelfde hemel als de begin- en eindanimatie van die missie (`rf3Sky`): halve Aarde, sikkel of verduistering, met dezelfde sterren en Melkweg. In een grot is er geen hemel en blijft het water zwart. De Aarde staat altijd ergens in de poel, hoe je de camera ook draait (`RELIEF3D.earth`, `skyScale`).
 - Vorm en maten: `RELIEF` in `js/content/maps/_relief.js` (gedeeld met de Kaarteditor), geldt vanaf de volgende keer dat de kaart laadt.
 - **Op Kappa Canyons:** een grote rots met spiegelpoel errond op het landingsveld, plaatrotsen in de westelijke kloof, bij het landingsveld en in de oostgang, een spiegelpoel tussen het station en de oostgang, en een sappoel bij elke hive. The Waking, The Graft en Dead Air spelen op dezelfde kaart en hebben ze dus ook. Test: `relief.py`.
 
