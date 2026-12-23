@@ -14,7 +14,7 @@ function heavyTurn(u,want,dt){ const B=BRUTE_WALK; if(u.hd==null) u.hd=want;
    spot: px the waiting brood keeps between their places at a gathering point (on top of both radii); wander: tiles a waiting creature
    drifts from its own place */
 const BROOD_SPACE = { gap:5, arrive:14, spot:6, wander:0.6 };
-function speedOf(u){ return u.def.speed*(u.carry?(u.def.carrySpeed||0.6):1)*(u.haul?SQUAD.body.haulSpeed:1)*(u.speedMul||1)*(u.dashMul||1)*(u.suppressT>0?SQUAD.suppress.slow:1)*(u.blindT>0?SWARM_LIGHT.slow:1); }   /* blindT: a Swarm creature in the light (Lights Out) */
+function speedOf(u){ return u.def.speed*(u.carry?(u.def.carrySpeed||0.6):1)*(u.haul?SQUAD.body.haulSpeed:1)*(u.speedMul||1)*(u.dashMul||1)*(u.suppressT>0?SQUAD.suppress.slow:1)*(u.blindT>0?SWARM_LIGHT.slow:1)*(u.onG?reliefSpeed(u):1); }   /* blindT: a Swarm creature in the light (Lights Out) */
 function setPath(u,x,y){ u.path=findPath(u.x,u.y,x,y); u.pi=0; u.goal={x,y}; u.repathAt=G.time+1.2; }
 function stepMove(u,dt){
   if(!u.path||u.pi>=u.path.length){ u.ghostT=0; return true; }   /* arrived: no more squeezing through friends (a ghost that stood still kept it and never got pushed apart again) */

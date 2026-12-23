@@ -325,6 +325,24 @@ Midden in de bovenbalk staan het **nummer en de titel van de missie** (*2. The G
   - **In Intel (dec 2026), tab *Infrastructure*:** zes kaarten: *Pipe Run* (laag, hoog en gebroken samen; een Trooper loopt onder de hoge leiding door), *Pressure Manifold*, *Ruptured Main*, *Twin Bullet Tanks* (heel en opengescheurd, met een leiding ertussen), *Hab Wall Panel* en *Concrete Wall*. 2D en 3D naast elkaar in groot formaat. Elke kaart is een klein stukje kaart in dezelfde tekens als hierboven (`INFRA_PIC` in js/engine/21b-intel-anim.js), getekend door `structPaint` en in 3D gebouwd door `v3KitBuild`: verandert een structuur in het spel, dan verandert Intel mee. Teksten in js/content/intel.js; doorgang, kogels/zicht en dekking komen uit de spelregels zelf (`structWalk`, `FIRE_BLOCK`, `SQUAD.cover`). Een eigen tabblad en geen deel van *Structures*, omdat het bij de kaart hoort en je het niet bouwt.
   - Op **Kappa Canyons** (Dust Landing en The Waking): een manifold aan de westkant van het platform met een hoge hoofdleiding langs de noordrand van het station over de tunnelmond tot in de rots, en een lage leiding naar het westen die afbreekt bij de geknakte hoofdleiding; in de oostgang een hoge leiding uit de noordwand die met een bocht naar laag zakt vóór de oostelijke schacht en de rots in loopt; een wandplaat met hoek in de westelijke kloof, een betonnen hoek rond de krat in de zuidelijke nis, en betonmuur met wandplaat op de weg vanaf de landingsplek. De gasopslag (`G`) staat ten zuiden van de manifold aan het korte aftakje, naast de relay pad van het station. Test: `structures.py`.
 
+### Plaatrots en poelen
+Dec 2026. Lage rots waar je over wandelt, en ondiepe poelen waar je tot aan je enkels in staat. Alles blijft begaanbaar, voor beide kanten.
+
+| Teken | Wat | Effect (`TERRAIN_FX` in js/engine/07b-relief.js) |
+|---|---|---|
+| `t` / `T` | **Plaatrots**, ongeveer 2 / 4 tegels breed, in twee treden | Wie erop staat, ziet 1,5 tegel verder en schiet 0,5 tegel verder (close combat enkel verder zien). Geldt ook voor de vijand. |
+| `{` / `[` | **Spiegelpoel**, klein / groot: zwart water waarin de Aarde weerspiegelt | Iedereen waadt op 75% snelheid. Vuur dooft: een brandend beest gaat uit en het grondvuur van een Pyro pakt er niet. Zuur spoelt af (enkel het beeld). |
+| `}` / `]` | **Schimmelsap**, klein / groot: groen, lichtgevend, met wortels | Soldaten en koeien waden op 70%. De Brood vertraagt niet en geneest er 6 levenspunten per seconde (de schimmel geeft er 4). Grondvuur pakt er niet. |
+
+- **Eén teken = één hele rots of poel.** Het midden ligt op de hoek rechtsonder van die tegel (zoals bij krater `@`). Elke rots en poel krijgt zijn eigen vorm.
+- **Rots met een poel errond:** zet het teken van een poel op minder dan ongeveer een tegel naast de rots (`T{`). De poel loopt dan rond de hele rots: `{` en `}` smal, `[` en `]` breed.
+- Ze hebben **vrije grond** nodig (regoliet, stof, kraters). Tegen een rotswand, metalen vloer of structuur vervaagt de rand. Overlappen er twee, dan telt enkel de eerste. De Kaarteditor waarschuwt voor allebei.
+- Er kan niets op of in gebouwd worden, de schimmel groeit er niet over en er vallen geen meteorieten op.
+- **Formaties:** staat één man in een poel, dan neemt de hele squad zijn tempo over, zodat de vorm niet uitrekt (`marchStep` in 19b-formations.js).
+- **2D:** soldaten worden iets hoger of lager getekend, hun voeten onder water, met kringen. **3D** (`33i-view3d-relief.js`, `RELIEF3D`): een fijn stuk grond in dezelfde vorm en een wateroppervlak met golfjes, kringen en weerspiegeling. In donkere missies blijft het sap gloeien.
+- Vorm en maten: `RELIEF` in `js/content/maps/_relief.js` (gedeeld met de Kaarteditor), geldt vanaf de volgende keer dat de kaart laadt.
+- **Op Kappa Canyons:** een grote rots met spiegelpoel errond op het landingsveld, plaatrotsen in de westelijke kloof, bij het landingsveld en in de oostgang, een spiegelpoel tussen het station en de oostgang, en een sappoel bij elke hive. The Waking, The Graft en Dead Air spelen op dezelfde kaart en hebben ze dus ook. Test: `relief.py`.
+
 ### Plateaus
 - Plateaus zijn verhoogde vlaktes, omringd door **kliffen** waar je niet over kan. De enige weg naar boven is een gestreepte **helling**. Dat maakt ze makkelijk te verdedigen en traag om te bereiken, voor beide kanten. Er is geen gevechtsvoordeel van hoog naar laag. Geen enkele kaart van het spel gebruikt ze nog (High Ground is sinds nov. 2026 vlak); in de kaarteditor kan je ze nog tekenen.
 

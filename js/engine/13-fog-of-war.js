@@ -20,7 +20,7 @@ function computeFog(){
   // Darkness (mission option dark:{ sight }): everyone sees less, and only running generators light the area around them.
   const dk=G.mission.dark;
   for(const e of G.ents){ if(e.dead||e.faction!==G.side) continue;
-    let r=e.kind==='building'&&!e.built?3:e.def.sight+(e.sightAdd||0);   /* sightAdd: Night Eyes (Rogue) */
+    let r=e.kind==='building'&&!e.built?3:e.def.sight+(e.sightAdd||0)+(e.onG?reliefSight(e):0);   /* sightAdd: Night Eyes (Rogue) */
     if(e.def.generator&&e.powered) r=Math.max(r,e.def.light); else if(dk) r=Math.max(2,r*(e.nightEyes?Math.max(dk.sight,0.9):dk.sight));
     if(r<=0) continue;
     if(SIGHT.rockBlocks&&e.kind==='unit'){ const cx=Math.floor(e.x/TILE), cy=Math.floor(e.y/TILE); if(cx<0||cy<0||cx>=W||cy>=m.h){ mark(e.x,e.y,r); continue; }

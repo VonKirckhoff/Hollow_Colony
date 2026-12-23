@@ -56,7 +56,7 @@ function waitsFirst(type){ const f=G.mission.buildFirst; return !!f && type!==f 
 function waitsFirstMsg(type){ return `The ${BUILDINGS[G.mission.buildFirst].name} comes first: no ${BUILDINGS[type].name} until it stands.`; }
 /* mission.placeRule(type,tx,ty) = a message when this spot is not allowed for that type right now, else null (Dec 2026, Dust Landing: the tower's Sentry Gun);
    mission.placeZone(type) = {x,y,r} in world units, drawn as a green ring while placing. Both build and deploy obey it. */
-function placeRuleMsg(type,tx,ty){ return (G.mission.placeRule&&G.mission.placeRule(type,tx,ty))||null; }
+function placeRuleMsg(type,tx,ty){ const rk=reliefNoBuild(tx,ty,BUILDINGS[type].size); if(rk) return rk==='rock'?'The slab rock is too uneven to build on.':'Nothing stands firm in a pool.'; return (G.mission.placeRule&&G.mission.placeRule(type,tx,ty))||null; }
 function limitOf(type){ const l=(G.mission.limits||{})[type]; return l===undefined?Infinity:l; }
 function atLimit(type){ return fielded(type)>=limitOf(type); }
 function limitMsg(type){ return `Limit reached: ${limitOf(type)} ${BUILDINGS[type].name}s in this mission. Pack one up first.`; }
@@ -68,7 +68,7 @@ function canPlace(type,tx,ty,ignoreFog){
   if(d.needsSite && !siteAt(tx,ty)) return false;
   if(G.ents.some(e=>!e.dead&&e.def&&e.def.ground&&tx<e.tx+e.size&&tx+d.size>e.tx&&ty<e.ty+e.size&&ty+d.size>e.ty)) return false;
   for(let y=ty;y<ty+d.size;y++) for(let x=tx;x<tx+d.size;x++){
-    if(!walkableT(x,y)) return false;
+    if(!walkableT(x,y)||reliefTile(x,y)) return false;
     if(!ignoreFog && !G.seen[y*G.map.w+x]) return false;
   }
   return keepsConnected(tx,ty,d.size);

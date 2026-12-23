@@ -65,7 +65,7 @@ function nextRank(v){ const k=RANKS[v.rank+1]; return k&&(!k.heroOnly||v.hero)?k
 function hasPerk(u){ return !!(u&&u.vet&&RANKS[u.vet.rank].perk); }
 function applyRank(u){ const k=RANKS[u.vet.rank], f=u.hp/u.maxHp, z=u.vet.risen;
   u.maxHp=u.def.hp*k.hp*(z?RISEN.hp:1)*(u.hpMul||1); u.hp=u.maxHp*f;   /* u.hpMul: a tougher named soldier a mission lends you */ u.dmgMul=k.dmg*(u.diffDmg||1); u.rateMul=k.rate;   /* u.diffDmg: difficulty on the computer's soldiers */ u.speedMul=z?RISEN.speed:1;
-  u.rangeBonus=(hasPerk(u)&&PERKS[u.type]&&PERKS[u.type].range)||0; u.leader=!!k.aura; if(u.crew) rogueStrainApply(u); }   /* a Rogue crew member: his strains on top (31-rogue.js) */
+  u.rangeBonus=(hasPerk(u)&&PERKS[u.type]&&PERKS[u.type].range)||0; u.rangeBonus+=u.rockRange||0; /* standing on slab rock (07b-relief.js) */ u.leader=!!k.aura; if(u.crew) rogueStrainApply(u); }   /* a Rogue crew member: his strains on top (31-rogue.js) */
 function gainXP(u,amount){
   if(!u||u.dead||!u.vet||amount<=0||u.faction==='loyal') return;   /* a seasoned loyal soldier (Rogue) keeps the rank the mission gave him */ u.vet.xp+=amount;
   const r=rankFor(u.vet.xp,u.vet.hero); if(r>u.vet.rank){ u.vet.rank=r; applyRank(u); u.hp=Math.min(u.maxHp,u.hp+u.maxHp*0.25);

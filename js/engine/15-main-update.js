@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- 2n. main update ---------- */
 function update(dt){
-  G.time+=dt;
+  G.time+=dt; reliefTick(dt);   /* slab rock and pools: who stands where (07b-relief.js) */
   if(G.shake) G.shake=Math.max(0,G.shake-dt);
   updatePools(dt); acidBloodTick(dt); updateAnims(dt); updateFlares(dt); updateBarks(dt); updateAura(dt); updateBodies(dt); updateCreep(dt); updateTunnels(dt); if(G.side==='swarm'){ batchesTick(dt); swarmMissionTick(dt); } aiRankTick(); nadeAITick(dt); updateCorpsAI(dt); marchFormations(dt);   /* the guide of every squad marching in formation */
   for(let i=0;i<G.ents.length;i++){ const e=G.ents[i]; if(e.dead) continue; if(e.kind==='unit') updateUnit(e,dt); else if(e.kind==='building') updateBuilding(e,dt); }

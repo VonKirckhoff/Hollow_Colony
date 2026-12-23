@@ -7,6 +7,8 @@ const TILE_DEF = {
   '&':{walk:1,mm:'#6e6c72'}, '%':{walk:0,mm:'#a9a6a0'},
   /* structures (Dec 2026, js/content/maps/_structures.js): plain regolith underneath; X walks only where it hangs high (structWalk) */
   'L':{walk:0,mm:'#8b6a45'}, 'H':{walk:1,mm:'#6e6450'}, 'X':{walk:0,mm:'#7a4a36'}, 'M':{walk:0,mm:'#a8865c'}, 'Z':{walk:0,mm:'#8b6a45'},
+  /* slab rock and pools (Dec 2026, js/content/maps/_relief.js): the character is the middle of one, plain regolith underneath */
+  't':{walk:1,mm:'#6c6a70'}, 'T':{walk:1,mm:'#6c6a70'}, '{':{walk:1,mm:'#232a40'}, '[':{walk:1,mm:'#232a40'}, '}':{walk:1,mm:'#4f8a3c'}, ']':{walk:1,mm:'#4f8a3c'},
   'V':{walk:0,mm:'#8a96a2'}, 'K':{walk:0,mm:'#8a8478'}, 'G':{walk:0,mm:'#5f7458'}, 'U':{walk:0,mm:'#4a5a44'}
 };
 const MAP_CACHE={};
@@ -41,6 +43,7 @@ function loadMap(id){
   for(let i=0;i<w*h;i++) if(m.tiles[i]==='X') m.walk[i]=structWalk((X,Y)=>tileAt(m,X,Y),i%w,Math.floor(i/w));   /* a broken stretch of pipe hangs as high as its neighbours */
   m.struct=m.tiles.some(c=>STRUCT_CH[c])?structLayout((X,Y)=>tileAt(m,X,Y),w,h):null;   /* pipes, manifolds and walls: the shapes, for the 2D picture and the 3D models */
   m.height=new Int8Array(m.w*m.h); for(let i=0;i<m.w*m.h;i++){ const c=m.tiles[i]; m.height[i]= c==='&'||c==='%' ? 1 : c==='_' ? -1 : 0; }
+  m.relief=reliefMake((X,Y)=>(rows[Y]||'')[X]||'#',(X,Y)=>tileAt(m,X,Y),w,h);   /* slab rock and pools, baked (_relief.js) */
   m.ground=renderGround(m); m.ground2d=renderGround2d(m); m.mini=renderMini(m); watchGround(m);
   MAP_CACHE[id]=m; return m;
 }
@@ -48,14 +51,14 @@ function loadMap(id){
    so it comes back empty and the map turns black. Paint it again into the same canvas (every reference stays valid). */
 function watchGround(m){ m.ground.addEventListener('contextrestored',()=>refreshGround(m)); }
 function refreshGround(m){ const f=renderGround(m), x=m.ground.getContext('2d'); x.clearRect(0,0,m.ground.width,m.ground.height); x.drawImage(f,0,0);
-  if(m.ground2d&&m.ground2d!==m.ground){ const y2=m.ground2d.getContext('2d'); y2.clearRect(0,0,m.ground2d.width,m.ground2d.height); y2.drawImage(m.ground,0,0); if(m.struct) structPaint(y2,m.struct); }
+  if(m.ground2d&&m.ground2d!==m.ground){ const y2=m.ground2d.getContext('2d'); y2.clearRect(0,0,m.ground2d.width,m.ground2d.height); y2.drawImage(m.ground,0,0); paintOver2d(y2,m); }
   const n=renderMini(m), y=m.mini.getContext('2d'); y.clearRect(0,0,m.mini.width,m.mini.height); y.drawImage(n,0,0);
   if(typeof v3GroundChanged==='function') v3GroundChanged(m); }
 /* Mending (Dec 2026): an Engineer makes a broken piece of the station whole again, so tiles change during a mission: a Ruptured Main (Z) becomes
    a high run (H), torn tanks (U) whole ones (G). mendTiles(box,ch): box = [x,y,w,h] in tiles. The map object is shared between games (MAP_CACHE), so
    newGame puts the original tiles back (mapUnmend) and loading a save mends them again (mendReapply, G.mended). G.pipesOk: the lamp on the manifold is green. */
 function structRefresh(m,ok){ m.struct=structLayout((X,Y)=>tileAt(m,X,Y),m.w,m.h); m.struct.ok=!!ok;
-  if(m.ground2d&&m.ground2d!==m.ground){ const x=m.ground2d.getContext('2d'); x.clearRect(0,0,m.ground2d.width,m.ground2d.height); x.drawImage(m.ground,0,0); structPaint(x,m.struct); }
+  if(m.ground2d&&m.ground2d!==m.ground){ const x=m.ground2d.getContext('2d'); x.clearRect(0,0,m.ground2d.width,m.ground2d.height); x.drawImage(m.ground,0,0); paintOver2d(x,m); }
   const y=m.mini.getContext('2d'); y.clearRect(0,0,m.mini.width,m.mini.height); y.drawImage(renderMini(m),0,0);
   if(typeof v3KitRebuild==='function') v3KitRebuild(m); }
 function mendTiles(box,ch,quiet){ const m=G.map; if(!m.tiles0) m.tiles0=m.tiles.slice(); const [x0,y0,w,h]=box;
@@ -117,6 +120,7 @@ function renderGround(m){
   }
   m.craters=m.craters||craterSpots((X,Y)=>tileAt(m,X,Y),m.w,m.h);   /* the bigger craters O and @ (_craters.js) */
   if(m.craters.length) craterPaint(d,m.w*S,m.h*S,S,(X,Y)=>tileAt(m,X,Y),m.craters);
+  if(m.relief) reliefPaint(d,m.w*S,m.h*S,S,(X,Y)=>tileAt(m,X,Y),m.relief,false);
   x.putImageData(img,0,0);
   for(const s of m.sites){ const X=s.x*S, Y=s.y*S; x.fillStyle='#2a3038'; x.fillRect(X+2,Y+2,28,28);
     x.fillStyle=PALETTE.y; for(const [a,b2] of [[2,2],[26,2],[2,26],[26,26]]){ x.fillRect(X+a,Y+b2,4,1); x.fillRect(X+a,Y+b2,1,4); x.fillRect(X+a+3,Y+b2,1,4); x.fillRect(X+a,Y+b2+3,4,1);}
@@ -124,7 +128,10 @@ function renderGround(m){
   return c;
 }
 /* the 2D map's ground with the structures painted on (the 3D view keeps the bare ground: it builds the structures as models, 33g) */
-function renderGround2d(m){ if(!m.struct) return m.ground; const [c,x]=pxCtx(m.ground.width,m.ground.height); x.drawImage(m.ground,0,0); structPaint(x,m.struct); return c; }
+function renderGround2d(m){ if(!m.struct&&!m.relief) return m.ground; const [c,x]=pxCtx(m.ground.width,m.ground.height); x.drawImage(m.ground,0,0); paintOver2d(x,m); return c; }
+/* what only the 2D ground shows: light and water on the slab rock and pools (in 3D the scene does that), the pipes and walls */
+function paintOver2d(x,m){ if(m.relief){ const S=m.ground.width/m.w, img=x.getImageData(0,0,m.ground.width,m.ground.height), at=(X,Y)=>tileAt(m,X,Y); reliefPaint(img.data,img.width,img.height,S,at,m.relief,true); x.putImageData(img,0,0); } if(m.struct) structPaint(x,m.struct); }
 function renderMini(m){ const [c,x]=pxCtx(m.w,m.h,true);
   for(let y=0;y<m.h;y++) for(let X=0;X<m.w;X++){ x.fillStyle=TILE_DEF[m.tiles[y*m.w+X]].mm; x.fillRect(X,y,1,1); }
+  if(m.relief) for(let i=0;i<m.relief.tiles.length;i++){ const t=m.relief.tiles[i]; if(t){ x.fillStyle=t===1?'#6c6a70':t===2?'#232a40':'#4f8a3c'; x.fillRect(i%m.w,Math.floor(i/m.w),1,1); } }
   x.fillStyle='#c79a3a'; for(const s of m.sites) x.fillRect(s.x,s.y,2,2); return c; }

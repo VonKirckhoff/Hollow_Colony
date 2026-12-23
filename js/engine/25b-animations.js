@@ -31,7 +31,7 @@ function animScratch(w,h){ if(!animCan){ animCan=document.createElement('canvas'
   animCtx.globalCompositeOperation='source-over'; animCtx.clearRect(0,0,animCan.width,animCan.height); return animCtx; }
 
 /* ---- the Pyro's ground fire ---- */
-function groundFire(x,y,src){ G.fires=G.fires||[]; const R=FIRE.radius*TILE;
+function groundFire(x,y,src){ const wet=reliefKind(x,y); if(wet==='mirror'||wet==='sap'){ reliefSteam(x,y); return; }   /* nothing burns on a pool (07b-relief.js) */ G.fires=G.fires||[]; const R=FIRE.radius*TILE;
   const near=G.fires.find(f=>Math.hypot(f.x-x,f.y-y)<FIRE.merge*TILE);
   if(near){ near.t=Math.max(near.t,FIRE.burn); near.max=Math.max(near.max,near.t); near.r=Math.min(R*FIRE.grow,near.r+1); if(src) near.src=src; return; }
   G.fires.push({x,y,r:R,t:FIRE.burn,max:FIRE.burn,seed:Math.random()*100,src});
@@ -82,7 +82,7 @@ function stepAnims(u){ const step=Math.floor(u.anim*8)%2; if(u.lastStep===step) 
   if(u.type==='brute'&&u.faction==='swarm'){ if(!isVisible(u)) return;   /* the ground shakes under a Brute */
     G.fx.push({k:'stomp',x:u.x,y:u.y+4,t:0.35,max:0.35}); G.fx.push({k:'dust',x:u.x-u.face*10,y:u.y+2,vx:-u.face*rand(10,25),vy:rand(-14,-6),t:1.4,max:1.4,r0:3,r1:10,col:'#8a7a6a'});
     G.shake=Math.max(G.shake||0,ANIM.bruteShake); return; }
-  if(u.faction!=='corps'||!u.def.bio||tile==='='||(G.creep&&G.creep[k]>0.2)) return;   /* no prints on plating or on the creep */
+  if(u.faction!=='corps'||!u.def.bio||tile==='='||u.onG||(G.creep&&G.creep[k]>0.2)) return;   /* no prints on plating or on the creep */
   const side=step?1:-1, P=G.prints||(G.prints=[]); P.push({x:u.x+side*2,y:u.y+2,t:ANIM.printLife});
   if(P.length>ANIM.prints) P.shift();
   if(Math.random()<0.7) G.fx.push({k:'dust',x:u.x+side*2,y:u.y+1,vx:rand(-6,6),vy:rand(-10,-4),t:1.8,max:1.8,r0:1,r1:4,col:'#9a968e'}); }   /* low gravity: the dust hangs */
@@ -94,7 +94,7 @@ function meteorSize(){ const lo=clamp(ANIM.meteorMin,0.1,2), hi=clamp(ANIM.meteo
 function meteorTick(dt){ if(!(ANIM.meteorEvery>0)) return; G.meteorT=(G.meteorT??rand(8,ANIM.meteorEvery))-dt; if(G.meteorT>0) return;
   G.meteorT=ANIM.meteorEvery*rand(0.6,1.4);
   for(let i=0;i<20;i++){ const x=G.cam.x+rand(60,viewW()-60), y=G.cam.y+rand(80,viewPlayH()-40), tx=Math.floor(x/TILE), ty=Math.floor(y/TILE);
-    if(tx<0||ty<0||tx>=G.map.w||ty>=G.map.h||!walkableT(tx,ty)||!animSeen(x,y)) continue;
+    if(tx<0||ty<0||tx>=G.map.w||ty>=G.map.h||!walkableT(tx,ty)||!animSeen(x,y)||reliefSpotAt(G.map.relief,x/TILE,y/TILE)) continue;   /* never on slab rock or in a pool */
     const ang=rand(0,Math.PI*2), sz=meteorSize(); G.fx.push({k:'meteor',x,y,t:1.6,max:1.6,dx:Math.cos(ang)<0?-1:1,ang,sz}); SFX.play('meteor',x,y,0.4+0.6*sz); return; } }   /* the whistle starts with the streak, the thud lands with it */
 function meteorFx(f){ const tt=f.max-f.t; if(tt>=0.55&&!f.hit){ f.hit=true; addImpact(f); const s=f.sz||1;
     for(let i=0;i<Math.max(2,Math.round(4*s));i++) G.fx.push({k:'spark',x:f.x,y:f.y-2,vx:rand(-70,70),vy:rand(-90,-20),t:0.5,max:0.5,col:pick(['#ffe2a8','#ffffff'])});

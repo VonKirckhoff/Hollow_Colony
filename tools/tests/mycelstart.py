@@ -12,7 +12,7 @@ with sync_playwright() as p:
             r=pg.evaluate('''([arr,id])=>{ const m=Object.values(eval(arr)).find(x=>x&&x.id===id); try{ (window.startMission||__hc.startMission)(m); }catch(e){ return 'SKIP '+e.message; } const G=__hc.G; if(!G||G.mission!==m) return 'SKIP not started';
               __hc.update(1/30); const hs=nests().filter(h=>hiveOpt(h,'creep',CREEP.max)>0); if(!hs.length) return 'OK   (no nests with mycel)';
               const bad=hs.filter(h=>h.creepR<hiveOpt(h,'creep',CREEP.max)); const W=G.map.w; let full=0, n=0;
-              for(const h of hs){ const R=h.creepR*0.78-1.2, cx=h.x/TILE, cy=h.y/TILE; for(let y=Math.floor(cy-R);y<=Math.ceil(cy+R);y++) for(let x=Math.floor(cx-R);x<=Math.ceil(cx+R);x++){ if(Math.hypot(x+.5-cx,y+.5-cy)>R) continue; const kk=y*W+x; if(!G.map.walk[kk]) continue; n++; if(G.creep[kk]>=0.99) full++; } }
+              for(const h of hs){ const R=h.creepR*0.78-1.2, cx=h.x/TILE, cy=h.y/TILE; for(let y=Math.floor(cy-R);y<=Math.ceil(cy+R);y++) for(let x=Math.floor(cx-R);x<=Math.ceil(cx+R);x++){ if(Math.hypot(x+.5-cx,y+.5-cy)>R) continue; const kk=y*W+x; if(!G.map.walk[kk]||(G.map.relief&&G.map.relief.tiles[kk])) continue; n++; if(G.creep[kk]>=0.99) full++; } }
               return (bad.length||full<n?'FAIL ':'OK   ')+hs.length+' nests at full radius, '+full+'/'+n+' tiles inside them filled'; }''',[arr,mid])
         except Exception as e: r='FAIL '+str(e)[:120]
         out.append(r+'  '+arr+' '+mid)

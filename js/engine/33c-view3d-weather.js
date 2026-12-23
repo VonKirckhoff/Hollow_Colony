@@ -150,7 +150,7 @@ function v3Devil(f){ const put=V3.put, A=AMBIENT3D, P=devilPos(f), tt=P.tt, cx=P
 function render3D(now){
   if(V3.forG!==G||V3.mapId!==G.map.id) v3Reset();
   const dt=clamp((now-(V3.last||now))/1000,0,0.1); V3.last=now;
-  v3Size(); v3Camera(dt); v3SceneryTick(now,dt); if(typeof v3KitTick==='function') v3KitTick(now,dt); v3SkyTick(now); paintFog(); v3Fog(); V3.frame++; V3.u.time.value=now/1000;
+  v3Size(); v3Camera(dt); v3SceneryTick(now,dt); if(typeof v3KitTick==='function') v3KitTick(now,dt); v3ReliefTick(now); v3SkyTick(now); paintFog(); v3Fog(); V3.frame++; V3.u.time.value=now/1000;
   const T=now/1000, sel=new Set(G.sel), lights=[];
   for(const e of G.ents){ if(!v3Shown(e)) continue;
     let g=V3.objs.get(e); if(!g){ g=v3Model(e); V3.objs.set(e,g); V3.g.add(g); if(e.faction===G.side&&e.kind==='unit') g.traverse(o=>{ if(!o.userData.noXray) o.layers.set(1); }); }
@@ -165,14 +165,14 @@ function render3D(now){
   let n=0; const ring=pool(V3.ringPool,()=>{ const r=new THREE.Mesh(GEO.ring,new THREE.MeshBasicMaterial({ transparent:true, opacity:0.9, depthWrite:false })); r.renderOrder=2; return r; });
   for(const e of sel){ if(e.dead||!v3Shown(e)||e.def&&e.def.ground) continue; const r=ring(n++), rad=e.kind==='building'?(e.size||1)*0.72:(e.r/TILE)*1.5+0.12, x=e.x/TILE, z=e.y/TILE;
     const hv=isHovered(e), pu=0.5+0.5*Math.sin(now/140), k=hv?1.35+pu*0.25:1;   /* hovered in the selection panel: a bigger, pulsing yellow ring, as in 2D */
-    r.scale.set(rad*k,1,rad*k); r.position.set(x,v3H(x,z)+v3CreepLift(x,z,rad*k)+0.04,z); r.material.color.set(hv?(Math.floor(now/250)%2?'#ffd23f':'#fff3b0'):e.faction===G.side?'#5fe3b0':'#ff5a4f'); r.material.opacity=hv?1:0.9; }
+    r.scale.set(rad*k,1,rad*k); r.position.set(x,v3H(x,z)+v3FlatLift(x,z,rad*k)+0.04,z); r.material.color.set(hv?(Math.floor(now/250)%2?'#ffd23f':'#fff3b0'):e.faction===G.side?'#5fe3b0':'#ff5a4f'); r.material.opacity=hv?1:0.9; }
   hidePool(V3.ringPool,n);
   n=0; const ping=pool(V3.pingPool,()=>new THREE.Mesh(GEO.ring,new THREE.MeshBasicMaterial({ transparent:true, depthWrite:false })));
-  for(const p of G.pings){ const r=ping(n++), rad=(10+p.t*28)/TILE, x=p.x/TILE, z=p.y/TILE; r.scale.set(rad,1,rad); r.position.set(x,v3H(x,z)+v3CreepLift(x,z,rad)+0.06,z); r.material.color.set(p.col); r.material.opacity=Math.max(0,1-p.t/3); }
+  for(const p of G.pings){ const r=ping(n++), rad=(10+p.t*28)/TILE, x=p.x/TILE, z=p.y/TILE; r.scale.set(rad,1,rad); r.position.set(x,v3H(x,z)+v3FlatLift(x,z,rad)+0.06,z); r.material.color.set(p.col); r.material.opacity=Math.max(0,1-p.t/3); }
   { const sw=G.side==='swarm'; for(const p of proxPingList()){ const k=(G.time-p.t)/PROX_PING.life, x=p.x/TILE, z=p.y/TILE;   /* dark pings (22-squad-life.js): a growing ring and a small core */
-    for(const [rad,col,op] of [[(4+k*PROX_PING.grow)/TILE,sw?'#c38bff':'#5fe3b0',0.9*(1-k)],[0.12,sw?'#ff5a4f':'#beffd7',1-k]]){ const r=ping(n++); r.scale.set(rad,1,rad); r.position.set(x,v3H(x,z)+v3CreepLift(x,z,rad)+0.07,z); r.material.color.set(col); r.material.opacity=op; } } }
-  for(const f of G.fx){ if(f.k!=='order') continue; const k=1-f.t/f.max, r=ping(n++), rad=(6+k*22)/TILE, x=f.x/TILE, z=f.y/TILE; r.scale.set(rad,1,rad); r.position.set(x,v3H(x,z)+v3CreepLift(x,z,rad)+0.06,z); r.material.color.set('rgb('+f.col+')'); r.material.opacity=1-k; }
-  for(const s of G.shots){ if(s.k!=='grenade'||s.t<0) continue; const k=s.t/s.dur, r=ping(n++), rad=s.splash*(1.1-0.3*k)/TILE, x=s.tx/TILE, z=s.ty/TILE; r.scale.set(rad,1,rad); r.position.set(x,v3H(x,z)+v3CreepLift(x,z,rad)+0.06,z); r.material.color.set('#ff5a4f'); r.material.opacity=0.35+0.5*k; }   /* where a grenade will land, as in 2D */
+    for(const [rad,col,op] of [[(4+k*PROX_PING.grow)/TILE,sw?'#c38bff':'#5fe3b0',0.9*(1-k)],[0.12,sw?'#ff5a4f':'#beffd7',1-k]]){ const r=ping(n++); r.scale.set(rad,1,rad); r.position.set(x,v3H(x,z)+v3FlatLift(x,z,rad)+0.07,z); r.material.color.set(col); r.material.opacity=op; } } }
+  for(const f of G.fx){ if(f.k!=='order') continue; const k=1-f.t/f.max, r=ping(n++), rad=(6+k*22)/TILE, x=f.x/TILE, z=f.y/TILE; r.scale.set(rad,1,rad); r.position.set(x,v3H(x,z)+v3FlatLift(x,z,rad)+0.06,z); r.material.color.set('rgb('+f.col+')'); r.material.opacity=1-k; }
+  for(const s of G.shots){ if(s.k!=='grenade'||s.t<0) continue; const k=s.t/s.dur, r=ping(n++), rad=s.splash*(1.1-0.3*k)/TILE, x=s.tx/TILE, z=s.ty/TILE; r.scale.set(rad,1,rad); r.position.set(x,v3H(x,z)+v3FlatLift(x,z,rad)+0.06,z); r.material.color.set('#ff5a4f'); r.material.opacity=0.35+0.5*k; }   /* where a grenade will land, as in 2D */
   hidePool(V3.pingPool,n);
   n=0; const shot=pool(V3.shotPool,()=>new THREE.Mesh(GEO.ball,new THREE.MeshBasicMaterial({ color:0x4fae22 })));
   for(const s of G.shots){ if(s.t<0) continue; const t=s.t/s.dur, x=(s.sx+(s.tx-s.sx)*t)/TILE, z=(s.sy+(s.ty-s.sy)*t)/TILE, egg=s.k==='egglob'||s.k==='broodlob', arc=s.k==='plasma'?0:Math.sin(t*Math.PI)*(egg?2.2:1.3);

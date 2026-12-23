@@ -108,7 +108,7 @@ CASES=[
   G.salvage=300; const e=eng(); tp(e,39,36); ok(sentryAt(46,38)==='refused'&&G.salvage===300,'too far from the tower: refused, no salvage spent');
   ok(/Relay Tower/.test(placeRuleMsg('sentry',46,38)||''),'the message names the tower'); ok(sentryAt(39,37)==='ordered','beside the tower: ordered');
   ok(guardUp()&&o().state==='done','built: objective done'); ok(G.msgs.some(m=>/pack it up/.test(m.text||m.t||'')),'Kessler: he may take it along later');
-  ok(!G.mission.placeZone('sentry')&&!placeRuleMsg('sentry',60,40),'after that a Sentry Gun may go anywhere');
+  ok(!G.mission.placeZone('sentry')&&!placeRuleMsg('sentry',66,38),'after that a Sentry Gun may go anywhere');
   const k=landed(); tp(e,k.x/TILE-0.5,k.y/TILE-0.5); step(4); ok(e.kit&&site(),'kit picked up: the Breach point appears');
   const sg=G.ents.find(x=>!x.dead&&x.type==='sentry'); e.order={type:'pack',target:sg}; for(let i=0;i<20&&!e.carry;i++){ calm(); step(0.5); } ok(!!e.carry,'he can pack the guard up');
   selectEntities([e]); startPlacing('sentry',true); ok(!!ui.placing,'and set it down elsewhere'); ui.placing=null; ok(G.vars.guarded,'the job stays done');'''),

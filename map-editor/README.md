@@ -68,6 +68,9 @@ Een kaart is een lijst tekstrijen; elk teken is één tegel van 32×32 pixels in
 |---|---|
 | `.` `,` `o` `~` `=` | Begaanbaar: regolith, stof, kleine krater, ijs, metalen vloer |
 | `O` `@` | Begaanbaar: krater van 1,5 tegel (rond zijn tegel, toets **9**) en van 2 tegels (linksboven van een 2×2-vlak, toets **0**); enkel uitzicht, in 3D een ondiepe kuil |
+| `t` `T` | Begaanbaar: plaatrots, klein (± 2 tegels) en groot (± 4 tegels); één klik = één hele rots |
+| `{` `[` | Begaanbaar: spiegelpoel, klein en groot |
+| `}` `]` | Begaanbaar: schimmelsap, klein en groot. Zet je een poel **vlak naast een plaatrots**, dan loopt hij rond de hele rots (klein = smal, groot = breed) |
 | `#` `^` `*` | Geblokkeerd: rots, hoge rots, kristal |
 | `)` `_` | Kraterrand (geblokkeerd) en kraterbodem (begaanbaar) |
 | `:` | Helling: de ingang van een krater of de weg op een plateau |
@@ -91,7 +94,7 @@ De editor controleert live en toont de resultaten rechts onder **Checks**. Klik 
 | Kleur | Betekent | Voorbeelden |
 |---|---|---|
 | Rood | De kaart werkt niet goed | Geen P · een markering is niet bereikbaar vanaf P · relay pad zonder 2×2 vrije grond |
-| Geel | Werkt, maar kijk even | Relay pad die een doorgang zou afsluiten · te weinig ruimte (3×3) voor een hive of Command Post · dubbele markering · open randen · onbereikbare stukken · de key bestaat al in het spel |
+| Geel | Werkt, maar kijk even | Relay pad die een doorgang zou afsluiten · te weinig ruimte (3×3) voor een hive of Command Post · dubbele markering · open randen · onbereikbare stukken · plaatrots of poel te dicht bij rots of overlappend · de key bestaat al in het spel |
 | Groen | Speelbaar | Telt hive-plekken, relay pads en kratten |
 
 **Unreachable** (bovenbalk) kleurt alle begaanbare tegels die je vanaf P niet kunt bereiken rood. **Rock border** zet rondom een rand van rots.

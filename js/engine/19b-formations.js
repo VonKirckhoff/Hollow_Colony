@@ -214,6 +214,7 @@ function marchStep(f,dt){ const m=f.march, us=marchMembers(f);
     if(d<8*TILE&&(d<TILE||lineClear(u.x,u.y,p.x,p.y))) lag=Math.max(lag,d); }   /* someone finding his way round a corner catches up on his own */
   /* slow down for whoever falls behind (never quite to a stop: a new formation is taken up on the way) */
   m.k=fighting?0:clamp(1-(lag-FORMATION.wait*TILE)/(2*TILE),FORMATION.slowest,1);
+  if(G.map.relief) m.k*=Math.min(1,...us.map(u=>u.onG?reliefSpeed(u):1));   /* one man in a pool: the whole squad takes his pace, so the shape does not stretch (07b-relief.js) */
   let step=m.speed*m.k*dt;
   while(step>0&&m.i<m.path.length){ const w=m.path[m.i], dx=w.x-m.x, dy=w.y-m.y, d=Math.hypot(dx,dy);
     if(d<=step){ m.x=w.x; m.y=w.y; step-=d; m.i++; } else { m.x+=dx/d*step; m.y+=dy/d*step; step=0; } }

@@ -97,6 +97,7 @@ const SFX=(()=>{
     spit:    [0.12,v=>{ tone(520,140,0.18,'sine',0.22*v); noise(0.12,700,'lowpass',1,0.18*v); }],
     splat:   [0.1, v=>{ noise(0.18,600,'lowpass',2,0.3*v,0,150); }],
     hiss:    [0.25,v=>{ noise(0.45,4200,'highpass',0.7,0.22*v,0,300); noise(0.3,900,'bandpass',2,0.1*v); }],   /* acid eating into armour (HIVE_ACID) */
+    wade:    [0.12,v=>{ noise(0.16,900,'bandpass',0.9,0.2*v,0,320); noise(0.1,2600,'highpass',0.6,0.06*v,0.05); },0.8],   /* stepping into a pool */
     slash:   [0.08,v=>{ noise(0.06,4200,'highpass',0.5,0.22*v); }],
     squelch: [0.08,v=>{ tone(190,60,0.2,'sawtooth',0.1*v); noise(0.2,600,'lowpass',3,0.28*v,0,200); }],
     death:   [0.15,v=>{ tone(150,50,0.3,'triangle',0.3*v); noise(0.15,1200,'bandpass',1,0.18*v); }],

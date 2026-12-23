@@ -23,6 +23,13 @@ const TERRAIN = [
   { ch:':', name:'Ramp',          key:'',  walk:1 },
   { ch:'&', name:'Plateau',       key:'',  walk:1 },
   { ch:'%', name:'Cliff',         key:'',  walk:0 },
+  /* slab rock and pools (Dec 2026, ../js/content/maps/_relief.js): one click = one whole rock or pool */
+  { ch:'t', name:'Slab small',   key:'', walk:1, rf:true, tip:'Slab rock, about 2 tiles across. One click places a whole rock; its middle lies on the lower right corner of the tile' },
+  { ch:'T', name:'Slab large',   key:'', walk:1, rf:true, tip:'Slab rock, about 4 tiles across' },
+  { ch:'{', name:'Mirror small', key:'', walk:1, rf:true, tip:'Slows everyone, puts out fire. On or right beside a slab rock it runs all the way round it (narrow)' },
+  { ch:'[', name:'Mirror large', key:'', walk:1, rf:true, tip:'The same, larger. On or right beside a slab rock: a wide pool round it' },
+  { ch:'}', name:'Sap small',    key:'', walk:1, rf:true, tip:'Slows soldiers, heals the Brood. On or right beside a slab rock it runs all the way round it (narrow)' },
+  { ch:']', name:'Sap large',    key:'', walk:1, rf:true, tip:'The same, larger. On or right beside a slab rock: a wide pool round it' },
   /* structures (Dec 2026, ../js/content/maps/_structures.js): they join their neighbours by themselves */
   { ch:'L', name:'Low pipe run',   key:'', walk:0, st:true, tip:'Blocks the way, gives cover; bullets and sight pass over it' },
   { ch:'H', name:'High pipe run',  key:'', walk:1, st:true, tip:'On trestles: walk under it, no cover' },
@@ -74,7 +81,7 @@ function texture(ch,variant){
   x.putImageData(img,0,0); return c;
 }
 const TEX={}; for(const t of TERRAIN){ TEX[t.ch]=[0,1,2,3].map(v=>texture(t.ch,v)); }
-const MM_COL={'G':'#5f7458','U':'#4a5a44','L':'#8b6a45','H':'#6e6450','X':'#7a4a36','M':'#a8865c','Z':'#8b6a45','V':'#8a96a2','K':'#8a8478','.':'#454852',',':'#55524d','o':'#3d4049','O':'#3a3d46','@':'#373a43','~':'#7fa1b0','=':'#59616f','#':'#1d1e25','^':'#141419','*':'#5c4a96',')':'#8a8c95','_':'#33353d',':':'#6a6a70','&':'#6e6c72','%':'#a9a6a0'};
+const MM_COL={'t':'#6c6a70','T':'#6c6a70','{':'#232a40','[':'#232a40','}':'#4f8a3c',']':'#4f8a3c','G':'#5f7458','U':'#4a5a44','L':'#8b6a45','H':'#6e6450','X':'#7a4a36','M':'#a8865c','Z':'#8b6a45','V':'#8a96a2','K':'#8a8478','.':'#454852',',':'#55524d','o':'#3d4049','O':'#3a3d46','@':'#373a43','~':'#7fa1b0','=':'#59616f','#':'#1d1e25','^':'#141419','*':'#5c4a96',')':'#8a8c95','_':'#33353d',':':'#6a6a70','&':'#6e6c72','%':'#a9a6a0'};
 
 /* ---------- state ---------- */
 const S={ g:[], w:0, h:0, key:'mymap', name:'New map', desc:'', zoom:16, ox:0, oy:0, tool:'brush', paint:'.', brush:1, radius:5, ramps:['S'],
@@ -120,6 +127,7 @@ function groundCanvas(){ if(GROUND&&GROUND.w===S.w&&GROUND.h===S.h&&!GROUND.dirt
   for(let y=0;y<S.h;y++) for(let X=0;X<S.w;X++) x.drawImage(TEX[tileOf(X,y)][(hash2(X,y,5)*4)|0],X*16,y*16);
   const spots=craterSpots((X,Y)=>S.g[Y][X],S.w,S.h);
   if(spots.length){ const img=x.getImageData(0,0,c.width,c.height); craterPaint(img.data,c.width,c.height,16,tileOf,spots); x.putImageData(img,0,0); }
+  const rel=S.relief=reliefMake((X,Y)=>S.g[Y][X],tileOf,S.w,S.h); if(rel){ const img=x.getImageData(0,0,c.width,c.height); reliefPaint(img.data,c.width,c.height,16,tileOf,rel,true); x.putImageData(img,0,0); }   /* slab rock and pools */
   if(S.g.some(r=>r.some(ch=>STRUCT_CH[ch]))) structPaint(x,structLayout((X,Y)=>S.g[Y][X],S.w,S.h));   /* pipes and walls, as the game paints them */
   GROUND={ c, w:S.w, h:S.h, dirty:false }; return c; }
 function draw(){
@@ -162,12 +170,12 @@ function placeMarker(x,y,ch){
   if(uniq) for(let j=0;j<S.h;j++) for(let i=0;i<S.w;i++) if(S.g[j][i]===ch) S.g[j][i]='.';
   setCell(x,y,ch);
 }
-function brushAt(x,y){ const ch=currentPaint(); if(isMarker(ch)){ placeMarker(x,y,ch); return; } const b=S.brush, o=Math.floor((b-1)/2);
+function brushAt(x,y){ const ch=currentPaint(); if(isMarker(ch)){ placeMarker(x,y,ch); return; } if(RELIEF_CH[ch]){ setCell(x,y,ch); return; } const b=S.brush, o=Math.floor((b-1)/2);
   for(let j=0;j<b;j++) for(let i=0;i<b;i++) setCell(x-o+i,y-o+j,ch); }
 function lineCells(a,b){ const out=[]; const n=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y))||1; for(let i=0;i<=n;i++) out.push({x:Math.round(a.x+(b.x-a.x)*i/n),y:Math.round(a.y+(b.y-a.y)*i/n)}); return out; }
-function fillAt(x,y){ const ch=currentPaint(); if(isMarker(ch)) return; const from=S.g[y]?.[x]; if(from===undefined||from===ch) return;
+function fillAt(x,y){ const ch=currentPaint(); if(RELIEF_CH[ch]){ setCell(x,y,ch); return; } if(isMarker(ch)) return; const from=S.g[y]?.[x]; if(from===undefined||from===ch) return;
   const q=[[x,y]]; while(q.length){ const [cx,cy]=q.pop(); if(cx<0||cy<0||cx>=S.w||cy>=S.h||S.g[cy][cx]!==from) continue; S.g[cy][cx]=ch; q.push([cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]); } }
-function rectFill(a,b){ const ch=currentPaint(); if(isMarker(ch)) return; for(let y=Math.min(a.y,b.y);y<=Math.max(a.y,b.y);y++) for(let x=Math.min(a.x,b.x);x<=Math.max(a.x,b.x);x++) setCell(x,y,ch); }
+function rectFill(a,b){ const ch=currentPaint(); if(RELIEF_CH[ch]){ setCell(a.x,a.y,ch); return; } if(isMarker(ch)) return; for(let y=Math.min(a.y,b.y);y<=Math.max(a.y,b.y);y++) for(let x=Math.min(a.x,b.x);x<=Math.max(a.x,b.x);x++) setCell(x,y,ch); }
 const DIRS={N:-Math.PI/2,E:0,S:Math.PI/2,W:Math.PI};
 function stamp(kind,cx,cy){
   const R=S.radius, angs=S.ramps.map(k=>DIRS[k]);
@@ -211,6 +219,10 @@ function validate(){
   P.forEach(p=>room(p,'Player start (Command Post)'));
   const hives=[]; for(const c of 'abcdefghijklmn') find(c).forEach(p=>{ hives.push(p); room(p,`Hive site ${c}`); });
   if(!hives.length) out.push({lvl:'warn',msg:'No hive sites (a–n). Skirmish on this map would be won immediately.'});
+  // slab rock and pools
+  { const L=reliefSpots((x,y)=>S.g[y][x],W,H), nm=q=>nameOf(S.g[q.ty][q.tx]); for(const q of L.bad) out.push({lvl:'warn',msg:`${nm(q)} at ${q.tx},${q.ty} overlaps another one and is not drawn. Move it, or put a pool right beside a slab rock to let it run round.`,x:q.tx,y:q.ty});
+    for(const q of L){ const R=q.half-0.35; let hit=null; for(let y=Math.floor(q.y-R);y<q.y+R&&!hit;y++) for(let x=Math.floor(q.x-R);x<q.x+R;x++) if(Math.hypot(x+.5-q.x,y+.5-q.y)<R-0.3){ const c=at(x,y); if(c==='R') { hit='a relay pad'; break; } if(!isMarker(c)&&!RELIEF_OK[c]){ hit='rock, plating or a structure'; break; } if(/[a-nPQ]/.test(c)){ hit=labelOf(c); break; } }
+      if(hit) out.push({lvl:'warn',msg:`${nm(q)} at ${q.tx},${q.ty} touches ${hit}: it needs free ground all round, else its edge fades out there.`,x:q.tx,y:q.ty}); } }
   // duplicates
   for(const c of 'PQ0123456789abcdefghijklmn'){ const n=find(c).length; if(n>1) out.push({lvl:'warn',msg:`Marker ${c} is used ${n} times. The game only uses the first.`}); }
   // border
@@ -252,6 +264,7 @@ stage.addEventListener('pointermove',e=>{
   if(P.pan){ S.ox=P.pan.ox+(e.clientX-P.pan.x); S.oy=P.pan.oy+(e.clientY-P.pan.y); draw(); return; }
   const inside=c.x>=0&&c.y>=0&&c.x<S.w&&c.y<S.h;
   $('#hover').textContent= inside ? `${c.x}, ${c.y} · ${nameOf(S.g[c.y][c.x])}` : '—';
+  if(P.down && S.tool==='brush' && inside && RELIEF_CH[currentPaint()]) return;   /* one rock or pool per click */
   if(P.down && S.tool==='brush' && inside){ for(const p of lineCells(P.last,c)) brushAt(p.x,p.y); P.last=c; changed(); return; }
   if(P.down && S.tool==='rect'){ P.preview={type:'rect',x0:Math.min(P.start.x,c.x),y0:Math.min(P.start.y,c.y),x1:Math.max(P.start.x,c.x),y1:Math.max(P.start.y,c.y)}; draw(); return; }
   if(inside){ P.preview= S.tool==='crater'||S.tool==='plateau' ? {type:'circle',x:c.x,y:c.y,r:S.radius} : S.tool==='brush'&&!isMarker(currentPaint()) ? {type:'brush',x:c.x,y:c.y} : null; draw(); }
@@ -285,12 +298,14 @@ function swatch(ch){ const c=document.createElement('canvas'); c.width=c.height=
   if(STRUCT_CH[ch]){ /* a little sample of the structure, painted as on the map */ const rows=(ch==='M'||ch==='G'||ch==='U')?['....','.'+ch+ch+'.','.'+ch+ch+'.','....']:ch==='Z'?['.....','.ZZZ.','.....']:ch==='X'?['.....','.LXL.','.....']:['.....','.'+ch+ch+ch+'.','.....'];
     const W=rows[0].length, H=rows.length, [b,y]=[document.createElement('canvas'),null]; b.width=W*16; b.height=H*16; const bx=b.getContext('2d'); bx.fillStyle='#454852'; bx.fillRect(0,0,b.width,b.height);
     structPaint(bx,structLayout((X,Y)=>rows[Y][X],W,H)); const k=ch==='M'?16:16; x.imageSmoothingEnabled=false; x.drawImage(b,8,4,b.width-16,b.height-8,0,0,16,16); return c.toDataURL(); }
+  if(RELIEF_CH[ch]){ const big=RELIEF_CH[ch][1]==='large', n=6, c0=Math.floor(n/2)-1, get=(X,Y)=>X===c0&&Y===c0?ch:'.', b=document.createElement('canvas'); b.width=b.height=n*16; const bx=b.getContext('2d'); bx.fillStyle='#454852'; bx.fillRect(0,0,b.width,b.height);
+    const img=bx.getImageData(0,0,b.width,b.height); reliefPaint(img.data,b.width,b.height,16,(X,Y)=>X<0||Y<0||X>=n||Y>=n?'.':get(X,Y),reliefMake(get,(X,Y)=>'.',n,n),true); bx.putImageData(img,0,0); const w=big?80:52; x.drawImage(b,(b.width-w)/2,(b.height-w)/2,w,w,0,0,16,16); return c.toDataURL(); }
   if(TEX[ch]) x.drawImage(TEX[ch][0],0,0); else { x.fillStyle='#454852'; x.fillRect(0,0,16,16); x.fillStyle= ch==='P'?'#ffb347': ch==='Q'?'#ffd38a': ch==='#hive'?'#7a5a8e': ch==='R'?'#f2c230': ch==='S'?'#4f5766': ch==='W'?'#d3c3a6':'#dde1ea'; x.beginPath(); x.arc(8,8,6,0,Math.PI*2); x.fill(); }
   return c.toDataURL(); }
 function renderPalette(){
   const mk=(list,el)=>{ $(el).innerHTML=list.map(t=>`<button type="button" class="tile ${S.paint===t.ch?'on':''}" data-paint="${t.ch}" title="${t.tip||t.name}"><canvas data-sw="${t.ch}"></canvas><span>${t.name}</span><kbd>${t.key||(t.ch.length===1?t.ch:'')}</kbd></button>`).join('');
     $(el).querySelectorAll('[data-sw]').forEach(c=>{ const img=new Image(); img.onload=()=>{ c.width=16; c.height=16; c.getContext('2d').drawImage(img,0,0); }; img.src=swatch(c.dataset.sw); }); };
-  mk(TERRAIN.filter(t=>!t.st),'#pal-terrain'); mk(TERRAIN.filter(t=>t.st),'#pal-struct'); mk(MARKERS,'#pal-markers');
+  mk(TERRAIN.filter(t=>!t.st&&!t.rf),'#pal-terrain'); mk(TERRAIN.filter(t=>t.rf),'#pal-relief'); mk(TERRAIN.filter(t=>t.st),'#pal-struct'); mk(MARKERS,'#pal-markers');
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-paint]'); if(!b) return; S.paint=b.dataset.paint; renderPalette(); if(['pick','crater','plateau','fill','rect'].includes(S.tool)&&isMarker(currentPaint())) setTool('brush'); else if(['pick','crater','plateau'].includes(S.tool)) setTool('brush'); });
 $('#m-num').innerHTML=[...'0123456789'].map(c=>`<option>${c}</option>`).join('');

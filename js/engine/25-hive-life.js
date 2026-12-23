@@ -26,7 +26,7 @@ function updateCreep(dt){
     const C=G.creep, T=G.creepTgt; T.fill(0);
     for(const h of hs){ const R=h.creepR; if(!(R>0)) continue; const cx=h.x/TILE, cy=h.y/TILE;
       for(let y=Math.max(0,Math.floor(cy-R-2));y<=Math.min(H-1,Math.ceil(cy+R+2));y++) for(let x=Math.max(0,Math.floor(cx-R-2));x<=Math.min(W-1,Math.ceil(cx+R+2));x++){
-        const k=y*W+x; if(!m.walk[k]) continue;
+        const k=y*W+x; if(!m.walk[k]||(m.relief&&m.relief.tiles[k])) continue;   /* not over slab rock or a pool */
         const r=R*(0.78+0.4*creepNoise(x,y)), d=Math.hypot(x+.5-cx,y+.5-cy), v=d<r-1?1:d<r?r-d:0; if(v>T[k]) T[k]=v; } }
     let any=false; const cv=G.creepCv, c2=cv.getContext('2d'), img=c2.createImageData(W,H), px=img.data;
     for(let k=0;k<W*H;k++){ const t=T[k]; let c=C[k];

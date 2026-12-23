@@ -210,6 +210,9 @@
     <div class="notes">
       <div class="note"><b>Firing on the move</b>Soldiers keep walking but shoot back at anything in range, a bit slower than standing still. Engineers do the same while they build or repair.</div>
       <div class="note"><b>Cover</b>Rock or a building between a soldier and a Spitter cuts the damage he takes by 40%.</div>
+      <div class="note"><b>Slab rock</b>Low rock you can walk over. From the top a soldier sees and shoots a little further. So does the enemy. Nothing can be built on it.</div>
+      <div class="note"><b>Mirror pools</b>Black water, ankle deep. Everyone wades slower, and it puts out any fire: a Pyro's flames do not keep burning on it.</div>
+      <div class="note"><b>Sap pools</b>What seeps out of the Mycelium. Your soldiers wade slower; its Brood does not, and heals in it. Lure it out before you fight.</div>
       <div class="note"><b>Suppression</b>Anything a Gunner hits slows down for a moment.</div>
       <div class="note"><b>Acid blood</b>The Mycelium's Brood bleeds acid. Killing one up close burns your soldiers, and the pool keeps burning for 3 seconds.</div>
       <div class="note"><b>Cocoons</b>Your dead, and the grazers the Mycelium's Brood kills, become cocoons: mounds of threads that beat faster and faster until a Husk (or a Sporebag) tears out. Burn or shoot them first: a Pyro's flame hits everything around it.</div>
@@ -424,6 +427,7 @@
 <!-- Maps: one file per map. New map? Add its line here (and in map-editor/index.html). -->
 <script src="js/content/maps/_maps.js"></script>
 <script src="js/content/maps/_craters.js"></script>
+<script src="js/content/maps/_relief.js"></script>   <!-- slab rock and pools: shared with the Map Editor -->
 <script src="js/content/maps/_structures.js"></script>   <!-- pipes, the manifold, walls: shared with the Map Editor -->
 <script src="js/content/maps/kappa.js"></script>
 <script src="js/content/maps/canyons.js"></script>
@@ -477,6 +481,7 @@
 <script src="js/engine/05-entities.js"></script>
 <script src="js/engine/06-grid-pathfinding.js"></script>
 <script src="js/engine/07-movement.js"></script>
+<script src="js/engine/07b-relief.js"></script>   <!-- slab rock and pools -->
 <script src="js/engine/08-combat.js"></script>
 <script src="js/engine/09-unit-behaviour.js"></script>
 <script src="js/engine/09b-pets.js"></script>
@@ -523,6 +528,7 @@
 <script src="js/engine/33f-view3d-rovers.js"></script>   <!-- 3D: the rover relics (the 1972 Lunar Roving Vehicle, the Evacuation Rover of Block C) -->   <!-- 3D: the opening and closing shot with the sky and the Earth -->
 <script src="js/engine/33g-view3d-structures-kit.js"></script>   <!-- 3D: the map's pipe runs, manifold and walls -->
 <script src="js/engine/21c-intel-3d.js"></script>   <!-- Intel: the 3D model beside the 2D picture; after the 3D view, before the dev panel: it lists INTEL3D -->
+<script src="js/engine/33i-view3d-relief.js"></script>   <!-- 3D: slab rock and pools -->
 <script src="js/engine/34-settings.js"></script>   <!-- Menu → Settings: light and sound -->   <!-- the 3D view (prototype); before the dev panel: it lists VIEW3D -->
 <script src="js/engine/29-relics.js"></script>   <!-- before the dev panel: it lists RELIC_SITE -->
 <script src="js/engine/28-dev-help.js"></script>
