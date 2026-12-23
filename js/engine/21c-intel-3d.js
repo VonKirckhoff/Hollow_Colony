@@ -92,7 +92,7 @@ function ia3Frame(M){ const sz=new THREE.Vector3(), box=ia3Box(M.g||M.root); box
   else { M.k=M.k||h/26; M.V=(M.V||Math.max(h*1.7,w*1.45,0.6))*INTEL3D.frame; M.cy=M.cy||Math.max(h*0.5,M.V*0.36); }
   M.h=h; M.w=w; }
 function ia3Camera(M,asp=1){ const C=IA3.cam, D=INTEL3D, d=(M.V/2)/Math.tan(D.fov*Math.PI/360), tx=IA3_X+(M.cx||0), tz=IA3_Z+(M.cz||0);
-  C.fov=D.fov; C.aspect=asp; C.position.set(tx+Math.sin(D.yaw)*Math.cos(D.pitch)*d,M.cy+Math.sin(D.pitch)*d,tz+Math.cos(D.yaw)*Math.cos(D.pitch)*d); C.lookAt(tx,M.cy,tz); C.near=d*0.1; C.far=d*40; C.updateProjectionMatrix();
+  C.fov=D.fov; C.aspect=asp; const pt=M.pitch||D.pitch;   /* a model may be looked at from higher up (Terrain, 21f) */ C.position.set(tx+Math.sin(D.yaw)*Math.cos(pt)*d,M.cy+Math.sin(pt)*d,tz+Math.cos(D.yaw)*Math.cos(pt)*d); C.lookAt(tx,M.cy,tz); C.near=d*0.1; C.far=d*40; C.updateProjectionMatrix();
   const S=IA3.sun, r=Math.max(2,M.V*1.5); S.position.set(tx-r*0.7,r*2.2,tz+r*0.9); S.target.position.set(tx,0,tz); const sc=S.shadow.camera; sc.left=-r; sc.right=r; sc.top=r; sc.bottom=-r; sc.near=0.1; sc.far=r*6; sc.updateProjectionMatrix();
   IA3.fill.position.set(tx+r,r,tz-r); IA3.fill.target.position.set(tx,0,tz); IA3.hemi.intensity=D.hemi; S.intensity=D.sun; IA3.fill.intensity=D.fill; }
 function ia3PoseStill(M,t){ v3Pose(M.e,M.g,t); }

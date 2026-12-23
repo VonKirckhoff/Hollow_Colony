@@ -13,6 +13,12 @@ with sync_playwright() as p:
           const S=INTEL_TABS.find(t=>t.id==='struct'), W=INTEL_TABS.find(t=>t.id==='swarm'), O=INTEL_TABS.find(t=>t.id==='other');
           for(const k of ['medtent','terminal','uplink','chargesite','door','wreck','rubble']) ok(S.buildings.includes(k),'Structures: '+k);
           for(const k of ['relaypad','salvage','stabcase']) ok(S.extras.includes(k)&&INTEL_EXTRA[k],'Structures: '+k);
+          { const T=INTEL_TABS.find(t=>t.id==='terrain'), txt=k=>{ intelTab='terrain'; intelSel.terrain=T.extras.indexOf(k); buildIntel(); return document.querySelector('#intel-grid').textContent; };
+            ok(T&&['slabrock','mirrorpool','sappool','rockisland'].every(k=>T.extras.includes(k)&&INTEL_EXTRA[k]&&TERR_PIC[k]),'Terrain: four entries, each with its piece of map');
+            const F=TERRAIN_FX, s0=F.sap.heal; ok(txt('slabrock').includes('+'+F.rock.sight+' tiles')&&txt('mirrorpool').includes(Math.round(F.mirror.slow*100)+'%')&&txt('sappool').includes(s0+' HP/s'),'Terrain: the numbers on the cards'); F.sap.heal=9; ok(txt('sappool').includes('9 HP/s'),'Terrain: the numbers come from TERRAIN_FX'); F.sap.heal=s0;
+            let up=-9, lo=9; for(let t=0;t<14;t+=0.1){ const a=terrWalk('slabrock',t), b=terrWalk('mirrorpool',t); up=Math.max(up,a.h); lo=Math.min(lo,b.h); } ok(up>0.15&&lo<-0.2,'Terrain: the Trooper goes up on the rock and down in the pool');
+            terrFoe(0); const f=terrFoe(terrPiece('rockisland').hit); ok(f.k==='mirror'&&f.fire,'Terrain: the Scuttler is shot in the water round the rock');
+            const N=[...document.querySelectorAll('.note b')].map(b=>b.textContent); ok(['Slab rock','Mirror pools','Sap pools','Station ruins'].every(n=>N.includes(n)),'Field Manual: slab rock, pools and station ruins'); }
           { const I=INTEL_TABS.find(t=>t.id==='infra'), txt=k=>{ intelTab='infra'; intelSel.infra=I.extras.indexOf(k); buildIntel(); return document.querySelector('#intel-grid').textContent; };
             ok(I&&['piperun','manifold','rupturedmain','tanks','habwall','concwall'].every(k=>I.extras.includes(k)&&INTEL_EXTRA[k]&&INFRA_PIC[k]),'Infrastructure: six entries, each with its piece of map');
             ok(/pass over it/.test(txt('manifold'))&&['tanks','habwall','concwall'].every(k=>/stopped/.test(txt(k))),'Infrastructure: bullets and sight as in FIRE_BLOCK');

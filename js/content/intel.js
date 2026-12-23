@@ -7,6 +7,7 @@ const INTEL_TABS = [
   { id:'corps',  name:'Lunar Corps', units:['trooper','gunner','pyro','medic','engineer','scientist'] },
   { id:'struct', name:'Structures',  buildings:['hq','relay','sentry','barricade','lz','uplink','generator','chargesite','charge','medtent','terminal','door','wreck','rubble'], extras:['dropship','relaypad','salvage','stabcase'] },
   { id:'infra',  name:'Infrastructure', extras:['piperun','manifold','rupturedmain','tanks','habwall','concwall'] },   /* Kappa Station's pipes, tanks and walls (Dec 2026): part of the map, no buildings (maps/_structures.js) */
+  { id:'terrain', name:'Terrain', extras:['slabrock','mirrorpool','sappool','rockisland'] },   /* slab rock and pools (Dec 2026): part of the ground (maps/_relief.js), pictures in 21f-intel-terrain.js */
   { id:'swarm',  name:'Mycelium',       units:['crawler','drone','spitter','brute','seedling','bloater','husk','broodmother'], buildings:['hive','cocoon','membrane','shaft'], extras:['heart'] },
   { id:'other',  name:'Other',       units:['grazer'], extras:['herdbull','herdcalf','raiders'] }   /* the herd (Dec 2026): the cow is the unit, the bull and the calf are extras */,
   { id:'rogue',  name:'Rogue Strain', rogue:true },   /* the Osprey crew, strains and taint (31-rogue.js); always shown; until the Rogue campaign is open it holds only a lock, no entries */
@@ -94,6 +95,23 @@ const INTEL_EXTRA = {
   concwall:{ name:'Concrete Wall', role:'Kappa Station · wall', faction:'none', tags:['Cannot be destroyed'],
     desc:'Walls of pressed regolith, crumbled along the top, with bent rebar sticking out. They stand on their own or run on into the steel panels.',
     note:'Lower than a steel panel, but it still stops bullets and sight. A corner covers a squad from two sides.', stats:()=>infraStats('K','1×1 a stretch') },
+  /* Terrain: their pictures come from TERR_PIC (21f-intel-terrain.js), their numbers from TERRAIN_FX (07b-relief.js) */
+  slabrock:{ name:'Slab Rock', role:'Terrain · high ground', faction:'none', tags:['Walkable','No building on it'],
+    desc:'Low plates of cracked bedrock that break through the regolith in two steps. Your squad walks straight over them, and so does everything else.',
+    note:'The top is a good place for whoever has to see or shoot far. The Mycelium\'s Brood knows that too: a Spitter on a rock reaches further than you are used to.',
+    stats:()=>{ const F=TERRAIN_FX.rock; return [['Sight','+'+F.sight+' tiles'],['Range','+'+F.range+' tile'],['Close combat','sees further only'],['Size','2 or 4 tiles']]; } },
+  mirrorpool:{ name:'Mirror Pool', role:'Terrain · shallow water', faction:'none', tags:['Walkable, ankle deep','No building in it','Hypha does not grow here'],
+    desc:'Black, still water between crumbled banks and loose stones. On a clear mission the Earth and the stars shine in it.',
+    note:'Wading makes you slow, but so is whatever comes after you. Keep the pool between you and them. A Pyro\'s flames do not keep burning on it.',
+    stats:()=>{ const F=TERRAIN_FX.mirror; return [['Speed, everyone',Math.round(F.slow*100)+'%'],['Fire',F.quench?'goes out':'keeps burning'],['Acid',F.quench?'rinses off':'stays'],['Size','2 to 7 tiles']]; } },
+  sappool:{ name:'Sap Pool', role:'Terrain · Mycelium sap', faction:'none', tags:['Walkable, ankle deep','No building in it'],
+    desc:'What seeps out of the Mycelium gathers in hollows near its hives: a green, glowing soup with a slimy edge and roots that drink from it.',
+    note:'It slows your soldiers down and not the Mycelium\'s Brood, which heals in it, even faster than on the hypha. Lure it out before you fight.',
+    stats:()=>{ const F=TERRAIN_FX.sap; return [['Speed, soldiers',Math.round(F.slow*100)+'%'],['Speed, Brood',Math.round(F.brood*100)+'%'],['Heals the Brood',F.heal+' HP/s'],['Ground fire','does not catch']]; } },
+  rockisland:{ name:'Rock Island', role:'Terrain · slab rock in a pool', faction:'none', tags:['Walkable','No building on it'],
+    desc:'A slab of rock with water all the way round it.',
+    note:'Made to be held. From the top you see and shoot further, and whoever wants you off it has to wade through the pool first. Mind your own way out: you wade just as slowly.',
+    stats:()=>{ const R=TERRAIN_FX.rock, W=TERRAIN_FX.mirror; return [['Sight on top','+'+R.sight+' tiles'],['Range on top','+'+R.range+' tile'],['Speed in the water',Math.round(W.slow*100)+'%'],['Room for','a small squad']]; } },
   heart:{ name:'Her Seed', role:'Mission object · The Seed Wakes', faction:'swarm',
     desc:'A knot as big as a man, ripped out of the Matron\'s roots when the Osprey crew bled her, days before Dust killed her. Under its hard rind the core still pulses, and its sap carries the strain at its strongest. It slept in a freezer case until it went home to her lair and rooted there.',
     note:'In The Matron, Dust finds only its split husk. In Rogue job 8 the Heir grows out of it and leaves it behind when she flees: stand one of the crew on it and Devreese puts it in your blood (Ascension) before Dust comes down.',
