@@ -63,18 +63,18 @@ const GEO={}, MAT={};
 function v3Fogify(m,decal){
   m.customProgramCacheKey=()=>decal?'v3dec':'v3';   /* the two variants differ only inside the closure: without this three.js may hand the ground the program without decals (or a hull the one with) */
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,{ v3Fog:V3.u.fog, v3Size:V3.u.size, v3Lift:V3.u.lift, v3Dec:V3.u.dec, v3Top:V3.u.top, v3DecR:V3.u.decR });
-    sh.uniforms.v3Time=V3.u.time; sh.uniforms.v3Myc=V3.u.myc; sh.uniforms.v3Out=V3.u.out; sh.uniforms.v3Rego=V3.u.rego; sh.uniforms.v3LandCol=V3.u.landCol; sh.uniforms.v3Rel=V3.u.rel; sh.uniforms.v3MLift=V3.u.mlift; sh.uniforms.v3Holes=V3.u.holes;
-    sh.vertexShader=(decal?'#define V3_DECAL\nattribute float v3Pt; varying float v3Pv;\n':'')+sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 v3W; uniform sampler2D v3Fog; uniform vec2 v3Size;')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef V3_DECAL\n v3Pv=v3Pt; { vec4 wp0=modelMatrix*vec4(transformed,1.0); transformed.y+=texture2D(v3Fog,wp0.xz/v3Size).r*0.16; }\n#endif')
+    sh.uniforms.v3Time=V3.u.time; sh.uniforms.v3Myc=V3.u.myc; sh.uniforms.v3Out=V3.u.out; sh.uniforms.v3Rego=V3.u.rego; sh.uniforms.v3LandCol=V3.u.landCol; sh.uniforms.v3Rel=V3.u.rel; sh.uniforms.v3MLift=V3.u.mlift; sh.uniforms.v3Holes=V3.u.holes; if(decal){ sh.uniforms.v3RockA={ value:new THREE.Vector4(...ROCK3D.shade,ROCK_FOOT.dust) }; sh.uniforms.v3RockB={ value:new THREE.Vector3(...ROCK3D.dust) }; }
+    sh.vertexShader=(decal?'#define V3_DECAL\nattribute float v3Pt; varying float v3Pv; attribute vec2 v3Rk; varying vec2 v3Rkv; varying vec3 v3Rn;\n':'')+sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 v3W; uniform sampler2D v3Fog; uniform vec2 v3Size;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef V3_DECAL\n v3Pv=v3Pt; v3Rkv=v3Rk; v3Rn=normal; { vec4 wp0=modelMatrix*vec4(transformed,1.0); transformed.y+=texture2D(v3Fog,wp0.xz/v3Size).r*0.16; }\n#endif')
       .replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\n v3W=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;\n#else\n v3W=(modelMatrix*vec4(transformed,1.0)).xyz;\n#endif');
-    sh.fragmentShader=(decal?'#define V3_DECAL\n':'')+sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 v3W; uniform sampler2D v3Fog; uniform vec2 v3Size; uniform vec2 v3Lift; uniform sampler2D v3Dec; uniform sampler2D v3Top; uniform vec4 v3DecR; uniform float v3Time; uniform vec4 v3Out; uniform sampler2D v3Rego; uniform vec3 v3LandCol; uniform float v3Rel; uniform float v3MLift;'+(decal?V3_MYC_GLSL+'\nvarying float v3Pv; uniform vec4 v3Holes[8];':''))
-      .replace('#include <map_fragment>','#include <map_fragment>\n#ifdef V3_DECAL\n if(v3Pv<0.5){ for(int i=0;i<8;i++){ if(v3Holes[i].z>0.0&&distance(v3W.xz,v3Holes[i].xy)<v3Holes[i].z) discard; } }   /* an impact crater lies here: its own patch shows the bowl (33c) */\n { vec2 o2=max(vec2(0.0),max(-v3W.xz,v3W.xz-v3Size)); float ko=smoothstep(0.3,v3Out.w,length(o2))*v3Out.z; if(ko>0.0) diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(v3Rego,v3W.xz/7.0).rgb*v3LandCol,ko); }\n#endif')
+    sh.fragmentShader=(decal?'#define V3_DECAL\n':'')+sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 v3W; uniform sampler2D v3Fog; uniform vec2 v3Size; uniform vec2 v3Lift; uniform sampler2D v3Dec; uniform sampler2D v3Top; uniform vec4 v3DecR; uniform float v3Time; uniform vec4 v3Out; uniform sampler2D v3Rego; uniform vec3 v3LandCol; uniform float v3Rel; uniform float v3MLift;'+(decal?V3_MYC_GLSL+V3_ROCK_GLSL+'\nvarying float v3Pv; uniform vec4 v3Holes[8];':''))
+      .replace('#include <map_fragment>','#include <map_fragment>\n#ifdef V3_DECAL\n if(v3Pv<0.5){ for(int i=0;i<8;i++){ if(v3Holes[i].z>0.0&&distance(v3W.xz,v3Holes[i].xy)<v3Holes[i].z) discard; } }   /* an impact crater lies here: its own patch shows the bowl (33c) */\n { vec2 o2=max(vec2(0.0),max(-v3W.xz,v3W.xz-v3Size)); float ko=smoothstep(0.3,v3Out.w,length(o2))*v3Out.z; if(ko>0.0) diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(v3Rego,v3W.xz/7.0).rgb*v3LandCol,ko); }\n diffuseColor.rgb=v3Rock(diffuseColor.rgb,v3W);\n#endif')
       .replace('#include <dithering_fragment>',`#include <dithering_fragment>
  vec4 v3f=texture2D(v3Fog,v3W.xz/v3Size);
  #ifdef V3_DECAL
  { vec2 o2=max(vec2(0.0),max(-v3W.xz,v3W.xz-v3Size)); float ko=smoothstep(0.0,v3Out.y,length(o2))*v3Out.z; v3f.a=mix(v3f.a,v3Out.x,ko); v3f.rg*=1.0-ko; gl_FragColor.rgb=mix(gl_FragColor.rgb,max(vec3(0.0),(gl_FragColor.rgb-0.3)*v3Rel+0.3),ko); }   /* the rock border outside the map: from the map's own darkness to that of the land outside */
  vec2 v3d=(v3W.xz-v3DecR.xy)/v3DecR.zw;
- if(v3d.x>0.0&&v3d.y>0.0&&v3d.x<1.0&&v3d.y<1.0){ vec4 dc=texture2D(v3Dec,vec2(v3d.x,1.0-v3d.y)); gl_FragColor.rgb=mix(gl_FragColor.rgb,dc.rgb,dc.a); }
+ if(v3d.x>0.0&&v3d.y>0.0&&v3d.x<1.0&&v3d.y<1.0){ vec4 dc=texture2D(v3Dec,vec2(v3d.x,1.0-v3d.y)); dc.a*=1.0-smoothstep(0.55,1.0,v3W.y-v3Rkv.y)*smoothstep(0.3,0.9,v3Rkv.x); gl_FragColor.rgb=mix(gl_FragColor.rgb,dc.rgb,dc.a); }   /* the painted layer stops part way up a rock face (it would be drawn out into stripes) */
  #endif
  gl_FragColor.rgb=gl_FragColor.rgb*(1.0+v3Lift.x*v3f.g)+v3Lift.y*v3f.g;
  #ifndef V3_DECAL
@@ -143,7 +143,7 @@ function v3BuildTerrain(){
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const tx=x-V3B, ty=y-V3B, ch=at(tx,ty); let h=tileH(ch);
     if(ch===':'){ let s=0,n=0; for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){ const c=at(tx+i,ty+j); if(c!==':'&&TILE_DEF[c]&&TILE_DEF[c].walk){ s+=tileH(c); n++; } } h=n?s/n:0; }
     th[y*W+x]=h; }
-  const hv=new Float32Array(NX*NZ), rockish=c=>c==='#'||c==='^'||c==='*'||c==='%';
+  const hv=new Float32Array(NX*NZ), rockish=c=>c==='#'||c==='^'||c==='*'||c==='%', E=m.edge, rk=new Float32Array(NX*NZ*2);
   for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){
     const cs=i%V3S?[Math.floor(i/V3S)]:[i/V3S-1,i/V3S], rs=j%V3S?[Math.floor(j/V3S)]:[j/V3S-1,j/V3S];
     let s=0,n=0,allRock=true;
@@ -151,6 +151,7 @@ function v3BuildTerrain(){
     let h=s/n; if(allRock) h+=(hash2(i,j,11)-0.35)*VIEW3D.rockNoise;
     if(m.craters&&m.craters.length){ let flat=true; for(const y of rs) for(const x of cs) if(CRATER_GROUND[at(clamp(x,0,W-1)-V3B,clamp(y,0,H-1)-V3B)]!==1) flat=false;   /* the bigger craters sink the ground a little (_craters.js) */
       if(flat) h+=craterDip(m.craters,i/V3S-V3B,j/V3S-V3B); }
+    const re=E&&v3RockHeight(E,i/V3S-V3B,j/V3S-V3B,(tx,ty)=>th[clamp(ty+V3B,0,H-1)*W+clamp(tx+V3B,0,W-1)],(hash2(i,j,11)-0.35)*VIEW3D.rockNoise); if(re){ h=re.h; rk[(j*NX+i)*2]=1; rk[(j*NX+i)*2+1]=re.g; }   /* the foot of the rock (33j) */
     hv[j*NX+i]=h; }
   V3.hv=hv; V3.NX=NX; V3.NZ=NZ;
   const pos=new Float32Array(NX*NZ*3), uv=new Float32Array(NX*NZ*2);
@@ -159,6 +160,7 @@ function v3BuildTerrain(){
   const idx=new Uint32Array((NX-1)*(NZ-1)*6); let p=0;
   for(let j=0;j<NZ-1;j++) for(let i=0;i<NX-1;i++){ const a=j*NX+i, b=a+1, c=a+NX, d=c+1; idx[p++]=a; idx[p++]=c; idx[p++]=b; idx[p++]=b; idx[p++]=c; idx[p++]=d; }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setIndex(new THREE.BufferAttribute(idx,1)); g.computeVertexNormals();
+  g.setAttribute('v3Rk',new THREE.BufferAttribute(rk,2));   /* beside a rock face (1), and how high the ground at its foot is */
   g.setAttribute('v3Pt',new THREE.BufferAttribute(new Float32Array(NX*NZ),1));   /* 0: the ground itself (it gets holes where an impact crater lies), 1: a crater's patch */
   const tex=new THREE.CanvasTexture(m.ground); tex.magFilter=THREE.NearestFilter; tex.anisotropy=4; tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
   const mesh=new THREE.Mesh(g,v3Fogify(new THREE.MeshLambertMaterial({ map:tex }),true)); mesh.receiveShadow=true; mesh.castShadow=true;
@@ -169,6 +171,7 @@ function v3BuildTerrain(){
     for(const [x,y] of cr) for(let q=0;q<3;q++){ const px=x+0.2+hash2(x,y,q)*0.6, pz=y+0.2+hash2(y,x,q+5)*0.6, hh=0.6+hash2(x+q,y,3)*1.0;
       o.position.set(px,v3H(px,pz)+hh*0.4,pz); o.rotation.set((hash2(x,y,q+9)-0.5)*0.6,hash2(x,y,q)*6,(hash2(y,x,q+2)-0.5)*0.6); o.scale.set(0.15+hash2(x,y,q+4)*0.1,hh,0.15); o.updateMatrix(); im.setMatrixAt(k++,o.matrix); }
     im.castShadow=true; V3.g.add(im); }
+  v3RockStones(m);
   V3.fogData=new Uint8Array(m.w*m.h*4); const ft=new THREE.DataTexture(V3.fogData,m.w,m.h,THREE.RGBAFormat); ft.magFilter=ft.minFilter=THREE.LinearFilter; ft.needsUpdate=true;
   V3.u.fog.value=ft; V3.u.size.value.set(m.w,m.h);
 }

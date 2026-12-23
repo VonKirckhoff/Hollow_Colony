@@ -221,6 +221,11 @@ Bovenaan zie je **Salvage**, **Supply**, **Troops** (aantal eigen eenheden op he
 - Een soldaat of Sentry Gun kiest geen doelwit achter de rots; staat zijn doelwit erachter, dan zoekt hij een ander. Geef je zelf een aanvalsbevel op iets achter de rots, dan loopt hij eromheen tot hij vrij kan schieten.
 - Code: `fireBlocked` en `FIRE_BLOCK` in js/engine/08-combat.js.
 
+### De voet van de rots (dec 2026)
+- Waar de grond overgaat in **hoge rots** (`#`, `^`, `*`) loopt de rand niet langer langs de tegels: hij slingert een beetje, hoeken zijn afgerond, stof hoopt zich op tegen de wand en er liggen losse stenen. In 3D heeft de wand lagen en barsten.
+- Enkel beeld: lopen, schieten, zicht en bouwen gaan nog altijd per tegel. Op platen, landingsplekken en hellingen steekt de rots niet uit.
+- Instellen met `ROCK_FOOT` (`js/content/maps/_rockfoot.js`, ook in het dev-paneel bij Effects): `wander` (slingeren), `rough` (kartels), `apron`/`reach`/`dust` (stof), `boulders`/`slabs`/`pebbles` (stenen). Het geldt voor elke kaart, ook voor eigen kaarten en in de Kaarteditor. De 3D staat in `33j-view3d-rockfoot.js`. Test: `tools/tests/rockfoot.py`.
+
 ### Zicht: rots beperkt wat je ziet (nov 2026)
 - Dezelfde rotswanden (`#`, `^`, `*`, `%`) houden ook het **zicht** tegen, in 2D en in 3D. Wat achter een wand ligt, blijft in de mist tot iemand eromheen kijkt; de wand zelf zie je wel.
 - Over een **kraterrand** kijk je heen. Vanop het **plateau** (`&`) kijk je over de klifrand naar beneden; van beneden zie je niet naar boven.

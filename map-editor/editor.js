@@ -120,14 +120,20 @@ function markerGlyph(ch,x,y,z){
   ctx.restore();
 }
 /* the whole ground as the game paints it, bigger craters (O, @) included: built again only when the map changed */
-let GROUND=null;
+let GROUND=null, FOOT_KEPT=new Map();
 function groundCanvas(){ if(GROUND&&GROUND.w===S.w&&GROUND.h===S.h&&!GROUND.dirty) return GROUND.c;
   const c=(GROUND&&GROUND.w===S.w&&GROUND.h===S.h)?GROUND.c:document.createElement('canvas'); c.width=S.w*16; c.height=S.h*16; const x=c.getContext('2d');
   const tileOf=(X,Y)=>{ if(X<0||Y<0||X>=S.w||Y>=S.h) return '#'; const ch=S.g[Y][X]; return isMarker(ch)?(ch==='R'?'=':'.'):ch; };
   for(let y=0;y<S.h;y++) for(let X=0;X<S.w;X++) x.drawImage(TEX[tileOf(X,y)][(hash2(X,y,5)*4)|0],X*16,y*16);
+  const E=rockEdge(tileOf,S.w,S.h), at=[]; { const img=x.getImageData(0,0,c.width,c.height), D=img.data, W=c.width*4;   /* the foot of the high rock; tiles whose surroundings did not change are kept from the last time */
+    const all=new Map(), fresh=[]; rockFootPaint(D,c.width,c.height,16,E,(tx,ty)=>{ let k=tx+','+ty+':'; for(let j=-2;j<3;j++) for(let i=-2;i<3;i++) k+=tileOf(tx+i,ty+j); const o=FOOT_KEPT.get(k); if(!o){ fresh.push([tx,ty,k]); return false; } all.set(k,o); at.push([tx,ty,o]); return true; });
+    for(const [tx,ty,k] of fresh){ const o=new Uint8ClampedArray(1024); for(let j=0;j<16;j++){ const p=(ty*16+j)*W+tx*64; o.set(D.subarray(p,p+64),j*64); } all.set(k,o); }
+    for(const [tx,ty,o] of at) for(let j=0;j<16;j++) D.set(o.subarray(j*64,j*64+64),(ty*16+j)*W+tx*64);
+    FOOT_KEPT=all; x.putImageData(img,0,0); }
   const spots=craterSpots((X,Y)=>S.g[Y][X],S.w,S.h);
   if(spots.length){ const img=x.getImageData(0,0,c.width,c.height); craterPaint(img.data,c.width,c.height,16,tileOf,spots); x.putImageData(img,0,0); }
   const rel=S.relief=reliefMake((X,Y)=>S.g[Y][X],tileOf,S.w,S.h); if(rel){ const img=x.getImageData(0,0,c.width,c.height); reliefPaint(img.data,c.width,c.height,16,tileOf,rel,true); x.putImageData(img,0,0); }   /* slab rock and pools */
+  { const img=x.getImageData(0,0,c.width,c.height); rockStonePaint(img.data,c.width,c.height,16,rockStones(E)); x.putImageData(img,0,0); }   /* loose stones at the foot of the rock */
   if(S.g.some(r=>r.some(ch=>STRUCT_CH[ch]))) structPaint(x,structLayout((X,Y)=>S.g[Y][X],S.w,S.h));   /* pipes and walls, as the game paints them */
   GROUND={ c, w:S.w, h:S.h, dirty:false }; return c; }
 function draw(){

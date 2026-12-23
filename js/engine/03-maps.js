@@ -92,8 +92,6 @@ function renderGround(m){
       } else if(rockish(ch)){
         const base = ch==='^' ? 26 : 36; const v=base + (n2*10|0) + (n>0.93?10:0);
         r=v; g=v; b=v+8;
-        if(!rockish(up) && j<3){ r+=34-j*8; g+=34-j*8; b+=40-j*8; }
-        if(!rockish(dn) && j>12){ r-=8; g-=8; b-=6; }
         if(ch==='*'){ const cx=Math.abs(i-8)+Math.abs(j-9); if(cx<5 && ((i+j)%3!==0)){ const t=hash2(tx,ty,1)>0.5; r=t?142:86; g=t?108:226; b=t?240:206; if(cx<2){r+=60;g+=30;b+=10;} } }
       } else {
         let base=[70,72,82];
@@ -108,7 +106,6 @@ function renderGround(m){
         if(ch==='~' && ((i+j*2+tx*3)%11===0)){ r+=30; g+=30; b+=24; }
         if(ch==='='){ if(i===0||j===0){ r-=16; g-=16; b-=14; } if((i===3||i===12)&&(j===3||j===12)){ r+=40; g+=40; b+=40; } }
         if(ch==='o'){ const dx=i-7.5, dy=j-7.5, rr=Math.sqrt(dx*dx+dy*dy); if(rr<6.5){ const shade = dy<0 ? -14 : 8; r+=shade; g+=shade; b+=shade; } if(rr>=5.5&&rr<7) { r+=dy<0?14:-10; g+=dy<0?14:-10; b+=dy<0?14:-10; } }
-        if(rockish(up) && j<4){ r-=22-j*5; g-=22-j*5; b-=18-j*4; }
         if(up==='%'){ const k=Math.max(0,44-j*4); r-=k; g-=k; b-=k*0.85; }   // long cliff shadow on the ground below
         if(ch==='&' && (tileAt(m,tx-1,ty)==='%'||tileAt(m,tx+1,ty)==='%') && (i<2||i>13)){ r+=10; g+=10; b+=8; }
         if(up===')'){ const k=ch==='_'?Math.max(0,30-j*3):Math.max(0,18-j*5); r-=k; g-=k; b-=k*0.8; }   // the rim casts a shadow
@@ -118,6 +115,7 @@ function renderGround(m){
       put(px,py,clamp(r,0,255),clamp(g,0,255),clamp(b,0,255));
     }
   }
+  m.edge=m.edge||rockEdge((X,Y)=>tileAt(m,X,Y),m.w,m.h); rockFootPaint(d,m.w*S,m.h*S,S,m.edge); m.stones=m.stones||rockStones(m.edge);   /* the foot of the rock (_rockfoot.js) */
   m.craters=m.craters||craterSpots((X,Y)=>tileAt(m,X,Y),m.w,m.h);   /* the bigger craters O and @ (_craters.js) */
   if(m.craters.length) craterPaint(d,m.w*S,m.h*S,S,(X,Y)=>tileAt(m,X,Y),m.craters);
   if(m.relief) reliefPaint(d,m.w*S,m.h*S,S,(X,Y)=>tileAt(m,X,Y),m.relief,false);
@@ -128,9 +126,9 @@ function renderGround(m){
   return c;
 }
 /* the 2D map's ground with the structures painted on (the 3D view keeps the bare ground: it builds the structures as models, 33g) */
-function renderGround2d(m){ if(!m.struct&&!m.relief) return m.ground; const [c,x]=pxCtx(m.ground.width,m.ground.height); x.drawImage(m.ground,0,0); paintOver2d(x,m); return c; }
+function renderGround2d(m){ if(!m.struct&&!m.relief&&!(m.stones&&m.stones.length)) return m.ground; const [c,x]=pxCtx(m.ground.width,m.ground.height); x.drawImage(m.ground,0,0); paintOver2d(x,m); return c; }
 /* what only the 2D ground shows: light and water on the slab rock and pools (in 3D the scene does that), the pipes and walls */
-function paintOver2d(x,m){ if(m.relief){ const S=m.ground.width/m.w, img=x.getImageData(0,0,m.ground.width,m.ground.height), at=(X,Y)=>tileAt(m,X,Y); reliefPaint(img.data,img.width,img.height,S,at,m.relief,true); x.putImageData(img,0,0); } if(m.struct) structPaint(x,m.struct); }
+function paintOver2d(x,m){ const st=m.stones&&m.stones.length; if(m.relief||st){ const S=m.ground.width/m.w, img=x.getImageData(0,0,m.ground.width,m.ground.height), at=(X,Y)=>tileAt(m,X,Y); if(m.relief) reliefPaint(img.data,img.width,img.height,S,at,m.relief,true); if(st) rockStonePaint(img.data,img.width,img.height,S,m.stones); x.putImageData(img,0,0); } if(m.struct) structPaint(x,m.struct); }
 function renderMini(m){ const [c,x]=pxCtx(m.w,m.h,true);
   for(let y=0;y<m.h;y++) for(let X=0;X<m.w;X++){ x.fillStyle=TILE_DEF[m.tiles[y*m.w+X]].mm; x.fillRect(X,y,1,1); }
   if(m.relief) for(let i=0;i<m.relief.tiles.length;i++){ const t=m.relief.tiles[i]; if(t){ x.fillStyle=t===1?'#6c6a70':t===2?'#232a40':'#4f8a3c'; x.fillRect(i%m.w,Math.floor(i/m.w),1,1); } }
