@@ -15,6 +15,9 @@ with sync_playwright() as p:
         ok(off/n>0.05&&off/n<0.3&&!plate&&centre<n/16*0.02,id+': the edge leaves the tile line ('+Math.round(off/n*100)+'%), never over plating, hardly ever over the middle of a free tile ('+centre+')');
         ok(s.length>100&&!onTile&&!big,id+': '+s.length+' stones, all beside the rock on open ground');
         const again=rockStones(E); ok(JSON.stringify(again)===JSON.stringify(s),id+': the same every time');
+        { let mix=0, line=0, inner=0, bad=0; const P=E.patch, px=m.ground.getContext('2d').getImageData(0,0,m.ground.width,m.ground.height).data, warm=(X,Y)=>{ let s=0; for(let j=0;j<4;j++) for(let i=0;i<4;i++){ const k=((Y+j)*m.ground.width+X+i)*4; s+=px[k]-px[k+2]; } return s/16; };   /* dust is warmer (red over blue) than regolith */
+          for(let y=1;y<m.h-1;y++) for(let x=1;x<m.w-1;x++){ const c=tileAt(m,x,y); if(P.near(x,y)&&!PATCH_ON[c]) bad++; if(c!==','||tileAt(m,x+1,y)!=='.'||!P.near(x,y)) continue; line++; let a=0; for(let j=0;j<4;j++) if(Math.abs(warm(x*16+11,y*16+j*4)-warm(x*16+17,y*16+j*4))>12) a++; if(a>=3) mix++; }
+          ok(!bad&&line>5&&mix/line<0.35,id+': dust no longer stops at the tile line ('+mix+' of '+line+' tiles still do)'); }
         ok(m.walk.every((w,i)=>!ROCK_CH[m.tiles[i]]||!w),id+': rock tiles stay closed'); }
       return out; }""")
     for mid,x,y in (('dust-landing',25,49),('high-ground',30,30),('burn-the-brood',36,5)):

@@ -126,7 +126,7 @@ function groundCanvas(){ if(GROUND&&GROUND.w===S.w&&GROUND.h===S.h&&!GROUND.dirt
   const tileOf=(X,Y)=>{ if(X<0||Y<0||X>=S.w||Y>=S.h) return '#'; const ch=S.g[Y][X]; return isMarker(ch)?(ch==='R'?'=':'.'):ch; };
   for(let y=0;y<S.h;y++) for(let X=0;X<S.w;X++) x.drawImage(TEX[tileOf(X,y)][(hash2(X,y,5)*4)|0],X*16,y*16);
   const E=rockEdge(tileOf,S.w,S.h), at=[]; { const img=x.getImageData(0,0,c.width,c.height), D=img.data, W=c.width*4;   /* the foot of the high rock; tiles whose surroundings did not change are kept from the last time */
-    const all=new Map(), fresh=[]; rockFootPaint(D,c.width,c.height,16,E,(tx,ty)=>{ let k=tx+','+ty+':'; for(let j=-2;j<3;j++) for(let i=-2;i<3;i++) k+=tileOf(tx+i,ty+j); const o=FOOT_KEPT.get(k); if(!o){ fresh.push([tx,ty,k]); return false; } all.set(k,o); at.push([tx,ty,o]); return true; });
+    const all=new Map(), fresh=[]; rockFootPaint(D,c.width,c.height,16,E,(tx,ty)=>{ let k=tx+','+ty+':'; for(let j=-3;j<4;j++) for(let i=-3;i<4;i++) k+=tileOf(tx+i,ty+j); const o=FOOT_KEPT.get(k); if(!o){ fresh.push([tx,ty,k]); return false; } all.set(k,o); at.push([tx,ty,o]); return true; });
     for(const [tx,ty,k] of fresh){ const o=new Uint8ClampedArray(1024); for(let j=0;j<16;j++){ const p=(ty*16+j)*W+tx*64; o.set(D.subarray(p,p+64),j*64); } all.set(k,o); }
     for(const [tx,ty,o] of at) for(let j=0;j<16;j++) D.set(o.subarray(j*64,j*64+64),(ty*16+j)*W+tx*64);
     FOOT_KEPT=all; x.putImageData(img,0,0); }
