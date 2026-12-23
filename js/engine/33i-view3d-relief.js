@@ -15,7 +15,7 @@ const RELIEF3D = {
 };
 const RF3_WAKES=14;
 const RF3_VS=`varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const RF3_FS=`varying vec3 vW; uniform float uT,uLum,uWave,uEarth,uGlow; uniform vec4 uWk[${RF3_WAKES}]; uniform sampler2D uDep,v3Fog,uSky; uniform vec2 v3Size,uE; uniform vec4 uRt; uniform float uSpan; uniform vec3 uOrg;
+const RF3_FS=`varying vec3 vW; uniform float uT,uLum,uWave,uEarth,uGlow; uniform vec4 uWk[${RF3_WAKES}]; uniform sampler2D uDep,v3Fog,uSky; uniform vec2 v3Size,uE; uniform vec4 uRt; uniform float uSpan; uniform vec4 uShot; uniform vec3 uOrg;
  float h1(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
  float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
  float fb(vec2 p){ return vn(p)*0.6+vn(p*2.3+4.0)*0.4; }
@@ -30,7 +30,9 @@ const RF3_FS=`varying vec3 vW; uniform float uT,uLum,uWave,uEarth,uGlow; uniform
   float fr=0.05+0.95*pow(1.0-max(dot(v,n),0.0),4.0), sp=pow(max(dot(r,normalize(vec3(-0.5,0.75,-0.28))),0.0),90.0), edge=1.0-smoothstep(0.0,0.035,d); vec3 c, g=vec3(0.0); float a;
   #ifdef MIRROR
   c=vec3(0.018,0.024,0.045); vec2 E=r.xz/max(r.y,0.15)-uE, S=vec2(dot(E,uRt.xy),dot(E,uRt.zw))/uSpan;   /* the piece of sky this drop of water shows: across, and up (towards you) */
-  float far=1.0-smoothstep(0.8,1.0,max(abs(S.x),abs(S.y))); vec3 sk=texture2D(uSky,S*0.5+0.5).rgb*far; g+=sk*uEarth; c*=1.0-min(1.0,max(sk.r,max(sk.g,sk.b))*2.0);
+  float far=1.0-smoothstep(0.8,1.0,max(abs(S.x),abs(S.y))); vec3 sk=texture2D(uSky,S*0.5+0.5).rgb*far;
+  if(uShot.x>0.0){ float az=uShot.y-atan(r.x,r.z); az=atan(sin(az),cos(az)); vec2 A=vec2(az,asin(clamp(r.y,-1.0,1.0))-uShot.z)/uShot.w;   /* the opening and closing shot: a true mirror of the sky that stands behind it */
+    sk=mix(sk,texture2D(uSky,A*0.5+0.5).rgb*(1.0-smoothstep(0.8,1.0,max(abs(A.x),abs(A.y)))),uShot.x); fr*=1.0-0.85*uShot.x; } g+=sk*uEarth; c*=1.0-min(1.0,max(sk.r,max(sk.g,sk.b))*2.0);
   c+=vec3(0.3,0.34,0.45)*fr; a=0.94; c=mix(c,vec3(0.27,0.29,0.37),edge*0.6); g*=1.0-edge*0.6; c+=sp*vec3(1.0,0.93,0.8);
   #else
   float f=fb(p*3.0+vec2(uT*0.12,-uT*0.09)); c=mix(vec3(0.12,0.22,0.09),vec3(0.3,0.5,0.16),f);
@@ -56,7 +58,7 @@ function v3ReliefBuild(){ V3.pools=[]; V3.hazeGeo=null; const L=G.map.relief; if
   for(let k=0;k<P.count;k++) if(sunk[k]) P.setY(k,P.getY(k)-0.7); P.needsUpdate=true; }
 function v3PoolBuild(q){ const N=q.N, D=new Uint8Array(N*N*4); for(let k=0;k<N*N;k++){ D[k*4]=q.K[k]>0.6?0:clamp((-RELIEF.level-q.H[k])/0.4*255,0,255); D[k*4+3]=255; }
   const T=new THREE.DataTexture(D,N,N,THREE.RGBAFormat); T.magFilter=T.minFilter=THREE.LinearFilter; T.needsUpdate=true; const w=(N-1)/RELIEF_G*N/(N-1);   /* the grid's points are the texels' middles */
-  const u={ uT:{value:0}, uLum:{value:1}, uWave:{value:1}, uEarth:{value:1}, uGlow:{value:1}, uWk:{value:Array.from({length:RF3_WAKES},()=>new THREE.Vector4())}, uDep:{value:T}, v3Fog:V3.u.fog, v3Size:V3.u.size, uE:{value:new THREE.Vector2()}, uSky:{value:null}, uRt:{value:new THREE.Vector4(1,0,0,1)}, uSpan:{value:1}, uOrg:{value:new THREE.Vector3(q.x-q.half-0.5/RELIEF_G,q.y-q.half-0.5/RELIEF_G,w)} };
+  const u={ uT:{value:0}, uLum:{value:1}, uWave:{value:1}, uEarth:{value:1}, uGlow:{value:1}, uWk:{value:Array.from({length:RF3_WAKES},()=>new THREE.Vector4())}, uDep:{value:T}, v3Fog:V3.u.fog, v3Size:V3.u.size, uE:{value:new THREE.Vector2()}, uSky:{value:null}, uRt:{value:new THREE.Vector4(1,0,0,1)}, uSpan:{value:1}, uShot:{value:new THREE.Vector4(0,0,0,1)}, uOrg:{value:new THREE.Vector3(q.x-q.half-0.5/RELIEF_G,q.y-q.half-0.5/RELIEF_G,w)} };
   const mt=new THREE.ShaderMaterial({ uniforms:u, defines:q.liquid==='mirror'?{ MIRROR:1 }:{}, vertexShader:RF3_VS, fragmentShader:RF3_FS, transparent:true, depthWrite:false });
   const o=new THREE.Mesh(new THREE.PlaneGeometry(q.half*2-0.1,q.half*2-0.1).rotateX(-Math.PI/2),mt); o.position.set(q.x,v3HBase(q.x,q.y)-RELIEF.level,q.y); o.renderOrder=1; o.raycast=()=>{}; o.name='pool'; V3.fxg.add(o); V3.pools.push({ q, o, u });
   for(const R of reliefRoots(q)){ const pts=R.map(([x,z])=>new THREE.Vector3(q.x+x,v3HBase(q.x+x,q.y+z)+Math.max(reliefGrid(q,q.H,q.x+x,q.y+z),-RELIEF.level-0.03)+0.01,q.y+z)); if(R.some(([x,z])=>!RELIEF_OK[tileAt(G.map,Math.floor(q.x+x),Math.floor(q.y+z))])) continue;
@@ -82,9 +84,9 @@ function rf3Sky(){ const key=skyViewKey(); if(!key) return null; const v=SKY_VIE
   if(ecl){ x.globalCompositeOperation='lighter'; x.globalAlpha=0.75; put(SKY.pic.flames1,SKY_ECL.flames); if(SKY.pic.flames2){ x.globalAlpha=0.5; put(SKY.pic.flames2,SKY_ECL.flames); } x.globalAlpha=0.85; put(SKY.pic.burst,1,R*1.6,N/2+Math.cos(-0.75)*R,N/2+Math.sin(0.75)*R); }
   const t=new THREE.CanvasTexture(c); t.key=key; t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; return RF3_SKY[id]=t; }
 /* every frame: time, light, the rings of the walkers, and where the Earth shines (it follows the camera half-way, so every mirror pool shows it from any side) */
-function v3ReliefTick(now){ if(!V3.pools||!V3.pools.length) return; const C=RELIEF3D, cam=V3.cam.position, dark=!!G.mission.dark, look=V3.look||{x:cam.x,z:cam.z-1}, qOf=(x,z)=>{ const y=Math.max(1,cam.y); return [(x-cam.x)/y,(z-cam.z)/y]; }, ql=qOf(look.x,look.z), sky=V3.pools.some(p=>p.q.liquid==='mirror')?rf3Sky():null, ax=cam.x-look.x, az=cam.z-look.z, al=Math.hypot(ax,az)||1, sx=ax/al, sz=az/al, fire=sky&&sky.key==='C'?0.92+0.08*Math.sin(now/1000*1.3)+0.04*Math.sin(now/1000*11):1;
+function v3ReliefTick(now){ if(!V3.pools||!V3.pools.length) return; const C=RELIEF3D, cam=V3.cam.position, dark=!!G.mission.dark, look=V3.look||{x:cam.x,z:cam.z-1}, qOf=(x,z)=>{ const y=Math.max(1,cam.y); return [(x-cam.x)/y,(z-cam.z)/y]; }, ql=qOf(look.x,look.z), sky=V3.pools.some(p=>p.q.liquid==='mirror')?rf3Sky():null, ax=cam.x-look.x, az=cam.z-look.z, al=Math.hypot(ax,az)||1, sx=ax/al, sz=az/al, low=SKY.shot&&SKY.dir&&SKY.group&&SKY.group.visible?clamp((38-Math.atan2(cam.y,al)*180/Math.PI)/14,0,1):0, fire=sky&&sky.key==='C'?0.92+0.08*Math.sin(now/1000*1.3)+0.04*Math.sin(now/1000*11):1;
   for(const {q,o,u} of V3.pools){ o.visible=Math.hypot(q.x-look.x,q.y-look.z)<VIEW3D.dist*2.2+q.half+6; if(!o.visible) continue;
-    u.uT.value=(now/1000)%1000; u.uLum.value=dark?C.darkWater:1; u.uWave.value=C.waves; u.uSky.value=sky; u.uEarth.value=sky?C.earth*fire:0; u.uSpan.value=C.skyDeg/2/C.skyScale; u.uRt.value.set(sz,-sx,sx,sz);   /* across and towards the camera: the Earth stands upside down in the water, as in a real mirror, from any side */ u.uGlow.value=C.glow; const k=qOf(q.x,q.y); const oa=q.rock?0.16:0.03, ot=q.rock?0.22:0;   /* beside the rock, on the right in front, however you turn the camera */ u.uE.value.set(k[0]*0.65+ql[0]*0.35+oa*sz+ot*sx,k[1]*0.65+ql[1]*0.35-oa*sx+ot*sz);
+    u.uT.value=(now/1000)%1000; u.uLum.value=dark?C.darkWater:1; u.uWave.value=C.waves; u.uSky.value=sky; if(low) u.uShot.value.set(low,Math.atan2(SKY.dir.x,SKY.dir.z),Math.asin(SKY.dir.y),C.skyDeg/2*Math.PI/180); else u.uShot.value.x=0; u.uEarth.value=sky?C.earth*fire:0; u.uSpan.value=C.skyDeg/2/C.skyScale; u.uRt.value.set(sz,-sx,sx,sz);   /* across and towards the camera: the Earth stands upside down in the water, as in a real mirror, from any side */ u.uGlow.value=C.glow; const k=qOf(q.x,q.y); const oa=q.rock?0.16:0.03, ot=q.rock?0.22:0;   /* beside the rock, on the right in front, however you turn the camera */ u.uE.value.set(k[0]*0.65+ql[0]*0.35+oa*sz+ot*sx,k[1]*0.65+ql[1]*0.35-oa*sx+ot*sz);
     let n=0; for(let i=WAKES.length-1;i>=0&&n<RF3_WAKES;i--){ const w=WAKES[i], x=w.x/TILE, z=w.y/TILE, a=G.time-w.t; if(w.g!==G||a<0||Math.abs(x-q.x)>q.half||Math.abs(z-q.y)>q.half) continue; u.uWk.value[n++].set(x,z,a,w.k); }
     for(;n<RF3_WAKES;n++) u.uWk.value[n].w=0; } }
 /* a ring on the ground lies on the highest point under it: over the rock's steps, and on top of the water */
