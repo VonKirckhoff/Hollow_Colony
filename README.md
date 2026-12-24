@@ -224,7 +224,8 @@ Bovenaan zie je **Salvage**, **Supply**, **Troops** (aantal eigen eenheden op he
 ### De voet van de rots (dec 2026)
 - Waar de grond overgaat in **hoge rots** (`#`, `^`, `*`) loopt de rand niet langer langs de tegels: hij slingert een beetje, hoeken zijn afgerond, stof hoopt zich op tegen de wand en er liggen losse stenen. In 3D heeft de wand lagen en barsten.
 - Enkel beeld: lopen, schieten, zicht en bouwen gaan nog altijd per tegel. Op platen, landingsplekken en hellingen steekt de rots niet uit.
-- **Bruin stof** (`,`) en **ijs** (`~`) lopen ook uit in plaats van te stoppen op de tegellijn: stof korrelig, ijs met een gebroken rand (`PATCH_EDGE`, `groundPatches`). Platen, kraterranden, kliffen en hellingen houden hun rechte rand.
+- **Bruin stof** (`,`) en **ijs** (`~`) lopen ook uit in plaats van te stoppen op de tegellijn: stof korrelig, ijs met een gebroken rand (`PATCH_EDGE`, `groundPatches`). Platen houden hun rechte rand, met wat opgewaaid stof erover.
+- **Kraterringen** (`)` met bodem `_`), **hellingen** (`:`), **plateaus en kliffen** (`&`, `%`) (`SLOPE`, `js/content/maps/_slopes.js`): een ronde, brokkelige ring met losse stenen, een uitgesleten helling die uitloopt in de grond, en een klif als gebroken rotswand. Eén hoogteveld (`slope.H`) geeft het licht in 2D en de vorm in 3D. Plateaus staan op geen enkele kaart van het spel zelf; je maakt ze in de Kaarteditor.
 - Instellen met `ROCK_FOOT` (`js/content/maps/_rockfoot.js`, ook in het dev-paneel bij Effects): `wander` (slingeren), `rough` (kartels), `apron`/`reach`/`dust` (stof), `boulders`/`slabs`/`pebbles` (stenen). Het geldt voor elke kaart, ook voor eigen kaarten en in de Kaarteditor. De 3D staat in `33j-view3d-rockfoot.js`. Test: `tools/tests/rockfoot.py`.
 
 ### Zicht: rots beperkt wat je ziet (nov 2026)

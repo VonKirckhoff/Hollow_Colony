@@ -151,6 +151,7 @@ function v3BuildTerrain(){
     let h=s/n; if(allRock) h+=(hash2(i,j,11)-0.35)*VIEW3D.rockNoise;
     if(m.craters&&m.craters.length){ let flat=true; for(const y of rs) for(const x of cs) if(CRATER_GROUND[at(clamp(x,0,W-1)-V3B,clamp(y,0,H-1)-V3B)]!==1) flat=false;   /* the bigger craters sink the ground a little (_craters.js) */
       if(flat) h+=craterDip(m.craters,i/V3S-V3B,j/V3S-V3B); }
+    const sl=E&&v3SlopeHeight(E,i/V3S-V3B,j/V3S-V3B); if(sl){ h=sl.h; if(sl.face){ rk[(j*NX+i)*2]=2; rk[(j*NX+i)*2+1]=sl.g; } }   /* crater rings, ramps, cliffs (33j) */
     const re=E&&v3RockHeight(E,i/V3S-V3B,j/V3S-V3B,(tx,ty)=>th[clamp(ty+V3B,0,H-1)*W+clamp(tx+V3B,0,W-1)],(hash2(i,j,11)-0.35)*VIEW3D.rockNoise); if(re){ h=re.h; rk[(j*NX+i)*2]=1; rk[(j*NX+i)*2+1]=re.g; }   /* the foot of the rock (33j) */
     hv[j*NX+i]=h; }
   V3.hv=hv; V3.NX=NX; V3.NZ=NZ;

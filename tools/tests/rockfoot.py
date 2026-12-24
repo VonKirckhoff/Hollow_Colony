@@ -11,14 +11,18 @@ with sync_playwright() as p:
     res+=pg.evaluate("""()=>{ const out=[], ok=(c,t)=>out.push((c?'OK   ':'FAIL ')+t);
       for(const id of Object.keys(MAPS)){ const m=loadMap(id), E=m.edge; let n=0, deep=0, plate=0, centre=0, off=0;
         for(let y=0;y<m.h;y++) for(let x=0;x<m.w;x++){ if(!E.near(x,y)) continue; const rock=!!ROCK_CH[tileAt(m,x,y)]; for(let j=0;j<4;j++) for(let i=0;i<4;i++){ n++; const X=x+(i+0.5)/4, Y=y+(j+0.5)/4, e=E.d(X,Y); if((e<0)!==rock) off++; if(!rock&&e<0&&!ROCK_FOOT_OK[tileAt(m,x,y)]) plate++; } if(!rock&&E.d(x+0.5,y+0.5)<0) centre++; }
-        const s=m.stones, onTile=s.filter(q=>{ const c=tileAt(m,Math.floor(q.x),Math.floor(q.y)); return !ROCK_FOOT_OK[c]&&!ROCK_CH[c]; }).length, big=s.filter(q=>E.d(q.x,q.y)>0.43).length;
+        const s=m.stones, dark=s.filter(q=>!q.pale), pale=s.filter(q=>q.pale), onTile=dark.filter(q=>{ const c=tileAt(m,Math.floor(q.x),Math.floor(q.y)); return !ROCK_FOOT_OK[c]&&!ROCK_CH[c]; }).length, stray=pale.filter(q=>E.slope.A(0,q.x,q.y)<0.12&&E.slope.A(3,q.x,q.y)<0.25).length, big=dark.filter(q=>E.d(q.x,q.y)>0.43).length;
         ok(off/n>0.05&&off/n<0.3&&!plate&&centre<n/16*0.02,id+': the edge leaves the tile line ('+Math.round(off/n*100)+'%), never over plating, hardly ever over the middle of a free tile ('+centre+')');
-        ok(s.length>100&&!onTile&&!big,id+': '+s.length+' stones, all beside the rock on open ground');
+        ok(s.length>100&&!onTile&&!big&&!stray,id+': '+s.length+' stones, all beside the rock on open ground, or on a crater ring or cliff foot');
         const again=rockStones(E); ok(JSON.stringify(again)===JSON.stringify(s),id+': the same every time');
         { let mix=0, line=0, inner=0, bad=0; const P=E.patch, px=m.ground.getContext('2d').getImageData(0,0,m.ground.width,m.ground.height).data, warm=(X,Y)=>{ let s=0; for(let j=0;j<4;j++) for(let i=0;i<4;i++){ const k=((Y+j)*m.ground.width+X+i)*4; s+=px[k]-px[k+2]; } return s/16; };   /* dust is warmer (red over blue) than regolith */
           for(let y=1;y<m.h-1;y++) for(let x=1;x<m.w-1;x++){ const c=tileAt(m,x,y); if(P.near(x,y)&&!PATCH_ON[c]) bad++; if(c!==','||tileAt(m,x+1,y)!=='.'||!P.near(x,y)) continue; line++; let a=0; for(let j=0;j<4;j++) if(Math.abs(warm(x*16+11,y*16+j*4)-warm(x*16+17,y*16+j*4))>12) a++; if(a>=3) mix++; }
           ok(!bad&&line>5&&mix/line<0.35,id+': dust no longer stops at the tile line ('+mix+' of '+line+' tiles still do)'); }
+        if(E.slope.any){ const Z=E.slope; let rim=0, low=0, free=0, on=0, flo=0, sunk=0; for(let y=0;y<m.h;y++) for(let x=0;x<m.w;x++){ const c=tileAt(m,x,y), X=x+0.5, Y=y+0.5; if(c===')'){ rim++; if(Z.A(0,X,Y)>0.3) on++; } else if(m.walk[y*m.w+x]&&Z.near(x,y)){ free++; if(Z.A(0,X,Y)>0.45) low++; } if(c==='_'){ flo++; if(Z.H(X,Y)<-0.15) sunk++; } }   /* crater rings, ramps, cliffs (_slopes.js) */
+          ok(on/rim>0.9&&low/free<0.03&&sunk/flo>0.9,id+': the round crater rings keep to their tiles (ring on '+on+'/'+rim+' rim tiles, over the middle of '+low+'/'+free+' free ones, floor sunk on '+sunk+'/'+flo+')'); }
         ok(m.walk.every((w,i)=>!ROCK_CH[m.tiles[i]]||!w),id+': rock tiles stay closed'); }
+      { MAPS.testplat={ name:'t', desc:'', layout:Array.from({length:24},(_,y)=>Array.from({length:30},(_,x)=>x<2||y<2||x>27||y>21?'#':x>=8&&x<=20&&y>=6&&y<=14?(x>12&&x<16&&y===14?':':x===8||x===20||y===6||y===14?'%':'&'):x>12&&x<16&&y===15?':':'.').join('')) }; const m=loadMap('testplat'), Z=m.edge.slope;
+        ok(Math.abs(Z.H(14,10)-0.9)<0.1&&Math.abs(Z.H(5,10))<0.05&&Z.H(8.6,10)>0.5,'plateau: high on top, ground beside it, a steep face'); const a=[13,13.9,14.5,15.2,16.5].map(y=>Z.H(14.5,y)); ok(a.every((v,i)=>!i||v<=a[i-1]+0.05)&&a[0]>0.8&&a[3]>0.1&&a[3]<0.8&&a[4]<0.1,'ramp: runs down evenly ('+a.map(v=>v.toFixed(2)).join(' ')+')'); delete MAPS.testplat; delete MAP_CACHE.testplat; }
       return out; }""")
     for mid,x,y in (('dust-landing',25,49),('high-ground',30,30),('burn-the-brood',36,5)):
         pg.evaluate("([id])=>{ diffCap=()=>null; SKY3D.on=false; startMission(MISSIONS.find(m=>m.id===id)); G.devReveal=true; computeFog(); ui.follow=false; }",[mid]); pg.wait_for_timeout(1200)
