@@ -1,5 +1,5 @@
 'use strict';
-/* ---------- 3D: the map's structures (Dec 2026): pipe runs, the Pressure Manifold, the Ruptured Main, hab wall panels, concrete ruin walls ----------
+/* ---------- 3D: the map's structures (Dec 2026): pipe runs, the Pressure Manifold, the Ruptured Main, hab wall panels, concrete walls (33k) ----------
    Built once per map from G.map.struct (structLayout in js/content/maps/_structures.js, the same numbers the 2D picture is painted from).
    Everything that never moves is merged into one mesh per material (a whole station's pipework costs a handful of draw calls) and
    follows the ground (k3H: the ground without the foot of a rock next to it). What moves stays apart: the manifold's lamp and gauge needles; the leaks puff vapour into V3.smoke.
@@ -8,7 +8,8 @@ const STRUCT3D = {
   vapour:1,        /* vapour puffs a second from each leak (broken stretch, Ruptured Main) while it is in sight; 0 = none */
   tank:{ rate:5, size:0.9, alpha:0.5, burst:10, near:16 },   /* a torn gas tank (U): puffs a second per leak, their size, how thick, how many in a burst (every 2–5 s); only within near tiles of the view's middle (the 3D effect sprites are shared) */
   bands:0.28,      /* spacing of the clamp rings on the insulated line (tiles) */
-  rivets:1         /* rivets on the hab wall panels (0 = off: lighter on a slow computer) */
+  rivets:1,        /* bolts on the frames of the hab walls (0 = off: lighter on a slow computer) */
+  wallFx:14        /* lamps, sparks and grit on the walls only within this many tiles of the view's middle; 0 = none */
 };
 const K3={};   /* materials, made once */
 function k3Tex(base,rust,dust,s=128){ const [c,x]=pxCtx(s,s,true); x.fillStyle=base; x.fillRect(0,0,s,s);
@@ -105,7 +106,9 @@ function v3KitBuild(){ const L=G.map.struct; if(!L) return; const M=k3Mats(), Q=
   /* ---- gas storage: the Twin Bullet Tanks ---- */
   for(const sl of (L.silos||[])) k3Tanks(B,M,sl);
   /* ---- walls ---- */
-  for(const w of L.walls) k3Wall(B,M,Q,w,grp);
+  for(const w of L.walls){ if(w.kind==='V') k3Hull(B,w); else k3Conc(B,w); k3Joint(B,w); }   /* 33k-view3d-walls.js */
+  for(const f of (L.fallen||[])) k3Fallen(B,f);
+  k3Lamps(L,grp);
   k3Merge(B,grp); V3.g.add(grp); }
 
 function k3Manifold(B,M,Q,mf,grp){ const X=mf.x+1, Z=mf.y+1, box=(m,w,h,d,x,y,z)=>B.add(Q.box,m,[X+x,y,Z+z],null,[w,h,d]);
@@ -151,34 +154,6 @@ function k3Main(B,M,Q,mn){ const cx=mn.vert?mn.x+0.5:mn.x+1.5, cz=mn.vert?mn.y+1
   const ps=W(1.15,0.13,0.42); B.add(Q.cyl16,M.rust,ps,[0,ry+0.7,Math.PI/2+0.1,'YXZ'],[r*0.95,0.75,r*0.95]); B.add(Q.dome,M.dust,W(1.35,0,0.55),[0,ry,0],[0.35,0.1,0.3]);
   for(let i=0;i<8;i++){ const p=W(0.55+(hash2(mn.x,i,6)-0.3)*0.7,0.008,(hash2(mn.y,i,7)-0.5)*0.7); B.add(Q.circle,M.ice,p,[-Math.PI/2,0,0],[0.08,0.08,1]); }
   V3.kit.leaks.push({x:base[0]+dir.x*0.82,y:base[1]+dir.y*0.82,z:base[2]+dir.z*0.82,dx:dir.x,dz:dir.z,acc:0,burst:true}); }
-
-function k3Wall(B,M,Q,w,grp){ const cx=w.x+0.5, cz=w.y+0.5, hs=(k)=>hash2(w.x,w.y,k);
-  for(const pc of w.pieces){ const sx=pc.x1-pc.x0, sz=pc.z1-pc.z0, mx=(pc.x0+pc.x1)/2, mz=(pc.z0+pc.z1)/2;
-    if(w.kind==='V'){ const winHere=w.win&&pc.role==='seg';
-      if(pc.role==='post'){ B.add(Q.box,M.panelB,[mx,pc.h/2,mz],null,[sx,pc.h,sz]); B.add(Q.box,M.haz,[mx,0.06,mz],null,[sx+0.02,0.1,sz+0.02]); continue; }
-      if(winHere){ /* half a panel round the window opening */ const ax=pc.ax, L=ax?sx:sz, T=ax?sz:sx, sgn=(pc.d==='E'||pc.d==='S')?1:-1, o0=sgn*0.25;
-        const put=(o,len,y0,y1)=>B.add(Q.box,M.panel,[cx+(ax?o:0),(y0+y1)/2,cz+(ax?0:o)],null,[ax?len:T,y1-y0,ax?T:len]);
-        put(o0,L,0,0.55); put(o0,L,1.25,pc.h); put(sgn*0.385,0.23,0.55,1.25);
-        for(const [ww,hh,o,yy] of [[0.28,0.05,sgn*0.14,0.55],[0.28,0.05,sgn*0.14,1.25],[0.05,0.74,sgn*0.27,0.9]]) B.add(Q.box,M.steel,[cx+(ax?o:0),yy,cz+(ax?0:o)],null,[ax?ww:T+0.05,hh,ax?T+0.05:ww]);
-        if(sgn<0){ const sh=new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(0.22,0),new THREE.Vector2(0.05,0.32)])); B.add(sh,M.glass,[cx-(ax?0.25:0),0.58,cz-(ax?0:0.25)],[0,ax?0:Math.PI/2,0]); } }
-      else B.add(Q.box,pc.role==='break'?M.panelB:M.panel,[mx,pc.h/2,mz],null,[sx,pc.h,sz]);
-      B.add(Q.box,M.panelB,[mx,pc.h-0.02,mz],null,[sx+(pc.ax?0:0.03),0.05,sz+(pc.ax?0.03:0)]);
-      if(STRUCT3D.rivets&&pc.role==='seg') for(const rr of [0.18,0.8,1.42]) if(rr<pc.h-0.1&&!(winHere&&rr>0.5&&rr<1.3)) for(let i=0;i<4;i++){ const q=0.06+i*0.12, v=STRUCT_DV[pc.d]; for(const s of [-1,1]) B.add(Q.ball,M.bolt,[cx+v[0]*q+(v[1]?s*0.074:0),rr,cz+v[1]*q+(v[0]?s*0.074:0)],null,[0.013,0.013,0.013]); } }
-    else { /* concrete */ B.add(Q.box,pc.role==='post'?M.concD:M.conc,[mx,pc.h/2,mz],null,[sx,pc.h,sz]);
-      if(pc.role==='slice'){ for(let j=1;j<4;j++) if(j*0.38<pc.h-0.05) B.add(Q.box,M.concD,[mx,j*0.38,mz],null,[sx+(pc.ax?0:0.01),0.014,sz+(pc.ax?0.01:0)]);
-        const hh=hash2(Math.floor(mx*8),Math.floor(mz*8),5); if(hh<0.45) for(const s of [-1,1]){ const L=0.1+hash2(Math.floor(mx*8),s+3,7)*0.2, bent=hash2(Math.floor(mz*8),s,9)<0.35;
-          B.add(Q.cyl8,M.rebar,[mx+(pc.ax?0:s*0.06),pc.h+L/2,mz+(pc.ax?s*0.06:0)],bent?[hash2(s,mx,1)-0.5,0,hash2(s,mz,2)*2-1]:null,[0.011,L,0.011]); } } } }
-  /* decoration per tile */
-  if(w.kind==='V'&&w.straight){ const ax=STRUCT_DV[w.con[1]][0]!==0, T=0.14;
-    if(hs(4)<0.4){ const txt=['KAPPA STN','HAB 2','SECTOR 2','LC'][Math.floor(hs(6)*4)]; B.add(Q.plane,k3Stencil(txt,'#e8e2d0'),[cx+(ax?0:T/2+0.012),1.4,cz+(ax?T/2+0.012:0)],[0,ax?0:Math.PI/2,0],[0.8,0.15,1]); }
-    if(hs(8)<0.5) B.add(Q.box,M.haz,[cx+(ax?0:T/2+0.01),0.12,cz+(ax?T/2+0.01:0)],null,[ax?1:0.02,0.1,ax?0.02:1]);
-    B.add(Q.box,M.panelB,[cx+(ax?0.5:0),(w.top||1.6)/2,cz+(ax?0:0.5)],null,[ax?0.05:T+0.04,w.top||1.6,ax?T+0.04:0.05]);
-    if(hs(9)<0.3) for(let i=0;i<5;i++) B.add(Q.dode,M.foam,[cx+(ax?(hash2(w.x,i,1)-0.5)*0.8:-T/2-0.03),0.8+hash2(w.y,i,2)*0.6,cz+(ax?-T/2-0.03:(hash2(w.x,i,3)-0.5)*0.8)],null,[ax?0.08:0.04,0.08,ax?0.04:0.08]);
-    for(const s of [-1,1]) if(hs(10+s)<0.5) B.add(Q.dome,M.dust,[cx+(ax?(hs(12)-0.5)*0.4:s*0.22),0,cz+(ax?s*0.22:(hs(13)-0.5)*0.4)],null,[ax?0.6:0.18,0.1,ax?0.18:0.6]); }
-  if(w.free){ const v=STRUCT_DV[w.free]; for(let i=0;i<(w.kind==='K'?10:4);i++){ const s=0.06+hash2(w.x,i,4)*0.08; B.add(Q.dode,w.kind==='K'?M.conc:M.panel,[cx+v[0]*(0.3+hash2(w.x,i,5)*0.3)+(hash2(w.y,i,6)-0.5)*0.4,s*0.4,cz+v[1]*(0.3+hash2(w.y,i,7)*0.3)+(hash2(w.x,i,8)-0.5)*0.4],[i,i*2,0],[s,s*0.6,s]); }
-    if(w.kind==='K') B.add(Q.dome,M.dust,[cx+v[0]*0.25,0,cz+v[1]*0.25],null,[0.45,0.08,0.45]); }
-  if(w.kind==='K'&&w.straight&&hs(13)<0.3){ const ax=STRUCT_DV[w.con[1]][0]!==0; B.add(Q.plane,M.scorch,[cx+(ax?0:0.12),0.65,cz+(ax?0.12:0)],[0,ax?0:Math.PI/2,0],[1,0.9,1]); }
-  if(w.kind==='K'&&hs(14)<0.35) for(let i=0;i<5;i++){ const s=0.05+hash2(w.x,i,9)*0.06; B.add(Q.dode,M.conc,[cx+(hash2(w.y,i,1)-0.5)*0.8,s*0.4,cz+(hash2(w.x,i,2)-0.5)*0.8],[i,i,0],[s,s*0.6,s]); } }
 
 /* a piece was mended (structRefresh in 03-maps.js): build the kit again */
 function v3KitRebuild(m){ if(typeof V3==='undefined'||!V3.kit||!V3.g||V3.forG!==G||!G||G.map!==m) return; V3.g.remove(V3.kit.g); V3.kit.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); V3.kit=null; v3KitBuild(); }

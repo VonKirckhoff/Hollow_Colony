@@ -39,7 +39,9 @@ const TERRAIN = [
   { ch:'G', name:'Gas tanks 2×2',  key:'', walk:0, st:true, tip:'Twin Bullet Tanks: draw all four tiles; a run ending against it gets a coupling. Blocks the way, bullets and sight; gives cover' },
   { ch:'U', name:'Gas tanks, torn', key:'', walk:0, st:true, tip:'The same, torn open and leaking. Draw all four tiles' },
   { ch:'V', name:'Hab wall panel', key:'', walk:0, st:true, tip:'Blocks the way, bullets and sight; gives cover' },
-  { ch:'K', name:'Concrete wall',  key:'', walk:0, st:true, tip:'Blocks the way, bullets and sight; gives cover' }
+  { ch:'K', name:'Concrete wall',  key:'', walk:0, st:true, tip:'Blocks the way, bullets and sight; gives cover. Next to rock or a crater rim a wall is built onto it' },
+  { ch:'v', name:'Fallen hab wall', key:'', walk:1, st:true, tip:'Lies flat: everyone walks over it, no cover. Draw it in the line of the wall; it falls away from a crater close by' },
+  { ch:'x', name:'Fallen concrete', key:'', walk:1, st:true, tip:'Lies flat: everyone walks over it, no cover. Draw it in the line of the wall; it falls away from a crater close by' }
 ];
 const MARKERS = [
   { ch:'P', name:'Player start', unique:true },
@@ -81,7 +83,7 @@ function texture(ch,variant){
   x.putImageData(img,0,0); return c;
 }
 const TEX={}; for(const t of TERRAIN){ TEX[t.ch]=[0,1,2,3].map(v=>texture(t.ch,v)); }
-const MM_COL={'t':'#6c6a70','T':'#6c6a70','{':'#232a40','[':'#232a40','}':'#4f8a3c',']':'#4f8a3c','G':'#5f7458','U':'#4a5a44','L':'#8b6a45','H':'#6e6450','X':'#7a4a36','M':'#a8865c','Z':'#8b6a45','V':'#8a96a2','K':'#8a8478','.':'#454852',',':'#55524d','o':'#3d4049','O':'#3a3d46','@':'#373a43','~':'#7fa1b0','=':'#59616f','#':'#1d1e25','^':'#141419','*':'#5c4a96',')':'#8a8c95','_':'#33353d',':':'#6a6a70','&':'#6e6c72','%':'#a9a6a0'};
+const MM_COL={'v':'#6a737c','x':'#6b675f','t':'#6c6a70','T':'#6c6a70','{':'#232a40','[':'#232a40','}':'#4f8a3c',']':'#4f8a3c','G':'#5f7458','U':'#4a5a44','L':'#8b6a45','H':'#6e6450','X':'#7a4a36','M':'#a8865c','Z':'#8b6a45','V':'#8a96a2','K':'#8a8478','.':'#454852',',':'#55524d','o':'#3d4049','O':'#3a3d46','@':'#373a43','~':'#7fa1b0','=':'#59616f','#':'#1d1e25','^':'#141419','*':'#5c4a96',')':'#8a8c95','_':'#33353d',':':'#6a6a70','&':'#6e6c72','%':'#a9a6a0'};
 
 /* ---------- state ---------- */
 const S={ g:[], w:0, h:0, key:'mymap', name:'New map', desc:'', zoom:16, ox:0, oy:0, tool:'brush', paint:'.', brush:1, radius:5, ramps:['S'],
@@ -124,7 +126,7 @@ let GROUND=null, FOOT_KEPT=new Map();
 function groundCanvas(){ if(GROUND&&GROUND.w===S.w&&GROUND.h===S.h&&!GROUND.dirty) return GROUND.c;
   const c=(GROUND&&GROUND.w===S.w&&GROUND.h===S.h)?GROUND.c:document.createElement('canvas'); c.width=S.w*16; c.height=S.h*16; const x=c.getContext('2d');
   const tileOf=(X,Y)=>{ if(X<0||Y<0||X>=S.w||Y>=S.h) return '#'; const ch=S.g[Y][X]; return isMarker(ch)?(ch==='R'?'=':'.'):ch; };
-  for(let y=0;y<S.h;y++) for(let X=0;X<S.w;X++) x.drawImage(TEX[tileOf(X,y)][(hash2(X,y,5)*4)|0],X*16,y*16);
+  for(let y=0;y<S.h;y++) for(let X=0;X<S.w;X++) x.drawImage(TEX[STRUCT_FALLEN[tileOf(X,y)]?structUnder(tileOf,X,y):tileOf(X,y)][(hash2(X,y,5)*4)|0],X*16,y*16);
   const E=rockEdge(tileOf,S.w,S.h), at=[]; { const img=x.getImageData(0,0,c.width,c.height), D=img.data, W=c.width*4;   /* the foot of the high rock; tiles whose surroundings did not change are kept from the last time */
     const all=new Map(), fresh=[]; const asked=new Map(), skip=(tx,ty)=>{ const K0=tx+','+ty; if(asked.has(K0)) return asked.get(K0); let k=tx+','+ty+':'; for(let j=-3;j<4;j++) for(let i=-3;i<4;i++) k+=tileOf(tx+i,ty+j); const o=FOOT_KEPT.get(k); asked.set(K0,!!o); if(!o){ fresh.push([tx,ty,k]); return false; } all.set(k,o); at.push([tx,ty,o]); return true; }; rockFootPaint(D,c.width,c.height,16,E,skip); slopeShade(D,c.width,16,E,skip);
     for(const [tx,ty,k] of fresh){ const o=new Uint8ClampedArray(1024); for(let j=0;j<16;j++){ const p=(ty*16+j)*W+tx*64; o.set(D.subarray(p,p+64),j*64); } all.set(k,o); }

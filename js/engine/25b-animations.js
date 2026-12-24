@@ -82,7 +82,7 @@ function stepAnims(u){ const step=Math.floor(u.anim*8)%2; if(u.lastStep===step) 
   if(u.type==='brute'&&u.faction==='swarm'){ if(!isVisible(u)) return;   /* the ground shakes under a Brute */
     G.fx.push({k:'stomp',x:u.x,y:u.y+4,t:0.35,max:0.35}); G.fx.push({k:'dust',x:u.x-u.face*10,y:u.y+2,vx:-u.face*rand(10,25),vy:rand(-14,-6),t:1.4,max:1.4,r0:3,r1:10,col:'#8a7a6a'});
     G.shake=Math.max(G.shake||0,ANIM.bruteShake); return; }
-  if(u.faction!=='corps'||!u.def.bio||tile==='='||u.onG||(G.creep&&G.creep[k]>0.2)) return;   /* no prints on plating or on the creep */
+  if(u.faction!=='corps'||!u.def.bio||tile==='='||STRUCT_FALLEN[tile]||u.onG||(G.creep&&G.creep[k]>0.2)) return;   /* no prints on plating or on the creep */
   const side=step?1:-1, P=G.prints||(G.prints=[]); P.push({x:u.x+side*2,y:u.y+2,t:ANIM.printLife});
   if(P.length>ANIM.prints) P.shift();
   if(Math.random()<0.7) G.fx.push({k:'dust',x:u.x+side*2,y:u.y+1,vx:rand(-6,6),vy:rand(-10,-4),t:1.8,max:1.8,r0:1,r1:4,col:'#9a968e'}); }   /* low gravity: the dust hangs */
@@ -356,6 +356,7 @@ function drawNade(f){ const a=f.t/f.max, k=1-a;
   ctx.strokeStyle=`rgba(255,226,168,${0.8*a})`; ctx.lineWidth=2+2*a; ctx.beginPath(); ctx.ellipse(f.x,f.y,f.r*(0.3+1.1*k),f.r*(0.3+1.1*k)*0.6,0,0,Math.PI*2); ctx.stroke(); }   /* the shock ring */
 /* stray rounds: now and then a shot goes past and kicks up dust, or chips the rock (only to look at: every shot still hits) */
 function strayRound(mx,my,t){ if(!(ANIM.strays>0)||Math.random()>ANIM.strays||!animOnScreen(t.x,t.y)) return; const a=Math.atan2(t.y-my,t.x-mx)+rand(-0.25,0.25), d=Math.hypot(t.x-mx,t.y-my)+rand(14,40);
+  const hit=wallAhead(t.x,t.y,Math.cos(a),Math.sin(a),6*TILE); if(hit){ G.fx.push({k:'tracer',x1:mx,y1:my,x2:hit.x*TILE,y2:hit.z*TILE-5,t:0.05,max:0.05}); wallHit(hit); return; }   /* a wall behind him: it leaves a mark (_structures.js) */
   const x=mx+Math.cos(a)*d, y=my+Math.sin(a)*d, tx=Math.floor(x/TILE), ty=Math.floor(y/TILE), rock=tx>=0&&ty>=0&&tx<G.map.w&&ty<G.map.h&&!G.map.walk[ty*G.map.w+tx];
   G.fx.push({k:'tracer',x1:mx,y1:my,x2:x,y2:y,t:0.05,max:0.05});
   for(let i=0;i<(rock?5:3);i++) G.fx.push({k:'spark',x,y,vx:-Math.cos(a)*rand(20,60)+rand(-25,25),vy:rand(-60,-10),t:0.3,max:0.3,col:rock?pick(['#8a8a90','#ffe2a8','#5a5d66']):pick(['#8a7a6a','#b3a58f'])});

@@ -9,7 +9,8 @@ const TILE_DEF = {
   'L':{walk:0,mm:'#8b6a45'}, 'H':{walk:1,mm:'#6e6450'}, 'X':{walk:0,mm:'#7a4a36'}, 'M':{walk:0,mm:'#a8865c'}, 'Z':{walk:0,mm:'#8b6a45'},
   /* slab rock and pools (Dec 2026, js/content/maps/_relief.js): the character is the middle of one, plain regolith underneath */
   't':{walk:1,mm:'#6c6a70'}, 'T':{walk:1,mm:'#6c6a70'}, '{':{walk:1,mm:'#232a40'}, '[':{walk:1,mm:'#232a40'}, '}':{walk:1,mm:'#4f8a3c'}, ']':{walk:1,mm:'#4f8a3c'},
-  'V':{walk:0,mm:'#8a96a2'}, 'K':{walk:0,mm:'#8a8478'}, 'G':{walk:0,mm:'#5f7458'}, 'U':{walk:0,mm:'#4a5a44'}
+  'V':{walk:0,mm:'#8a96a2'}, 'K':{walk:0,mm:'#8a8478'}, 'v':{walk:1,mm:'#6a737c'}, 'x':{walk:1,mm:'#6b675f'},   /* v x: walls that fell over, everyone walks over them */
+  'G':{walk:0,mm:'#5f7458'}, 'U':{walk:0,mm:'#4a5a44'}
 };
 const MAP_CACHE={};
 /* Custom maps added in Skirmish → Load map code (made with the Map Editor). Stored in this browser. */
@@ -75,7 +76,7 @@ function renderGround(m){
   const rockish=ch=>ch==='#'||ch==='^'||ch==='*';
   const raised=ch=>rockish(ch)||ch===')';
   for(let ty=0;ty<m.h;ty++) for(let tx=0;tx<m.w;tx++){
-    const ch=tileAt(m,tx,ty), up=tileAt(m,tx,ty-1), dn=tileAt(m,tx,ty+1);
+    let ch=tileAt(m,tx,ty); if(STRUCT_FALLEN[ch]) ch=structUnder((X,Y)=>tileAt(m,X,Y),tx,ty); const up=tileAt(m,tx,ty-1), dn=tileAt(m,tx,ty+1);
     for(let j=0;j<S;j++) for(let i=0;i<S;i++){
       const px=tx*S+i, py=ty*S+j, n=hash2(px,py,7), n2=hash2(px>>2,py>>2,3);
       let r,g,b;

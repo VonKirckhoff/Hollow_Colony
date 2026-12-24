@@ -118,5 +118,6 @@ function v3ReliefTick(now){ if(!V3.pools||!V3.pools.length) return; const C=RELI
     let n=0; for(let i=WAKES.length-1;i>=0&&n<RF3_WAKES;i--){ const w=WAKES[i], x=w.x/TILE, z=w.y/TILE, a=G.time-w.t; if(w.g!==G||a<0||Math.abs(x-q.x)>q.half||Math.abs(z-q.y)>q.half) continue; u.uWk.value[n++].set(x,z,a,w.k); }
     for(;n<RF3_WAKES;n++) u.uWk.value[n].w=0; } }
 /* a ring on the ground lies on the highest point under it: over the rock's steps, and on top of the water */
-function v3FlatLift(x,z,rad){ let l=v3CreepLift(x,z,rad); const q=V3.hv&&reliefSpotAt(G.map.relief,x,z); if(!q) return l; const h0=reliefH(x,z); let t=h0; for(let i=0;i<8;i++){ const a=i*Math.PI/4; for(const f of [0.6,1]) t=Math.max(t,reliefH(x+Math.cos(a)*rad*f,z+Math.sin(a)*rad*f)); }
+function v3FlatLift(x,z,rad){ let l=v3CreepLift(x,z,rad); if(V3.hv&&G.map.struct&&G.map.struct.fallen.length){ const S=G.map.struct, h0=structLift(S,x,z); let t=h0; for(let i=0;i<8;i++){ const a=i*Math.PI/4; for(const f of [0.6,1]) t=Math.max(t,structLift(S,x+Math.cos(a)*rad*f,z+Math.sin(a)*rad*f)); } l+=t-h0+(t?0.05:0); }   /* over a fallen wall */
+  const q=V3.hv&&reliefSpotAt(G.map.relief,x,z); if(!q) return l; const h0=reliefH(x,z); let t=h0; for(let i=0;i<8;i++){ const a=i*Math.PI/4; for(const f of [0.6,1]) t=Math.max(t,reliefH(x+Math.cos(a)*rad*f,z+Math.sin(a)*rad*f)); }
   if(q.liquid&&h0<-RELIEF.level) t=Math.max(t,-RELIEF.level+0.01); return l+Math.min(0.5,t-h0); }

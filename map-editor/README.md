@@ -77,7 +77,8 @@ Een kaart is een lijst tekstrijen; elk teken is één tegel van 32×32 pixels in
 | `&` `%` | Plateau (begaanbaar) en klif (geblokkeerd) |
 | `L` `H` `X` | Structuren (dec 2026): lage leiding (blokkeert, dekking, je schiet eroverheen), hoge leiding (eronderdoor lopen, geen dekking), onderbroken stuk (hoogte van zijn buren). Ze koppelen vanzelf: bochten, T-stukken, overgang laag ↔ hoog. Laat een tegel tussen twee leidingen van dezelfde hoogte. |
 | `M` `Z` | Pressure Manifold (teken alle 2×2 tegels; leidingen die ertegen eindigen krijgen een koppeling) en Ruptured Main (3 tegels op een rij) |
-| `V` `K` | Wandplaat en betonmuur: blokkeren doorgang, kogels en zicht, geven dekking; sluiten op elkaar aan |
+| `V` `K` | Wandplaat en betonmuur: blokkeren doorgang, kogels en zicht, geven dekking; sluiten op elkaar aan. Eindigt een muur tegen rots (`#` `^` `*` `%`) of een kraterrand (`)`), dan is hij eraan vastgebouwd |
+| `v` `x` | Omgevallen wandplaat en omgevallen betonmuur (dec 2026): plat op de grond, iedereen loopt eroverheen, geen dekking. Teken ze in de lijn van de muur; ze vallen weg van een krater in de buurt |
 | `P` `Q` | Startpunten van de speler (P is verplicht) |
 | `R` | Relay pad: linkerbovenhoek van een toren van 2×2 |
 | `S` | Salvage-krat |

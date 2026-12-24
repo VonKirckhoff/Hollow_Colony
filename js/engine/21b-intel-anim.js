@@ -276,8 +276,8 @@ const INFRA_PIC = {
   manifold:    { map:['LMML','.MM.'], icon:['MM','MM'] },
   rupturedmain:{ map:['ZZZ'], icon:['ZZZ'] },
   tanks:       { map:['GGLUU','GG.UU'], icon:['UU','UU'] },
-  habwall:     { map:['VVVVV','....V','....V'], icon:['VVV','..V'], dust:true, at:[7,8] },
-  concwall:    { map:['KKKKK','....K','....K'], icon:['KKK','..K'], dust:true }
+  habwall:     { map:['VVVvVVV','V......'], icon:['VVV','..V'], dust:true, at:[7,8] },
+  concwall:    { map:['KKKxKKK','......K'], icon:['KKK','..K'], dust:true }
 };
 const INFRA_PAD=2, INFRA_DONE={};   /* open ground round the piece: the edge of a layout counts as rock */
 function infraPiece(key,icon){ const id=key+(icon?'|i':''); if(INFRA_DONE[id]) return INFRA_DONE[id]; const D=INFRA_PIC[key], rows=icon?D.icon:D.map, P=INFRA_PAD, [ax,ay]=D.at||[0,0], w=rows[0].length+P*2+ax, h=rows.length+P*2+ay;
@@ -294,7 +294,7 @@ function iaInfra(c,t,key){ const D=INFRA_PIC[key], cw=c.canvas.width, ch=c.canva
   if(M&&M.z<0.35) soldier(M); c.drawImage(S.cv,0,0); if(M&&M.z>=0.35) soldier(M);
   if(key==='manifold'){ const m=S.L.manifolds[0], X=m.x*tile, Y=m.y*tile, on=structLamp(t); c.fillStyle=on?'#ff3a2a':'#4a1511'; c.fillRect(X+27,Y+22,3,2); if(on) iaGlow(c,X+28.5,Y+23,7,'rgba(255,60,40,.7)');
     c.fillStyle='#e8e4d6'; c.fillRect(X+5,Y+3,4,4); c.strokeStyle='#0a0b10'; c.lineWidth=0.8; const a=-0.6+0.5*Math.sin(t*0.7)+0.12*Math.sin(t*17); c.beginPath(); c.moveTo(X+7,Y+5.6); c.lineTo(X+7+Math.sin(a)*2.4,Y+5.6-Math.cos(a)*2.4); c.stroke(); }
-  c.globalAlpha=0.6; for(const l of S.leaks) structVapour2D(c,l,t,tile); c.globalAlpha=1;
+  c.globalAlpha=0.6; for(const l of S.leaks) structVapour2D(c,l,t,tile); c.globalAlpha=1; if(S.L.walls.length&&!icon) structWallFx2D(c,S.L,t*1.6,tile,()=>true);
   if(D.dust) for(let i=0;i<14;i++){ const q=(t*(0.12+0.1*iaHash(i,2))+iaHash(i,1))%1; c.globalAlpha=0.7*Math.sin(Math.PI*q); iaDot(c,S.x0-8+q*(bw+16),S.y0+iaHash(i,3)*(S.y1-S.y0)+Math.sin(t+i)*2,i%3?'#8a7d68':'#b9ab90',i%4?1:2); }
   c.globalAlpha=1; c.restore(); }
 /* which scene for which key */

@@ -7,7 +7,7 @@ MISSIONS.push(
     briefing:[
       'A faint distress beacon is transmitting from Hollow Colony, the first settlement on the moon and the place where the Mycelium first appeared.',
       'The signal belongs to Dr. Elin Maas, the biologist who studied the Mycelium before the colony fell. She is holed up in the research lab with a data core that could explain how the Mycelium\'s Brood breeds.',
-      'Find her and bring her and the core to the extraction pad in the south-east. Your Engineer carries a folded Sentry Gun, the only one we could spare. Lose it and Icarus can fly a new one to your landing pad, but your Engineer will have to walk back for it.'
+      'Find her and bring her and the core to the extraction pad in the south-east. Your Engineer carries a folded Sentry Gun, the only one we could spare. Lose it and Icarus can fly a new one to the spot where you landed, but your Engineer will have to walk back for it.'
     ],
     start:{ salvage:0, camera:'P',
       units:[ ['trooper','P',4], ['gunner','P',1], ['pyro','P',1], ['medic','P',1], ['engineer','P',1,{carry:'sentry'}] ],
@@ -26,17 +26,17 @@ MISSIONS.push(
       { when:g=>g.time>0.2, do:g=>{
           /* the first rescue dropship, crashed outside the lab; and the door of the back room Maas locked herself into */
           makeBuilding('wreck','none',41,9,true); const d=makeBuilding('door','corps',53,4,true); d.tag='maasdoor';
-          g.pad('P','home');   /* the landing pad where the squad was set down: replacement sentries land here */
           g.marker('lab',{x:53,y:5},'Research lab'); g.showcase('osprey',{x:42,y:10},'Crashed Osprey','#ff8a5c'); g.reveal('1',3,5); G.shaftWarned=true; } },   /* (our own line about the wall tunnels, below) */
       { when:g=>g.near('corps',{x:40,y:3},5)>0 || g.near('corps',{x:60,y:21},5)>0 || g.near('corps',{x:38,y:40},5)>0, do:g=>g.say('Sgt. Kessler','Look at the wall. They chewed a tunnel straight through the rock, and that purple muck is growing round it.') },
       { when:g=>g.vars.rescueT && g.hives()===0, do:g=>g.say('Dr. Maas','Burning the nests is not enough. They come out of the walls: the whole colony is riddled with their tunnels. Keep moving!','alert') },
       { when:g=>g.near('corps',{x:42,y:10},6)>0, do:g=>{ g.unmark('osprey'); if(!G.demo) markOspreyLost(); g.say('Sgt. Kessler','That is the Osprey. The first bird they sent for her. Still burning... nobody walked away from that.'); } },
       { when:g=>g.time>1,  do:g=>g.say('Cmdr. Varga','Dust, the colony is a maze of ruins. Stay together. The lab is in the north-east block.') },
       { when:g=>g.time>10, do:g=>g.say('Sgt. Kessler','Our Engineer is hauling our one Sentry Gun. Press D to set it up, U to pack it again. We cannot build another out here.') },
-      /* the sentry is gone (destroyed, or lost with the Engineer carrying it): Icarus flies a new one to the landing pad */
+      /* the sentry is gone (destroyed, or lost with the Engineer carrying it): Icarus flies a new one to where the squad landed.
+         The pad is only there while that drop is under way (Dec 2026): a pad from the start looked as if you could call in troops. The last trigger clears it. */
       { repeat:true, when:g=>g.time>3 && g.supplies('sentry')===0, do:g=>{ const n=g.vars.sentryDrops=(g.vars.sentryDrops||0)+1, t=({easy:60,normal:80,hard:100})[G.diffKey]||80;
-          g.supplyDrop('sentry','home',t);
-          g.say('Cmdr. Varga',n===1?`We lost the Sentry Gun. Icarus is flying a replacement to your landing pad, ${t} seconds out. Your Engineer has to go and get it.`:`Another sentry down. One more on its way to the landing pad, ${t} seconds. Make this one count.`); } },
+          if(!homePad()) g.pad('P','home'); g.supplyDrop('sentry','home',t);
+          g.say('Cmdr. Varga',n===1?`We lost the Sentry Gun. Icarus is flying a replacement to where you landed, ${t} seconds out. Your Engineer has to go and get it.`:`Another sentry down. One more on its way to the same spot, ${t} seconds. Make this one count.`); } },
       { when:g=>g.near('corps','3',5)>0 || g.near('corps','5',4)>0, do:g=>{
           g.say('Sgt. Kessler','Mycelium bodies here. Shot clean through, skulls taken. That was not us.'); g.vars.clue=true; } },
       /* the door of her back room opens, and she steps out to the squad */
@@ -58,7 +58,11 @@ MISSIONS.push(
       { when:g=>g.vars.landed && !g.vars.won && g.shipGone('extract'), do:g=>{ g.clearTimer(); g.fail('escort'); g.lose(g.shipGone('extract')==='hull'?'The Mycelium\'s Brood tears into the Icarus and she pulls out. The colony keeps Dr. Maas, and Squad Dust with her.':'The Icarus could not wait. The colony keeps Dr. Maas, and Squad Dust with her.'); } },
       { when:g=>g.vars.landed && g.vars.maas && !g.vars.maas.dead && g.troops()>0 && g.aboard('extract')>=g.troops(), do:g=>{ g.vars.won=true; g.clearTimer(); g.liftOff('extract');
           g.complete('escort'); g.complete('maas'); g.unmark('lz');
-          g.win('Dr. Maas and the data core are aboard. As the dropship lifts off, the colony falls silent behind them. Below, something old is still singing.'); } }
+          g.win('Dr. Maas and the data core are aboard. As the dropship lifts off, the colony falls silent behind them. Below, something old is still singing.'); } },
+      /* the Sentry Gun is off the pad and the ship is gone: the pad goes too (last in the list: a save keeps triggers by index) */
+      { repeat:true, when:g=>g.time>1 && !!homePad() && !homePad().flight && !homePad().ship && !G.ents.some(e=>!e.dead&&e.kind==='crate'&&e.supply), do:()=>{ homePad().dead=true; } }
     ]
   }
 );
+/* the pad for the replacement Sentry Gun, while there is one */
+function homePad(){ return G.ents.find(e=>!e.dead&&e.type==='lz'&&e.tag==='home'); }

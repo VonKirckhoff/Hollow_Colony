@@ -210,6 +210,10 @@ function ia3InfraPose(M,t){ const D=INFRA_PIC[M.key]; v3KitAnim(M.kit,t);
   for(const a of M.kit.anim){ const on=structLamp(t+a.seed); if(on){ const p=a.lamp.getWorldPosition(ia3V(0,0,0)); ia3Glow(p.x,p.y,p.z,0.5,'#ff3a2a',0.8*on); } }
   M.kit.leaks.forEach((l,j)=>{ const n=l.big?9:7, hush=l.burst?0.45+0.55*Math.max(0,Math.sin(t*1.5+j)):1; for(let i=0;i<n;i++){ const q=(t*(l.big?0.3:0.38)+i/n+j*0.3)%1, r=l.big?1:0.5;
     ia3Ball(M.off.x+l.x+(l.dx*0.25+Math.sin(q*4+i*1.7)*0.12)*r*(0.4+q),l.y+q*(l.big?1.1:0.75),M.off.z+l.z+(l.dz*0.25+Math.cos(q*3+i)*0.1)*r*(0.4+q),(0.06+q*0.2)*(l.big?1.5:0.9),'#dfeef5',0.3*hush*Math.sin(Math.PI*Math.min(1,q*1.2+0.1))); } });
+  if(M.key==='habwall'||M.key==='concwall'){ const W=infraPiece(M.key,false).L.wfx, T=t*1.6, ox=M.off.x, oz=M.off.z;   /* the walls' lamp, sparks and grit, on the 2D picture's clock */
+    for(const l of M.kit.lamps||[]){ const on=structLampOn(l.q,T); l.b.material.color.set(on?'#ffa050':'#3a1c0e'); if(on) ia3Glow(ox+l.q.x+l.q.nx*0.12,l.q.h,oz+l.q.z+l.q.nz*0.12,0.6,'#ff8a3a',0.6); }
+    for(const q of W.sparks){ const s=structSparks(q,T); if(s) for(const p of s.list) ia3Ball(ox+q.x+p[0],Math.max(0.03,q.h+p[2]),oz+q.z+p[1],0.02,'#ffe0a0',p[3]); }
+    for(const q of W.grit){ const s=structGrit(q,T); if(s) for(const p of s.grains) ia3Ball(ox+q.x+(q.nx?0:p[0])+q.nx*p[2],Math.max(0.03,q.h-p[1]),oz+q.z+(q.nx?p[0]:0)+q.nz*p[2],0.012+0.016*p[3],'#dccba8',p[4]); } }
   if(D.dust){ const b=M.box; for(let i=0;i<14;i++){ const q=(t*(0.12+0.1*iaHash(i,2))+iaHash(i,1))%1; ia3Ball(b.min.x-0.4+q*(b.max.x-b.min.x+0.8),0.1+iaHash(i,3)*1.1+Math.sin(t+i)*0.06,b.min.z-0.2+iaHash(i,5)*(b.max.z-b.min.z+0.8),0.014+0.014*iaHash(i,4),'#b9ab90',0.7*Math.sin(Math.PI*q)); } } }
 const IA3_HOOKS = {
   ...Object.fromEntries(Object.keys(INFRA_PIC).map(k=>[k,{ make:M=>ia3Infra(M,k), pose:ia3InfraPose }])),

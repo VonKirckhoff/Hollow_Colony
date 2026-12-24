@@ -68,7 +68,7 @@ function canPlace(type,tx,ty,ignoreFog){
   if(d.needsSite && !siteAt(tx,ty)) return false;
   if(G.ents.some(e=>!e.dead&&e.def&&e.def.ground&&tx<e.tx+e.size&&tx+d.size>e.tx&&ty<e.ty+e.size&&ty+d.size>e.ty)) return false;
   for(let y=ty;y<ty+d.size;y++) for(let x=tx;x<tx+d.size;x++){
-    if(!walkableT(x,y)||reliefTile(x,y)) return false;
+    if(!walkableT(x,y)||reliefTile(x,y)||STRUCT_FALLEN[tileAt(G.map,x,y)]) return false;   /* nor on a fallen wall */
     if(!ignoreFog && !G.seen[y*G.map.w+x]) return false;
   }
   return keepsConnected(tx,ty,d.size);

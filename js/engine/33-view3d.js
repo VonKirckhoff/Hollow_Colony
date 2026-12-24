@@ -182,7 +182,7 @@ function v3HoleDepthMat(){ const dm=new THREE.MeshDepthMaterial({ depthPacking:T
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 v3Hw; uniform vec4 v3Holes[8];').replace('void main() {','void main() {\n for(int i=0;i<8;i++){ if(v3Holes[i].z>0.0&&distance(v3Hw,v3Holes[i].xy)<v3Holes[i].z) discard; }'); };
   return dm; }
 /* the ground's height, impact craters included (units stand in the bowl) */
-function v3H(x,z){ const b=v3HBase(x,z)+(V3.hv&&G.map.relief?reliefH(x,z):0), L=V3.impList; if(!L||!L.length) return b; let h=b;
+function v3H(x,z){ const b=v3HBase(x,z)+(V3.hv&&G.map.relief?reliefH(x,z):0)+(V3.hv?structLift(G.map.struct,x,z):0) /* on a fallen wall */, L=V3.impList; if(!L||!L.length) return b; let h=b;
   for(const c of L){ const dx=x-c.x, dz=z-c.z; if(dx*dx+dz*dz<c.F.out*c.F.out) h+=c.F.h(dx,dz)*c.k; } return h; }
 function v3HBase(x,z){ const NX=V3.NX, NZ=V3.NZ; if(!V3.hv) return 0;
   const gx=clamp((x+V3B)*V3S,0,NX-1.001), gz=clamp((z+V3B)*V3S,0,NZ-1.001), i=Math.floor(gx), j=Math.floor(gz), fx=gx-i, fz=gz-j, h=V3.hv;
