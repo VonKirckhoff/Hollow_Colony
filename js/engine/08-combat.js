@@ -89,6 +89,7 @@ function damage(t,amt,src){
   const armor=t.armor!=null?t.armor:t.def.armor; if(armor) amt*=1-armor;   /* t.armor: per mission (mission.tough) */
   if(t.hitMul&&src&&src.faction==='corps') amt*=t.hitMul;   /* t.hitMul: a mission makes the Corps hit harder on this one (The Matron's Call: incendiary rounds, mcPace) */
   amt=coverDamage(t,amt,src);
+  if(t.type==='hive') amt=hiveShell(t,amt,src);   /* it folds shut at its marks (HIVE_SHELL, 12-brood-director.js) */
   if(t.auraT>0) amt*=1-AURA.armor;   /* the Captain's leadership */
   if(t.molt>0) amt*=MOLT.vuln;   /* a Husk shedding its skin is soft */
   if(t.downed&&!(src&&src.def&&src.def.boss)){ const D=SQUAD.downed, d=t.downed; t.flash=0.07;   /* down: splash, acid and pools no longer finish him off on the spot; they shorten his time, never below minLeft */
@@ -119,7 +120,7 @@ function kill(e,src){
   if(e.kind==='building'){ if(e.type==='relay'&&e.built) toppleFx(e);   /* its mast collapses into the box */
     if(!e.def.noBlock) setBlock(e,0);
     const big=e.size*TILE;
-    if(e.type==='hive'){ hiveDeath(e); slowmoKill(e); }   /* the last hive of a mission: slow motion (SLOWMO) */   /* the last scream: it shakes and shrieks, its brood flees, then it caves in under smoke */
+    if(e.type==='hive'){ hiveDeath(e); hiveLastBrood(e); slowmoKill(e); }   /* the last hive of a mission: slow motion (SLOWMO) */   /* the last scream: it shakes and shrieks, its brood flees, then it caves in under smoke */
     else { if(e.type!=='cocoon') SFX.play('boom',e.x,e.y); else SFX.play('squelch',e.x,e.y);
       for(let i=0;i<(e.size*10);i++) G.fx.push({k:'ember',x:e.x+rand(-big/3,big/3),y:e.y+rand(-big/3,big/3),vx:rand(-60,60),vy:rand(-90,-10),t:rand(.4,1),max:1,col:e.faction==='swarm'?'#a6ff4a':pick(['#ff8a2a','#ffd23f','#ffffff'])});
       if(e.type!=='relay'||!e.built) G.fx.push({k:'boom',x:e.x,y:e.y,t:0.5,max:0.5,r:big*0.8}); }   /* a tower collapses instead (toppleFx) */

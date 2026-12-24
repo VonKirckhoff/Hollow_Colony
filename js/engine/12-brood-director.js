@@ -37,7 +37,7 @@ function waveBudget(){ const S=G.swarm, w=S.cfg.waves, hs=spawnerCount();
   return b*G.diff.budget; }
 function nextWaveDue(){ const S=G.swarm; if(roamCount()>=swarmCap()*0.85){ S.nextWave=G.time+WAVES.waitFull; return false; } return true; }
 function updateSwarm(dt){
-  const S=G.swarm, cfg=S.cfg;
+  const S=G.swarm, cfg=S.cfg; hiveBurstTick();
   if(S.hives0==null){ S.hives0=hives().length; S.heirs=!!cfg.shaftHeirs||shafts().some(s=>s.under); if(S.heirs) assignHeirs(!!cfg.shaftHeirs); }
   if(S.heirs) heirTakeover();
   const hs=spawners();
@@ -92,8 +92,9 @@ function shaftsReaching(p){ const W=G.map.w, H=G.map.h, N=W*H, open=new Uint8Arr
   q[t++]=ty*W+tx; seen[ty*W+tx]=1;
   while(h<t){ const i=q[h++], x=i%W, y=i/W|0; for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=W||ny>=H) continue; const j=ny*W+nx; if(!open[j]||seen[j]) continue; seen[j]=1; q[t++]=j; } }
   return shafts().filter(s=>{ const sx=Math.floor(s.x/TILE), sy=Math.floor(s.y/TILE); for(const o of SPIRAL.slice(0,25)){ const x=sx+o.x, y=sy+o.y; if(x>=0&&y>=0&&x<W&&y<H&&seen[y*W+x]) return true; } return false; }); }
-function launchWave(budget,aim){
-  let hs=spawners(); const out=[]; let left=budget, guard=0;
+/* not: a hive that sends nothing itself (it is the one calling for help) */
+function launchWave(budget,aim,not){
+  let hs=spawners().filter(h=>h!==not); const out=[]; let left=budget, guard=0;
   if(!hs.length&&shafts().length){   /* mine shafts: the wave comes up out of one (the nearest to its goal, not one your troops stand on) */
     left*=G.swarm.cfg.shaftScale!=null?G.swarm.cfg.shaftScale:WAVES.shaftScale;   /* the hives are gone: what climbs out of the shafts is less (a mission can set swarm.shaftScale) */
     const corps=G.ents.filter(e=>!e.dead&&e.faction==='corps'&&e.kind==='unit'), goal=aim||corps[0], open=goal?shaftsReaching(goal):shafts(), all=open.length?open:shafts();   /* never a shaft walled off from the goal (Dead Signal's pocket at the north wall) */
@@ -206,8 +207,8 @@ function hiveScream(h,src){
   const out=hiveBrood(h,src,hiveOpt(h,'brood',HIVE_DEFENCE.brood)*D.budget*rage);
   if(out.length){ G.fx.push({k:'boom',x:h.x,y:h.y,t:0.35,max:0.35,r:28,col:'#a6ff4a'}); if(isVisible(h)) SFX.play('hatch',h.x,h.y);
     if(!G.saidScream && isVisible(h)){ G.saidScream=true; say('Dr. Maas','The hive is screaming. It is birthing defenders as fast as it can!'); } }
-  if(!h.calledHelp && h.hp<h.maxHp*HIVE_DEFENCE.helpAt && hives().length>1){ h.calledHelp=true;
-    const w=launchWave(HIVE_DEFENCE.help*D.budget*rage,{x:h.x,y:h.y}); if(w.length) say('Sgt. Kessler','The other hives heard that. Everything is converging on the nest you are hitting!','alert'); }
+  if(!h.calledHelp && h.hp<h.maxHp*hiveOpt(h,'helpAt',HIVE_DEFENCE.helpAt) && hives().length>1){ h.calledHelp=true;
+    const w=launchWave(HIVE_DEFENCE.help*D.budget*rage,{x:h.x,y:h.y},hiveOpt(h,'shell',false)?h:null); if(w.length) say('Sgt. Kessler','The other hives heard that. Everything is converging on the nest you are hitting!','alert'); }
 }
 
 /* a setting for one hive: its own value (mission start.hives entry), else the mission's swarm value, else the default */
@@ -231,6 +232,36 @@ function hiveWatch(h,dt){
     G.pings.push({x:h.x,y:h.y,t:0,col:'#a6ff4a'});
     if(!G.saidAggro){ G.saidAggro=true; say('Dr. Maas','The hive has noticed you. Keep your distance, or burn it down.','alert'); } }
 }
+
+/* ---------- a hive shuts itself (Dec 2026): it holds out longer, so there is a swarm to fight ----------
+   Only where a mission or hive sets shell:true (Dust Landing, The Hollow Colony, Blackout, High Ground: the missions with weak hives).
+   At evenly spread marks of its health (closings per difficulty: 3 = 75, 50 and 25%) fleshy petals fold over the bulb for `time` seconds:
+   it takes `armor` less damage, loses nothing past the mark, and births a brood of `brood` biomass (× difficulty) for the attacker.
+   swarm.helpAt: the health share below which it calls the other hives (1 = at the first hit; a hive that shuts itself gets that wave
+   from the others only). swarm.lastBrood: biomass of a last brood that breaks out when a dead hive caves in (G.hiveBursts, × difficulty). */
+const HIVE_SHELL = { closings:{ easy:2, normal:3, hard:3 }, time:9, armor:0.85, brood:20, fold:0.5, siege:8 };
+/* a hive that shuts itself was hit in the last `siege` seconds: the hunt (swarmHunt) waits until the fight is over */
+function hiveSiege(){ return hives().some(h=>h.hitAt!=null&&G.time-h.hitAt<HIVE_SHELL.siege&&hiveOpt(h,'shell',false)); }
+function hiveShut(h){ return !!h.shutT&&G.time<h.shutT; }
+/* how far the petals are closed, 0 … 1 (2D and 3D) */
+function shellK(h){ if(!h.shutT||!(HIVE_SHELL.fold>0)) return hiveShut(h)?1:0; const k=clamp(Math.min((G.time-h.shutAt)/HIVE_SHELL.fold,(h.shutT+HIVE_SHELL.fold-G.time)/HIVE_SHELL.fold),0,1); return k*k*(3-2*k); }
+/* from damage() in 08-combat.js: what is left of a hit on this hive */
+function hiveShell(h,amt,src){ const S=HIVE_SHELL; if(!src||!src.faction||!hostile('swarm',src.faction)||!hiveOpt(h,'shell',false)) return amt;
+  if(hiveShut(h)){ if(G.time>=(h.shutSaid||0)){ h.shutSaid=G.time+1.5; G.fx.push({k:'text',x:h.x,y:h.y-34,t:0.8,max:0.8,txt:'SHUT',col:'#d9a6ff'}); } return amt*(1-S.armor); }
+  const N=S.closings[G.diffKey]||0, n=h.shutN||0; if(n>=N) return amt;
+  const mark=h.maxHp*(1-(n+1)/(N+1)); if(h.hp-amt>mark) return amt;
+  h.shutN=n+1; h.shutAt=G.time; h.shutT=G.time+S.time; h.shutSaid=G.time+1;
+  const out=hiveBrood(h,src,S.brood*G.diff.budget);
+  G.fx.push({k:'boom',x:h.x,y:h.y,t:0.4,max:0.4,r:34,col:'#b06adf'}); if(isVisible(h)){ SFX.play('squelch',h.x,h.y); if(out.length) SFX.play('hatch',h.x,h.y); }
+  if(!G.saidShut&&isVisible(h)){ G.saidShut=true; say('Sgt. Kessler','It is shutting itself! Rounds barely scratch it now. Kill what comes out and wait for it to open.','alert'); }
+  return Math.max(0,h.hp-mark); }
+/* the last brood: booked when the hive dies (kill in 08), out when it caves in */
+function hiveLastBrood(h){ const b=hiveOpt(h,'lastBrood',0); if(!(b>0)||G.side!=='corps') return;
+  (G.hiveBursts=G.hiveBursts||[]).push({ at:G.time+HIVE_DEATH.scream, x:h.x, y:h.y, tx:h.tx, ty:h.ty, size:h.size, cfg:h.cfg||null, budget:b*G.diff.budget }); }
+function hiveBurstTick(){ if(!G.hiveBursts||!G.hiveBursts.length) return; const due=G.hiveBursts.filter(b=>G.time>=b.at); if(!due.length) return; G.hiveBursts=G.hiveBursts.filter(b=>G.time<b.at);
+  for(const b of due){ const t=nearestOf(b,e=>e.kind==='unit'&&e.faction==='corps'&&!e.downed&&!e.aboard&&!veiled(e)), out=hiveBrood({...b,def:BUILDINGS.hive},t,b.budget);
+    if(!out.length) continue; G.fx.push({k:'boom',x:b.x,y:b.y,t:0.4,max:0.4,r:36,col:'#a6ff4a'}); SFX.play('hatch',b.x,b.y);
+    if(!G.saidBurst){ G.saidBurst=true; say('Sgt. Kessler','Still something alive in there. They are breaking out of the husk!','alert'); } } }
 
 /* ---------- a hive's acid blood (Dec 2026): keep your distance ----------
    Every hit on a hive spatters acid back towards where the shot came from (hiveSpatter, from damage in 08-combat.js). It reaches
@@ -294,6 +325,13 @@ function drawAcidBlood(now){ if(!G.acidSplats) return;
   for(const h of G.ents){ if(h.type!=='hive'||!hiveAcidOn(h)) continue; const ws=hiveWounds(h);
     for(const w of ws){ const R=h.size*TILE*0.42, x=h.x+Math.cos(w.a)*R, y=h.y+Math.sin(w.a)*R*0.6+10; ctx.fillStyle='rgba(110,210,30,.45)'; ctx.beginPath(); ctx.ellipse(x,y,11,5,0,0,Math.PI*2); ctx.fill(); } }
 }
+/* the petals over the 2D hive while it is shut (HIVE_SHELL): they rise from its foot and fold together at the top */
+function drawHiveShell(h,now){ const k=shellK(h); if(k<=0) return; const cx=h.x, foot=h.y+24, top=foot-(58+Math.sin(now/160)*1.5)*k, W=31;
+  for(const i of [-2,2,-1,1,0]){ const bx=cx+i*W*0.36, w=W*0.4, bow=i*W*0.16*(1-k*0.6), tx=cx+i*W*0.36*(1-k), ty=top+Math.abs(i)*5*k;
+    const g=ctx.createLinearGradient(0,foot,0,ty); g.addColorStop(0,'#24182c'); g.addColorStop(0.6,i%2?'#4a2f5a':'#5c3e6e'); g.addColorStop(1,'#7d5690');
+    ctx.fillStyle=g; ctx.strokeStyle='#1a0b20'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(bx-w,foot-Math.abs(i)*3);
+    ctx.quadraticCurveTo(bx-w+bow*1.6-3,(foot+ty)/2,tx,ty); ctx.quadraticCurveTo(bx+w+bow*1.6+3,(foot+ty)/2,bx+w,foot-Math.abs(i)*3); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle=`rgba(166,255,74,${(0.25+0.2*Math.sin(now/220+i))*k})`; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(bx,foot-5); ctx.quadraticCurveTo(bx+bow*1.6,(foot+ty)/2,tx,ty+5); ctx.stroke(); } }   /* a vein with sap down the middle */
 /* the wounds on the 2D hive: dark torn lips round a glowing slit that pulses */
 function drawHiveWounds(h,now){ if(!hiveAcidOn(h)) return;
   for(const w of hiveWounds(h)){ const p=woundAt(h,w), q=0.6+0.4*Math.sin(now/180+w.a*3);
@@ -319,7 +357,7 @@ const HUNT_DEFAULT = { every:30, afterEvery:20, first:6, budget:40, afterBudget:
 function huntCfg(){ const h=G.swarm.cfg.hunt; return h&&typeof h==='object'?{...HUNT_DEFAULT,...h}:HUNT_DEFAULT; }
 function swarmHunt(dt){ if(G.side!=='corps'||G.mission.training) return; const S=G.swarm, lost=afterDefeat(); if(!lost&&S.cfg.hunt===false) return;
   const HUNT=huntCfg();
-  S.huntT=(S.huntT??(lost?HUNT.first:HUNT.every))-dt; if(S.huntT>0) return; S.huntT=lost?HUNT.afterEvery:HUNT.every;
+  S.huntT=(S.huntT??(lost?HUNT.first:HUNT.every))-dt; if(!lost&&hiveSiege()) S.huntT=Math.max(S.huntT,HIVE_SHELL.siege);   /* no hunting party on top of a hive that shuts itself */ if(S.huntT>0) return; S.huntT=lost?HUNT.afterEvery:HUNT.every;
   const corps=G.ents.filter(e=>!e.dead&&!e.downed&&e.kind==='unit'&&e.faction==='corps'&&!e.def.escort&&!e.def.ground&&!rogueHuntSkip(e)&&!veiled(e)); if(!corps.length) return;   /* Rogue: a tainted one smells like the brood */
   const near=u=>{ let b=null, bd=Infinity; for(const e of corps){ const d=dist(u,e); if(d<bd){ bd=d; b=e; } } return b; };
   for(const u of G.ents){ if(u.dead||u.kind!=='unit'||u.faction!=='swarm'||u.target||u.claim||u.haul||u.def.boss||u.def.founder) continue;

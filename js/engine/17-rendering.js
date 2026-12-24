@@ -210,7 +210,7 @@ function drawBuilding(b,now){
   let y=b.def.noBlock ? Math.round(b.y-h/2-4) : b.ty*TILE + Math.round((b.size*TILE-h)/2);
   if(!b.def.noBlock&&b.type!=='hive'&&b.type!=='wreck') drawShadow(b.x+4,b.y+b.size*TILE*0.32,b.size*TILE*0.5,b.size*TILE*0.22);
   if(b.type==='hive'){ const f=b.hp/b.maxHp, hurt=f<0.33?2:f<0.66?1:0;   /* hurt: roots wither, the heart slows */
-    ctx.drawImage(hiveFrame((now/1000)*[1,0.75,0.5][hurt]+b.id*0.37,hurt),Math.round(b.x-w/2),Math.round(b.y-h/2-4),w,h); drawHiveWounds(b,now); }   /* the root bulb beats on its own (hiveFrame) · torn open as it is hurt (WOUNDS, 12-brood-director.js) */   /* the root bulb beats on its own (hiveFrame) */
+    ctx.drawImage(hiveFrame((now/1000)*[1,0.75,0.5][hurt]+b.id*0.37,hurt),Math.round(b.x-w/2),Math.round(b.y-h/2-4),w,h); drawHiveWounds(b,now); drawHiveShell(b,now); }   /* the root bulb beats on its own (hiveFrame) · torn open as it is hurt (WOUNDS, 12-brood-director.js) */   /* the root bulb beats on its own (hiveFrame) */
   else if(b.type==='choirpod'){ drawChoirPod(b,art,now); }   /* Rogue, Among Them */
   else if(b.type==='cocoon'&&b.mound){ drawMound(b,now); }   /* a body pulled under (Dec 2026, 25-hive-life.js) */
   else if(b.type==='cocoon'){ let p=1+Math.sin(now/120)*0.06*(1-b.hatchT/(b.hatchMax||BUILDINGS.cocoon.hatch)+0.3), jx=0;

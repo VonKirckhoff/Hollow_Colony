@@ -62,6 +62,15 @@ De terraformingkolonies op de maan zijn stilgevallen. Onder de regolith is iets 
 
 **Een hive verdedigt zich.** Komen je soldaten binnen zijn *waarnemingsstraal* (standaard 8 tegels, × 0,8 op Easy en × 1,25 op Hard), dan merkt hij ze op: zijn bewakers vallen aan en hij baart een broed (daarna wacht hij 18 seconden voor hij opnieuw zo reageert). Elke treffer laat hem *krijsen* (hoogstens om de 12 seconden): weer een broed dat recht op de aanvaller afgaat. Zakt hij onder 60%, dan roept hij één keer de andere hives, en die sturen een golf naar hem toe. Er komen nooit meer broedsels als er al 60 Brood-eenheden op de kaart zijn.
 
+**Een hive klapt dicht** (dec 2026, enkel in *Dust Landing*, *The Hollow Colony*, *Blackout* en *High Ground*, waar de hives zwak waren en te snel stierven). Doel: ongeveer 50 tot 60 seconden per hive op Normal, met een echte zwerm eromheen.
+- Op vaste punten van zijn gezondheid (Normal en Hard: 75, 50 en 25%; Easy: 67 en 33%) vouwt hij 9 seconden bladen over zich heen. Hij krijgt dan 85% minder schade en baart een lading Brood. Een klap gaat nooit voorbij zo'n punt.
+- Hij roept de andere hives al bij de **eerste treffer**, en die sturen de golf zelf (niet de hive die roept).
+- Is hij dood, dan breekt er bij het instorten nog een **laatste broed** uit.
+- Zolang je op zo'n hive schiet, wachten de jachttroepen (`swarmHunt`).
+- Hives in die missies hebben meer levenspunten (`hiveHp`), en krijsen kleiner en trager (`hiveRage`), zodat het langer duurt maar haalbaar blijft.
+
+Instellen: `HIVE_SHELL` in `js/engine/12-brood-director.js`, per missie `swarm.shell`, `swarm.helpAt`, `swarm.lastBrood`. Test: `tools/tests/hiveshell.py`.
+
 ### Moeilijkheid aanpassen
 
 Alles wat de Brood doet, stel je in op drie niveaus. Het meest specifieke wint: **per hive** › **per missie** › **standaard**.
@@ -82,6 +91,9 @@ Alles wat de Brood doet, stel je in op drie niveaus. Het meest specifieke wint: 
 | `aggroCooldown` | Seconden voor een hive opnieuw zo reageert | `18` |
 | `brood` | Biomassa van het broed als een hive geraakt wordt | `45` |
 | `hiveRage` | Factor op alle broedsels en het tempo van krijsen | `1.8` |
+| `shell` | Hives klappen dicht op vaste punten van hun gezondheid (`HIVE_SHELL`) | `true` |
+| `helpAt` | Onder welk deel van zijn gezondheid een hive de andere roept (`1` = bij de eerste treffer, standaard 0,6) | `1` |
+| `lastBrood` | Biomassa van het laatste broed dat uitbreekt als een hive instort (× moeilijkheid) | `60` |
 | `waves` | `{ first, every, budget, growth, growWaves, max, types }`: eerste golf na `first` s, dan om de `every` s; grootte `budget` + `growth` per golf, maar enkel de eerste `growWaves` golven groeien (standaard 8), daarna blijft de grootte gelijk; `max` is een vast plafond; `types` beperkt de soorten. Elke verbrande hive maakt de golven kleiner (met nog 2 van de 5 hives zijn ze nog 64% zo groot). | `{ first:140, every:85, budget:80, growth:32 }` |
 | `maxAlive` | Hoeveel Brood er hoogstens tegelijk rondloopt (de bewakers bij hun hive tellen niet mee), maal de moeilijkheid. Zit de Brood aan 85%, dan wacht de volgende golf 15 seconden. Standaard `WAVES.maxAlive` = 40 in js/engine/12-brood-director.js | `40` |
 | `unlock` | Na hoeveel seconden een type mag verschijnen | `{ spitter:120, brute:480 }` |

@@ -559,7 +559,18 @@ function v3Hive(e){
   /* the wounds (WOUNDS, 12-brood-director.js): dark torn lips round a glowing slit, hidden until the hive's health drops below their mark */
   U.wounds=WOUNDS.map((w,i)=>{ const a3=Math.atan2(Math.cos(w.a),Math.sin(w.a)), p=surf(0.15+w.t*0.6,a3,0.01), wg=grp(p.x,p.y,p.z); wg.lookAt(p.x*2,p.y,p.z*2);
     wg.add(ball(glow('#1d0f24'),0.32,0.18,0.07,0,0,0)); wg.add(ball(glow('#6b3a5c'),0.34,0.06,0.08,0,0.13,0.01)); const slit=ball(glow('#b8ff5a'),0.24,0.09,0.08,0,0,0.02); wg.add(slit); wg.visible=false; body.add(wg); return { g:wg, slit, w }; });
+  /* the petals it folds over itself (HIVE_SHELL, 12-brood-director.js): flat on the ground and hidden until it shuts */
+  U.petals=[]; for(let k=0;k<7;k++){ const a=(k+0.5)*Math.PI*2/7, pv=grp(Math.sin(a)*0.55,0.02,Math.cos(a)*0.55); pv.rotation.order='YXZ'; pv.rotation.y=a;
+    const m=new THREE.Mesh(v3PetalGeo(),shiny(k%2?'#4a2f5a':'#5c3e6e',{ side:THREE.DoubleSide })); m.castShadow=true; pv.add(m); const vein=mesh(v3Tube([0.1,0.35,0.6,0.85].map(t=>{ const q=petalAt(t); return V(0,q.y,q.z+0.03); }),0.028,0.012,8,4),glow('#6fae35')); pv.add(vein); pv.visible=false; g.add(pv); U.petals.push(pv); }
   U.hive=true; U.hurt=0; U.top=2.2; return g; }
+/* one petal, standing closed: t 0 foot … 1 tip, z outwards; the pivot lies 0.55 from the middle of the hive */
+function petalAt(t){ return { y:t*2.15, z:1.3*Math.pow(Math.max(0,Math.sin(Math.PI*(0.12+0.88*t))),0.7)*(1-0.3*t)-0.55, w:0.66*Math.pow(Math.max(0,Math.sin(Math.PI*(0.2+0.8*t))),0.75) }; }
+function v3PetalGeo(){ if(GEO.hivePetal) return GEO.hivePetal; const n=14, m=6, P=[], I=[];
+  for(let i=0;i<=n;i++){ const q=petalAt(i/n); for(let j=0;j<=m;j++){ const s=j/m*2-1; P.push(s*q.w,q.y,q.z-s*s*q.w*0.42+0.05*(1-s*s)); } }
+  for(let i=0;i<n;i++) for(let j=0;j<m;j++){ const a=i*(m+1)+j, b=a+m+1; I.push(a,a+1,b,a+1,b+1,b); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I); g.computeVertexNormals(); return GEO.hivePetal=g; }
+function v3HiveShell(e,U,T){ if(!U.petals) return; const k=e.shutT?shellK(e):0;
+  U.petals.forEach((p,i)=>{ p.visible=k>0; if(!k) return; p.rotation.x=(1-k)*1.45+Math.sin(T*2.2+i)*0.012; p.scale.setScalar(0.3+0.7*k); }); }
 function v3HiveWounds(e,U,T){ if(!U.wounds) return; const f=e.hp/e.maxHp, on=hiveAcidOn(e);
   for(const o of U.wounds){ o.g.visible=on&&f<o.w.at; if(o.g.visible) o.slit.scale.set(0.24,0.09*(0.7+0.6*Math.abs(Math.sin(T*3+o.w.a*3))),0.08); } }
 /* the look for a hurt level (0 healthy, 1 below 66%, 2 below 33%), as in hiveDraw in 2D: which roots wither, cracks, sagging, dim bud */
@@ -575,6 +586,7 @@ function v3PoseHive(e,g,T){ const U=g.userData, f=clamp(e.hp/e.maxHp,0,1), hurt=
   U.roots.forEach((r,i)=>{ if(r.dead) return; r.sap.forEach((s,k)=>{ const q=((T*D.sapSpeed*rate+i*0.23+k/r.sap.length)%1+1)%1; r.curve.getPointAt(1-q,p);   /* from the tip up to the bulb */
     const rad=0.19+(0.035-0.19)*(1-q); s.position.set(p.x,p.y+rad*0.75,p.z); s.scale.setScalar(0.03+0.03*Math.sin(q*Math.PI)); }); });
   U.spores.forEach(s=>{ const q=((T*0.22+s.userData.ph)%1), o=s.userData.from; s.position.set(o.x+Math.sin(T*1.7+s.userData.ph*9)*0.12*q,o.y+q*D.sporeRise,o.z+Math.cos(T*1.3+s.userData.ph*7)*0.12*q); s.scale.setScalar(0.03*Math.sin(q*Math.PI)); });
+  v3HiveShell(e,U,T);   /* folded shut (HIVE_SHELL) */
   v3HiveWounds(e,U,T);   /* torn open as it is hurt (WOUNDS) */
   v3PoseEye(e,U,T,rate); }
 /* ---------- the hive's eye (Nov 2026): the green heart on the front is an eye full of swimming cells ----------

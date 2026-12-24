@@ -115,7 +115,7 @@ MISSIONS.push(
     ],
     start:{ salvage:0, camera:'P', grazers:3,
       units:[ ['trooper','P',3], ['gunner','P',1], ['medic','P',1], ['engineer','P',1] ],
-      buildings:[], hives:['c','a'],
+      buildings:[], hives:['c','a'], hiveHp:2.5,
       shafts:[ {...DUST_SHAFT_E, wall:'e'}, {...DUST_SHAFT_W, wall:'w'} ] },   // old mine shafts in the canyon walls: the Mycelium keeps coming up out of these
     landingZone:{ tx:45, ty:37, scripted:true },   // the station pad: only this script sends the dropship
     relayPads:[ DUST_RELAY.pad ],   /* Nov 2026: the Relay Tower only goes up on the station's pad (the one by the drop zone does not count here) */
@@ -125,7 +125,7 @@ MISSIONS.push(
     placeZone:type=>{ const t=dustGuardOpen(); return type==='sentry'&&t?{x:t.x,y:t.y,r:DUST_GUARD.r*TILE}:null; },
     repairStay:true,   /* Dec 2026: a repair ordered with the whole squad selected sends only the Engineers, the rest keep their places (smartCommand in 19) */
     buildFirst:'relay',   /* Dec 2026: nothing else is built until the Relay Tower has stood, so the crate salvage cannot go to a Sentry Gun first */
-    swarm:{ biomass:95, rate:2.3, guardMax:7, guardEvery:16, hiveRage:4, aggro:0, waves:null,
+    swarm:{ shell:true, helpAt:1, lastBrood:60, biomass:95, rate:2.3, guardMax:7, guardEvery:16, hiveRage:1.6, aggro:0, waves:null,
       unlock:{ spitter:300, brute:9999 } },   /* aggro:0 until the blast doors open */
     objectives:[
       { id:'reach',  text:'Reach Kappa Station' },

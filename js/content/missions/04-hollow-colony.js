@@ -11,14 +11,14 @@ MISSIONS.push(
     ],
     start:{ salvage:0, camera:'P',
       units:[ ['trooper','P',4], ['gunner','P',1], ['pyro','P',1], ['medic','P',1], ['engineer','P',1,{carry:'sentry'}] ],
-      buildings:[], hives:['a','b','c'],
+      buildings:[], hives:['a','b','c'], hiveHp:2,
       /* Swarm tunnels breaking out of the map wall, each with a little creep: bodies are dragged there and Husks hatch there.
          Once every hive is burnt, the rescue waves come out of these, so the escort is never quiet. */
       shafts:[ {x:40,y:2,wall:'n',creep:3,eggs:1}, {x:61,y:21,wall:'e',creep:3,eggs:1}, {x:38,y:41,wall:'s',creep:3,eggs:1} ] },
     limits:{ sentry:1 },
     noBuild:['sentry'],   /* one Sentry Gun: the Engineer cannot build one here; a lost sentry is replaced by dropship on the landing pad */
     tough:{ sentry:{ hp:2, armor:0.3 }, husk:{ hp:1.6, armor:0.3 } },   /* the one sentry and the Husks take a lot more killing here */
-    swarm:{ biomass:95, rate:2.3, guardMax:7, guardEvery:16, aggro:9, aggroBrood:60, aggroCooldown:15, waves:null,   /* no waves, but the hives watch the road; with the hives gone the rescue waves climb out of the wall tunnels */
+    swarm:{ shell:true, helpAt:1, lastBrood:60, hiveRage:0.35, biomass:95, rate:2.3, guardMax:5, guardEvery:16, aggro:9, aggroBrood:60, aggroCooldown:15, waves:null,   /* no waves, but the hives watch the road; with the hives gone the rescue waves climb out of the wall tunnels */
       hunt:{ every:25, afterEvery:18, budget:70, afterBudget:80, grow:0.35, growMax:16 } },   /* the colony is theirs: the hunt comes sooner, bigger and keeps growing longer than elsewhere */
     objectives:[ { id:'lab', text:'Find Dr. Maas in the research lab' } ],
     // Dropship timer starts at the rescue; the mission is won once it has landed and Dr. Maas is on the pad.

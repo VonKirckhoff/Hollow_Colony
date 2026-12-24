@@ -30,7 +30,7 @@ MISSIONS.push(
       shafts:[ {x:2,y:39,wall:'w',creep:3,eggs:1}, {x:86,y:38,wall:'e',creep:3,eggs:1}, {x:27,y:20,creep:3,eggs:1}, {x:63,y:21,creep:3,eggs:1} ],
       uplinks:[ ['1','West ridge'], ['2','East ridge'], ['3','Centre mesa'] ],
       swarmUnits:[ ['drone','1',5], ['crawler','1',3], ['spitter','1',1], ['drone','2',5], ['spitter','2',2], ['crawler','2',2], ['drone','3',6], ['spitter','3',2], ['brute','3',1] ] },
-    swarm:{ biomass:70, rate:0.45, guardMax:5, guardEvery:13, shaftHeirs:true, waves:{ first:300, every:120, budget:55, growth:10 } },
+    swarm:{ shell:true, helpAt:1, lastBrood:60, hiveRage:0.6, biomass:70, rate:0.45, guardMax:5, guardEvery:13, shaftHeirs:true, waves:{ first:300, every:120, budget:55, growth:10 } },
     objectives:[
       { id:'take',   text:'Set up the three uplink beacons with an Engineer (0/3)' },
       { id:'relay',  text:'Build a Relay Tower next to the Command Post, so the dropship can find you' },

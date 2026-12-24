@@ -19,11 +19,11 @@ MISSIONS.push(
     start:{ salvage:250, camera:'P',
       units:[ ['engineer','P',3], ['trooper','P',6], ['pyro','P',1], ['medic','P',1] ],
       buildings:[ ['hq','P'], ['generator','1'], ['generator','2'], ['generator','3'], ['generator','4'] ],
-      hives:['a','b','c'],
+      hives:['a','b','c'], hiveHp:2.5,
       shafts:[ {x:24,y:21}, {x:53,y:19}, {x:16,y:36} ],   // shafts the Mycelium dug: when the hives are gone, the waves come up out of these
       swarmUnits:[ ['drone','a',3], ['drone','b',3], ['drone','c',3],          // nest guards
                    ['drone','1',3], ['crawler','2',3], ['drone','3',2], ['crawler','3',1], ['drone','4',2], ['spitter','4',1] ] },   // squatters at the generators
-    swarm:{ biomass:50, rate:0.42, guardMax:5, guardEvery:14, waves:{ first:170, every:85, budget:55, growth:22 }, unlock:{ spitter:200, brute:520 } },
+    swarm:{ shell:true, helpAt:1, lastBrood:60, hiveRage:0.6, biomass:50, rate:0.42, guardMax:5, guardEvery:14, waves:{ first:170, every:85, budget:55, growth:22 }, unlock:{ spitter:200, brute:520 } },
     objectives:[
       { id:'power', text:'Run all four generators at the same time (0/4)' },
       { id:'hq',    text:'The Command Post must survive' }
