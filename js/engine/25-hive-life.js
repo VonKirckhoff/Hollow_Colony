@@ -83,13 +83,19 @@ function drawCreep(now,vx0,vy0,vx1,vy1){
    again only when the hypha beside a wall changed; glowing dots on top move every frame. Look only. MAPS.<map>.wallHypha:false keeps a map's walls clean. */
 const WALL_MYC={ g:null, cv:null, key:'', glow:[] };
 function wallMycLevel(x,y,dx,dy){ const m=G.map, X=x+dx, Y=y+dy; if(X<0||Y<0||X>=m.w||Y>=m.h) return 0; const k=Y*m.w+X; return G.seen[k]?G.creep[k]:0; }
-function drawWallMycel(now,vx0,vy0,vx1,vy1){ const m=G.map, L=m.struct; if(!L||!L.walls.length||!G.creep||!G.creepAny||(MAPS[m.id]||{}).wallHypha===false) return; const C=WALL_MYC;
+function drawWallMycel(now,vx0,vy0,vx1,vy1){ const m=G.map, L=m.struct; if(!L||!L.walls.length&&!(L.furn||[]).length||!G.creep||!G.creepAny||(MAPS[m.id]||{}).wallHypha===false) return; const C=WALL_MYC;
   if(C.g!==G||C.t!==G.creepT&&(C.wait=(C.wait||0)-1)<=0){ C.t=G.creepT; C.wait=20; const lv=[]; let key='';
     for(const w of L.walls){ const q=[[0,1],[0,-1],[1,0],[-1,0]].map(d=>wallMycLevel(w.x,w.y,...d)), c=Math.max(...q,0.8*Math.max(wallMycLevel(w.x,w.y,1,1),wallMycLevel(w.x,w.y,-1,1))); if(c>0.05) lv.push([w,Math.max(q[0],0.7*c),c]); key+=Math.round(Math.max(q[0],0.7*c)*8)+''+Math.round(c*8); }
-    if(C.g!==G||key!==C.key){ C.g=G; C.key=key; if(!C.cv) C.cv=document.createElement('canvas'); if(C.cv.width!==m.w*16||C.cv.height!==m.h*16){ C.cv.width=m.w*16; C.cv.height=m.h*16; } const x=C.cv.getContext('2d'); x.clearRect(0,0,C.cv.width,C.cv.height); C.glow=[]; lv.sort((a,b)=>a[0].y-b[0].y); for(const [w,s,t] of lv) paintWallMycel(x,w,s,t,C.glow); } }
+    const fl=[]; for(const f of L.furn||[]){ let c=0; for(let y=f.y-1;y<=f.y+f.h;y++) for(let q=f.x-1;q<=f.x+f.w;q++) c=Math.max(c,wallMycLevel(q,y,0,0)); if(c>0.05) fl.push([f,c]); key+='f'+Math.round(c*8); }
+    if(C.g!==G||key!==C.key){ C.g=G; C.key=key; if(!C.cv) C.cv=document.createElement('canvas'); if(C.cv.width!==m.w*16||C.cv.height!==m.h*16){ C.cv.width=m.w*16; C.cv.height=m.h*16; } const x=C.cv.getContext('2d'); x.clearRect(0,0,C.cv.width,C.cv.height); C.glow=[]; lv.sort((a,b)=>a[0].y-b[0].y); for(const [w,s,t] of lv) paintWallMycel(x,w,s,t,C.glow); for(const [f,c] of fl) paintFurnMycel(x,f,c,C.glow); } }
   if(!C.cv) return; const S=TILE/16, x0=Math.max(0,Math.floor(vx0/S)), y0=Math.max(0,Math.floor(vy0/S)), x1=Math.min(C.cv.width,Math.ceil(vx1/S)), y1=Math.min(C.cv.height,Math.ceil(vy1/S)); if(x1<=x0||y1<=y0) return;
   ctx.drawImage(C.cv,x0,y0,x1-x0,y1-y0,x0*S,y0*S,(x1-x0)*S,(y1-y0)*S);
   for(const g of C.glow){ const X=g[0]*S, Y=g[1]*S; if(X<vx0||X>vx1||Y<vy0||Y>vy1) continue; const p=0.5+0.5*Math.sin(now/520+g[2]*20); ctx.fillStyle=`rgba(166,255,74,${0.2+0.6*p})`; ctx.fillRect(X,Y,3,3); } }
+/* over a piece of furniture (_furniture.js), c: the most hypha beside it: it climbs from the foot up and leaves much of the piece in sight */
+function paintFurnMycel(x,f,c,glow){ const S=furnSprite(f.k,f.r), W=S.cv.width, X0=Math.round(f.cx*16+S.px), Y0=Math.round(f.cz*16+S.py), foot=Math.round((f.y+f.h)*16), N=structNoise, H=structHash;
+  for(let i=0;i<S.A.length;i++){ if(!S.A[i]) continue; const X=X0+i%W, Y=Y0+Math.floor(i/W), e=c*(0.35+1.5*N(X*0.13,Y*0.13,141))-0.62-0.012*Math.max(0,foot-Y)+(H(X,Y,142)-0.5)*0.25, st=Math.abs(N(X*0.19+0.4*N(X*0.3,Y*0.3,143),Y*0.19,144)-0.5)<0.055; if(e<(st?-0.35:0.02)) continue; const n=H(X,Y,145);
+    x.fillStyle=st?(n<0.3?'#8a5aa6':'#a878c2'):n<0.2?'#2a1832':n>0.85?'#5e3d70':'#442a52'; x.globalAlpha=st?0.9:Math.min(0.8,0.5+e); x.fillRect(X,Y,1,1); if(!st&&n>0.985) glow.push([X,Y,H(X,Y,146)]); }
+  x.globalAlpha=1; }
 /* s: the hypha before the face you see, t: the most of it on any side */
 function paintWallMycel(x,w,s,t,glow){ const T=16, LF=STRUCT.lift, N=structNoise, H=structHash;
   for(const pc of [...w.pieces].sort((a,b)=>a.z1-b.z1)){ const X0=Math.round(pc.x0*T), X1=Math.round(pc.x1*T), Z1=Math.round(pc.z1*T), ZT=Math.round(pc.z1*T-pc.h*LF), Z0=Math.round(pc.z0*T-pc.h*LF);

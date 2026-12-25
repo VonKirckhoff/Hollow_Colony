@@ -6,7 +6,7 @@
 const INTEL_TABS = [
   { id:'corps',  name:'Lunar Corps', units:['trooper','gunner','pyro','medic','engineer','scientist'] },
   { id:'struct', name:'Structures',  buildings:['hq','relay','sentry','barricade','lz','uplink','generator','chargesite','charge','medtent','terminal','door','wreck','rubble'], extras:['dropship','relaypad','salvage','stabcase'] },
-  { id:'infra',  name:'Infrastructure', extras:['piperun','manifold','rupturedmain','tanks','habwall','concwall'] },   /* Kappa Station's pipes, tanks and walls (Dec 2026): part of the map, no buildings (maps/_structures.js) */
+  { id:'infra',  name:'Infrastructure', extras:['piperun','manifold','rupturedmain','tanks','habwall','concwall','labfurn','homefurn'] },   /* Kappa Station's pipes, tanks and walls (Dec 2026): part of the map, no buildings (maps/_structures.js) */
   { id:'terrain', name:'Terrain', extras:['slabrock','mirrorpool','sappool','rockisland'] },   /* slab rock and pools (Dec 2026): part of the ground (maps/_relief.js), pictures in 21f-intel-terrain.js */
   { id:'swarm',  name:'Mycelium',       units:['crawler','drone','spitter','brute','seedling','bloater','husk','broodmother'], buildings:['hive','cocoon','membrane','shaft'], extras:['heart'] },
   { id:'other',  name:'Other',       units:['grazer'], extras:['herdbull','herdcalf','raiders'] }   /* the herd (Dec 2026): the cow is the unit, the bull and the calf are extras */,
@@ -51,6 +51,7 @@ const INTEL_NOTES = {
 };
 /* what a piece of the station (a map character of maps/_structures.js) does on the field, read from the game's own rules */
 const infraStats=(ch,size)=>[['Size',size],['On foot',structWalk(()=>ch,0,0)?'walk under it':'blocks the way'],['Bullets, sight',FIRE_BLOCK[ch]?'stopped':'pass over it'],['Cover','−'+Math.round((1-SQUAD.cover.factor)*100)+'% ranged damage']];
+const furnStats=room=>{ const L=Object.values(FURNITURE).filter(f=>f.room===room), n=k=>L.filter(f=>f.fire===k).map(f=>f.name.toLowerCase()).join(', '); return [['Shoot over',n('low')],['Stops bullets, see through',n('glass')],['Stops bullets and sight',n('solid')],['Cover','−'+Math.round((1-SQUAD.cover.factor)*100)+'% ranged damage']]; };
 /* entries that are no unit or building of their own. stats: [label, value]; a function is called when the card is shown */
 const INTEL_EXTRA = {
   herdbull:{ name:'Herd Bull', role:'Lunar fauna · guards the herd', faction:'wild', tags:['Never flees','One in every herd'],
@@ -95,6 +96,13 @@ const INTEL_EXTRA = {
   concwall:{ name:'Concrete Wall', role:'Kappa Station · wall', faction:'none', tags:['Cannot be destroyed'],
     desc:'Cast walls of moon concrete, broken along the top, with bent rebar sticking out and grit trickling down. They stand on their own, run on into the steel panels or were built straight onto the rock.',
     note:'Lower than a steel panel, but it still stops bullets and sight. A corner covers a squad from two sides. Where one fell over, you can walk across the slabs.', stats:()=>infraStats('K','1×1 a stretch') },
+  /* furniture (maps/_furniture.js): furnStats reads from the pieces what bullets do */
+  labfurn:{ name:'Lab Fittings', role:'Hollow Colony · furniture', faction:'none', tags:['Cannot be destroyed'],
+    desc:'What is left of Dr. Maas\'s laboratory: culture tanks with something still turning in the green, a freezer that never warmed up, a glove box nobody should open, benches, a server rack and her notes on a glass board.',
+    note:'A bench stops you, not your bullets: kneel behind it and fire over it. Behind the freezer or the server rack nobody sees you coming. The same goes for them. Near a nest the hypha grows over all of it.', stats:()=>furnStats('lab') },
+  homefurn:{ name:'Living Quarters', role:'Hollow Colony · furniture', faction:'none', tags:['Cannot be destroyed'],
+    desc:'Bunk beds, lockers with names on them, one kitchen, a table with the last meal still on it, a sickbay and a corner where children played. The ceiling came down on most of it years ago.',
+    note:'Lockers and the kitchen block hide what stands behind them. Bunk beds and plant racks stop bullets, but you can look through them. Over the canteen table you just shoot.', stats:()=>furnStats('home') },
   /* Terrain: their pictures come from TERR_PIC (21f-intel-terrain.js), their numbers from TERRAIN_FX (07b-relief.js) */
   slabrock:{ name:'Slab Rock', role:'Terrain · high ground', faction:'none', tags:['Walkable','No building on it'],
     desc:'Low plates of cracked bedrock that break through the regolith in two steps. Your squad walks straight over them, and so does everything else.',

@@ -50,5 +50,15 @@ MAPS.hollow = {
     "##..............,,,,,............................,,,.........,##",
     "#..#.....#.##..#,,,###.#...#...#.....###..#...#...#....###.#,,##",
     "################################################################"
+  ],
+  /* [piece, x, y, turn] (_furniture.js). The lab in the north-east has all of the lab's; one kitchen with the canteen (middle), a sickbay (north),
+     three dormitories (north-west, west with the children's corner, south-east) */
+  furniture:[
+    ['desk',47,4,0],['culture',49,4,0],['freezer',55,4,0],['glovebox',57,4,0],['labtable',48,8,0],['examtable',56,10,0],['rack',59,12,1],
+    ['bunks',5,5,0],['bunks',8,5,0],['bunks',11,5,0],['lockers',12,13,2],
+    ['medbay',25,4,0],['medbay',34,4,0],['hydro',27,11,2],
+    ['kitchen',24,20,0],['hydro',31,20,0],['canteen',31,25,0],
+    ['bunks',6,21,0],['lockers',6,23,3],['play',11,21,0],['bunks',13,27,2],
+    ['bunks',54,27,1],['bunks',54,23,1],['lockers',45,28,2]
   ]
 };

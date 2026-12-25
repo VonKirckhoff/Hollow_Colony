@@ -21,7 +21,7 @@ CASES=[
   ok(splice('osp-self','drone')!==null,'a strain only once'); R.crew[2].taint=90; R.dna.hive=3; ok(/taint/.test(splice(R.crew[2].id,'hive')||''),'no splice past '+SPLICE_MAX);
   R.stab=1; ok(stabilizeCrew(R.crew[2].id)===null&&R.crew[2].taint===55&&R.stab===0,'a dose in the lab: -35'); resetRogue();'''),
 ('osprey down: freezer, samples, escape, settle','''resetRogue(); const G=start(0); step(1); ok(crew().length===7,'the crew is on the field'); ok(crew().every(u=>u.hp<u.maxHp),'everyone hurt from the weeks in the tunnels');
-  calm(); const eng=crew().find(u=>u.def.builder); tp(eng,53,9); step(13); ok(G.objectives.find(o=>o.id==='freezer').state==='done','the Engineer cracks the freezer');
+  calm(); const eng=crew().find(u=>u.def.builder); tp(eng,55,5); step(13); ok(G.objectives.find(o=>o.id==='freezer').state==='done','the Engineer cracks the freezer');
   const vials=G.ents.filter(e=>!e.dead&&e.rogue&&e.dna==='hive'); ok(vials.length+(G.rogue.dna.hive||0)===2,'two hive samples in the freezer'); for(const v of vials){ tp(eng,Math.floor(v.x/TILE),Math.floor(v.y/TILE)); step(0.3); }
   ok(G.rogue.dna.hive===2,'picked up'); step(7); ok(G.timer&&G.timer.label==='Clean-up team','the radio: the clean-up team is coming');
   G.rogue.dna.drone=4; step(1); ok(G.objectives.find(o=>o.id==='escape'),'six samples: the way out opens');

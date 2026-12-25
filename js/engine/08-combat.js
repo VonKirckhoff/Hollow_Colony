@@ -14,7 +14,7 @@ function fireBlocked(u,t){ const m=G.map, W=m.w, S=membraneTiles(), dx=t.x-u.x, 
   const k0=Math.floor(u.y/TILE)*W+Math.floor(u.x/TILE), k1=Math.floor(t.y/TILE)*W+Math.floor(t.x/TILE), own=t.kind==='building'&&t.size?t:null;
   for(let i=1;i<n;i++){ const x=u.x+dx*i/n, y=u.y+dy*i/n, tx=Math.floor(x/TILE), ty=Math.floor(y/TILE), k=ty*W+tx; if(k===k0||k===k1) continue;
     if(own&&tx>=own.tx&&tx<own.tx+own.size&&ty>=own.ty&&ty<own.ty+own.size) continue;   /* the structure you aim at */
-    if(FIRE_BLOCK[m.tiles[k]]||(S.has(k)&&t.type!=='membrane')) return true; } return false; }
+    if(FIRE_BLOCK[m.tiles[k]]||furnStops(m,k)||(S.has(k)&&t.type!=='membrane')) return true; } return false; }
 const NEST_PARTS=new Set(['hive','egg','cocoon']);   /* what a squad with u.noNest leaves alone: the nest itself and what lies at its foot */
 function validTarget(u,t,explicit){ return t && !t.dead && !t.calf && !petSafe(t) && !t.invuln && !deadGen(u,t) && !(t.downed&&spareDowned(u)) && !(u.truce&&t.faction===u.truce) && !(u.spare&&t===u.spare) && (explicit||!outLeash(u,t)) && !(t.truce&&t.truce===u.faction) && t.kind!=='crate' && !(t.clickOnly&&u.faction==='swarm'&&!explicit) && !(u.noNest&&NEST_PARTS.has(t.type)&&!explicit) && t.faction!==u.faction && (explicit||hostile(u.faction,t.faction)) && visibleTo(u.faction,t) && !(t.crew&&u.faction==='swarm'&&veiled(t)); }   /* Rogue: the veil (Among Them) */
 /* the Mycelium (except the Matron) leaves a downed soldier alone: it wants the body */

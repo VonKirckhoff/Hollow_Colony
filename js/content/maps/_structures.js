@@ -208,6 +208,7 @@ function structPaint(x,L,T=16){ const LF=STRUCT.lift, P=(px,pz,h)=>[px*T,pz*T-h*
   const items=[]; for(const p of L.pipes) items.push({z:p.y+0.5,p}); for(const j of L.jboxes) items.push({z:j.y+0.5,j});
   for(const m of L.manifolds) items.push({z:m.y+2,m}); for(const g of (L.silos||[])) items.push({z:g.y+2,g}); for(const m of L.mains) items.push({z:m.y+(m.vert?3:1),z2:1,mn:m});
   for(const w of L.walls){ for(const pc of w.pieces) items.push({z:pc.z1,w,pc}); if(w.join.length||w.bank.length) items.push({z:w.y+1.02,rk:w}); }
+  for(const f of (L.furn||[])) items.push({z:f.y+f.h-0.02,fu:f});   /* the furniture (_furniture.js) */
   items.sort((a,b)=>a.z-b.z);
   for(const f of (L.fallen||[])) structPaintFallen(x,f,T);
   /* shadows */
@@ -232,6 +233,7 @@ function structPaint(x,L,T=16){ const LF=STRUCT.lift, P=(px,pz,h)=>[px*T,pz*T-h*
     else if(it.g){ const g=it.g; for(const pt of g.ports){ const [px,py]=P(pt.x-pt.vx*0.12,pt.z-pt.vz*0.12,pt.h+0.25), side=pt.vx!==0; x.fillStyle='#0a0b10'; x.fillRect(px-(side?3:6),py-(side?6:3),side?6:12,side?12:6); x.fillStyle='#55626e'; x.fillRect(px-(side?2:5),py-(side?5:2),side?4:10,side?10:4); x.fillStyle='#a8322b'; x.fillRect(px-1,py-(side?8:5),2,2); }
       x.drawImage(structSprite(g.dmg?'tanksU':'tanks'),g.x*T,g.y*T); }
     else if(it.mn){ const m=it.mn, s=structSprite('main'); if(m.vert){ x.save(); x.translate((m.x+0.5)*T,(m.y+1.5)*T); x.rotate(Math.PI/2); x.drawImage(s,-24,-16); x.restore(); } else x.drawImage(s,m.x*T,(m.y+1)*T-s.height); }
+    else if(it.fu) furnDraw(x,it.fu,T);
     else if(it.rk) structPaintJoint(x,it.rk,T); else if(it.pc) structPaintWall(x,it.w,it.pc,T); } }
 /* the walls in 2D, slice by slice (2 px wide): the top from above, below it the face towards you, up to its height */
 function structWallEdge(x,it,T){ const pc=it.pc, l=pc.h*STRUCT.lift, X0=Math.round(pc.x0*T), X1=Math.round(pc.x1*T), Z0=Math.round(pc.z0*T-l), Z1=Math.round(pc.z1*T); x.fillStyle='#0a0b10';
@@ -312,6 +314,7 @@ const structLamp=t=>{ const ph=((t%3.1)+3.1)%3.1; return ph<0.12||(ph>0.3&&ph<0.
 function structFx2D(ctx,m,now,T){ const L=m.struct; if(!L) return; const t=now/1000;
   for(const p of L.pipes) if(p.leak&&!p._lk){ p._lk=1; L.leaks.push({x:p.leak.x,z:p.leak.z,h:p.leak.y}); }
   for(const l of L.leaks) if(G.seen[Math.floor(l.z)*m.w+Math.floor(l.x)]) structVapour2D(ctx,l,t,T);
+  if((L.furn||[]).length){ const c=viewCenter(), rx=viewW()/2+TILE*3, ry=viewH()/2+TILE*3; furnFx2D(ctx,L,t,T,(x,z)=>Math.abs(x*T-c.x)<rx&&Math.abs(z*T-c.y)<ry&&G.vis[Math.floor(z)*m.w+Math.floor(x)]); }
   if(L.walls.length){ const c=viewCenter(), rx=viewW()/2+TILE*2, ry=viewH()/2+TILE*2; structWallFx2D(ctx,L,t,T,(x,z)=>Math.abs(x*T-c.x)<rx&&Math.abs(z*T-c.y)<ry&&G.vis[Math.floor(z)*m.w+Math.floor(x)]); wallMarks2D(ctx,T); } }
 /* ---------- bullets that hit a wall (Dec 2026, only to look at): strayRound in 25b-animations.js looks for one behind the target ---------- */
 const WALL_MARKS={ g:null, list:[], max:90 };   /* the marks of this game: x,z,h (tiles), nx,nz the side, k the wall's kind; not saved */
@@ -319,7 +322,7 @@ const WALL_MARKS={ g:null, list:[], max:90 };   /* the marks of this game: x,z,h
 function wallAhead(x,y,dx,dy,reach){ const m=G.map, L=m.struct; if(!L||!L.walls.length) return null; if(!L.wallAt){ L.wallAt=new Map(L.walls.map(w=>[w.x+','+w.y,w])); }
   for(let d=0;d<reach;d+=2){ const X=(x+dx*d)/TILE, Z=(y+dy*d)/TILE, c=tileAt(m,Math.floor(X),Math.floor(Z)); if(structWallCh(c)){ const w=L.wallAt.get(Math.floor(X)+','+Math.floor(Z)); if(!w) return null;
       for(const p of w.pieces) if(p.h>0.3&&X>=p.x0&&X<=p.x1&&Z>=p.z0&&Z<=p.z1){ const ax=p.role==='post'?Math.abs(dy)>Math.abs(dx):p.ax; return { x:ax?X:dx>0?p.x0:p.x1, z:ax?(dy>0?p.z0:p.z1):Z, nx:ax?0:dx>0?-1:1, nz:ax?(dy>0?-1:1):0, top:p.h, k:w.kind }; } }
-    else if(FIRE_BLOCK[c]) return null; } return null; }
+    else if(FIRE_BLOCK[c]||furnStops(m,Math.floor(Z)*m.w+Math.floor(X))) return null; } return null; }
 function wallHit(q){ const M=WALL_MARKS, h=Math.min(q.top-0.12,rand(0.35,0.95)), x=q.x*TILE, y=q.z*TILE, V=q.k==='V'; if(M.g!==G){ M.g=G; M.list=[]; } M.list.push({x:q.x,z:q.z,h,nx:q.nx,nz:q.nz,k:q.k,r:rand(0,6)}); if(M.list.length>M.max) M.list.shift(); M.n=(M.n||0)+1;
   for(let i=0;i<(V?8:4);i++) G.fx.push({k:'spark',x,y:y-h*8,air:h,vx:q.nx*rand(20,80)+rand(-35,35),vy:q.nz*rand(15,50)+rand(-50,5),t:0.35,max:0.35,col:V?pick(['#ffe2a8','#ffffff','#ffc060']):pick(['#cfc8ba','#a39c8e'])});
   if(!V){ const g=Math.max(5,ANIM.lowGravity); for(let i=0;i<3;i++){ const vh=rand(6,20); G.fx.push({k:'debris',x:x+q.nx*3,y:y+q.nz*3,vx:q.nx*rand(6,26)+rand(-8,8),vy:q.nz*rand(6,20)+rand(-5,5),h:h*TILE*0.5,vh,t:rand(1.6,2.6),max:3,col:pick(['#a5a199','#87847d','#6d6a64']),rest:false}); } }

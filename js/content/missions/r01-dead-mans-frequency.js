@@ -4,6 +4,8 @@
    soldier (Squad Dust, infected in the Matron's lair) runs. He calls the Osprey frequency; the crew meets him at the wreck in Hollow Colony.
    Cnudde cracks Maas's freezer in the lab the Corps sealed, the crew bottles the Brood it kills, and all of them slip away down the
    Brood tunnel in the south wall before Tycho's clean-up team lands. */
+/* the spot in front of Maas's freezer on the map (its furniture list, Dec 2026) */
+const FREEZER_SPOT={x:55,y:5};
 ROGUE_MISSIONS.push(
   {
     id:'rogue-osprey-down', title:'Dead Man\'s Frequency', map:'hollow', rogue:true,
@@ -34,7 +36,7 @@ ROGUE_MISSIONS.push(
              Set up in this first trigger, so it is clear during the 3D opening shot too (SKY3D.warm runs the battle past it first) */
           g.reveal({x:42,y:10},5,1e9); computeFog();
           for(const u of g.crew()) u.hp=u.maxHp*rand(0.5,0.85);   /* weeks in the tunnels: nobody is at full strength */
-          g.marker('fz','1','Sample freezer'); g.vars.fz=0; g.vars.fzT=g.time; } },
+          g.marker('fz',FREEZER_SPOT,'Sample freezer'); g.vars.fz=0; g.vars.fzT=g.time; } },
       { when:g=>g.time>1.5, do:g=>g.crewSay('Capt. Kerckhoffs',`So. Dust's own. Sound off, people. ...Six. Seven. Good. Welcome to the dead, ${selfName()}.`) },
       { when:g=>g.time>7, do:g=>g.say('Cmdr. Varga',`All units, Tycho Command. Containment Order 10 is in force. ${selfRankName()}, Squad Dust, report to the nearest transport. You will not be harmed.`) },
       { when:g=>g.time>12, do:g=>g.crewSay('Capt. Kerckhoffs','Leave the radio, Van Wesemael. Cnudde, the lab is north-east. Find me that freezer.') },
@@ -44,12 +46,12 @@ ROGUE_MISSIONS.push(
       /* the lab door: the Corps sealed it after Dust brought Maas out (Corps mission 4) */
       { when:g=>g.crewNear({x:53,y:5},4)>0, do:g=>g.crewSay(selfName(),'Corps seal on the door. Maas is gone; we brought her out ourselves, back in the Hollow Colony job.') },
       /* the freezer: an Engineer of the crew works it open */
-      { repeat:true, when:g=>g.vars.fzT!=null&&!g.vars.fzDone, do:g=>{ const dt=g.time-g.vars.fzT; g.vars.fzT=g.time; const p=g.where('1');
+      { repeat:true, when:g=>g.vars.fzT!=null&&!g.vars.fzDone, do:g=>{ const dt=g.time-g.vars.fzT; g.vars.fzT=g.time; const p=ptWorld(FREEZER_SPOT);
           const eng=g.crew().find(u=>u.def.builder&&!u.downed&&!(u.feral>0)&&Math.hypot(u.x-p.x,u.y-p.y)<1.8*TILE);
           if(eng){ g.vars.fz=Math.min(1,g.vars.fz+dt/12); eng.face=p.x>=eng.x?1:-1; if(Math.random()<0.4) G.fx.push({k:'spark',x:p.x+rand(-6,6),y:p.y-6,vx:rand(-40,40),vy:rand(-60,0),t:0.3,max:0.3,col:'#ffe2a8'}); }
           g.setText('freezer',`Crack Dr. Maas's sample freezer in the lab (an Engineer)${g.vars.fz>0?` ${Math.floor(g.vars.fz*100)}%`:''}`);
           if(g.vars.fz>=1){ g.vars.fzDone=true; g.complete('freezer'); g.unmark('fz'); SFX.play('complete');
-            g.sample('hive','1',2,1.2); g.cache({x:54,y:9},{ stab:1 });
+            g.sample('hive',FREEZER_SPOT,2,1.2); g.cache({x:56,y:6},{ stab:1 });
             g.crewSay('Cnudde','Open! Two vials of something purple, and one case of her stabilizer. She left more than Tycho knows.');
             g.vars.radioT=g.time+5; } } },
       { when:g=>g.vars.radioT&&g.time>g.vars.radioT, do:g=>{ g.say('Cmdr. Varga','Clean-up team, you are go for Hollow Colony. A signal on the Osprey frequency. Contain whatever you find.');

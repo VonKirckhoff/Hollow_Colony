@@ -15,13 +15,15 @@ const TILE_DEF = {
 const MAP_CACHE={};
 /* Custom maps added in Skirmish → Load map code (made with the Map Editor). Stored in this browser. */
 function loadCustomMaps(){ const c=store.get('hc-custom-maps',{}); for(const [k,m] of Object.entries(c)) MAPS[k]={...m, custom:true}; }
+/* what a map carries besides its tiles: furniture, wallHypha */
+function mapExtras(m){ const o={}; if(Array.isArray(m.furniture)) o.furniture=m.furniture.filter(q=>Array.isArray(q)&&FURNITURE[q[0]]&&q.slice(1).every(Number.isFinite)).slice(0,200); if(m.wallHypha===false) o.wallHypha=false; return o; }
 function addCustomMap(text){
   let m; try{ m=JSON.parse(text.trim()); }catch(e){ return 'That is not valid map code. Copy it again from the editor (Export → Copy map code).'; }
   if(!m||!Array.isArray(m.layout)||m.layout.length<10||!m.layout.every(r=>typeof r==='string')) return 'The map code has no usable layout.';
   if(!m.layout.some(r=>r.includes('P'))) return 'The map has no player start P.';
   const key='custom-'+String(m.key||'map').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,24);
-  const all=store.get('hc-custom-maps',{}); all[key]={ name:String(m.name||'Custom map').slice(0,40), desc:String(m.desc||'Made with the Map Editor.').slice(0,140), layout:m.layout };
-  if(!MAPS[key]||MAPS[key].layout.join()!==m.layout.join()) skirmishForget(key);   /* another layout: its best win starts over */
+  const all=store.get('hc-custom-maps',{}); all[key]={ name:String(m.name||'Custom map').slice(0,40), desc:String(m.desc||'Made with the Map Editor.').slice(0,140), layout:m.layout, ...mapExtras(m) };
+  if(!MAPS[key]||MAPS[key].layout.join()!==m.layout.join()||JSON.stringify(MAPS[key].furniture||[])!==JSON.stringify(m.furniture||[])) skirmishForget(key);   /* another layout: its best win starts over */
   store.set('hc-custom-maps',all); MAPS[key]={...all[key],custom:true}; delete MAP_CACHE[key]; return key; }
 function removeCustomMap(key){ const all=store.get('hc-custom-maps',{}); delete all[key]; store.set('hc-custom-maps',all); skirmishForget(key); delete MAPS[key]; delete MAP_CACHE[key]; }
 function loadMap(id){
@@ -43,6 +45,7 @@ function loadMap(id){
     for(const c of ['&','_']) if((cnt[c]||0)>=3){ m.tiles[y*w+x]=c; m.walk[y*w+x]=1; } }
   for(let i=0;i<w*h;i++) if(m.tiles[i]==='X') m.walk[i]=structWalk((X,Y)=>tileAt(m,X,Y),i%w,Math.floor(i/w));   /* a broken stretch of pipe hangs as high as its neighbours */
   m.struct=m.tiles.some(c=>STRUCT_CH[c])?structLayout((X,Y)=>tileAt(m,X,Y),w,h):null;   /* pipes, manifolds and walls: the shapes, for the 2D picture and the 3D models */
+  furnPlace(m,def.furniture); if(m.furn.length){ m.struct=m.struct||structLayout((X,Y)=>'.',1,1); m.struct.furn=m.furn; }   /* the colonists' furniture (_furniture.js) */
   m.height=new Int8Array(m.w*m.h); for(let i=0;i<m.w*m.h;i++){ const c=m.tiles[i]; m.height[i]= c==='&'||c==='%' ? 1 : c==='_' ? -1 : 0; }
   m.relief=reliefMake((X,Y)=>(rows[Y]||'')[X]||'#',(X,Y)=>tileAt(m,X,Y),w,h);   /* slab rock and pools, baked (_relief.js) */
   m.ground=renderGround(m); m.ground2d=renderGround2d(m); m.mini=renderMini(m); watchGround(m);
@@ -58,7 +61,7 @@ function refreshGround(m){ const f=renderGround(m), x=m.ground.getContext('2d');
 /* Mending (Dec 2026): an Engineer makes a broken piece of the station whole again, so tiles change during a mission: a Ruptured Main (Z) becomes
    a high run (H), torn tanks (U) whole ones (G). mendTiles(box,ch): box = [x,y,w,h] in tiles. The map object is shared between games (MAP_CACHE), so
    newGame puts the original tiles back (mapUnmend) and loading a save mends them again (mendReapply, G.mended). G.pipesOk: the lamp on the manifold is green. */
-function structRefresh(m,ok){ m.struct=structLayout((X,Y)=>tileAt(m,X,Y),m.w,m.h); m.struct.ok=!!ok;
+function structRefresh(m,ok){ m.struct=structLayout((X,Y)=>tileAt(m,X,Y),m.w,m.h); m.struct.ok=!!ok; m.struct.furn=m.furn;
   if(m.ground2d&&m.ground2d!==m.ground){ const x=m.ground2d.getContext('2d'); x.clearRect(0,0,m.ground2d.width,m.ground2d.height); x.drawImage(m.ground,0,0); paintOver2d(x,m); }
   const y=m.mini.getContext('2d'); y.clearRect(0,0,m.mini.width,m.mini.height); y.drawImage(renderMini(m),0,0);
   if(typeof v3KitRebuild==='function') v3KitRebuild(m); }
@@ -127,5 +130,6 @@ function renderGround2d(m){ if(!m.struct&&!m.relief&&!(m.stones&&m.stones.length
 function paintOver2d(x,m){ const st=m.stones&&m.stones.length, sl=m.edge&&m.edge.slope.any; if(m.relief||st||sl){ const S=m.ground.width/m.w, img=x.getImageData(0,0,m.ground.width,m.ground.height), at=(X,Y)=>tileAt(m,X,Y); if(sl) slopeShade(img.data,img.width,S,m.edge); if(m.relief) reliefPaint(img.data,img.width,img.height,S,at,m.relief,true); if(st) rockStonePaint(img.data,img.width,img.height,S,m.stones); x.putImageData(img,0,0); } if(m.struct) structPaint(x,m.struct); }
 function renderMini(m){ const [c,x]=pxCtx(m.w,m.h,true);
   for(let y=0;y<m.h;y++) for(let X=0;X<m.w;X++){ x.fillStyle=TILE_DEF[m.tiles[y*m.w+X]].mm; x.fillRect(X,y,1,1); }
+  if(m.fmask) for(let i=0;i<m.fmask.length;i++) if(m.fmask[i]){ x.fillStyle='#8f7f68'; x.fillRect(i%m.w,Math.floor(i/m.w),1,1); }
   if(m.relief) for(let i=0;i<m.relief.tiles.length;i++){ const t=m.relief.tiles[i]; if(t){ x.fillStyle=t===1?'#6c6a70':t===2?'#232a40':'#4f8a3c'; x.fillRect(i%m.w,Math.floor(i/m.w),1,1); } }
   x.fillStyle='#c79a3a'; for(const s of m.sites) x.fillRect(s.x,s.y,2,2); return c; }

@@ -9,7 +9,7 @@ function sightMask(m,cx,cy,r){ const key=cx+','+cy+','+r; let c=m._sight; if(!c)
   for(let j=-R;j<=R;j++) for(let i=-R;i<=R;i++){ if(i*i+j*j>r*r+0.5) continue; const X=cx+i, Y=cy+j; if(X<0||Y<0||X>=W||Y>=m.h) continue;
     const n=Math.ceil(Math.max(Math.abs(i),Math.abs(j))*2); let open=true;
     for(let s=1;s<n;s++){ const tx=Math.floor(cx+0.5+i*s/n), ty=Math.floor(cy+0.5+j*s/n); if(tx===cx&&ty===cy||tx===X&&ty===Y) continue; const ch=m.tiles[ty*W+tx];
-      if(FIRE_BLOCK[ch]&&!(high&&ch==='%')){ open=false; break; } }
+      if(FIRE_BLOCK[ch]&&!(high&&ch==='%')||furnHides(m,ty*W+tx)){ open=false; break; } }
     if(open) out.push(Y*W+X); }
   o=Int32Array.from(out); if(c.size>20000) c.clear(); c.set(key,o); return o; }
 function computeFog(){

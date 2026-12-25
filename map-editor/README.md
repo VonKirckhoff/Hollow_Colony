@@ -55,6 +55,7 @@ Open **`map-editor/index.html`** in je browser (dubbelklikken volstaat). De edit
 | **1–8**, **9**, **0** | Terreintype kiezen (9 = krater 1½, 0 = krater 2×2) |
 | **Ctrl+Z** / **Ctrl+Y** | Ongedaan maken / opnieuw |
 
+- **Meubilair** (palet *Furniture*, enkel op regoliet, stof of plating): klik om een stuk neer te zetten, klik op een stuk om het weer op te pakken. **R** draait het (de pijl is de voorkant), **Del** haalt het stuk onder de muis weg. Teken je een muur of markering over een stuk, dan verdwijnt het. Het zit mee in Export, Import en kladversies.
 - **Links slepen** tekent.
 - **Rechts slepen** of **Spatie + slepen** schuift de kaart; het **scrollwiel** zoomt.
 - Klik op de **overzichtskaart** om ernaartoe te springen.

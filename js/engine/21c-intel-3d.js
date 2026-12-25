@@ -205,7 +205,8 @@ function ia3Infra(M,key){ const S=infraPiece(key,false), D=INFRA_PIC[key], old={
   for(let k=0;k<40;k++){ ia3Camera(M,asp); IA3.cam.updateMatrixWorld(true); let x0=9,x1=-9,y0=9,y1=-9; for(const p of pts){ v.copy(p).project(IA3.cam); x0=Math.min(x0,v.x); x1=Math.max(x1,v.x); y0=Math.min(y0,v.y); y1=Math.max(y1,v.y); }
     const sx=(x0+x1)/2*M.V/2*asp, sy=(y0+y1)/2*M.V/2, over=Math.max(x1-x0,y1-y0)/1.84; M.cx+=sx*Math.cos(INTEL3D.yaw)*0.7; M.cz-=sx*Math.sin(INTEL3D.yaw)*0.7; M.cy+=sy*0.7; if(Math.abs(over-1)<0.01&&Math.abs(sx)+Math.abs(sy)<0.02) break; M.V*=clamp(over,0.6,1.8); }
   M.off=g.position; if(D.man!=null){ M.man={ e:ia3Unit('trooper') }; M.man.g=ia3Add(M,M.man.e); M.man.x=g.position.x+INFRA_PAD+D.man; } M.box=b; }
-function ia3InfraPose(M,t){ const D=INFRA_PIC[M.key]; v3KitAnim(M.kit,t);
+function ia3InfraPose(M,t){ const D=INFRA_PIC[M.key]; v3KitAnim(M.kit,t); furnAnim(M.kit,t);
+  for(const q of M.kit.furn||[]) q.K.lights.forEach((l,i)=>{ const p=furnAt(q.f,l.x,l.z), s=FURNITURE[q.f.k].s||1; ia3Glow(M.off.x+p[0],l.y*s,M.off.z+p[1],l.d*0.45,l.c,Math.min(0.5,0.16*l.intensity)); });
   if(M.man){ const w=infraWalk(t), e=M.man.e, U=M.man.g.userData; e.moving=w.moving; e.x=M.man.x*TILE; e.y=(IA3_Z+w.z)*TILE; U.px=e.x; U.py=e.y-w.dir; if(!w.moving) U.want=U.yaw=w.dir>0?0:Math.PI; v3Pose(e,M.man.g,t); }
   for(const a of M.kit.anim){ const on=structLamp(t+a.seed); if(on){ const p=a.lamp.getWorldPosition(ia3V(0,0,0)); ia3Glow(p.x,p.y,p.z,0.5,'#ff3a2a',0.8*on); } }
   M.kit.leaks.forEach((l,j)=>{ const n=l.big?9:7, hush=l.burst?0.45+0.55*Math.max(0,Math.sin(t*1.5+j)):1; for(let i=0;i<n;i++){ const q=(t*(l.big?0.3:0.38)+i/n+j*0.3)%1, r=l.big?1:0.5;

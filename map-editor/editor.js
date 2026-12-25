@@ -87,16 +87,17 @@ const MM_COL={'v':'#6a737c','x':'#6b675f','t':'#6c6a70','T':'#6c6a70','{':'#232a
 
 /* ---------- state ---------- */
 const S={ g:[], w:0, h:0, key:'mymap', name:'New map', desc:'', zoom:16, ox:0, oy:0, tool:'brush', paint:'.', brush:1, radius:5, ramps:['S'],
-  grid:true, reach:false, undo:[], redo:[], dirty:false, checks:[], unreach:null };
+  grid:true, reach:false, furn:[], turn:0, wallHypha:true, undo:[], redo:[], dirty:false, checks:[], unreach:null };
 const isMarker=ch=>!TERRAIN.some(t=>t.ch===ch);
 const walkable=ch=>!BLOCK.has(ch);
 function snapshot(){ return S.g.map(r=>r.join('')); }
-function pushUndo(){ S.undo.push({g:snapshot(),w:S.w,h:S.h}); if(S.undo.length>80) S.undo.shift(); S.redo.length=0; }
-function restore(s){ S.g=s.g.map(r=>r.split('')); S.w=s.w; S.h=s.h; changed(true); }
+const snapAll=()=>({g:snapshot(),w:S.w,h:S.h,furn:S.furn.map(q=>q.slice())});
+function pushUndo(){ S.undo.push(snapAll()); if(S.undo.length>80) S.undo.shift(); S.redo.length=0; }
+function restore(s){ S.g=s.g.map(r=>r.split('')); S.w=s.w; S.h=s.h; S.furn=(s.furn||[]).map(q=>q.slice()); changed(true); }
 function load(rows,meta={}){
   const w=Math.max(...rows.map(r=>r.length)), h=rows.length;
   S.g=rows.map(r=>r.padEnd(w,'#').split('')); S.w=w; S.h=h;
-  S.key=meta.key||S.key; S.name=meta.name||S.name; S.desc=meta.desc??S.desc; S.undo=[]; S.redo=[];
+  S.key=meta.key||S.key; S.name=meta.name||S.name; S.desc=meta.desc??S.desc; S.undo=[]; S.redo=[]; S.furn=(meta.furniture||[]).filter(q=>FURNITURE[q[0]]).map(q=>q.slice()); S.wallHypha=meta.wallHypha!==false;
   syncProps(); fit(); changed(true);
 }
 function syncProps(){ $('#p-key').value=S.key; $('#p-name').value=S.name; $('#p-desc').value=S.desc; $('#p-w').value=S.w; $('#p-h').value=S.h; }
@@ -136,7 +137,7 @@ function groundCanvas(){ if(GROUND&&GROUND.w===S.w&&GROUND.h===S.h&&!GROUND.dirt
   if(spots.length){ const img=x.getImageData(0,0,c.width,c.height); craterPaint(img.data,c.width,c.height,16,tileOf,spots); x.putImageData(img,0,0); }
   const rel=S.relief=reliefMake((X,Y)=>S.g[Y][X],tileOf,S.w,S.h); if(rel){ const img=x.getImageData(0,0,c.width,c.height); reliefPaint(img.data,c.width,c.height,16,tileOf,rel,true); x.putImageData(img,0,0); }   /* slab rock and pools */
   { const img=x.getImageData(0,0,c.width,c.height); rockStonePaint(img.data,c.width,c.height,16,rockStones(E)); x.putImageData(img,0,0); }   /* loose stones at the foot of the rock */
-  if(S.g.some(r=>r.some(ch=>STRUCT_CH[ch]))) structPaint(x,structLayout((X,Y)=>S.g[Y][X],S.w,S.h));   /* pipes and walls, as the game paints them */
+  if(S.furn.length||S.g.some(r=>r.some(ch=>STRUCT_CH[ch]))){ const L=structLayout((X,Y)=>S.g[Y][X],S.w,S.h); L.furn=furnLayout(S.furn); structPaint(x,L); }   /* pipes and walls, as the game paints them */
   GROUND={ c, w:S.w, h:S.h, dirty:false }; return c; }
 function draw(){
   if(!S.w) return; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.imageSmoothingEnabled=false;
@@ -157,6 +158,8 @@ function draw(){
     if(p.type==='rect'){ ctx.strokeRect(S.ox+p.x0*z,S.oy+p.y0*z,(p.x1-p.x0+1)*z,(p.y1-p.y0+1)*z); }
     if(p.type==='circle'){ ctx.beginPath(); ctx.arc(S.ox+(p.x+.5)*z,S.oy+(p.y+.5)*z,(p.r+0.4)*z,0,Math.PI*2); ctx.stroke(); }
     if(p.type==='brush'){ const b=S.brush, o=Math.floor((b-1)/2); ctx.setLineDash([]); ctx.strokeRect(S.ox+(p.x-o)*z,S.oy+(p.y-o)*z,b*z,b*z); }
+    if(p.type==='furn'){ const f=furnLayout([p.q])[0]; ctx.globalAlpha=0.75; const k=furnSprite(f.k,f.r), u=z/16; ctx.drawImage(k.cv,S.ox+f.cx*z+k.px*u,S.oy+f.cz*z+k.py*u,k.cv.width*u,k.cv.height*u); ctx.globalAlpha=1; ctx.strokeStyle=furnFree(f)?'#ffb347':'#ff5a4f'; ctx.strokeRect(S.ox+f.x*z,S.oy+f.y*z,f.w*z,f.h*z);
+      const [ax,ay]=[[0,1],[-1,0],[0,-1],[1,0]][f.r], mx=S.ox+(f.cx+ax*(f.w/2+0.3))*z, my=S.oy+(f.cz+ay*(f.h/2+0.3))*z; ctx.setLineDash([]); ctx.fillStyle='#ffb347'; ctx.beginPath(); ctx.moveTo(mx+ax*z*0.3,my+ay*z*0.3); ctx.lineTo(mx-ay*z*0.25,my+ax*z*0.25); ctx.lineTo(mx+ay*z*0.25,my-ax*z*0.25); ctx.fill(); }   /* the arrow: its front */
     ctx.setLineDash([]); }
   for(const f of S.flash){ ctx.strokeStyle='#ff5a4f'; ctx.lineWidth=3; ctx.strokeRect(S.ox+(f.x-1)*z,S.oy+(f.y-1)*z,3*z,3*z); }
   drawMini();
@@ -165,12 +168,21 @@ S.flash=[];
 function drawMini(){
   const s=Math.max(1,Math.floor(260/S.w)); mini.width=S.w*s; mini.height=S.h*s;
   for(let y=0;y<S.h;y++) for(let x=0;x<S.w;x++){ const ch=S.g[y][x]; mctx.fillStyle= MM_COL[ch] || (ch==='P'||ch==='Q'?'#ffb347': /[a-n]/.test(ch)?'#a6ff4a': ch==='R'?'#c79a3a': ch==='S'?'#ffb347': '#dde1ea'); mctx.fillRect(x*s,y*s,s,s); }
-  if(/[a-n]|P/.test('')){ }
+  mctx.fillStyle='#8f7f68'; for(const f of furnLayout(S.furn)) for(const [x,y] of f.tiles) mctx.fillRect(x*s,y*s,s,s);
   const r=stage.getBoundingClientRect(); mctx.strokeStyle='#fff'; mctx.lineWidth=1; mctx.strokeRect((-S.ox/S.zoom)*s+.5,(-S.oy/S.zoom)*s+.5,r.width/S.zoom*s,r.height/S.zoom*s);
 }
 
 /* ---------- editing ---------- */
-function setCell(x,y,ch){ if(x<0||y<0||x>=S.w||y>=S.h) return false; if(S.g[y][x]===ch) return false; S.g[y][x]=ch; return true; }
+function setCell(x,y,ch){ if(x<0||y<0||x>=S.w||y>=S.h) return false; if(S.furn.length&&!furnGround(ch)){ const i=furnUnder(x,y); if(i>=0) S.furn.splice(i,1); }   /* a wall or marker drawn over a piece takes its place */ if(S.g[y][x]===ch) return false; S.g[y][x]=ch; return true; }
+/* furniture (../js/content/maps/_furniture.js): S.furn = [[piece,x,y,turn],…]; the palette paints with 'f:piece' */
+const furnPaint=()=>S.paint.startsWith('f:')?S.paint.slice(2):null;
+const furnUnder=(x,y)=>S.furn.findIndex(q=>{ const f=furnLayout([q])[0]; return x>=f.x&&y>=f.y&&x<f.x+f.w&&y<f.y+f.h; });
+const furnGround=c=>c==='='||c==='.'||c===',';
+function furnFree(f,skip=-1){ const own=new Set(S.furn.flatMap((q,i)=>i===skip?[]:furnLayout([q])[0].room.map(c=>c.join()))); return f.room.every(([x,y])=>S.g[y]&&furnGround(S.g[y][x])&&!own.has(x+','+y)); }
+/* the piece in hand, its middle under the mouse */
+function furnHand(c){ const k=furnPaint(), f=furnLayout([[k,0,0,S.turn]])[0]; return [k,c.x-Math.floor((f.w-1)/2),c.y-Math.floor((f.h-1)/2),S.turn]; }
+function furnClick(c){ const i=furnUnder(c.x,c.y); if(i>=0){ pushUndo(); const q=S.furn.splice(i,1)[0]; S.paint='f:'+q[0]; S.turn=q[3]|0; renderPalette(); P.preview={type:'furn',q:furnHand(c)}; changed(); return; }
+  const q=furnHand(c); if(!furnFree(furnLayout([q])[0])){ toast('A piece needs free regolith, dust or plating'); return; } pushUndo(); S.furn.push(q); changed(); }
 function currentPaint(){
   if(S.paint==='#num') return $('#m-num').value; if(S.paint==='#hive') return $('#m-hive').value; return S.paint; }
 function placeMarker(x,y,ch){
@@ -204,15 +216,15 @@ function resizeMap(w,h){ w=clamp(w|0,24,140); h=clamp(h|0,20,140); if(w===S.w&&h
 
 /* ---------- checks: the same rules the game relies on ---------- */
 function validate(){
-  const W=S.w, H=S.h, out=[], at=(x,y)=>(x<0||y<0||x>=W||y>=H)?'#':S.g[y][x];
+  const W=S.w, H=S.h, out=[], FT=new Set(furnLayout(S.furn).flatMap(f=>f.tiles.map(([x,y])=>y*W+x))), at=(x,y)=>(x<0||y<0||x>=W||y>=H)?'#':FT.has(y*W+x)?'K':S.g[y][x];   /* furniture blocks like a wall */
   const find=ch=>{ const r=[]; for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(S.g[y][x]===ch) r.push({x,y}); return r; };
   const P=find('P');
   if(!P.length) out.push({lvl:'err',msg:'No player start P. Every map needs one.'});
   // reachability from P
   const seen=new Uint8Array(W*H);
-  if(P.length){ const q=[P[0]]; seen[P[0].y*W+P[0].x]=1; while(q.length){ const {x,y}=q.pop(); for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=W||ny>=H) continue; const k=ny*W+nx; if(seen[k]||!walkable(S.g[ny][nx])) continue; seen[k]=1; q.push({x:nx,y:ny}); } } }
+  if(P.length){ const q=[P[0]]; seen[P[0].y*W+P[0].x]=1; while(q.length){ const {x,y}=q.pop(); for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=W||ny>=H) continue; const k=ny*W+nx; if(seen[k]||!walkable(at(nx,ny))) continue; seen[k]=1; q.push({x:nx,y:ny}); } } }
   S.unreach=new Uint8Array(W*H); let dead=0;
-  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const ch=S.g[y][x]; if(walkable(ch)&&!seen[y*W+x]&&P.length){ if(ch!=='&'&&ch!=='_'){ S.unreach[y*W+x]=1; dead++; } else S.unreach[y*W+x]=1; } }
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const ch=at(x,y); if(walkable(ch)&&!seen[y*W+x]&&P.length){ if(ch!=='&'&&ch!=='_'){ S.unreach[y*W+x]=1; dead++; } else S.unreach[y*W+x]=1; } }
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const ch=S.g[y][x]; if(!isMarker(ch)||!P.length) continue;
     if(!seen[y*W+x]) out.push({lvl:'err',msg:`${labelOf(ch)} at ${x},${y} cannot be reached from P.`,x,y}); }
   // pads
@@ -227,6 +239,7 @@ function validate(){
   P.forEach(p=>room(p,'Player start (Command Post)'));
   const hives=[]; for(const c of 'abcdefghijklmn') find(c).forEach(p=>{ hives.push(p); room(p,`Hive site ${c}`); });
   if(!hives.length) out.push({lvl:'warn',msg:'No hive sites (a–n). Skirmish on this map would be won immediately.'});
+  furnLayout(S.furn).forEach((f,i)=>{ if(!furnFree(f,i)) out.push({lvl:'warn',msg:`${FURNITURE[f.k].name} at ${f.x},${f.y} stands on something else. It needs free regolith, dust or plating.`,x:f.x,y:f.y}); });
   // slab rock and pools
   { const L=reliefSpots((x,y)=>S.g[y][x],W,H), nm=q=>nameOf(S.g[q.ty][q.tx]); for(const q of L.bad) out.push({lvl:'warn',msg:`${nm(q)} at ${q.tx},${q.ty} overlaps another one and is not drawn. Move it, or put a pool right beside a slab rock to let it run round.`,x:q.tx,y:q.ty});
     for(const q of L){ const R=q.half-0.35; let hit=null; for(let y=Math.floor(q.y-R);y<q.y+R&&!hit;y++) for(let x=Math.floor(q.x-R);x<q.x+R;x++) if(Math.hypot(x+.5-q.x,y+.5-q.y)<R-0.3){ const c=at(x,y); if(c==='R') { hit='a relay pad'; break; } if(!isMarker(c)&&!RELIEF_OK[c]){ hit='rock, plating or a structure'; break; } if(/[a-nPQ]/.test(c)){ hit=labelOf(c); break; } }
@@ -247,9 +260,10 @@ function renderChecks(){ $('#checks').innerHTML=S.checks.map((c,i)=>`<button typ
 $('#checks').addEventListener('click',e=>{ const b=e.target.closest('[data-chk]'); if(!b) return; const c=S.checks[+b.dataset.chk]; if(c.x==null) return;
   const r=stage.getBoundingClientRect(); S.ox=Math.round(r.width/2-(c.x+.5)*S.zoom); S.oy=Math.round(r.height/2-(c.y+.5)*S.zoom); S.flash=[{x:c.x,y:c.y}]; draw(); setTimeout(()=>{ S.flash=[]; draw(); },1400); });
 
+const extras=()=>({ ...(S.furn.length?{furniture:S.furn}:{}), ...(S.wallHypha?{}:{wallHypha:false}) });   /* what a map carries besides its tiles */
 let vTimer=null, saveTimer=null;
 function changed(now){ S.dirty=true; if(GROUND) GROUND.dirty=true; draw(); clearTimeout(vTimer); vTimer=setTimeout(()=>{ validate(); draw(); }, now?0:120);
-  clearTimeout(saveTimer); saveTimer=setTimeout(()=>store.set('hc-editor-current',{key:S.key,name:S.name,desc:S.desc,layout:snapshot()}),400);
+  clearTimeout(saveTimer); saveTimer=setTimeout(()=>store.set('hc-editor-current',{key:S.key,name:S.name,desc:S.desc,layout:snapshot(),...extras()}),400);
   $('#b-undo').disabled=!S.undo.length; $('#b-redo').disabled=!S.redo.length; }
 
 /* ---------- input ---------- */
@@ -261,6 +275,7 @@ stage.addEventListener('pointerdown',e=>{
   if(c.x<0||c.y<0||c.x>=S.w||c.y>=S.h) return;
   P.down=true; P.start=c; P.last=c;
   if(S.tool==='pick'){ const ch=S.g[c.y][c.x]; if(/[0-9]/.test(ch)){ S.paint='#num'; $('#m-num').value=ch; } else if(/[a-n]/.test(ch)){ S.paint='#hive'; $('#m-hive').value=ch; } else S.paint=ch; renderPalette(); setTool('brush'); P.down=false; return; }
+  if(furnPaint()){ furnClick(c); P.down=false; return; }
   pushUndo();
   if(S.tool==='brush'){ brushAt(c.x,c.y); changed(); }
   else if(S.tool==='fill'){ fillAt(c.x,c.y); changed(); P.down=false; }
@@ -271,7 +286,8 @@ stage.addEventListener('pointermove',e=>{
   const r=stage.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top, c=cellAt(px,py);
   if(P.pan){ S.ox=P.pan.ox+(e.clientX-P.pan.x); S.oy=P.pan.oy+(e.clientY-P.pan.y); draw(); return; }
   const inside=c.x>=0&&c.y>=0&&c.x<S.w&&c.y<S.h;
-  $('#hover').textContent= inside ? `${c.x}, ${c.y} · ${nameOf(S.g[c.y][c.x])}` : '—';
+  $('#hover').textContent= inside ? `${c.x}, ${c.y} · ${furnUnder(c.x,c.y)>=0?FURNITURE[S.furn[furnUnder(c.x,c.y)][0]].name:nameOf(S.g[c.y][c.x])}` : '—'; P.at=inside?c:null;
+  if(inside&&furnPaint()&&!P.down){ P.preview=furnUnder(c.x,c.y)>=0?null:{type:'furn',q:furnHand(c)}; draw(); return; }
   if(P.down && S.tool==='brush' && inside && RELIEF_CH[currentPaint()]) return;   /* one rock or pool per click */
   if(P.down && S.tool==='brush' && inside){ for(const p of lineCells(P.last,c)) brushAt(p.x,p.y); P.last=c; changed(); return; }
   if(P.down && S.tool==='rect'){ P.preview={type:'rect',x0:Math.min(P.start.x,c.x),y0:Math.min(P.start.y,c.y),x1:Math.max(P.start.x,c.x),y1:Math.max(P.start.y,c.y)}; draw(); return; }
@@ -291,6 +307,8 @@ window.addEventListener('keydown',e=>{
   if(e.key===' '){ P.space=true; e.preventDefault(); return; }
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){ e.preventDefault(); undo(); return; }
   if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||(e.shiftKey&&e.key.toLowerCase()==='z'))){ e.preventDefault(); redo(); return; }
+  if(e.key.toLowerCase()==='r'&&!e.ctrlKey&&!e.metaKey){ const i=P.at?furnUnder(P.at.x,P.at.y):-1; if(i>=0){ const q=S.furn[i].slice(); const f0=furnLayout([q])[0]; q[3]=((q[3]|0)+1)%4; q[1]=Math.floor(f0.cx-f0.h/2+0.01); q[2]=Math.floor(f0.cz-f0.w/2+0.01); if(!furnFree(furnLayout([q])[0],i)){ toast('No room to turn it here'); return; } pushUndo(); S.furn[i]=q; changed(); } else if(furnPaint()){ S.turn=(S.turn+1)%4; if(P.at) P.preview={type:'furn',q:furnHand(P.at)}; draw(); } return; }
+  if((e.key==='Delete'||e.key==='Backspace')&&P.at){ const i=furnUnder(P.at.x,P.at.y); if(i>=0){ pushUndo(); S.furn.splice(i,1); changed(); } e.preventDefault(); return; }
   const tl=TOOLS.find(t=>t.key.toLowerCase()===e.key.toLowerCase()); if(tl){ setTool(tl.id); return; }
   const tt=TERRAIN.find(t=>t.key&&t.key===e.key); if(tt){ S.paint=tt.ch; renderPalette(); if(['pick','crater','plateau'].includes(S.tool)) setTool('brush'); return; }
   if(e.key==='+'||e.key==='='){ const r=stage.getBoundingClientRect(); zoomAt(1.2,r.width/2,r.height/2); }
@@ -298,11 +316,12 @@ window.addEventListener('keydown',e=>{
   if(e.key==='Escape') document.querySelectorAll('.modal').forEach(m=>m.hidden=true);
 });
 window.addEventListener('keyup',e=>{ if(e.key===' ') P.space=false; });
-function undo(){ const s=S.undo.pop(); if(!s) return; S.redo.push({g:snapshot(),w:S.w,h:S.h}); restore(s); syncProps(); }
-function redo(){ const s=S.redo.pop(); if(!s) return; S.undo.push({g:snapshot(),w:S.w,h:S.h}); restore(s); syncProps(); }
+function undo(){ const s=S.undo.pop(); if(!s) return; S.redo.push(snapAll()); restore(s); syncProps(); }
+function redo(){ const s=S.redo.pop(); if(!s) return; S.undo.push(snapAll()); restore(s); syncProps(); }
 
 /* ---------- palette ---------- */
 function swatch(ch){ const c=document.createElement('canvas'); c.width=c.height=16; const x=c.getContext('2d');
+  if(ch.startsWith('f:')){ const k=ch.slice(2), D=FURNITURE[k], s=furnSprite(k,0), n=Math.max(D.w,D.d)*16+8; c.width=c.height=48; x.fillStyle='#3c434f'; x.fillRect(0,0,48,48); x.imageSmoothingEnabled=n>48; x.drawImage(s.cv,-s.px-n/2,-s.py-n/2-5,n,n,0,0,48,48); return c.toDataURL(); }
   if(STRUCT_CH[ch]){ /* a little sample of the structure, painted as on the map */ const rows=(ch==='M'||ch==='G'||ch==='U')?['....','.'+ch+ch+'.','.'+ch+ch+'.','....']:ch==='Z'?['.....','.ZZZ.','.....']:ch==='X'?['.....','.LXL.','.....']:['.....','.'+ch+ch+ch+'.','.....'];
     const W=rows[0].length, H=rows.length, [b,y]=[document.createElement('canvas'),null]; b.width=W*16; b.height=H*16; const bx=b.getContext('2d'); bx.fillStyle='#454852'; bx.fillRect(0,0,b.width,b.height);
     structPaint(bx,structLayout((X,Y)=>rows[Y][X],W,H)); const k=ch==='M'?16:16; x.imageSmoothingEnabled=false; x.drawImage(b,8,4,b.width-16,b.height-8,0,0,16,16); return c.toDataURL(); }
@@ -312,8 +331,9 @@ function swatch(ch){ const c=document.createElement('canvas'); c.width=c.height=
   return c.toDataURL(); }
 function renderPalette(){
   const mk=(list,el)=>{ $(el).innerHTML=list.map(t=>`<button type="button" class="tile ${S.paint===t.ch?'on':''}" data-paint="${t.ch}" title="${t.tip||t.name}"><canvas data-sw="${t.ch}"></canvas><span>${t.name}</span><kbd>${t.key||(t.ch.length===1?t.ch:'')}</kbd></button>`).join('');
-    $(el).querySelectorAll('[data-sw]').forEach(c=>{ const img=new Image(); img.onload=()=>{ c.width=16; c.height=16; c.getContext('2d').drawImage(img,0,0); }; img.src=swatch(c.dataset.sw); }); };
+    $(el).querySelectorAll('[data-sw]').forEach(c=>{ const img=new Image(); img.onload=()=>{ c.width=img.width; c.height=img.height; c.getContext('2d').drawImage(img,0,0); }; img.src=swatch(c.dataset.sw); }); };
   mk(TERRAIN.filter(t=>!t.st&&!t.rf),'#pal-terrain'); mk(TERRAIN.filter(t=>t.rf),'#pal-relief'); mk(TERRAIN.filter(t=>t.st),'#pal-struct'); mk(MARKERS,'#pal-markers');
+  mk(Object.entries(FURNITURE).map(([k,D])=>({ ch:'f:'+k, name:D.name, key:' ', tip:`${D.name}, ${D.w}×${D.d}: ${{low:'blocks the way, cover, you shoot over it',glass:'stops bullets, you see through it',solid:'stops bullets and sight'}[D.fire]}` })),'#pal-furn');
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-paint]'); if(!b) return; S.paint=b.dataset.paint; renderPalette(); if(['pick','crater','plateau','fill','rect'].includes(S.tool)&&isMarker(currentPaint())) setTool('brush'); else if(['pick','crater','plateau'].includes(S.tool)) setTool('brush'); });
 $('#m-num').innerHTML=[...'0123456789'].map(c=>`<option>${c}</option>`).join('');
@@ -365,15 +385,15 @@ $('#b-open').addEventListener('click',()=>{
   $('#open-drafts').innerHTML= ks.length ? ks.map(k=>`<div class="item"><span><b>${d[k].name}</b><br><small>${d[k].layout[0].length}×${d[k].layout.length} · key ${k} · ${new Date(d[k].at).toLocaleString()}</small></span><button class="btn" type="button" data-del-draft="${k}">Delete</button><button class="btn" type="button" data-open-draft="${k}">Open</button></div>`).join('') : '<p class="hint">No drafts yet. Use Export → Save as draft.</p>';
   $('#m-open').hidden=false; });
 $('#m-open').addEventListener('click',e=>{
-  const g=e.target.closest('[data-open-game]'); if(g){ const m=GAME_MAPS[g.dataset.openGame]; load(m.layout,{key:g.dataset.openGame,name:m.name,desc:m.desc}); $('#m-open').hidden=true; toast(`Opened ${m.name}`); return; }
-  const o=e.target.closest('[data-open-draft]'); if(o){ const m=drafts()[o.dataset.openDraft]; load(m.layout,{key:o.dataset.openDraft,name:m.name,desc:m.desc}); $('#m-open').hidden=true; toast(`Opened draft ${m.name}`); return; }
+  const g=e.target.closest('[data-open-game]'); if(g){ const m=GAME_MAPS[g.dataset.openGame]; load(m.layout,{...m,key:g.dataset.openGame,name:m.name,desc:m.desc}); $('#m-open').hidden=true; toast(`Opened ${m.name}`); return; }
+  const o=e.target.closest('[data-open-draft]'); if(o){ const m=drafts()[o.dataset.openDraft]; load(m.layout,{...m,key:o.dataset.openDraft,name:m.name,desc:m.desc}); $('#m-open').hidden=true; toast(`Opened draft ${m.name}`); return; }
   const d=e.target.closest('[data-del-draft]'); if(d){ if(d.dataset.armed!=='1'){ d.dataset.armed='1'; d.textContent='Sure?'; return; } const all=drafts(); delete all[d.dataset.delDraft]; store.set('hc-editor-drafts',all); $('#b-open').click(); }
 });
 
 // Export
-function exportJSON(){ return JSON.stringify({ key:S.key, name:S.name, desc:S.desc, layout:snapshot() }); }
+function exportJSON(){ return JSON.stringify({ key:S.key, name:S.name, desc:S.desc, layout:snapshot(), ...extras() }); }
 function exportCode(){ const esc=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'"); const L=snapshot();
-  return `'use strict';\n/* ${S.name} — ${L[0].length}×${L.length} tiles. Legend: see _maps.js */\nMAPS.${S.key} = {\n  name:'${esc(S.name)}',\n  desc:'${esc(S.desc)}',\n  layout: [\n`+L.map(r=>'    '+JSON.stringify(r)).join(',\n')+`\n  ]\n};\n`; }
+  return `'use strict';\n/* ${S.name} — ${L[0].length}×${L.length} tiles. Legend: see _maps.js */\nMAPS.${S.key} = {\n  name:'${esc(S.name)}',\n  desc:'${esc(S.desc)}',\n  layout: [\n`+L.map(r=>'    '+JSON.stringify(r)).join(',\n')+'\n  ]'+(S.wallHypha?'':',\n  wallHypha:false   /* the hypha does not climb the walls here */')+(S.furn.length?',\n  /* [piece, x, y, turn], see _furniture.js */\n  furniture:[\n'+S.furn.map(q=>'    '+JSON.stringify(q)).join(',\n')+'\n  ]':'')+'\n};\n'; }
 function exportTag(){ return `<script src="js/content/maps/${S.key}.js"></script>`; }
 $('#b-export').addEventListener('click',()=>{ validate(); const errs=S.checks.filter(c=>c.lvl==='err').length;
   $('#x-json').value=exportJSON(); $('#x-code').value=exportCode(); $('#x-tag').value=exportTag(); $('#x-fname').textContent=`js/content/maps/${S.key}.js`; $('#m-export').hidden=false; if(errs) toast(`${errs} problem${errs>1?'s':''} still open: see Checks`); });
@@ -381,22 +401,22 @@ function copy(id){ const ta=$(id); navigator.clipboard.writeText(ta.value).then(
 $('#x-copy-json').addEventListener('click',()=>copy('#x-json'));
 $('#x-copy-code').addEventListener('click',()=>copy('#x-code'));
 $('#x-download').addEventListener('click',()=>{ try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([exportCode()],{type:'text/javascript'})); a.download=S.key+'.js'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast(`Downloaded ${S.key}.js`); }catch(e){ toast('Download blocked here: use Copy file'); } });
-$('#x-draft').addEventListener('click',()=>{ const all=drafts(); all[S.key]={name:S.name,desc:S.desc,layout:snapshot(),at:Date.now()}; store.set('hc-editor-drafts',all); toast(`Saved draft "${S.name}"`); });
+$('#x-draft').addEventListener('click',()=>{ const all=drafts(); all[S.key]={name:S.name,desc:S.desc,layout:snapshot(),...extras(),at:Date.now()}; store.set('hc-editor-drafts',all); toast(`Saved draft "${S.name}"`); });
 
 // Import
 $('#b-import').addEventListener('click',()=>{ $('#i-text').value=''; $('#m-import').hidden=false; $('#i-text').focus(); });
 $('#i-go').addEventListener('click',()=>{ const txt=$('#i-text').value.trim(); let m=null;
   try{ const o=JSON.parse(txt); if(Array.isArray(o)) m={layout:o}; else if(o&&o.layout) m=o; }catch(e){}
   if(!m){ const lay=txt.match(/layout\s*:\s*\[([\s\S]*?)\]/); const rows=(lay?lay[1]:txt).match(/"([^"]*)"/g);
-    if(rows&&rows.length>4){ m={layout:rows.map(r=>JSON.parse(r))}; const k=txt.match(/MAPS\.(\w+)\s*=/)||txt.match(/^\s*(\w+)\s*:\s*\{/); if(k) m.key=k[1]; const n=txt.match(/name\s*:\s*'([^']*)'/); if(n) m.name=n[1]; const d=txt.match(/desc\s*:\s*'([^']*)'/); if(d) m.desc=d[1]; }
+    if(rows&&rows.length>4){ m={layout:rows.map(r=>JSON.parse(r))}; const k=txt.match(/MAPS\.(\w+)\s*=/)||txt.match(/^\s*(\w+)\s*:\s*\{/); if(k) m.key=k[1]; const n=txt.match(/name\s*:\s*'([^']*)'/); if(n) m.name=n[1]; const d=txt.match(/desc\s*:\s*'([^']*)'/); if(d) m.desc=d[1]; if(/wallHypha\s*:\s*false/.test(txt)) m.wallHypha=false; const fu=txt.match(/furniture\s*:\s*\[([\s\S]*?\])\s*,?\s*\]/); if(fu) m.furniture=[...fu[1].matchAll(/\[\s*['"](\w+)['"]\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*(?:,\s*(\d))?\s*\]/g)].map(q=>[q[1],+q[2],+q[3],+(q[4]||0)]); }
     else { const plain=txt.split(/\r?\n/).map(s=>s.replace(/\s+$/,'')).filter(s=>s.length>8); if(plain.length>4) m={layout:plain}; } }
   if(!m||!m.layout||m.layout.length<5){ toast('Could not read a map from that text'); return; }
-  load(m.layout,{key:m.key||'imported',name:m.name||'Imported map',desc:m.desc||''}); $('#m-import').hidden=true; toast('Imported'); });
+  load(m.layout,{furniture:m.furniture,wallHypha:m.wallHypha,key:m.key||'imported',name:m.name||'Imported map',desc:m.desc||''}); $('#m-import').hidden=true; toast('Imported'); });
 
 /* ---------- boot ---------- */
 window.addEventListener('resize',resize);
 renderPalette(); setTool('brush'); syncSeg();
 const cur=store.get('hc-editor-current',null);
 requestAnimationFrame(()=>{ resize();
-  if(cur&&cur.layout&&cur.layout.length>4) load(cur.layout,cur); else { const k=Object.keys(GAME_MAPS)[0]; if(k){ const m=GAME_MAPS[k]; load(m.layout,{key:k,name:m.name,desc:m.desc}); } else load(Array.from({length:44},(_,y)=>(y===0||y===43)?'#'.repeat(64):'#'+'.'.repeat(62)+'#'),{key:'newmap',name:'New map',desc:''}); } });
+  if(cur&&cur.layout&&cur.layout.length>4) load(cur.layout,cur); else { const k=Object.keys(GAME_MAPS)[0]; if(k){ const m=GAME_MAPS[k]; load(m.layout,{...m,key:k,name:m.name,desc:m.desc}); } else load(Array.from({length:44},(_,y)=>(y===0||y===43)?'#'.repeat(64):'#'+'.'.repeat(62)+'#'),{key:'newmap',name:'New map',desc:''}); } });
 setInterval(()=>{ $('#status').textContent=`${S.w}×${S.h} · ${S.name} · zoom ${S.zoom}px`; },500);
