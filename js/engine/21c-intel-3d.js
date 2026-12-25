@@ -14,10 +14,14 @@
 const INTEL3D = { fov:28, yaw:0.62, pitch:0.34, hemi:1.15, sun:1.25, fill:0.35, flash:1, frame:1 };
 const IA3 = { ok:false, failed:false, models:new Map() };
 const IA3_X=32, IA3_Z=32;   /* where the subject stands in its little world (tiles) */
+/* its renderer; a new one when the graphics card dropped the old one and the browser does not bring it back (ia3Draw) */
+function ia3MakeRenderer(){ let r; try{ r=new THREE.WebGLRenderer({ antialias:true, alpha:false }); }catch(e){ return false; }
+  if(r.getContext().isContextLost()){ r.dispose(); return false; } if(IA3.r) try{ IA3.r.dispose(); }catch(e){}
+  r.domElement.addEventListener('webglcontextlost',()=>{ if(IA3.r===r) IA3.next=performance.now()+3000; });
+  IA3.r=r; IA3.w=IA3.h=null; r.setPixelRatio(1); r.setClearColor(0x0b0c11,1); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap; return true; }
 function ia3Init(){ if(IA3.ok||IA3.failed) return IA3.ok;
   if(typeof THREE==='undefined'||typeof v3Init!=='function'||!v3Init()){ IA3.failed=true; return false; }
-  let r; try{ r=new THREE.WebGLRenderer({ antialias:true, alpha:false }); }catch(e){ IA3.failed=true; return false; }
-  IA3.r=r; r.setPixelRatio(1); r.setClearColor(0x0b0c11,1); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+  if(!ia3MakeRenderer()){ IA3.failed=true; return false; }
   const S=IA3.scene=new THREE.Scene(); IA3.cam=new THREE.PerspectiveCamera(INTEL3D.fov,1,0.05,200);
   IA3.hemi=new THREE.HemisphereLight(0xb8c6e4,0x2a2a33,INTEL3D.hemi); S.add(IA3.hemi);
   const sun=IA3.sun=new THREE.DirectionalLight(0xf0f4ff,INTEL3D.sun); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); sun.shadow.bias=-0.0008; sun.shadow.normalBias=0.02; S.add(sun); S.add(sun.target);
@@ -294,7 +298,9 @@ const IA3_HOOKS = {
 };
 /* ---------- drawing ---------- */
 /* one frame of one card: pose, lay out the effects, render, copy into the card's canvas */
-function ia3Draw(cv,t){ if(!ia3Init()) return false; const M=ia3Model(cv._key); if(!M) return false;
+function ia3Draw(cv,t){ if(!ia3Init()) return false;
+  if(IA3.r.getContext().isContextLost()){ const now=performance.now(); if(now<(IA3.next||0)) return false; IA3.next=now+10000; if(!ia3MakeRenderer()) return false; }   /* the last picture stays meanwhile */
+  const M=ia3Model(cv._key); if(!M) return false;
   const r=IA3.r, W=cv.width, H=cv.height; if(IA3.w!==W||IA3.h!==H){ r.setSize(W,H,false); IA3.w=W; IA3.h=H; }
   for(const [k,m] of IA3.models) if(m) m.root.visible=m===M;
   ia3FxBegin(); const s=ia3Swap(t);

@@ -39,11 +39,7 @@ const V3 = { on:store.get('hc-view3d',false), ok:false, g:null, mapId:null, objs
 function v3Init(){
   if(V3.ok||V3.failed) return V3.ok;
   if(typeof THREE==='undefined'){ V3.failed=true; return false; }
-  let r; try{ r=new THREE.WebGLRenderer({ antialias:true }); }catch(e){ V3.failed=true; return false; }
-  V3.r=r; r.domElement.addEventListener('webglcontextrestored',v3Restored);   /* three.js uploads everything again; the ground canvas needs repainting first */
-  r.setClearColor(0x05060a); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
-  const c=r.domElement; c.id='game3d'; c.style.cssText='position:fixed;left:0;top:0;display:none;pointer-events:none;';
-  cv.parentNode.insertBefore(c,cv); c.style.filter=cv.style.filter;   /* the Brightness setting (34-settings.js) */
+  if(!v3MakeRenderer()){ V3.failed=true; return false; }
   V3.scene=new THREE.Scene();
   V3.cam=new THREE.PerspectiveCamera(VIEW3D.fov,1,0.3,300);
   V3.hemi=new THREE.HemisphereLight(0xb8c6e4,0x2a2a33,VIEW3D.ambient); V3.scene.add(V3.hemi);
@@ -56,7 +52,34 @@ function v3Init(){
   v3MakeShared();
   V3.ok=true; return true;
 }
-function v3Restored(){ refreshAllGrounds(); }
+/* the renderer and its canvas; also a fresh one after the old one died (v3Rescue): the scene stays, three.js uploads it again */
+function v3MakeRenderer(){ let r; try{ r=new THREE.WebGLRenderer({ antialias:true }); }catch(e){ return false; }
+  const c=r.domElement, old=V3.r; if(r.getContext().isContextLost()){ r.dispose(); return false; }
+  c.addEventListener('webglcontextlost',()=>{ if(V3.r===r) v3Lost(); }); c.addEventListener('webglcontextrestored',()=>{ if(V3.r===r) v3Restored(); });   /* three.js uploads everything again; the ground canvas needs repainting first */
+  r.setClearColor(0x05060a); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+  c.id='game3d'; c.style.cssText='position:fixed;left:0;top:0;display:none;pointer-events:none;';
+  if(old){ old.domElement.remove(); try{ old.dispose(); }catch(e){} V3.w=V3.h=V3.dpr=null; }
+  cv.parentNode.insertBefore(c,cv); c.style.filter=cv.style.filter;   /* the Brightness setting (34-settings.js) */
+  V3.r=r; return true; }
+/* The graphics card dropped the 3D picture (Dec 2026: the canvas then shows plain white, and Chrome does not always give it back).
+   The game goes on in 2D at once (v3Want), and 3D returns by itself: when the browser restores the context, or else with a new renderer (v3Rescue).
+   Lost LOST3D.max times within LOST3D.span s: this computer cannot keep up, it stays in 2D until you press F3. */
+const LOST3D = { wait:3, tries:6, max:3, span:300 };
+function v3Swap(f){ const c=G?viewCenter():null; f(); if(c) centerOn(c.x,c.y); }   /* the same spot stays in the middle */
+function v3Lost(){ if(V3.lost) return; const now=performance.now(); console.warn('3D view lost its WebGL context: playing on in 2D.', JSON.stringify(V3.r.info.memory));
+  if(typeof SKY!=='undefined'&&SKY.shot){ SKY.shot.endDue=true; skyDone(); }   /* an opening or closing shot would hold the game */
+  V3.lostAt=(V3.lostAt||[]).filter(t=>now-t<LOST3D.span*1000); V3.lostAt.push(now); const often=V3.lostAt.length>=LOST3D.max, was=v3Want();
+  v3Swap(()=>{ V3.lost=now; V3.tries=0; V3.nextTry=now+LOST3D.wait*1000; if(often) V3.on=false; }); v3Label();   /* not stored: the next visit starts in 3D again */
+  if(was) toast(often?'The graphics card keeps dropping the 3D view. Playing on in 2D, F3 tries 3D again.':'The graphics card dropped the 3D view. Playing on in 2D until it is back.'); }
+function v3Back(){ if(!V3.lost) return; v3Swap(()=>{ V3.lost=0; }); if(v3Want()) toast('3D view is back.',true); }
+function v3Rescue(now){ if(!V3.lost||!V3.on||now<V3.nextTry||V3.tries>=LOST3D.tries) return; V3.tries++; V3.nextTry=now+LOST3D.wait*1000*(V3.tries+1);
+  if(v3MakeRenderer()) v3Restored(); else if(V3.tries>=LOST3D.tries) toast('3D view is not available right now. Reload the page (F5) to try again.'); }
+function v3Restored(){ refreshAllGrounds(); v3Back(); }
+/* what a finished game leaves on the graphics card: three.js never frees it by itself (Dec 2026: 70 MB per start of The Hollow Colony).
+   Something shared that is freed along is simply uploaded again when it is next drawn. */
+function v3Free(root){ const keep=new Set(Object.values(MAT)), done=new Set(), once=o=>!done.has(o)&&!!done.add(o);
+  root.traverse(o=>{ if(o.isInstancedMesh) o.dispose(); if(o.geometry&&once(o.geometry)) o.geometry.dispose();
+    for(const m of [].concat(o.material||[])) if(!keep.has(m)&&once(m)) for(const k in m){ const t=m[k]; if(t&&t.isTexture&&once(t)) t.dispose(); } }); }
 function v3GroundChanged(m){ if(V3.terrain&&G&&G.map===m&&V3.terrain.material.map) V3.terrain.material.map.needsUpdate=true; }
 const GEO={}, MAT={};
 /* every material: darkened by the fog of war, lit up where your units see; the ground also gets the mycel and the painted 2D animations.
@@ -316,7 +339,7 @@ function v3Shown(e){ const m=G.map;
 
 /* ---------- frame ---------- */
 function v3Size(){ const w=ui.vw, h=Math.max(100,ui.vh-ui.hudH); if(V3.w!==w||V3.h!==h||V3.dpr!==ui.dpr){ V3.w=w; V3.h=h; V3.dpr=ui.dpr; V3.r.setPixelRatio(Math.min(ui.dpr,1.5)); V3.r.setSize(w,h); V3.cam.aspect=w/h; V3.cam.updateProjectionMatrix(); } }
-function v3Reset(){ if(V3.g) V3.scene.remove(V3.g); V3.g=new THREE.Group(); V3.scene.add(V3.g); V3.objs.clear(); V3.forG=G; V3.mapId=G.map.id;
+function v3Reset(){ if(V3.g){ V3.scene.remove(V3.g); v3Free(V3.g); if(V3.u.fog.value) V3.u.fog.value.dispose(); } V3.g=new THREE.Group(); V3.scene.add(V3.g); V3.objs.clear(); V3.forG=G; V3.mapId=G.map.id;
   V3.fxPool.length=V3.shotPool.length=V3.ringPool.length=V3.pingPool.length=0; V3.smoke=[]; V3.sparks=[]; V3.bits=[]; V3.meteors=new Map(); if(typeof v3ImpClear==='function') v3ImpClear(); V3.devils=new Map(); V3.ambT=null; V3.ships=new Map(); V3.myc=null; for(const g of (V3.dying||new Map()).values()) for(const m of g.userData.own) m.dispose(); V3.dying=new Map(); V3.eyeOf=new Map();
   V3.fxg=new THREE.Group(); V3.g.add(V3.fxg); V3.fxg.add(V3.tracers); V3.fxg.add(V3.ghost); v3BuildTerrain(); v3ReliefBuild(); if(typeof v3KitBuild==='function') v3KitBuild(); v3SceneryBuild(); }   /* the map's pipes and walls: 33g */   /* the moon round the map: 33d-view3d-scenery.js */
 function v3Camera(dt){ const V=VIEW3D, tx=(G.cam.x+ui.vw/2)/TILE, tz=(G.cam.y+(ui.vh-ui.hudH)/2)/TILE, ty=Math.max(0,v3H(tx,tz)), sh=shakeAmt()*0.3;
@@ -445,16 +468,17 @@ function v3PoseBrute(e,g,U,T,x,y,z){ const ease=k=>k<0?0:k>1?1:k*k*(3-2*k);
   const lg=hitK*B.reach-wind*0.05; g.position.set(x+Math.sin(U.yaw)*lg,y,z+Math.cos(U.yaw)*lg);
   const fl=e.flash>0?1.06:1; if(U.fl!==fl){ U.fl=fl; g.scale.setScalar(s0*fl); } }
 /* ---------- switching, the camera controls, and the hooks into 2D drawing and input ---------- */
-function v3Want(){ return !!(V3.on&&G&&(ui.mode==='game'||ui.mode==='pause'||ui.mode==='end')); }
+function v3Want(){ return !!(V3.on&&!V3.lost&&G&&(ui.mode==='game'||ui.mode==='pause'||ui.mode==='end')); }
 function v3Active(){ return v3Want()&&V3.ok; }
 function v3Label(){ const b=$('#btn-view'); if(b) b.textContent=V3.on?'3D':'2D'; for(const id of ['btn-turn-l','btn-turn-r']){ const t=$('#'+id); if(t){ t.style.display=''; t.style.visibility=V3.on?'':'hidden'; } }   /* hidden, not removed: the top bar keeps its places */ }
 function toggleView3D(){
   if(!V3.on&&!v3Init()){ toast('3D view is not available in this browser (no WebGL).'); return; }
+  if(!V3.on&&V3.lost){ V3.tries=0; V3.nextTry=0; V3.lostAt=[]; }   /* asked for it: try again now */
   const c=G?viewCenter():null; V3.on=!V3.on; store.set('hc-view3d',V3.on); v3Label(); if(G) centerOn(c.x,c.y);   /* the same spot stays in the middle */
   toast(V3.on?'3D view. Middle mouse turns the camera, the wheel or + and − zoom, F3 back to 2D.':'2D view.',true); }
 function turnView3D(deg){ if(!v3Active()) return; V3.yaw=(V3.yaw+deg)%360; }
 const render2D=render;
-render=function(now){ const on=v3Want()&&v3Init();
+render=function(now){ v3Rescue(now); const on=v3Want()&&v3Init();
   if(V3.r) V3.r.domElement.style.display=on?'block':'none';
   if(!on){ render2D(now); return; }
   render3D(now); };

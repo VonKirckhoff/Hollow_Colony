@@ -61,8 +61,8 @@ MAPS.hollow = {
     ['bunks',7,21,0],['lockers',6,27,3],['play',9,24,0],['bunks',13,27,2],
     ['bunks',54,27,1],['bunks',54,24,1],['lockers',46,28,2],
     /* out of doors (Dec 2026): drums, gas, crates, wreckage */
-    ['drums',16,35,0],['drum',15,34,0],['crates',2,32,0],['container',35,19,1],['drum',41,21,0],['gasrack',8,31,0],
-    ['gasrack',47,30,0],['genset',19,2,0],['reel',18,2,0],['cryo',25,13,0],['container',2,34,0],['drums',30,29,0],
+    ['drums',16,35,0],['drum',14,34,0],['crates',3,32,0],['container',35,19,1],['drum',41,21,0],['gasrack',7,31,0],
+    ['gasrack',47,30,0],['genset',18,2,0],['reel',17,2,0],['cryo',25,13,0],['container',2,34,0],['drums',30,29,0],
     ['crates',45,30,0],['gasrack',28,13,0],['firedrum',6,33,0],['drum',13,15,0],['crates',8,15,0],
     ['reel',32,29,0],['roadblock',2,16,3]
   ]
