@@ -29,6 +29,7 @@ const VIEW3D = {
 const MYCEL3D = {
   crust:0.5, veinlets:0.35, spots:0.65, spotSize:1,                             /* the skin: how much it covers the ground (0 = the ground shows through, 1 = fully), how strong the fine veinlets are, how bright the glowing spots are (0 = none), their size */
   veins:true, branches:12, veinWidth:0.06, branchChance:0.09, pulseSpeed:2.4, pulseGap:6, pulse:0.9, veinAlpha:0.6,   /* raised veins: main veins per nest, thickness (tiles), chance to fork per step, pulse speed (tiles/s), gap between pulses (tiles), pulse brightness, how solid (0..1) */
+  walls:1,                                                                       /* the hypha climbing the walls beside it: how high (0 = not at all) */
   mist:0.28, mistSpeed:1, spores:180, sporeRise:0.32, sporeSize:0.17              /* mist: how thick (0 = none), drift speed; spores: how many at once (0 = none), rise (tiles/s), size */
 };
 VIEW3D.dist=clamp(store.get('hc-dist3d',VIEW3D.dist),VIEW3D.minDist,VIEW3D.maxDist);   /* the camera height you chose last time (+ / − / wheel) */
@@ -50,7 +51,7 @@ function v3Init(){
   const sc=sun.shadow.camera; sc.left=-30; sc.right=30; sc.top=30; sc.bottom=-30; sc.near=1; sc.far=90; sun.shadow.bias=-0.0008; sun.shadow.normalBias=0.03;
   V3.scene.add(sun); V3.scene.add(sun.target);
   V3.lights=[]; for(let i=0;i<10;i++){ const l=new THREE.PointLight(0xffd690,0,9,1.5); l.position.set(0,-50,0); V3.scene.add(l); V3.lights.push(l); }
-  V3.u={ fog:{value:null}, size:{value:new THREE.Vector2(1,1)}, lift:{value:new THREE.Vector2(0,0)}, dec:{value:null}, top:{value:null}, decR:{value:new THREE.Vector4(0,0,1,1)}, time:{value:0}, myc:{value:new THREE.Vector4(1,1,1,0.55)}, out:{value:new THREE.Vector4(0,8,0,6)}, rego:{value:null}, landCol:{value:new THREE.Color(1,1,1)}, rel:{value:1}, mlift:{value:0}, holes:{value:Array.from({length:8},()=>new THREE.Vector4())} };   /* out, rego, landCol: the rock border turning into the land outside (33d-view3d-scenery.js) */
+  V3.u={ fog:{value:null}, size:{value:new THREE.Vector2(1,1)}, lift:{value:new THREE.Vector2(0,0)}, dec:{value:null}, top:{value:null}, decR:{value:new THREE.Vector4(0,0,1,1)}, time:{value:0}, myc:{value:new THREE.Vector4(1,1,1,0.55)}, out:{value:new THREE.Vector4(0,8,0,6)}, rego:{value:null}, landCol:{value:new THREE.Color(1,1,1)}, rel:{value:1}, mlift:{value:0}, wallM:{value:1}, holes:{value:Array.from({length:8},()=>new THREE.Vector4())} };   /* out, rego, landCol: the rock border turning into the land outside (33d-view3d-scenery.js) */
   V3.ray=new THREE.Raycaster(); V3.ray.layers.enableAll();
   v3MakeShared();
   V3.ok=true; return true;
@@ -60,14 +61,14 @@ function v3GroundChanged(m){ if(V3.terrain&&G&&G.map===m&&V3.terrain.material.ma
 const GEO={}, MAT={};
 /* every material: darkened by the fog of war, lit up where your units see; the ground also gets the mycel and the painted 2D animations.
    Only the ground is tinted by the mycel: soldiers, buildings and rings keep their own colours on it (Nov 2026). */
-function v3Fogify(m,decal){
-  m.customProgramCacheKey=()=>decal?'v3dec':'v3';   /* the two variants differ only inside the closure: without this three.js may hand the ground the program without decals (or a hull the one with) */
+function v3Fogify(m,decal,wall){   /* wall: 1 = the hypha climbs it (V3_WALL_GLSL), 2 = a thread of hypha on a wall, only there as far as the hypha reaches */
+  m.customProgramCacheKey=()=>decal?'v3dec':wall?'v3wall'+wall:'v3';   /* the two variants differ only inside the closure: without this three.js may hand the ground the program without decals (or a hull the one with) */
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,{ v3Fog:V3.u.fog, v3Size:V3.u.size, v3Lift:V3.u.lift, v3Dec:V3.u.dec, v3Top:V3.u.top, v3DecR:V3.u.decR });
-    sh.uniforms.v3Time=V3.u.time; sh.uniforms.v3Myc=V3.u.myc; sh.uniforms.v3Out=V3.u.out; sh.uniforms.v3Rego=V3.u.rego; sh.uniforms.v3LandCol=V3.u.landCol; sh.uniforms.v3Rel=V3.u.rel; sh.uniforms.v3MLift=V3.u.mlift; sh.uniforms.v3Holes=V3.u.holes; if(decal){ sh.uniforms.v3RockA={ value:new THREE.Vector4(...ROCK3D.shade,ROCK_FOOT.dust) }; sh.uniforms.v3RockB={ value:new THREE.Vector3(...ROCK3D.dust) }; }
+    sh.uniforms.v3Time=V3.u.time; sh.uniforms.v3Myc=V3.u.myc; sh.uniforms.v3Out=V3.u.out; sh.uniforms.v3Rego=V3.u.rego; sh.uniforms.v3LandCol=V3.u.landCol; sh.uniforms.v3Rel=V3.u.rel; sh.uniforms.v3MLift=V3.u.mlift; sh.uniforms.v3WallM=V3.u.wallM; sh.uniforms.v3Holes=V3.u.holes; if(decal){ sh.uniforms.v3RockA={ value:new THREE.Vector4(...ROCK3D.shade,ROCK_FOOT.dust) }; sh.uniforms.v3RockB={ value:new THREE.Vector3(...ROCK3D.dust) }; }
     sh.vertexShader=(decal?'#define V3_DECAL\nattribute float v3Pt; varying float v3Pv; attribute vec2 v3Rk; varying vec2 v3Rkv; varying vec3 v3Rn;\n':'')+sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 v3W; uniform sampler2D v3Fog; uniform vec2 v3Size;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef V3_DECAL\n v3Pv=v3Pt; v3Rkv=v3Rk; v3Rn=normal; { vec4 wp0=modelMatrix*vec4(transformed,1.0); transformed.y+=texture2D(v3Fog,wp0.xz/v3Size).r*0.16; }\n#endif')
       .replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\n v3W=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;\n#else\n v3W=(modelMatrix*vec4(transformed,1.0)).xyz;\n#endif');
-    sh.fragmentShader=(decal?'#define V3_DECAL\n':'')+sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 v3W; uniform sampler2D v3Fog; uniform vec2 v3Size; uniform vec2 v3Lift; uniform sampler2D v3Dec; uniform sampler2D v3Top; uniform vec4 v3DecR; uniform float v3Time; uniform vec4 v3Out; uniform sampler2D v3Rego; uniform vec3 v3LandCol; uniform float v3Rel; uniform float v3MLift;'+(decal?V3_MYC_GLSL+V3_ROCK_GLSL+'\nvarying float v3Pv; uniform vec4 v3Holes[8];':''))
+    sh.fragmentShader=(decal?'#define V3_DECAL\n':'')+sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 v3W; uniform sampler2D v3Fog; uniform vec2 v3Size; uniform vec2 v3Lift; uniform sampler2D v3Dec; uniform sampler2D v3Top; uniform vec4 v3DecR; uniform float v3Time; uniform vec4 v3Out; uniform sampler2D v3Rego; uniform vec3 v3LandCol; uniform float v3Rel; uniform float v3MLift;'+(wall?V3_MYC_GLSL+V3_WALL_GLSL:'')+(decal?V3_MYC_GLSL+V3_ROCK_GLSL+'\nvarying float v3Pv; uniform vec4 v3Holes[8];':''))
       .replace('#include <map_fragment>','#include <map_fragment>\n#ifdef V3_DECAL\n if(v3Pv<0.5){ for(int i=0;i<8;i++){ if(v3Holes[i].z>0.0&&distance(v3W.xz,v3Holes[i].xy)<v3Holes[i].z) discard; } }   /* an impact crater lies here: its own patch shows the bowl (33c) */\n { vec2 o2=max(vec2(0.0),max(-v3W.xz,v3W.xz-v3Size)); float ko=smoothstep(0.3,v3Out.w,length(o2))*v3Out.z; if(ko>0.0) diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(v3Rego,v3W.xz/7.0).rgb*v3LandCol,ko); }\n diffuseColor.rgb=v3Rock(diffuseColor.rgb,v3W);\n#endif')
       .replace('#include <dithering_fragment>',`#include <dithering_fragment>
  vec4 v3f=texture2D(v3Fog,v3W.xz/v3Size);
@@ -84,7 +85,8 @@ function v3Fogify(m,decal){
  gl_FragColor.rgb=v3Mycel(gl_FragColor.rgb,v3W.xz,v3f.r);   /* the hypha: crust, veinlets, glowing spots (MYCEL3D) */
  if(v3d.x>0.0&&v3d.y>0.0&&v3d.x<1.0&&v3d.y<1.0){ vec4 tc=texture2D(v3Top,vec2(v3d.x,1.0-v3d.y)); gl_FragColor.rgb=mix(gl_FragColor.rgb,tc.rgb,tc.a); }   /* rings, ranges, markers: on top of the hypha */
  #endif
- gl_FragColor.rgb*=1.0-v3f.a;`); };
+${wall?` gl_FragColor.rgb=v3WallMyc(gl_FragColor.rgb,v3W,${wall===2?'true':'false'});
+`:''} gl_FragColor.rgb*=1.0-v3f.a;`); };
   return m; }
 /* the mycel on the ground (only in the terrain shader): v3Myc = (crust cover, spot brightness, spot size, veinlet strength) */
 const V3_MYC_GLSL=`
@@ -107,6 +109,26 @@ vec3 v3Mycel(vec3 col,vec2 p,float cr){
   vec2 q2=p*2.3/max(0.2,v3Myc.z)+5.0; float spot2=smoothstep(0.18,0.0,v3Worley(q2).x)*pow(max(0.0,sin(v3Time*0.9+v3h1(floor(q2))*6.283)),6.0)*0.6;
   vec3 gc=mix(vec3(0.25,1.0,0.55),vec3(0.35,0.85,1.0),v3h1(w.yz+2.0));
   return c+gc*(spot+spot2)*m*v3Myc.y; }
+`;
+/* the hypha on the walls (Dec 2026): from the hypha on the ground beside a wall it climbs the face, over the top and down the other side; no rules, only looks.
+   It follows G.creep through the fog texture, so it grows, withers and burns away with the hypha on the ground. v3WallM = MYCEL3D.walls, 0 on a map with wallHypha:false */
+const V3_WALL_GLSL=`
+uniform float v3WallM;
+vec3 v3WallMyc(vec3 col,vec3 w,bool thread){
+  vec3 n=normalize(cross(dFdx(w),dFdy(w))); if(dot(n,cameraPosition-w)<0.0) n=-n;
+  float here=texture2D(v3Fog,w.xz/v3Size).r, cr;
+  if(thread||n.y>0.55) cr=max(here,max(max(texture2D(v3Fog,(w.xz+vec2(0.8,0.0))/v3Size).r,texture2D(v3Fog,(w.xz-vec2(0.8,0.0))/v3Size).r),max(texture2D(v3Fog,(w.xz+vec2(0.0,0.8))/v3Size).r,texture2D(v3Fog,(w.xz-vec2(0.0,0.8))/v3Size).r)));
+  else cr=max(here,texture2D(v3Fog,(w.xz+normalize(n.xz+vec2(0.0001))*0.8)/v3Size).r);
+  cr*=v3WallM; if(cr<0.03){ if(thread) discard; return col; }
+  float u=abs(n.x)>abs(n.z)?w.z:w.x; if(thread) u=w.x+w.z;
+  vec2 q=n.y>0.55?w.xz*1.3:vec2(u*1.3,w.y*1.1+3.0);
+  float e=cr*(0.75+2.2*v3fbm(vec2((w.x+w.z)*1.3,5.0)))-w.y*0.85;   /* how far above this point the hypha reaches */
+  float pulse=pow(max(0.0,sin(w.y*3.2+(w.x+w.z)*1.7-v3Time*1.6)),10.0);
+  if(thread){ if(e<0.0) discard; return mix(col,vec3(0.35,1.0,0.5),pulse*0.55); }
+  e+=(v3fbm(q*3.0)-0.47)*0.55; float m=smoothstep(0.0,0.4,e), lum=dot(col,vec3(0.3,0.5,0.2));
+  vec3 c=mix(col,v3Mycel(col,q,1.0),m); c=mix(c,vec3(0.2,0.1,0.23)*(0.35+1.7*lum),m*0.45);
+  float s=u*2.6+(v3fbm(vec2(u*1.9,w.y*1.7))-0.5)*2.2, l=abs(fract(s)-0.5), st=smoothstep(0.11,0.03,l)*smoothstep(-0.22,0.12,e)*(n.y>0.55?0.6:1.0);   /* strands that run up ahead of the skin */
+  c=mix(c,vec3(0.62,0.36,0.7)*(0.3+1.3*lum),st*0.8); return c+vec3(0.12,0.5,0.22)*pulse*st*0.6; }
 `;
 function mat(col,o={}){ const k='l'+col+JSON.stringify(o); return MAT[k]||(MAT[k]=v3Fogify(new THREE.MeshLambertMaterial({ color:col, ...o }))); }
 function shiny(col,o={}){ const k='p'+col+JSON.stringify(o); return MAT[k]||(MAT[k]=v3Fogify(new THREE.MeshPhongMaterial({ color:col, specular:0x8a7aa0, shininess:70, ...o }))); }   /* wet chitin, visors */

@@ -79,6 +79,25 @@ function drawCreep(now,vx0,vy0,vx1,vy1){
       ctx.fillStyle=`rgba(120,60,150,${0.7*c})`; ctx.fillRect(bx+Math.floor(n2*TILE*0.8)-1,by+Math.floor(n*TILE*0.7)+3,5,2); } }
 }
 
+/* the hypha on the walls beside it (Dec 2026, 2D; in 3D V3_WALL_GLSL and k3Threads do it): up the face, over the top. Painted into a canvas at 16 px a tile,
+   again only when the hypha beside a wall changed; glowing dots on top move every frame. Look only. MAPS.<map>.wallHypha:false keeps a map's walls clean. */
+const WALL_MYC={ g:null, cv:null, key:'', glow:[] };
+function wallMycLevel(x,y,dx,dy){ const m=G.map, X=x+dx, Y=y+dy; if(X<0||Y<0||X>=m.w||Y>=m.h) return 0; const k=Y*m.w+X; return G.seen[k]?G.creep[k]:0; }
+function drawWallMycel(now,vx0,vy0,vx1,vy1){ const m=G.map, L=m.struct; if(!L||!L.walls.length||!G.creep||!G.creepAny||(MAPS[m.id]||{}).wallHypha===false) return; const C=WALL_MYC;
+  if(C.g!==G||C.t!==G.creepT&&(C.wait=(C.wait||0)-1)<=0){ C.t=G.creepT; C.wait=20; const lv=[]; let key='';
+    for(const w of L.walls){ const q=[[0,1],[0,-1],[1,0],[-1,0]].map(d=>wallMycLevel(w.x,w.y,...d)), c=Math.max(...q,0.8*Math.max(wallMycLevel(w.x,w.y,1,1),wallMycLevel(w.x,w.y,-1,1))); if(c>0.05) lv.push([w,Math.max(q[0],0.7*c),c]); key+=Math.round(Math.max(q[0],0.7*c)*8)+''+Math.round(c*8); }
+    if(C.g!==G||key!==C.key){ C.g=G; C.key=key; if(!C.cv) C.cv=document.createElement('canvas'); if(C.cv.width!==m.w*16||C.cv.height!==m.h*16){ C.cv.width=m.w*16; C.cv.height=m.h*16; } const x=C.cv.getContext('2d'); x.clearRect(0,0,C.cv.width,C.cv.height); C.glow=[]; lv.sort((a,b)=>a[0].y-b[0].y); for(const [w,s,t] of lv) paintWallMycel(x,w,s,t,C.glow); } }
+  if(!C.cv) return; const S=TILE/16, x0=Math.max(0,Math.floor(vx0/S)), y0=Math.max(0,Math.floor(vy0/S)), x1=Math.min(C.cv.width,Math.ceil(vx1/S)), y1=Math.min(C.cv.height,Math.ceil(vy1/S)); if(x1<=x0||y1<=y0) return;
+  ctx.drawImage(C.cv,x0,y0,x1-x0,y1-y0,x0*S,y0*S,(x1-x0)*S,(y1-y0)*S);
+  for(const g of C.glow){ const X=g[0]*S, Y=g[1]*S; if(X<vx0||X>vx1||Y<vy0||Y>vy1) continue; const p=0.5+0.5*Math.sin(now/520+g[2]*20); ctx.fillStyle=`rgba(166,255,74,${0.2+0.6*p})`; ctx.fillRect(X,Y,3,3); } }
+/* s: the hypha before the face you see, t: the most of it on any side */
+function paintWallMycel(x,w,s,t,glow){ const T=16, LF=STRUCT.lift, N=structNoise, H=structHash;
+  for(const pc of [...w.pieces].sort((a,b)=>a.z1-b.z1)){ const X0=Math.round(pc.x0*T), X1=Math.round(pc.x1*T), Z1=Math.round(pc.z1*T), ZT=Math.round(pc.z1*T-pc.h*LF), Z0=Math.round(pc.z0*T-pc.h*LF);
+    for(let Y=Z0;Y<Z1;Y++) for(let X=X0;X<X1;X++){ const top=Y<ZT, y=top?pc.h:(Z1-Y-0.5)/LF, wa=X/T+(pc.ax?0:Y/T), e=(top?t:s)*(0.55+1.9*N(wa*1.5,w.x+w.y,131))-y*0.85+(H(X,Y,132)-0.5)*0.3; 
+      const st=Math.abs(N(X/T*3.1+0.6*N(wa*2,y*2,133),(top?Y/T*3:0),134)-0.5)<0.07; if(e<(st?-0.25:0.02)) continue; const n=H(X,Y,135);
+      x.fillStyle=st?(n<0.3?'#8a5aa6':'#a878c2'):n<0.2?'#2a1832':n>0.85?'#5e3d70':'#442a52'; x.globalAlpha=st?0.95:Math.min(0.9,0.55+e); x.fillRect(X,Y,1,1); if(!st&&n>0.988) glow.push([X,Y,H(X,Y,136)]); } }
+  x.globalAlpha=1; }
+
 /* ---- the Husk: the turning of a fallen soldier ----
    The hive spits spores on the body, the hypha pulls it half under and it becomes a mound (the Cocoon) that beats like a heart,
    faster and faster until it cracks. What crawls out of it is a Husk, full grown (the Twitcher stage was cut in Nov 2026).

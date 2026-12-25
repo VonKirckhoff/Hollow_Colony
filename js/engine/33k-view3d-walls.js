@@ -10,7 +10,7 @@ const k3wGrime=(x,w,h,k)=>{ let g=x.createLinearGradient(0,h,0,h*0.5); g.addColo
   g=x.createLinearGradient(0,0,0,h*0.2); g.addColorStop(0,'rgba(0,0,0,.35)'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(0,0,w,h); };
 const k3wStreak=(x,X,Y,L,W,col)=>{ const g=x.createLinearGradient(0,Y,0,Y+L); g.addColorStop(0,col); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(X,Y,W,L); };
 function k3wCrack(x,X,Y,n,s,col,k=1){ x.strokeStyle=col; let a=1.2+hash2(s,1,1)*0.8; x.beginPath(); x.moveTo(X,Y); for(let i=0;i<n;i++){ a+=(hash2(s,i,2)-0.5)*1.3; X+=Math.cos(a)*9*k; Y+=Math.sin(a)*9*k; x.lineTo(X,Y); } x.lineWidth=1.3; x.stroke(); }
-function k3wMats(){ if(K3W.ok) return K3W; k3Mats(); const L=o=>v3Fogify(new THREE.MeshLambertMaterial(o)), S=256;
+function k3wMats(){ if(K3W.ok) return K3W; k3Mats(); const L=o=>v3Fogify(new THREE.MeshLambertMaterial(o),false,1), S=256;
   /* one hab panel: a tile wide, a wall high; worn paint, pressed frames, an orange band, bolts with rust running down */
   const panel=v=>k3wTex(S,S,(x,w,h)=>{ x.fillStyle=['#9aa3aa','#8d979f','#a39f94'][v]; x.fillRect(0,0,w,h);
     for(let i=0;i<60;i++){ x.fillStyle=`rgba(${i%2?'255,255,255':'0,0,0'},.025)`; x.fillRect(0,hash2(i,v,3)*h,w,1+hash2(i,v,4)*9); }
@@ -29,7 +29,7 @@ function k3wMats(){ if(K3W.ok) return K3W; k3Mats(); const L=o=>v3Fogify(new THR
     k3wSpeck(x,w,h,3000,0.1); k3wGrime(x,w,h,0.55); });
   const edge=L({color:'#8b9298'}); Object.assign(K3W,{ ok:true, p:[0,1,2].map(v=>L({map:panel(v)})), beam:L({map:k3Tex('#4b535c',0.8,0.3)}), edge, curl:L({color:'#8b9298',side:THREE.DoubleSide}), core:L({color:'#9c8653',flatShading:true}), foam:L({color:'#c0a765',flatShading:true}), dark:L({color:'#14171b'}),
     cast:L({map:conc,flatShading:true}), raw:L({color:'#74726c',flatShading:true}), rebar:L({color:'#6b3f22'}), dust:L({color:'#524e50'}), cable:L({color:'#15171a'}), copper:L({color:'#b8672e'}), rock:[L({color:'#55535a',flatShading:true}),L({color:'#4a4950',flatShading:true}),L({color:'#625e60',flatShading:true})],
-    mark:{ V:null, K:null } });
+    mark:{ V:null, K:null } }); K3W.thread=v3Fogify(new THREE.MeshLambertMaterial({color:'#694479',emissive:'#1a0d20'}),false,2); K3W.thread.userData.noShadow=true;
   for(const k of ['V','K']) K3W.mark[k]=v3Fogify(new THREE.MeshBasicMaterial({ map:k3wTex(32,32,x=>{ x.clearRect(0,0,32,32); const g=x.createRadialGradient(16,16,1,16,16,15); g.addColorStop(0,'rgba(5,5,6,1)'); g.addColorStop(.3,'rgba(18,16,15,.95)'); g.addColorStop(.42,k==='V'?'rgba(205,212,218,.8)':'rgba(196,188,172,.75)'); g.addColorStop(1,'rgba(150,145,135,0)'); x.fillStyle=g; x.fillRect(0,0,32,32); }), transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-3 }));
   return K3W; }
 /* a stretch of wall along v, from a to b tiles off the tile's middle, off tiles aside: two faces, a broken top, closed ends. hf(s) = height, bump(s,y) = how far the face stands out */
@@ -45,6 +45,7 @@ const K3_UV=[[0,0],[1,0],[1,1],[0,1]];
 function k3Quad(p,u,p0,p1,p2,p3,nx,ny,nz,uv){ const e=[p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]], f=[p2[0]-p0[0],p2[1]-p0[1],p2[2]-p0[2]], d=(e[1]*f[2]-e[2]*f[1])*nx+(e[2]*f[0]-e[0]*f[2])*ny+(e[0]*f[1]-e[1]*f[0])*nz, q=d>=0?[0,1,2,0,2,3]:[0,2,1,0,3,2], A=[p0,p1,p2,p3]; for(const i of q){ p.push(...A[i]); u.push(...uv[i]); } }
 function k3Geo(p,u){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(p),3)); g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(u),2)); g.computeVertexNormals(); return g; }
 const k3wTube=(B,m,pts,r,n=5,k=4)=>B.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],p[2]))),n,r,k,false),m);
+const k3wSten=(t,c)=>{ const m=k3Stencil(t,c); if(!m.userData.wall){ m.userData.wall=1; v3Fogify(m,false,1); m.needsUpdate=true; } return m; };   /* the hypha grows over the letters too */
 const k3wBolt=(B,m,p,r)=>B.add(k3G().box,m,p,null,[r*2,r*2,r*2]);
 
 /* ---- a hab wall: two steel skins with foam between them, heavy frames; where it is torn the sheets curl and cables stick out ---- */
@@ -73,7 +74,7 @@ function k3Hull(B,w){ const M=k3wMats(), Q=k3G(), cx=w.x+0.5, cz=w.y+0.5, H=STRU
     for(const l of [-1,1]) B.add(Q.dome,M.dust,at(mid+(hs(31)-0.5)*0.3,-0.01,l*0.24),null,ax?[0.62,0.05+hs(32+l)*0.06,0.2]:[0.2,0.05+hs(32+l)*0.06,0.62]);
     /* a junction box indoors, or the name of the place outdoors */
     if(w.straight&&!w.join.length&&!bite&&hs(41)<0.4){ const o=r.out; if(hs(42)<0.4){ box(M.beam,0.05,1.1,-o*0.2,0.26,0.34,0.1); box(M.dark,0.05,1.14,-o*0.255,0.18,0.14,0.01); k3wTube(B,M.cable,[at(0.05,0.94,-o*0.2),at(0.02,0.6,-o*0.19),at(0.05,0.1,-o*0.22)],0.016); }
-      else if(!win) B.add(Q.plane,k3Stencil([G.map.id==='hollow'?'HOLLOW COLONY':'KAPPA STN','HAB 2','SECTOR 2','LC'][Math.floor(hs(6)*4)],'#e8e2d0'),at(0,1.36,o*0.162),[0,ax?(o>0?0:Math.PI):(o>0?Math.PI/2:-Math.PI/2),0],[0.74,0.14,1]); } }
+      else if(!win) B.add(Q.plane,k3wSten([G.map.id==='hollow'?'HOLLOW COLONY':'KAPPA STN','HAB 2','SECTOR 2','LC'][Math.floor(hs(6)*4)],'#e8e2d0'),at(0,1.36,o*0.162),[0,ax?(o>0?0:Math.PI):(o>0?Math.PI/2:-Math.PI/2),0],[0.74,0.14,1]); } }
   if(!w.straight&&w.n>=2){ B.add(Q.box,M.beam,[cx,H/2+0.05,cz],null,[0.36,H+0.1,0.36]); for(const y of [0.12,0.8,H+0.06]) B.add(Q.box,M.edge,[cx,y,cz],null,[0.4,0.06,0.4]); } }
 
 /* ---- a concrete wall: cast slabs, bent reinforcement over the break, patches where the steel shows, chunks at the foot ---- */
@@ -116,6 +117,16 @@ function k3Fallen(B,F){ const M=k3wMats(), Q=k3G(), V=F.kind==='V', cx=F.x+0.5, 
     for(let i=0;i<5;i++){ const s=-0.42+i*0.2, b=(H(F.x,i,42)-0.5)*0.2; k3wTube(B,M.rebar,[at(s,0.05,-0.14),at(s+b*0.3,0.17,-0.1),at(s+b,0.2,0.08)],0.011,3,3); k3wTube(B,M.rebar,[at(s+0.06,0.09,F.len-0.12),at(s+0.06+b*0.4,0.1,F.len+0.05),at(s+0.06+b,0.05+0.08*H(i,F.y,43),F.len+0.2)],0.011,3,3); } }
   for(let i=0;i<9;i++){ const k=0.025+0.055*H(F.x*3+i,F.y,44), far=i%3===0, p=at((H(i,F.x,45)-0.5)*1.05,k*0.4,far?F.len+0.12*H(i,F.y,46):-0.28-0.2*H(i,F.y,46)); B.add(Q.dode,V?(i%2?M.foam:M.edge):i%2?M.raw:M.cast,p,[i,i*2,i*3],[k*1.3,k*0.8,k]); }
   for(const d of [-0.2,F.len-0.05]) B.add(Q.dome,M.dust,at(0,-0.01,d),null,u[0]?[0.56,0.05,0.24]:[0.24,0.05,0.56]); }
+
+/* ---- threads of hypha up the walls near a nest: up one face, over the top, a bit down the other side. They are always in the model; the shader (V3_WALL_GLSL)
+   only shows them as far as the hypha beside the wall reaches, so they grow and wither with it ---- */
+function k3Threads(B,L){ if(!V3.u.wallM.value||!G.ents||!G.creepTgt&&!G.ents.length) return; const M=k3wMats(), N=nests(); if(!N.length) return; const H=hash2;
+  for(const w of L.walls){ const cx=w.x+0.5, cz=w.y+0.5; if(!N.some(h=>Math.hypot(h.x/TILE-cx,h.y/TILE-cz)<hiveOpt(h,'creep',CREEP.max)+2)) continue;
+    for(const r of w.runs){ const v=r.v, n=v[0]?[0,1]:[1,0], T=w.kind==='V'?0.2:0.14, at=(s,y,l)=>[cx+v[0]*s+n[0]*l,y,cz+v[1]*s+n[1]*l], lo=Math.max(-0.5,r.a), hi=Math.min(0.5,r.b), k=Math.round((hi-lo)*3);
+      for(let i=0;i<k;i++) for(const sd of [-1,1]){ const h1=H(w.x*7+i,w.y+sd,121), h2=H(i,w.x+w.y*5+sd,122); if(h1<0.52) continue; let s=lo+(i+h2)*(hi-lo)/k, pts=[at(s+(h1-0.5)*0.4,0.02,sd*(T+0.28)),at(s,0.05,sd*(T+0.05))]; const top=structWallTop(w,r,s,1);
+        for(let y=0.28;y<top-0.05;y+=0.28){ s=clamp(s+(H(i+Math.round(y*9),w.x*3+sd,w.y)-0.5)*0.2,lo,hi); pts.push(at(s,y,sd*(T+0.015))); }
+        if(h2>0.35){ const t2=structWallTop(w,r,s,1); pts.push(at(s,t2+(w.kind==='V'?0.12:0.03),sd*T*0.5),at(s+0.05,t2+(w.kind==='V'?0.13:0.03),-sd*T*0.6),at(s+0.08,t2-0.2,-sd*(T+0.03)),at(s+0.02,t2-0.35-0.4*h1,-sd*(T+0.02))); }
+        k3wTube(B,M.thread,pts,0.007+0.017*Math.pow(H(i,w.x,w.y+7),2),pts.length*2,5); } } } }
 
 /* ---- the emergency lamps: a little housing each, the bulb on its own so it can flicker ---- */
 function k3Lamps(L,grp){ V3.kit.lamps=[]; if(!L.wfx) return; const M=k3wMats(), Q=k3G(); for(const q of L.wfx.lamps){ const y=q.h+k3H(q.x,q.z), a=new THREE.Mesh(Q.box,M.dark), b=new THREE.Mesh(Q.box,new THREE.MeshBasicMaterial({color:'#5a2c14'})), sx=q.nx?0.09:0.22;

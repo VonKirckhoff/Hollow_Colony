@@ -13,6 +13,7 @@
    Dec 2026: slab rock (t, T) and pools ({ [ mirror, } ] sap, _relief.js): in the landing field a large rock with a mirror pool round it, slab rocks in the west canyon
    and the east corridor, a mirror pool between the station and the east corridor, a sap pool by each hive. */
 MAPS.canyons = {
+  wallHypha:false,   /* the station's ruins stay clean: no hypha up the walls (Von, Dec 2026) */
   name:'Kappa Canyons',
   desc:'Wide canyons from the drop zone to Kappa Station, with a sealed tunnel to the caverns in the north.',
   layout: [

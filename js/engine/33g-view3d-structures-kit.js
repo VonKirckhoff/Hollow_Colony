@@ -58,7 +58,7 @@ function k3Merge(bag,group){ for(const [m,list] of bag.by){ let n=0; for(const g
     for(const g of list){ const c=g.attributes.position.count; P.set(g.attributes.position.array,o*3); N.set(g.attributes.normal.array,o*3); U.set(g.attributes.uv.array.subarray(0,c*2),o*2); o+=c; g.dispose(); }
     for(let i=0;i<n;i++){ P[i*3+1]+=k3H(P[i*3],P[i*3+2]); }   /* follow the ground */
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.BufferAttribute(N,3)); geo.setAttribute('uv',new THREE.BufferAttribute(U,2));
-    const mesh=new THREE.Mesh(geo,m); mesh.castShadow=!m.transparent; mesh.receiveShadow=true; mesh.raycast=()=>{}; mesh.matrixAutoUpdate=false; group.add(mesh); } }
+    const mesh=new THREE.Mesh(geo,m); mesh.castShadow=!m.transparent&&!m.userData.noShadow; mesh.receiveShadow=true; mesh.raycast=()=>{}; mesh.matrixAutoUpdate=false; group.add(mesh); } }
 const K3G={};   /* shared unit shapes */
 function k3G(){ if(K3G.box) return K3G; Object.assign(K3G,{ box:new THREE.BoxGeometry(1,1,1), cyl8:new THREE.CylinderGeometry(1,1,1,8), cyl16:new THREE.CylinderGeometry(1,1,1,16), ball:new THREE.SphereGeometry(1,6,4),
   dode:new THREE.DodecahedronGeometry(1,0), tet:new THREE.TetrahedronGeometry(1), dome:new THREE.SphereGeometry(1,16,6,0,Math.PI*2,0,Math.PI/2), plane:new THREE.PlaneGeometry(1,1), circle:new THREE.CircleGeometry(1,14) });
@@ -66,7 +66,7 @@ function k3G(){ if(K3G.box) return K3G; Object.assign(K3G,{ box:new THREE.BoxGeo
 const k3Up=new THREE.Vector3(0,1,0);
 const k3Q=(dir,from=k3Up)=>new THREE.Quaternion().setFromUnitVectors(from,new THREE.Vector3(dir[0],dir[1],dir[2]).normalize());
 
-function v3KitBuild(){ const L=G.map.struct; if(!L) return; const M=k3Mats(), Q=k3G(), B=k3Bag(), grp=new THREE.Group(); grp.name='kit'; V3.kit={ g:grp, leaks:[], anim:[] };
+function v3KitBuild(){ const L=G.map.struct; if(!L) return; V3.u.wallM.value=(MAPS[G.map.id]||{}).wallHypha===false?0:MYCEL3D.walls; const M=k3Mats(), Q=k3G(), B=k3Bag(), grp=new THREE.Group(); grp.name='kit'; V3.kit={ g:grp, leaks:[], anim:[] };
   const box=(m,w,h,d,x,y,z,rot)=>B.add(Q.box,m,[x,y,z],rot,[w,h,d]);
   const yaw=(ang,ax,ay,az)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(ax||0,ang,az||0,'YXZ'));
   /* ---- pipe runs ---- */
@@ -108,7 +108,7 @@ function v3KitBuild(){ const L=G.map.struct; if(!L) return; const M=k3Mats(), Q=
   /* ---- walls ---- */
   for(const w of L.walls){ if(w.kind==='V') k3Hull(B,w); else k3Conc(B,w); k3Joint(B,w); }   /* 33k-view3d-walls.js */
   for(const f of (L.fallen||[])) k3Fallen(B,f);
-  k3Lamps(L,grp);
+  k3Lamps(L,grp); k3Threads(B,L);
   k3Merge(B,grp); V3.g.add(grp); }
 
 function k3Manifold(B,M,Q,mf,grp){ const X=mf.x+1, Z=mf.y+1, box=(m,w,h,d,x,y,z)=>B.add(Q.box,m,[X+x,y,Z+z],null,[w,h,d]);

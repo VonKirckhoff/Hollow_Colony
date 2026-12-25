@@ -134,6 +134,7 @@ const DEV_HELP = {
   'STRUCT3D|tank.alpha':'3D: a torn gas tank: how thick its vapour is (0–1).',
   'STRUCT3D|tank.near':'3D: leaks only puff within this many tiles of the middle of the view (the effect sprites are shared with the fighting).',
   'STRUCT3D|tank.burst':'3D: a torn gas tank: how many puffs come in one burst (every 2–5 s).',
+  'MYCEL3D|walls':'3D: how high the hypha climbs the walls beside it (1 = normal, 0 = not at all). Next time the 3D view is built for a map.',
   'STRUCT|grit.every':'Walls: about how many seconds between two falls of grit at one spot (concrete tops, torn hab walls). Look only; 0 = none.',
   'STRUCT|grit.life':'Walls: how many seconds one fall of grit lasts.',
   'STRUCT|grit.grains':'Walls: how many grains one fall of grit has.',
