@@ -5,7 +5,7 @@ errs=[]
 CODE='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m); try{
   startMission(SWARM_MISSIONS.find(m=>m.id==='swarm-choir')); let G=__hc.G; const step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); }; step(0.5);
   for(const e of G.ents) if(e.kind==='unit'&&!e.dead&&e.faction!=='swarm') e.dead=true;   /* an empty field */
-  const X=20*TILE, Y=36*TILE, pack=(type,n)=>{ const us=[]; for(let i=0;i<n;i++){ const u=makeUnit(type,'swarm',X+(i%3-1)*10,Y+(Math.floor(i/3)-1)*10); u.role='brood'; u.mine=true; u.order={type:'hold'}; us.push(u); } return us; };
+  const X=50*TILE, Y=39*TILE, pack=(type,n)=>{ const us=[]; for(let i=0;i<n;i++){ const u=makeUnit(type,'swarm',X+(i%3-1)*10,Y+(Math.floor(i/3)-1)*10); u.role='brood'; u.mine=true; u.order={type:'hold'}; us.push(u); } return us; };
   const throwAt=(us,dur)=>{ const s={k:'grenade',sx:X-5*TILE,sy:Y,tx:X,ty:Y,t:0,dur,src:null,dmg:55,splash:PERKS.trooper.radius*TILE,faction:'corps'}; G.shots.push(s); let inside=0;
     for(let i=0;i<dur*30+2;i++){ __hc.update(1/30); } inside=us.filter(u=>!u.dead&&Math.hypot(u.x-s.tx,u.y-s.ty)<=s.splash+u.r*0.5).length; return inside; };
   /* 1: crawlers spring out of the circle */
