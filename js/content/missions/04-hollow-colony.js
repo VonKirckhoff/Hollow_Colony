@@ -7,7 +7,7 @@ MISSIONS.push(
     briefing:[
       'A faint distress beacon is transmitting from Hollow Colony, the first settlement on the moon and the place where the Mycelium first appeared.',
       'The signal belongs to Dr. Elin Maas, the biologist who studied the Mycelium before the colony fell. She is holed up in the research lab with a data core that could explain how the Mycelium\'s Brood breeds.',
-      'Find her and bring her and the core to the extraction pad in the south-east. Your Engineer carries a folded Sentry Gun, the only one we could spare. Lose it and Icarus can fly a new one to the spot where you landed, but your Engineer will have to walk back for it.'
+      'Find her and bring her and the core to the extraction pad in the south-east. Your Engineer carries a folded Sentry Gun, the only one we could spare. There is no replacement: lose it and you go on without.'
     ],
     start:{ salvage:0, camera:'P',
       units:[ ['trooper','P',4], ['gunner','P',1], ['pyro','P',1], ['medic','P',1], ['engineer','P',1,{carry:'sentry'}] ],
@@ -16,7 +16,7 @@ MISSIONS.push(
          Once every hive is burnt, the rescue waves come out of these, so the escort is never quiet. */
       shafts:[ {x:40,y:2,wall:'n',creep:3,eggs:1}, {x:61,y:21,wall:'e',creep:3,eggs:1}, {x:38,y:41,wall:'s',creep:3,eggs:1} ] },
     limits:{ sentry:1 },
-    noBuild:['sentry'],   /* one Sentry Gun: the Engineer cannot build one here; a lost sentry is replaced by dropship on the landing pad */
+    noBuild:['sentry'],   /* one Sentry Gun: the Engineer cannot build one here, and a lost one is not replaced (Dec 2026: the drop to a landing pad is gone) */
     tough:{ sentry:{ hp:2, armor:0.3 }, husk:{ hp:1.6, armor:0.3 } },   /* the one sentry and the Husks take a lot more killing here */
     swarm:{ shell:true, helpAt:1, lastBrood:60, hiveRage:0.35, biomass:95, rate:2.3, guardMax:5, guardEvery:16, aggro:9, aggroBrood:60, aggroCooldown:15, waves:null,   /* no waves, but the hives watch the road; with the hives gone the rescue waves climb out of the wall tunnels */
       hunt:{ every:25, afterEvery:18, budget:70, afterBudget:80, grow:0.35, growMax:16 } },   /* the colony is theirs: the hunt comes sooner, bigger and keeps growing longer than elsewhere */
@@ -32,11 +32,8 @@ MISSIONS.push(
       { when:g=>g.near('corps',{x:42,y:10},6)>0, do:g=>{ g.unmark('osprey'); if(!G.demo) markOspreyLost(); g.say('Sgt. Kessler','That is the Osprey. The first bird they sent for her. Still burning... nobody walked away from that.'); } },
       { when:g=>g.time>1,  do:g=>g.say('Cmdr. Varga','Dust, the colony is a maze of ruins. Stay together. The lab is in the north-east block.') },
       { when:g=>g.time>10, do:g=>g.say('Sgt. Kessler','Our Engineer is hauling our one Sentry Gun. Press D to set it up, U to pack it again. We cannot build another out here.') },
-      /* the sentry is gone (destroyed, or lost with the Engineer carrying it): Icarus flies a new one to where the squad landed.
-         The pad is only there while that drop is under way (Dec 2026): a pad from the start looked as if you could call in troops. The last trigger clears it. */
-      { repeat:true, when:g=>g.time>3 && g.supplies('sentry')===0, do:g=>{ const n=g.vars.sentryDrops=(g.vars.sentryDrops||0)+1, t=({easy:60,normal:80,hard:100})[G.diffKey]||80;
-          if(!homePad()) g.pad('P','home'); g.supplyDrop('sentry','home',t);
-          g.say('Cmdr. Varga',n===1?`We lost the Sentry Gun. Icarus is flying a replacement to where you landed, ${t} seconds out. Your Engineer has to go and get it.`:`Another sentry down. One more on its way to the same spot, ${t} seconds. Make this one count.`); } },
+      /* the sentry is gone (destroyed, or lost with the Engineer carrying it): no new one comes */
+      { when:g=>g.time>3 && g.supplies('sentry')===0, do:g=>g.say('Cmdr. Varga','That was our only Sentry Gun. There is no other one to send. You will have to do without.') },
       { when:g=>g.near('corps','3',5)>0 || g.near('corps','5',4)>0, do:g=>{
           g.say('Sgt. Kessler','Mycelium bodies here. Shot clean through, skulls taken. That was not us.'); g.vars.clue=true; } },
       /* the door of her back room opens, and she steps out to the squad */
@@ -59,10 +56,9 @@ MISSIONS.push(
       { when:g=>g.vars.landed && g.vars.maas && !g.vars.maas.dead && g.troops()>0 && g.aboard('extract')>=g.troops(), do:g=>{ g.vars.won=true; g.clearTimer(); g.liftOff('extract');
           g.complete('escort'); g.complete('maas'); g.unmark('lz');
           g.win('Dr. Maas and the data core are aboard. As the dropship lifts off, the colony falls silent behind them. Below, something old is still singing.'); } },
-      /* the Sentry Gun is off the pad and the ship is gone: the pad goes too (last in the list: a save keeps triggers by index) */
-      { repeat:true, when:g=>g.time>1 && !!homePad() && !homePad().flight && !homePad().ship && !G.ents.some(e=>!e.dead&&e.kind==='crate'&&e.supply), do:()=>{ homePad().dead=true; } }
+      /* a save from before the replacement drops were cut (Dec 2026): its pad goes, with whatever was on its way
+         (last in the list: a save keeps triggers by index) */
+      { when:g=>g.time>1, do:()=>{ for(const e of G.ents) if(e.type==='lz'&&e.tag==='home') e.dead=true; } }
     ]
   }
 );
-/* the pad for the replacement Sentry Gun, while there is one */
-function homePad(){ return G.ents.find(e=>!e.dead&&e.type==='lz'&&e.tag==='home'); }
