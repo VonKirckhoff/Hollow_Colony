@@ -43,6 +43,7 @@ function updateFires(dt){ const F=G.fires||(G.fires=[]);
     for(const u of G.ents){ if(u.dead||u.kind!=='unit'||u.faction!=='swarm'||u.def.boss||u.hidden) continue;
       if(Math.hypot(u.x-f.x,(u.y-f.y)*1.4)>f.r+u.r*0.5) continue;
       const fl=u.flash; damage(u,FIRE.dps*dt,fireSrc(f)); u.flash=fl; if(!u.dead){ u.burnT=FIRE.ignite; u.burnSrc=f.src; } }
+    volSplash(f.x,f.y,f.r*0.6,FIRE.dps*dt,fireSrc(f));   /* a drum beside burning ground */
     for(const b of G.ents) if(!b.dead&&b.kind==='body'&&Math.hypot(b.x-f.x,b.y-f.y)<f.r) burnBody(b); }   /* the fallen burn too: no Husk out of them */
   G.fires=F.filter(f=>f.t>0);
   for(const u of G.ents){ if(u.dead||!(u.burnT>0)) continue; u.burnT-=dt; const fl=u.flash; damage(u,FIRE.igniteDps*dt,u.burnSrc&&!u.burnSrc.dead?u.burnSrc:{faction:'corps',dead:true}); u.flash=fl;

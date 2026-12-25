@@ -238,7 +238,7 @@ function updateAnims4(dt){
   if(G.withers&&G.withers.length&&G.withers.every(w=>G.time>w.at+WITHER.time+20)) G.withers=[];
   relayCallTick(); creeperTick(dt); }
 /* on the ground (2D: after the hypha; 3D: in the top ground layer) */
-function drawAnim4Ground(){ drawScorch(); for(const f of G.fx){ switch(f.k){ case 'puddle': drawPuddle(f); break; case 'deadveins': drawDeadVeins(f); break; case 'creeper': drawCreeper(f); break;
+function drawAnim4Ground(){ drawBlown(); drawScorch(); for(const f of G.fx){ switch(f.k){ case 'puddle': drawPuddle(f); break; case 'deadveins': drawDeadVeins(f); break; case 'creeper': drawCreeper(f); break;
       case 'shockring': { const a=f.t/f.max, k=1-a; ctx.strokeStyle=`rgba(230,225,210,${0.85*a})`; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(f.x,f.y,f.r*(0.15+0.85*a4Out(k)),f.r*(0.15+0.85*a4Out(k))*0.6,0,0,Math.PI*2); ctx.stroke(); break; } } } }
 /* in the air (2D drawFx) */
 function drawFx4(f){ switch(f.k){ case 'haze': drawHaze(f); break; case 'dustring': drawDustRing(f); break; case 'drip': drawDrip(f); break; case 'steam': drawSteam(f); break;

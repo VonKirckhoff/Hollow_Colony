@@ -284,9 +284,11 @@ function v3HqFx(now,dt,put,lights){ const C=HQ3D, w=V3._hw||(V3._hw=new THREE.Ve
 function v3Billboard(canvas,scale=2){ const tex=new THREE.CanvasTexture(canvas); tex.magFilter=THREE.NearestFilter;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, transparent:true })), w=canvas.width*scale/TILE, h=canvas.height*scale/TILE; s.scale.set(w,h,1); s.position.y=h/2;
   const g=new THREE.Group(); g.add(s); g.userData.top=h; g.userData.own=[s.material,tex]; return g; }
+const V3_PICK=new THREE.MeshBasicMaterial({visible:false});
 function v3Building(e){
   const t=e.type, s=e.size||1, g=new THREE.Group(), U=g.userData; let top=1;
   const metal=mat('#3d4454'), plate=mat('#525c70'), dark=mat('#262a33'), yel=mat('#f2c230'), steel=shiny('#8a95a6');
+  if(t==='volatile'){ const b=e.box||[0,0,1,1], o=new THREE.Mesh(new THREE.BoxGeometry(b[2]*0.9,0.95,b[3]*0.9),V3_PICK); o.position.y=0.47; g.add(o); U.top=1.05; U.own=[o.geometry]; return g; }   /* only to click on: its model is with the furniture (33l) */
   if(t==='hq') return v3Hq(e);
   else if(t==='relay'){ g.add(box(metal,1.6,0.3,1.6,0,0.15,0)); for(const [x,z] of [[-0.4,-0.4],[0.4,-0.4],[-0.4,0.4],[0.4,0.4]]){ const l=cyl(plate,0.04,2.2,0.04,x*0.6,1.2,z*0.6); l.rotation.z=x*0.12; l.rotation.x=-z*0.12; g.add(l); }
     for(const y of [0.7,1.3,1.9]) g.add(box(plate,0.55,0.04,0.55,0,y,0));

@@ -106,7 +106,7 @@ function cursorKind(){
     if(ui.burrow) return 'burrow';
     if(ui.rallyPick) return 'move';
     let us=selSwarm(); if(!us.length&&avatarAlive()&&G.avatar.kind==='unit') us=[G.avatar];
-    const t=entityAt(wx,wy,e=>(e.faction==='corps'||e.faction==='loyal'||e.faction==='osprey')&&e.kind!=='crate'||e.faction==='wild');
+    const t=entityAt(wx,wy,e=>(e.faction==='corps'||e.faction==='loyal'||e.faction==='osprey')&&e.kind!=='crate'||e.faction==='wild'||isVolatile(e));
     if(ui.amove) return t?(curReach(us,t)?'attack':'far'):'attack';
     if(!us.length) return 'point';
     if(t) return curReach(us,t)?'attack':'far';
@@ -119,11 +119,11 @@ function cursorKind(){
   if(ui.flare) return 'flare';
   const units=myUnits();
   const t=entityAt(wx,wy,e=>e.kind!=='crate');
-  if(ui.amove) return t&&t.faction!=='corps'&&t.faction!=='none'?(curReach(units,t)?'attack':'far'):'attack';
+  if(ui.amove) return t&&t.faction!=='corps'&&(t.faction!=='none'||isVolatile(t))?(curReach(units,t)?'attack':'far'):'attack';
   if(!units.length){ if(G.sel.some(e=>e.kind==='building'&&e.faction==='corps'&&(e.def.trains||e.def.reinforce))) return 'move'; return 'point'; }
   if(typeof exitAt==='function'&&exitAt(wx,wy)) return 'move';
   if(isGrazer(t)&&(CUR.shift||t.calf)&&units.some(canPet)) return 'pet';   /* Shift held over a grazer (09b-pets.js) */
-  if(t&&t.faction!=='corps'&&t.faction!=='none') return curReach(units,t)?'attack':'far';
+  if(t&&t.faction!=='corps'&&(t.faction!=='none'||isVolatile(t)&&units.some(u=>u.def.damage&&!u.def.heal))) return curReach(units,t)?'attack':'far';
   if(cremateOn()&&units.some(isCremator)&&bodyAt(wx,wy)) return 'attack';   /* Cremate: a body under the mouse */
   if(!t) return 'point';
   if(t.kind==='building'&&t.faction==='corps'){ const eng=units.some(u=>u.def.builder&&!u.carry);

@@ -29,6 +29,7 @@ function computeFog(){
   if(dk&&(G.side==='swarm'||G.mission.rogue)) for(const e of G.ents) if(!e.dead&&e.def&&e.def.generator&&e.powered&&e.faction!==G.side) mark(e.x,e.y,e.def.light*0.9);   /* (Rogue: the Corps' lit streets too) */   /* playing the Mycelium in the dark: their lit streets are seen from afar */
   lampReveal();   /* in the dark: what the helmet lamps light up */
   pepperReveal(mark);   /* Pepper's lamp (09d-pepper.js) */
+  if(dk&&m.furn) for(const f of m.furn){ const L=FURNITURE[f.k].fireLight; if(L&&G.seen[Math.floor(f.cz)*W+Math.floor(f.cx)]) mark(f.cx*TILE,f.cz*TILE,L); }   /* a burning drum you found keeps lighting its corner */
   relicLightReveal();   /* and what the evacuation rover's lamp lights up, once the rover was seen (29-relics.js) */
   G.reveals=G.reveals.filter(r=>r.until>G.time); for(const r of G.reveals) mark(r.x,r.y,r.r);
   for(const f of G.flareList){ const L=flareGlow(f); if(L.k>0) mark(L.x,L.y,SQUAD.flare.light*L.k); }   /* in the air it already lights the ground under it */

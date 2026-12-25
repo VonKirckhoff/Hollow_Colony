@@ -55,7 +55,7 @@ B.downed = ()=>{ /* a soldier goes down, the squad moves on twice (its Medic goe
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.goto(URL); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
-    J(pg,"()=>{ __hc.startMission(TRAINING.corps); }"); pg.wait_for_timeout(300)
+    J(pg,"()=>{ MAPS.kappa.furniture=[]; __hc.startMission(TRAINING.corps); }")   # an open field: the drums and crates of Dec 2026 would stand in the way of the measuring; the ruins below keep theirs; pg.wait_for_timeout(300)
     J(pg,"()=>{"+LIB+"}"); J(pg,"()=>B.squad()")
     HOME="()=>{ B.us.forEach(u=>{u.hp=u.maxHp; u.stance=null;}); moveGroup(B.us,24*TILE,20*TILE,'move'); B.settle(); }"
     moves=[(8,0),(-8,0),(0,7),(0,-7),(6,6),(-6,-6),(2,0),(0,2),(-2,1),(-3,-2)]

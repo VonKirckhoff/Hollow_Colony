@@ -63,7 +63,7 @@ function smartCommand(wx,wy){ if(G.side==='swarm'){ swarmRight(wx,wy); return; }
   const ex=exitAt(wx,wy); if(ex){ exitOrder(units,ex); return; }   /* Rogue: right-click a way out and the squad goes in */
   const t=entityAt(wx,wy,e=>e.kind!=='crate');
   if(isGrazer(t)&&(ui.shift||t.calf)&&petOrder(units,t)) return;   /* Shift + click: pet her (09b-pets.js) */
-  if(t && t.faction!=='corps' && t.faction!=='none'){ if(!attackInFormation(units,t,'amove')) engageTarget(units,t);
+  if(t && t.faction!=='corps' && (t.faction!=='none'||isVolatile(t)&&units.some(u=>u.def.damage&&!u.def.heal))){ if(!attackInFormation(units,t,'amove')) engageTarget(units,t);
     SFX.play('attack'); startFollow(); G.pings.push({x:t.x,y:t.y,t:2.4,col:'#ff5a4f'}); return; }
   const cb=cremateOn()&&units.some(isCremator)?bodyAt(wx,wy):null;   /* a body under the click (even with a soldier standing on it) */
   if(cb){ cremateOrder(units,cb,!!ui.shift); const rest=units.filter(u=>!isCremator(u)); if(rest.length){ leaveFormation(rest); moveGroup(rest,wx,wy,'move'); } return; }   /* Cremate: the Pyros burn it, the rest go and stand by it */

@@ -279,7 +279,9 @@ const INFRA_PIC = {
   habwall:     { map:['VVVvVVV','V......'], icon:['VVV','..V'], dust:true, at:[7,8] },
   concwall:    { map:['KKKxKKK','......K'], icon:['KKK','..K'], dust:true },
   labfurn:     { map:['........','........'], icon:['...'], dust:true, furn:[['culture',0,0,0],['freezer',4,0,0],['labtable',6,0,0]], ifurn:[['culture',0,0,0]] },   /* furn: pieces of maps/_furniture.js, in this little map */
-  homefurn:    { map:['.......','.......'], icon:['...','...'], dust:true, furn:[['bunks',0,0,0],['kitchen',3,0,0]], ifurn:[['bunks',0,0,0]] }
+  homefurn:    { map:['.......','.......'], icon:['...','...'], dust:true, furn:[['bunks',0,0,0],['kitchen',3,0,0]], ifurn:[['bunks',0,0,0]] },
+  yardgoods:   { map:['.........','.........'], icon:['...','...'], dust:true, furn:[['container',0,0,0],['firedrum',3,1,0],['crates',4,0,0],['reel',6,1,0],['cryo',7,0,0]], ifurn:[['container',0,0,0]] },
+  fuelgas:     { map:['......','......'], icon:['..','..'], dust:true, furn:[['drums',0,0,0],['drum',2,1,0],['gasrack',4,1,0]], ifurn:[['drums',0,0,0]] }
 };
 const INFRA_PAD=2, INFRA_DONE={};   /* open ground round the piece: the edge of a layout counts as rock */
 function infraPiece(key,icon){ const id=key+(icon?'|i':''); if(INFRA_DONE[id]) return INFRA_DONE[id]; const D=INFRA_PIC[key], rows=icon?D.icon:D.map, P=INFRA_PAD, [ax,ay]=D.at||[0,0], w=rows[0].length+P*2+ax, h=rows.length+P*2+ay;

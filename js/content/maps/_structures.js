@@ -208,7 +208,7 @@ function structPaint(x,L,T=16){ const LF=STRUCT.lift, P=(px,pz,h)=>[px*T,pz*T-h*
   const items=[]; for(const p of L.pipes) items.push({z:p.y+0.5,p}); for(const j of L.jboxes) items.push({z:j.y+0.5,j});
   for(const m of L.manifolds) items.push({z:m.y+2,m}); for(const g of (L.silos||[])) items.push({z:g.y+2,g}); for(const m of L.mains) items.push({z:m.y+(m.vert?3:1),z2:1,mn:m});
   for(const w of L.walls){ for(const pc of w.pieces) items.push({z:pc.z1,w,pc}); if(w.join.length||w.bank.length) items.push({z:w.y+1.02,rk:w}); }
-  for(const f of (L.furn||[])) items.push({z:f.y+f.h-0.02,fu:f});   /* the furniture (_furniture.js) */
+  for(const f of (L.furn||[])) if(!(L.live&&FURNITURE[f.k].boom)) items.push({z:f.y+f.h-0.02,fu:f});   /* the furniture (_furniture.js) */
   items.sort((a,b)=>a.z-b.z);
   for(const f of (L.fallen||[])) structPaintFallen(x,f,T);
   /* shadows */

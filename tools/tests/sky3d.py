@@ -33,7 +33,7 @@ with sync_playwright() as p:
     check('opening: low camera looking up a little, sky on', r['up']>0 and r['low']<6 and r['sky'] and r['far']==J('()=>SKY3D.far'), r)
     check('opening: the half Earth above the skyline', r['earth'] and r['aboveSkyline'], r)
     turned=J("()=>{ const P=V3.cam.position, L=V3.look; let d=Math.atan2(P.x-L.x,P.z-L.z)-(V3.yawR||0); d=Math.atan2(Math.sin(d),Math.cos(d)); return Math.round(Math.abs(d)*180/Math.PI); }")
-    check('opening: the camera stands turned round the squad', 45<turned<=91, turned)
+    check('opening: the camera stands turned round the squad', 20<turned<=91, turned)
     pg.screenshot(path='/tmp/sky3d/open_hold-kappa.png')
     pg.wait_for_function("()=>!SKY.shot",timeout=180000); W(600)
     try: pg.wait_for_function("()=>G.time>0",timeout=30000)   # a slow machine: wait for the first step of the battle

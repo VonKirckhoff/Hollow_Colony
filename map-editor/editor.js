@@ -333,7 +333,7 @@ function renderPalette(){
   const mk=(list,el)=>{ $(el).innerHTML=list.map(t=>`<button type="button" class="tile ${S.paint===t.ch?'on':''}" data-paint="${t.ch}" title="${t.tip||t.name}"><canvas data-sw="${t.ch}"></canvas><span>${t.name}</span><kbd>${t.key||(t.ch.length===1?t.ch:'')}</kbd></button>`).join('');
     $(el).querySelectorAll('[data-sw]').forEach(c=>{ const img=new Image(); img.onload=()=>{ c.width=img.width; c.height=img.height; c.getContext('2d').drawImage(img,0,0); }; img.src=swatch(c.dataset.sw); }); };
   mk(TERRAIN.filter(t=>!t.st&&!t.rf),'#pal-terrain'); mk(TERRAIN.filter(t=>t.rf),'#pal-relief'); mk(TERRAIN.filter(t=>t.st),'#pal-struct'); mk(MARKERS,'#pal-markers');
-  mk(Object.entries(FURNITURE).map(([k,D])=>({ ch:'f:'+k, name:D.name, key:' ', tip:`${D.name}, ${D.w}×${D.d}: ${{low:'blocks the way, cover, you shoot over it',glass:'stops bullets, you see through it',solid:'stops bullets and sight'}[D.fire]}` })),'#pal-furn');
+  mk(Object.entries(FURNITURE).map(([k,D])=>({ ch:'f:'+k, name:D.name, key:' ', tip:`${D.name}, ${D.w}×${D.d}: ${{low:'blocks the way, cover, you shoot over it',glass:'stops bullets, you see through it',solid:'stops bullets and sight'}[D.fire]}${D.boom?'. Explosive: blast '+D.boom.r+' tiles':''}` })),'#pal-furn');
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-paint]'); if(!b) return; S.paint=b.dataset.paint; renderPalette(); if(['pick','crater','plateau','fill','rect'].includes(S.tool)&&isMarker(currentPaint())) setTool('brush'); else if(['pick','crater','plateau'].includes(S.tool)) setTool('brush'); });
 $('#m-num').innerHTML=[...'0123456789'].map(c=>`<option>${c}</option>`).join('');

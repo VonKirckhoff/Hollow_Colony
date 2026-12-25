@@ -114,7 +114,7 @@ function freeFromJobs(u){ if(u.haul) dropBody(u.haul); if(u.def.seed&&u.rootT!=n
 /* right-click: with swarm units selected they go there (or attack what you clicked) and wait there; otherwise it sets the gathering point */
 function swarmRight(x,y){ let us=selSwarm(); if(!us.length&&avatarAlive()&&G.avatar.kind==='unit') us=[G.avatar];   /* your own creature listens even when nothing is selected */
   if(!us.length){ setRally(x,y); return; }
-  const t=entityAt(x,y,e=>e.faction==='corps'&&e.kind!=='crate'||e.faction==='wild');
+  const t=entityAt(x,y,e=>e.faction==='corps'&&e.kind!=='crate'||e.faction==='wild'||isVolatile(e));
   /* the creature you steer simply goes where you click, or attacks what you click */
   for(const u of us.filter(u=>u.avatar)){ if(u.rootT!=null||u.latched) continue; if(t){ u.target=t; u.order={type:'attack',target:t}; u.path=null; } else { u.target=null; u.order={type:'move',x,y}; setPath(u,x,y); } }
   if(us.some(u=>u.avatar)){ G.following=true; G.pings.push({x,y,t:0,col:'#c38bff'}); SFX.play('squelch'); } us=us.filter(u=>!u.avatar); if(!us.length) return;
@@ -147,8 +147,8 @@ function setRally(x,y){ const f=nearestWalkable(Math.floor(x/TILE),Math.floor(y/
 function sendWave(x,y,sync){ sync=sync??ui.amoveSync; ui.amove=false; ui.amoveSync=false; cv.classList.remove('amove'); G.selDirty=true;
   const sel=selSwarm(), us=sel.length?sel:myBrood(); if(!us.length){ toast('No brood is waiting at the gathering point. Hatch some first.'); return; }
   for(const u of us){ freeFromJobs(u); u.post=null; u.sent=false; }
-  const t=entityAt(x,y,e=>e.faction==='corps'&&e.kind!=='crate');
-  for(const u of us){ u.role='wave'; u.target=t||null; u.order={type:'amove',x:x+rand(-24,24),y:y+rand(-24,24)}; setPath(u,u.order.x,u.order.y); if(t&&t.clickOnly){ u.order={type:'attack',target:t}; u.path=null; } }
+  const t=entityAt(x,y,e=>e.faction==='corps'&&e.kind!=='crate'||isVolatile(e));
+  for(const u of us){ u.role='wave'; u.target=t||null; u.order={type:'amove',x:x+rand(-24,24),y:y+rand(-24,24)}; setPath(u,u.order.x,u.order.y); if(t&&(t.clickOnly||isVolatile(t))){ u.order={type:'attack',target:t}; u.path=null; } }
   broodGroup(us,t||{x,y});   /* a shield in front, the weaker ones behind it; or one pack (12b-brood-screen.js) */   /* A + click on a target the brood leaves alone by itself (The Graft's tower): they go for it */
   if(sync){   /* together: who is closer waits, so they all get there at the same time */
     const eta=u=>{ let L=0, px=u.x, py=u.y; for(const p of (u.path||[])){ L+=Math.hypot(p.x-px,p.y-py); px=p.x; py=p.y; } return L/Math.max(20,u.def.speed||60); }, T=us.map(eta), mx=Math.max(...T);

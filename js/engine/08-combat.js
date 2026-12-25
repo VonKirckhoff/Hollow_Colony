@@ -54,11 +54,12 @@ function fire(u,t){ u.firedAt=G.time;   /* a shield that strikes lets its hiders
     G.fx.push({k:'flash',x:mx,y:my,t:0.05,max:0.05}); if(u.faction==='corps') muzzleLight(mx,my);
     strayRound(mx,my,t);   /* now and then a round goes past: dust or rock chips */
     if(Math.random()<0.35) G.fx.push({k:'spark',x:hx,y:hy,vx:rand(-40,40),vy:rand(-60,0),t:0.25,max:0.25,col:'#ffe2a8'});
-    damage(t,d.damage*dm,u); if(u.acidRounds) acidRound(u,t); if(u.type==='gunner'){ suppress(t); ejectCasing(u); } if(u.type==='sentry') sentryFired(u);
+    damage(t,d.damage*dm,u); volStray(u,t,d.damage*dm); if(u.acidRounds) acidRound(u,t); if(u.type==='gunner'){ suppress(t); ejectCasing(u); } if(u.type==='sentry') sentryFired(u);
   } else if(d.attack==='flame'){ if(Math.random()<0.4) muzzleLight(mx,my);
     for(let i=0;i<3;i++){ const a=ang+rand(-0.25,0.25), sp=rand(140,200)*(1+(u.rangeBonus||0)/(d.range||1)*0.8); G.fx.push({k:'flame',x:mx,y:my,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,t:0.38,max:0.38}); }
     const R=(d.splash||1)*TILE;
     for(const e of G.ents){ if(e.dead||e.kind==='crate'||(!hostile(u.faction,e.faction)||(u.truce&&e.faction===u.truce))&&e!==t) continue; if(dist(e,t)<=R+e.r*0.5){ damage(e,d.damage*dm*((d.bonus&&d.bonus[e.type])||1),u); } }
+    volSplash(t.x,t.y,R,d.damage*dm,u,t);
     if(u.faction==='corps') for(const b of G.ents){ if(!b.dead&&b.kind==='body'&&dist(b,t)<=R+TILE*0.5) burnBody(b); }
     if(u.faction==='corps') groundFire(t.x+rand(-6,6),t.y+rand(-4,4),u);   /* the ground keeps burning where the flame lands (FIRE) */
   } else if(d.attack==='plasma'){
@@ -74,6 +75,7 @@ function fire(u,t){ u.firedAt=G.time;   /* a shield that strikes lets its hiders
 }
 function damage(t,amt,src){
   if(!t||t.dead||t.calf||petSafe(t)) return;
+  if(t.type==='volatile'){ volHit(t,amt,src); return; }   /* fuel drums, gas bottles (10c-volatile.js) */
   if(t.kind==='building' && !t.built) amt*=1.25;
   if(t.def.ground) return;
   if(t.invuln){ if(Math.random()<0.05) G.fx.push({k:'text',x:t.x,y:t.y-12,t:0.8,max:0.8,txt:'SEALED',col:'#ff9a3c'}); return; }

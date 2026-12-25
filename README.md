@@ -345,13 +345,13 @@ Midden in de bovenbalk staan het **nummer en de titel van de missie** (*2. The G
   - Niets ervan is een eenheid of gebouw: het kan niet kapot, de Brood valt het nooit aan, je kan er niet op klikken. In 2D zijn ze op de grond geschilderd en iets opgetild naar hun hoogte (`STRUCT.lift`, de grond van de 3D-weergave blijft kaal); in 3D (`33g-view3d-structures-kit.js`) worden ze uit dezelfde getallen gebouwd en per materiaal samengevoegd tot een handvol meshes, die de grond volgen. De lampjes en wijzers van de manifold bewegen, en lekken geven damp af zolang de plek gezien is (`STRUCT3D`).
   - **Herstellen (dec 2026, nu in *Dust Landing*):** `g.mendSite(tag, [x,y,b,h], teken, {sec})` maakt van een kapot stuk een herstelplek (amberkleurige stippelrand). Een Engineer herstelt ze **alleen op bevel** (rechtsklik), in `MEND.sec` (15) seconden; twee Engineers samen of een Lieutenant doen het in de helft. Daarna veranderen de tegels echt (`mendTiles` in 03-maps.js): `Z` wordt een hoge leiding `H` (je loopt eronderdoor, **geen dekking meer**), `U` wordt `G`. 2D, 3D, minimap en doorgang volgen mee. `g.mended(tag)` geeft `'site'`, `'busy'` of `'done'`, `g.mendOff(tag)` haalt de plek weg, `g.pipesOk()` zet het lampje van de manifold op groen. Bewaard in `G.mended`; een nieuw spel begint weer kapot (`mapUnmend`). De reparatie kost geen salvage.
   - **De hoofdleiding op Kappa Canyons (dec 2026)** loopt van het station door de noordtunnel en splitst in de grotten naar een bron bij elke hive (`H`, dus overal onderdoor te lopen), met een breuk aan de tunnelmond, in de tunnel en naast elke hive. The Waking, The Graft en Dead Air spelen op dezelfde kaart en hebben ze dus ook, altijd kapot. **Je mag de leidingen in de kaarteditor verplaatsen:** *Dust Landing* zoekt de breuken zelf op de kaart (`dustFindBreaks`): de `Z` het dichtst bij hive `c`, bij hive `a`, bij de tunnelmond en in de tunnel, en de `U` het dichtst bij de relay pad. Hou die vier `Z`'s en één `U` op de kaart; `mend.py` controleert of na het herstel alles op één doorlopende leiding zit, zonder losse einden.
-  - **In Intel (dec 2026), tab *Infrastructure*:** acht kaarten (de twee laatste, *Lab Fittings* en *Living Quarters*, tonen het meubilair): *Pipe Run* (laag, hoog en gebroken samen; een Trooper loopt onder de hoge leiding door), *Pressure Manifold*, *Ruptured Main*, *Twin Bullet Tanks* (heel en opengescheurd, met een leiding ertussen), *Hab Wall Panel* en *Concrete Wall*. 2D en 3D naast elkaar in groot formaat. Elke kaart is een klein stukje kaart in dezelfde tekens als hierboven (`INFRA_PIC` in js/engine/21b-intel-anim.js), getekend door `structPaint` en in 3D gebouwd door `v3KitBuild`: verandert een structuur in het spel, dan verandert Intel mee. Teksten in js/content/intel.js; doorgang, kogels/zicht en dekking komen uit de spelregels zelf (`structWalk`, `FIRE_BLOCK`, `SQUAD.cover`). Een eigen tabblad en geen deel van *Structures*, omdat het bij de kaart hoort en je het niet bouwt.
+  - **In Intel (dec 2026), tab *Infrastructure*:** tien kaarten (de vier laatste, *Lab Fittings*, *Living Quarters*, *Supplies and Wreckage* en *Fuel and Gas*, tonen het meubilair en de rommel): *Pipe Run* (laag, hoog en gebroken samen; een Trooper loopt onder de hoge leiding door), *Pressure Manifold*, *Ruptured Main*, *Twin Bullet Tanks* (heel en opengescheurd, met een leiding ertussen), *Hab Wall Panel* en *Concrete Wall*. 2D en 3D naast elkaar in groot formaat. Elke kaart is een klein stukje kaart in dezelfde tekens als hierboven (`INFRA_PIC` in js/engine/21b-intel-anim.js), getekend door `structPaint` en in 3D gebouwd door `v3KitBuild`: verandert een structuur in het spel, dan verandert Intel mee. Teksten in js/content/intel.js; doorgang, kogels/zicht en dekking komen uit de spelregels zelf (`structWalk`, `FIRE_BLOCK`, `SQUAD.cover`). Een eigen tabblad en geen deel van *Structures*, omdat het bij de kaart hoort en je het niet bouwt.
   - Op **Hollow Colony** (dec 2026) zijn de zes gebouwen geen vierkante rotsen meer maar ruïnes van stalen panelen (V) en beton (K), met dezelfde deuren en doorgangen. Waar een krater een muur wegsloeg, ligt die omgevallen op de grond (v, x): aan het labo, aan het gebouw eronder en aan het gebouw in het zuidwesten. Ook waar de Osprey neerkwam liggen muren om: de westmuur van het labo en de hoek van de ziekenboeg. In het zuiden loopt een rotskam tussen het startpunt en de rest van het zuiden (je trekt noordwaarts), met verderop een plaatrots in een spiegelpoel (*Rock Island*). Op de panelen staat daar *HOLLOW COLONY* in plaats van *KAPPA STN*. Op **Tycho Maw** staan onderaan twee paar gastanks en een manifold met lage leidingen.
   - Op **Kappa Canyons** (Dust Landing en The Waking): een manifold aan de westkant van het platform met een hoge hoofdleiding langs de noordrand van het station over de tunnelmond tot in de rots, en een lage leiding naar het westen die afbreekt bij de geknakte hoofdleiding; in de oostgang een hoge leiding uit de noordwand die met een bocht naar laag zakt vóór de oostelijke schacht en de rots in loopt; een wandplaat met hoek in de westelijke kloof, een betonnen hoek rond de krat in de zuidelijke nis, en betonmuur met wandplaat op de weg vanaf de landingsplek. De gasopslag (`G`) staat ten zuiden van de manifold aan het korte aftakje, naast de relay pad van het station. Test: `structures.py`.
 
 ### Meubilair
 
-Wat de kolonisten achterlieten (dec 2026, `js/content/maps/_furniture.js`), oud en verweerd: verbleekte verf, roest, maanstof, vuil glas, scheve poten en brokken van het plafond. Nu op **Hollow Colony** (The Hollow Colony, Dead Man's Frequency, The Hollow Choir en Skirmish). Veertien stukken:
+Wat de kolonisten achterlieten (dec 2026, `js/content/maps/_furniture.js`), oud en verweerd: verbleekte verf, roest, maanstof, vuil glas, scheve poten en brokken van het plafond. Het meubilair staat op **Hollow Colony** (The Hollow Colony, Dead Man's Frequency, The Hollow Choir en Skirmish), veertien stukken; de vaten en rommel (hieronder) op alle kaarten:
 
 | Regel (`fire`) | Labo | Leefruimtes |
 |---|---|---|
@@ -359,13 +359,39 @@ Wat de kolonisten achterlieten (dec 2026, `js/content/maps/_furniture.js`), oud 
 | `glass`: houdt ook kogels tegen, je kijkt erdoor | Culture Tanks, Glove Box | Bunk Beds, Hydroponics Rack |
 | `solid`: houdt kogels en zicht tegen | Sample Freezer, Server Rack | Kitchen Block, Lockers |
 
-- **Regels:** elk stuk geeft dekking zoals een muur (`inCover`), niets kan kapot, de Brood valt het nooit aan, er kan niets op gebouwd worden. De regel per tegel staat in `m.fmask` (`fireBlocked`, `sightMask`). Granaten en ander werpspul vliegen eroverheen.
+- **Regels:** elk stuk geeft dekking zoals een muur (`inCover`), niets kan kapot (behalve vaten en gasflessen, zie hieronder), de Brood valt het nooit aan, er kan niets op gebouwd worden. De regel per tegel staat in `m.fmask` (`fireBlocked`, `sightMask`). Granaten en ander werpspul vliegen eroverheen.
 - **Op de kaart:** een lijst naast de tegels: `furniture:[ ['bunks',5,5,0], … ]` = stuk, linkerbovenhoek, draaiing (0 = voorkant naar het zuiden, 1 west, 2 noord, 3 oost). Je plaatst ze in de Kaarteditor (*Furniture*).
 - **Indeling van Hollow Colony:** alle zeven labostukken in het labo (noordoost), één keuken met de kantinetafel (midden), een ziekenboeg (noord) en drie slaapzalen (noordwest, west met de speelhoek, zuidoost).
 - **De vriezer van Maas** is in *Dead Man's Frequency* nu echt het doel: de markering staat ervoor (`FREEZER_SPOT`). Verplaats je de vriezer, pas die plek dan mee aan (`furniture.py` controleert het).
 - **Vlies erover** (enkel beeld): bij een nest klimt het vlies langs de poten omhoog, kruipen er draden over en spant er een dunne huid met gaten overheen. Je blijft het meubel zien. Het groeit en verdort met het vlies op de grond. Bijstellen: `FURN3D` (`skin`, `film`, `threads`, `reach`), ook in het dev panel.
 - **Beweging:** de kweek draait in zijn cilinders, schermen en lampen flikkeren, de vriezer blaast koude damp, een lockerdeur kiert, de raket schommelt (`K.tick`, `K.light`); enkel dicht bij het midden van het beeld.
 - **Eén tekening voor alles:** `make(K)` beschrijft een stuk in eenvoudige vormen. Het 2D-plaatje (`furnSprite`), het 3D-model (js/engine/33l-view3d-furniture.js), Intel en de editor maken ze daaruit. Een nieuw stuk = één regel in `FURNITURE`. Test: `furniture.py`.
+
+### Vaten, gas en rommel (dec 2026)
+
+Tien stukken voor buiten en in de stations, in dezelfde lijst (`room:'yard'` in `_furniture.js`), geplaatst op alle acht kaarten en in de editor onder *Furniture*:
+
+| Stuk | Regel | Wat beweegt |
+|---|---|---|
+| Fuel Drum (1×1), Fuel Drums (2×2) | laag, **ontploft** | olie drupt in een plas, het bovenste vat wiebelt |
+| Gas Bottles (2×1) | laag, **ontploft** | de gevallen fles sist en trilt, de wijzer beeft |
+| Burning Drum (1×1) | laag | vlammen, vonken, rook; in donkere missies blijft zijn hoek verlicht zodra je hem gezien hebt (`fireLight`) |
+| Supply Crates (2×2), Cable Reel (1×1), Broken Generator (2×1), Roadblock (2×1) | laag | zeil golft · kabel vonkt · generator slaat aan en valt stil · lampen knipperen |
+| Cargo Container (3×2), Nitrogen Tank (2×2) | houdt kogels en zicht tegen | deur kiert, lamp flikkert · koude damp |
+
+**Wat ontploft** (js/engine/10c-volatile.js, `boom` per stuk, `VOLATILE` voor de rest, ook in het dev panel):
+
+| | Leven | Straal | Schade ernaast |
+|---|---|---|---|
+| Fuel Drum | 45 | 2 | 75 |
+| Fuel Drums | 90 | 3 | 130 |
+| Gas Bottles | 60 | 2,5 | 105 |
+
+- **Zelf doen:** rechtsklik erop (of A en klik) en je soldaten schieten erop; als Mycelium ook, het best met een Spitter. Niemand kiest uit zichzelf een vat als doelwit, ook de Brood niet.
+- **Per ongeluk:** granaten, zuur, vuur en brandende grond raken het ook, en een schot op iemand vlak naast een vat kan het vat raken (`stray`, 10%). Dekking dus, maar met risico.
+- **Eerst brand, dan de knal:** onder 55% leven vat het vuur en brandt het vanzelf leeg (een vijftal seconden om weg te komen). De knal treft iedereen, ook je eigen mannen (80%), gebouwen en nesten voor de helft, niet door rots of muren. Vaten ernaast gaan een tel later mee de lucht in. Benzine laat brandende grond achter.
+- **Daarna** zijn de tegels vrij en is de dekking weg; er blijft een zwarte plek. Een bewaard spel onthoudt het (`G.blown`), een nieuw spel zet alles terug.
+- Niet vlak bij landingsplekken, startpunten, nesten of doelen gezet, en nergens valt er een doorgang mee dicht. Test: `volatile.py` (de knal) en `furniture.py` (de plaatsen op alle kaarten).
 
 ### Plaatrots en poelen
 Dec 2026. Lage rots waar je over wandelt, en ondiepe poelen waar je tot aan je enkels in staat. Alles blijft begaanbaar, voor beide kanten.

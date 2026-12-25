@@ -121,6 +121,8 @@ const BUILDINGS = {
                desc:'A swollen Mycelium throat that sings to the brood and keeps it awake. Only one of its own can stand at it long enough to quiet it.' },
   wreck:     { name:'Crashed Dropship', faction:'none', size:3, hp:1, sight:0, art:'wreck', scenery:true, smoke:true, serial:'LC-13',
                desc:'The first rescue dropship that came for Hollow Colony. It never lifted off again. Still smouldering.' },
+  volatile:  { name:'Fuel Drum', faction:'none', size:1, hp:45, sight:0, art:'rubble', noBlock:true,   /* its picture, health and blast come from its piece of furniture (maps/_furniture.js boom, 10c-volatile.js) */
+               desc:'Fuel or gas under pressure. Good cover, until something hits it.' },
   rubble:    { name:'Rubble', faction:'none', size:1, hp:1, sight:0, art:'rubble', scenery:true,
                desc:'Collapsed rock.' },
   door:      { name:'Blast Door', faction:'corps', size:1, hp:1, sight:1, art:'door', scenery:true,

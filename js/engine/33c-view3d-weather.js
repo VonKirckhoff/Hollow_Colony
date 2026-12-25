@@ -190,6 +190,7 @@ function render3D(now){
       case 'flash': put(x,gy+0.6,z,0.4,'#fff3c4',1); break;
       case 'spark': case 'ember': put(x,gy+(f.air?f.air*(0.3+0.7*a):0.35+(1-a)*0.5),z,0.13,f.col||'#ffb347',a); break;
       case 'flame': put(x,gy+0.35+(1-a)*0.6,z,0.28+(1-a)*0.5,a>0.6?'#ffe08a':a>0.3?'#ff8a2a':'#783214',a); break;
+      case 'fuel': for(const q of volFire(f)) put(x+q.x,gy+q.y+q.sz*0.1,z+q.z,q.sz*1.25,q.col,q.a,q.soot); break;   /* 10c-volatile.js */
       case 'boom': put(x,gy+0.45,z,(f.r/TILE)*2.2*(1-a*0.6),f.col||'#ffa03c',a*0.9); break;
       case 'nsmoke': put(x,gy+0.6+f.h*1.3,z,0.12+(1-a)*0.18,'#9a9aa2',a*0.45,true); break;   /* a flying grenade's smoke trail, at the height of its arc as the shot is drawn */
       case 'nade': { const k=1-a, R=f.r/TILE; if(k<0.3){ const q=1-k/0.3; put(x,gy+0.7,z,R*3.6*(0.5+k*2),'#fff6dc',q); put(x,gy+0.7,z,R*1.6,'#ffffff',q); }   /* a grenade's blast: a white flash, a fireball that rises, a ring of light over the ground */

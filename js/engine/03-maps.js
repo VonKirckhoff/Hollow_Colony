@@ -45,7 +45,7 @@ function loadMap(id){
     for(const c of ['&','_']) if((cnt[c]||0)>=3){ m.tiles[y*w+x]=c; m.walk[y*w+x]=1; } }
   for(let i=0;i<w*h;i++) if(m.tiles[i]==='X') m.walk[i]=structWalk((X,Y)=>tileAt(m,X,Y),i%w,Math.floor(i/w));   /* a broken stretch of pipe hangs as high as its neighbours */
   m.struct=m.tiles.some(c=>STRUCT_CH[c])?structLayout((X,Y)=>tileAt(m,X,Y),w,h):null;   /* pipes, manifolds and walls: the shapes, for the 2D picture and the 3D models */
-  furnPlace(m,def.furniture); if(m.furn.length){ m.struct=m.struct||structLayout((X,Y)=>'.',1,1); m.struct.furn=m.furn; }   /* the colonists' furniture (_furniture.js) */
+  furnPlace(m,def.furniture); if(m.furn.length){ m.struct=m.struct||structLayout((X,Y)=>'.',1,1); m.struct.furn=m.furn; m.struct.live=true; }   /* live: what can blow up is drawn by 10c, not painted into the ground */   /* the colonists' furniture (_furniture.js) */
   m.height=new Int8Array(m.w*m.h); for(let i=0;i<m.w*m.h;i++){ const c=m.tiles[i]; m.height[i]= c==='&'||c==='%' ? 1 : c==='_' ? -1 : 0; }
   m.relief=reliefMake((X,Y)=>(rows[Y]||'')[X]||'#',(X,Y)=>tileAt(m,X,Y),w,h);   /* slab rock and pools, baked (_relief.js) */
   m.ground=renderGround(m); m.ground2d=renderGround2d(m); m.mini=renderMini(m); watchGround(m);
@@ -61,7 +61,7 @@ function refreshGround(m){ const f=renderGround(m), x=m.ground.getContext('2d');
 /* Mending (Dec 2026): an Engineer makes a broken piece of the station whole again, so tiles change during a mission: a Ruptured Main (Z) becomes
    a high run (H), torn tanks (U) whole ones (G). mendTiles(box,ch): box = [x,y,w,h] in tiles. The map object is shared between games (MAP_CACHE), so
    newGame puts the original tiles back (mapUnmend) and loading a save mends them again (mendReapply, G.mended). G.pipesOk: the lamp on the manifold is green. */
-function structRefresh(m,ok){ m.struct=structLayout((X,Y)=>tileAt(m,X,Y),m.w,m.h); m.struct.ok=!!ok; m.struct.furn=m.furn;
+function structRefresh(m,ok){ m.struct=structLayout((X,Y)=>tileAt(m,X,Y),m.w,m.h); m.struct.ok=!!ok; m.struct.furn=m.furn; m.struct.live=true;
   if(m.ground2d&&m.ground2d!==m.ground){ const x=m.ground2d.getContext('2d'); x.clearRect(0,0,m.ground2d.width,m.ground2d.height); x.drawImage(m.ground,0,0); paintOver2d(x,m); }
   const y=m.mini.getContext('2d'); y.clearRect(0,0,m.mini.width,m.mini.height); y.drawImage(renderMini(m),0,0);
   if(typeof v3KitRebuild==='function') v3KitRebuild(m); }

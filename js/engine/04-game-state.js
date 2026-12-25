@@ -31,6 +31,7 @@ function newGame(mission, diffKey){
       cam:{x:0,y:0}, pings:[], pools:[], acidSplats:[], flareList:[], barks:[], flares:(mission.flares!==undefined?mission.flares:mission.dark?SQUAD.flare.perDarkMission:SQUAD.flare.perMission), markers:[], alert:null, alertT:0, trigT:0, fogT:0, hudT:0, selDirty:true, objDirty:true, msgDirty:true,
       swarm:{ cfg:mission.swarm, biomass:mission.swarm.biomass||0, nextWave:mission.swarm.waves?mission.swarm.waves.first*(DIFFICULTY[diffKey]||DIFFICULTY.normal).interval:Infinity, waveN:0, rally:null, burrowAt:-99, teamRally:{}, hatchTeam:null } };
   for(let i=0;i<N;i++) G.block[i]=map.walk[i]?0:1;
+  volSpawn();   /* fuel drums and gas bottles (10c-volatile.js) */
   initPathBuffers();
   const st=mission.start;
   for(const [type,at] of st.buildings||[]){ const p=pt(at); const s=BUILDINGS[type].size; makeBuilding(type,'corps',p.x-Math.floor(s/2),p.y-Math.floor(s/2),true); }

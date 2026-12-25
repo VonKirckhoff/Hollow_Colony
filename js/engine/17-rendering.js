@@ -44,6 +44,7 @@ function render(now){
   ctx.save(); ctx.translate(-cam.x,-cam.y);
   const vx0=cam.x-64, vy0=cam.y-64, vx1=cam.x+viewW()+64, vy1=cam.y+viewH()+64;
   const inView=e=>{ const q=e.type==='wreck'?200:0; return e.x>vx0-q&&e.x<vx1+q&&e.y>vy0-q&&e.y<vy1+q; };   /* the wreck is big (drawWreck2D) */
+  drawVolatiles(vx0,vy0,vx1,vy1);   /* fuel drums and gas bottles that still stand (10c-volatile.js) */
   if(m.struct) structFx2D(ctx,m,now,TILE);   /* vapour over broken pipes and torn gas tanks (_structures.js) */
   drawCreep(now,vx0,vy0,vx1,vy1); drawWallMycel(now,vx0,vy0,vx1,vy1); drawCreepLife(now,vx0,vy0,vx1,vy1);   /* the living carpet around the hives */
   drawAnim4Ground();   /* scorched hypha, acid puddles, a dead hive's veins, creeping tendrils, shock rings (25c-animations4.js) */
@@ -205,6 +206,7 @@ function drawWreck2D(b,art){ const s=2.6*shipK2d(), yaw=0.4+hash2(b.id,1,1)*0.6;
   ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(-yaw); ctx.globalAlpha=0.4; ctx.fillStyle='#000'; ctx.beginPath(); ctx.ellipse(2*s,4*s,25*s,12*s,0,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
   ctx.rotate(0.32); ctx.drawImage(art,Math.round(-32*s),Math.round(-28*s),Math.round(art.width*s),Math.round(art.height*s)); ctx.restore(); }
 function drawBuilding(b,now){
+  if(b.type==='volatile') return;   /* drawVolatiles */
   const art=ARTC[b.def.art], s=2, w=art.width*s, h=art.height*s;
   let x=b.kind==='building'&&b.def.noBlock ? Math.round(b.x-w/2) : b.tx*TILE + Math.round((b.size*TILE-w)/2);
   let y=b.def.noBlock ? Math.round(b.y-h/2-4) : b.ty*TILE + Math.round((b.size*TILE-h)/2);
@@ -239,6 +241,7 @@ function drawFx(){
       case 'spark': case 'ember': ctx.fillStyle=f.col; ctx.globalAlpha=a; ctx.fillRect(Math.round(f.x),Math.round(f.y-(f.air?f.air*(0.3+0.7*a)*TILE*SQUAD.flare.lift2d:0)),2,2); ctx.globalAlpha=1; break;   /* f.air: a spark off a flare in the air */
       case 'flame': { const sz=Math.round(4+(1-a)*8); ctx.fillStyle=a>0.6?'#ffe08a':a>0.3?'#ff8a2a':'rgba(120,50,20,.6)'; ctx.fillRect(Math.round(f.x-sz/2),Math.round(f.y-sz/2),sz,sz); break; }
       case 'slash': ctx.strokeStyle=`rgba(255,255,255,${a})`; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(f.x-8*f.face,f.y-6); ctx.lineTo(f.x+8*f.face,f.y+6); ctx.stroke(); break;
+      case 'fuel': for(const q of volFire(f)){ ctx.globalAlpha=q.a*0.9; ctx.fillStyle=q.col; ctx.beginPath(); ctx.arc(f.x+q.x*TILE,f.y+(q.z*0.8-q.y*0.75)*TILE,q.sz*0.5*TILE,0,Math.PI*2); ctx.fill(); } ctx.globalAlpha=1; break;   /* 10c-volatile.js */
       case 'boom': { const r=f.r*(1-a*0.6); ctx.globalAlpha=a*0.55; ctx.fillStyle=f.col||'#ffa03c'; ctx.beginPath(); ctx.arc(f.x,f.y,r,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; break; }
       case 'dust': { const r=f.r0+(1-a)*f.r1; ctx.globalAlpha=a*0.5; ctx.fillStyle=f.col; ctx.beginPath(); ctx.arc(f.x,f.y,r,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; break; }
       case 'hivedeath': drawHiveDeath(f); break;
@@ -272,7 +275,7 @@ function renderMinimap(){
   if(!G||!G.mmScale) return; const m=G.map, v=mmView(), s=v.s, sq=Math.abs(v.c*v.n)<1e-6;   /* sq: the map lies square, so keep its pixels hard */
   const lay=(pic,smooth)=>{ mctx.save(); mctx.translate(v.cx,v.cy); mctx.rotate(v.a); mctx.imageSmoothingEnabled=smooth; mctx.drawImage(pic,-m.w*s/2,-m.h*s/2,m.w*s,m.h*s); mctx.restore(); };
   mctx.clearRect(0,0,mm.width,mm.height); lay(m.mini,!sq);
-  for(const e of G.ents){ if(e.dead||e.kind==='crate'||e.kind==='body'||e.ospTunnel) continue;   /* ospTunnel: underground (32-osprey.js) */
+  for(const e of G.ents){ if(e.dead||e.kind==='crate'||e.kind==='body'||e.ospTunnel||e.type==='volatile') continue;   /* ospTunnel: underground (32-osprey.js) */
     if(e.faction!==G.side){ if(e.kind==='unit'&&!isVisible(e)) continue; if(e.kind==='building'&&!G.seen[Math.floor(e.y/TILE)*m.w+Math.floor(e.x/TILE)]) continue; }
     mctx.fillStyle=e.def.capture?(e.owned?'#5fe3b0':e.state==='theirs'?'#ff5a4f':'#ffffff'):e.faction==='corps'?(e.def.escort?'#ffffff':'#ffb347'):e.faction==='swarm'?'#a6ff4a':e.faction==='loyal'?'#7fb2ff':e.faction==='osprey'?'#e2556b':e.faction==='grey'?'#7ff6ff':'#d3c3a6';
     const sz=e.kind==='building'?Math.max(3,e.size*s):Math.max(2,s*0.9), p=mmTo(v,e.x,e.y);

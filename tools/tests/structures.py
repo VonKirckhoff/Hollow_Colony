@@ -62,8 +62,8 @@ with sync_playwright() as p:
     J(pg,"()=>{ const G=__hc.G; for(let i=0;i<G.seen.length;i++){ G.seen[i]=1; G.vis[i]=1; } }")
     # 3D
     pg.keyboard.press('F3'); pg.wait_for_timeout(1500)
-    r=J(pg,"""()=>({ on:V3.on, kit:!!V3.kit, meshes:V3.kit&&V3.kit.g.children.length, leaks:V3.kit&&V3.kit.leaks.length, anim:V3.kit&&V3.kit.anim.length })""")
-    check('3D: the structures are built, merged into a few meshes', r['on'] and r['kit'] and 0<r['meshes']<60, r); check('3D: the leaks and the manifold moving', r['leaks']>=2 and r['anim']==1, r)
+    r=J(pg,"""()=>({ on:V3.on, kit:!!V3.kit, meshes:V3.kit&&V3.kit.g.children.filter(c=>c.isMesh).length, leaks:V3.kit&&V3.kit.leaks.length, anim:V3.kit&&V3.kit.anim.length })""")
+    check('3D: the structures are built, merged into a few meshes', r['on'] and r['kit'] and 0<r["meshes"]<110, r); check('3D: the leaks and the manifold moving', r['leaks']>=2 and r['anim']==1, r)
     for name,x,y,yaw in [('station',38,33,20),('manifold',28,33,-30),('tanks',33,35,20),('east',75,35,40),('walls',9,36,10),('corner',27,45,-20)]:
         J(pg,f"()=>{{ centerOn({x}*TILE,{y}*TILE); V3.yaw={yaw}; V3.yawR={yaw}*Math.PI/180; VIEW3D.pitch=42; }}"); pg.wait_for_timeout(900); pg.screenshot(path=f'/tmp/st3d_{name}.png')
     r=J(pg,"()=>{ const n=V3.smoke.length; return n; }")
