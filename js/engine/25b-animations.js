@@ -12,7 +12,7 @@ const FIRE = { burn:3, dps:6, radius:0.75, ignite:3, igniteDps:6, max:40, merge:
 /* burn: seconds a patch burns · dps: damage per second to the Mycelium standing in it · radius: tiles · ignite: seconds a Swarm unit keeps
    burning after it leaves the fire · igniteDps: damage per second while it burns · max: patches at once · merge: a new flame within this many tiles
    of a patch feeds that patch (it burns longer and grows up to `grow` times its radius) */
-const ANIM = { prints:80, printLife:7, casings:60, casingLife:14, melt:1.8, glint:1.4, meteorEvery:35, meteorMin:0.3, meteorMax:1.2, meteorSkew:2.5, bruteShake:0.05, acid:2.2, flyover:true,
+const ANIM = { prints:80, printLife:7, casings:60, melt:1.8, glint:1.4, meteorEvery:35, meteorMin:0.3, meteorMax:1.2, meteorSkew:2.5, bruteShake:0.05, acid:2.2, flyover:true,
   spitCharge:0.5, emerge:1, idle:true, strays:0.25, dragLife:25, hurtEdge:60, lamps:true, lampRange:5, lampGlow:0.1, muzzleLight:true, orderMark:true, unfold:1.2, devilEvery:45, devilDust:7, devilReach:22, glints:true, lowGravity:45 };
 /* spitCharge: seconds a Spitter's throat swells before the acid leaves (you can step aside; 0 = at once) · emerge: seconds the ground bulges
    before a burrowing wave breaks out (0 = at once) · hurtEdge: damage within about a second that makes the screen edge glow red on the side of
@@ -58,15 +58,14 @@ function drawBurning(u,now){ const sp=SPR[u.sprite||u.def.sprite], h=sp.h*(u.def
   for(let i=0;i<5;i++){ const ph=(now/1000*3.2+i*0.21+u.id*0.13)%1, x=u.x+(animRnd(u.id+i)-0.5)*u.r*1.6, y=u.y-2-ph*h*0.9, s=Math.max(1,Math.round(5*(1-ph)));
     ctx.fillStyle=ph<0.3?'#ffe08a':ph<0.65?'#ff8a2a':'#b9521c'; ctx.fillRect(Math.round(x-s/2),Math.round(y-s),s,s); } }
 
-/* ---- shell casings (Gunners and Sentry Guns) ---- */
+/* ---- shell casings (Gunners and Sentry Guns): they tumble out and are gone the moment they reach the ground (nothing left lying, Dec 2026) ---- */
 function ejectCasing(u){ if(!animOnScreen(u.x,u.y)) return; const n=G.fx.reduce((a,f)=>a+(f.k==='casing'),0); if(n>=ANIM.casings) return;
   const face=u.kind==='building'?(Math.cos(u.angle||0)>=0?1:-1):u.face||1;
-  G.fx.push({k:'casing',x:u.x-face*3,y:u.y-10,vx:-face*rand(30,70),vy:rand(-110,-70),gy:u.y+rand(2,7),t:ANIM.casingLife,max:ANIM.casingLife,spin:0,seed:Math.random()*99}); }
-function casingTick(f,dt){ if(f.y>=f.gy&&f.vy>0){ f.y=f.gy; f.vy*=-0.35; f.vx*=0.5; if(Math.abs(f.vy)<12){ f.vy=0; f.vx=0; f.rest=true; } } if(f.rest){ f.vy=0; f.vx=0; f.y=f.gy; } f.spin+=dt*9*(f.rest?0:1); }   /* it tumbles slowly in the low gravity (MOON_FX.casingGravity in 15-main-update.js) */
-function drawCasing(f){ const a=Math.min(1,f.t/1.2); ctx.globalAlpha=a; ctx.fillStyle=f.rest?'#a58a2a':'#f2c230'; const up=Math.floor(f.spin)%2;
-  ctx.fillRect(Math.round(f.x),Math.round(f.y),up?1:3,up?3:1);
-  if(f.rest&&casingGlint(f)){ ctx.fillStyle='rgba(255,245,210,.95)'; ctx.fillRect(Math.round(f.x)+1,Math.round(f.y)-1,1,3); ctx.fillRect(Math.round(f.x),Math.round(f.y),3,1); }   /* lying in the dust it catches the light now and then (MOON_FX.glint) */
-  ctx.globalAlpha=1; }
+  G.fx.push({k:'casing',x:u.x-face*3,y:u.y-10,vx:-face*rand(30,70),vy:rand(-110,-70),gy:u.y+rand(2,7),t:9,max:9,spin:0}); }
+function helmetTick(f,dt){ if(f.y>=f.gy&&f.vy>0){ f.y=f.gy; f.vy*=-0.35; f.vx*=0.5; if(Math.abs(f.vy)<12){ f.vy=0; f.vx=0; f.rest=true; } } if(f.rest){ f.vy=0; f.vx=0; f.y=f.gy; } f.spin+=dt*9*(f.rest?0:1); }   /* a lost helmet bounces and stays lying */
+function casingTick(f,dt){ if(f.y>=f.gy&&f.vy>0) f.t=0; f.spin+=dt*9; }   /* it tumbles slowly in the low gravity (MOON_FX.casingGravity in 15-main-update.js) */
+function drawCasing(f){ if(f.t<=0) return; ctx.fillStyle='#f2c230'; const up=Math.floor(f.spin)%2;
+  ctx.fillRect(Math.round(f.x),Math.round(f.y),up?1:3,up?3:1); }
 
 /* ---- a Swarm unit melts into its acid ---- */
 function meltFx(e){ if(!animOnScreen(e.x,e.y)||!isVisible(e)) return;
@@ -430,6 +429,6 @@ function updateAnims(dt){
       if(u.emergeT>0) emergeTick(u,dt); if(u.faction==='corps'){ headingTick(u); if(u.def.bio) idleTick(u,dt); } }
     else if(u.kind==='building'){ if(u.recoil>0) u.recoil-=dt; if(u.weldT>0) u.weldT-=dt; if(u.unfoldT>0) u.unfoldT-=dt; if(u.packing&&u.packAt!=null&&G.time-u.packAt>0.3) u.packing=0; damageSmoke(u,dt); } }   /* packing: the Engineer was called away, it stands as it was */
   for(const d of G.drags||[]) d.t-=dt; if(G.drags&&G.drags.length&&G.drags[0].t<=0) G.drags=G.drags.filter(d=>d.t>0);
-  for(const f of G.fx){ if(f.k==='topple') toppleTick(f); if(f.k==='casing'||f.k==='helmet') casingTick(f,dt); else if(f.k==='meteor') meteorFx(f); else if(f.k==='debris') debrisTick(f,dt); }
+  for(const f of G.fx){ if(f.k==='topple') toppleTick(f); if(f.k==='casing') casingTick(f,dt); else if(f.k==='helmet') helmetTick(f,dt); else if(f.k==='meteor') meteorFx(f); else if(f.k==='debris') debrisTick(f,dt); }
   if(G.hurtAcc) G.hurtAcc*=Math.exp(-dt*1.6);
   meteorTick(dt); devilTick(dt); devilDustTick(dt); updateFires(dt); updateAnims4(dt); }   /* the fourth round (25c-animations4.js) */

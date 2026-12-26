@@ -2,7 +2,7 @@
 /* ---------- 2r3. the fourth round of animations (Dec 2026) ----------
    Picked by Von from a page of proposals.
    Moon physics: an explosion makes no smoke cloud (no air): debris flies in clean, slow arcs with a faint trail and the fine dust
-   hangs low as a haze (MOON_FX); shell casings tumble long in the low gravity and lie glinting a while; a landing or lifting dropship
+   hangs low as a haze (MOON_FX); shell casings tumble long in the low gravity; a landing or lifting dropship
    blows a ring of dust over the ground that hides the men near the pad for a moment.
    Combat: a Brute charges at a soldier (faster, a dust trail) and its blow knocks the soldiers round the target flying: they land,
    lie dazed and get up (BRUTE_CHARGE); a Spitter's acid drips on its way and leaves a bubbling puddle (SPIT_FX); a Scuttler leaps at
@@ -18,10 +18,10 @@
    the last hive burns (SLOWMO, once per mission), a promotion's chevrons rising over the soldier (PROMO).
    What changes the game: the charge, the leap, the overheating and the faster withering. The rest is only to look at.
    2D here; 3D in v3Anim4 (called from 33c) and two small hooks in 33-view3d.js (leap, knock). Every number is in the dev panel (Effects). */
-const MOON_FX = { haze:5, hazeGrow:2.2, trails:true, trail:26, casingGravity:70, glint:0.05, ringTime:2.8, ringR:4.5, ringPuffs:80, ringOver:0.55 };
+const MOON_FX = { haze:5, hazeGrow:2.2, trails:true, trail:26, casingGravity:70, ringTime:2.8, ringR:4.5, ringPuffs:80, ringOver:0.55 };
 /* haze: seconds the low dust of an explosion hangs · hazeGrow: how much wider it spreads · trails: a faint trail behind flying debris ·
-   trail: how many steps of it (60 a second) · casingGravity: how fast casings fall (px/s², 180 is the game's normal) · glint: share of the
-   time a casing on the ground catches the light · ringTime: seconds a dropship's dust ring lasts · ringR: how far it spreads (tiles) ·
+   trail: how many steps of it (60 a second) · casingGravity: how fast casings fall (px/s², 180 is the game's normal) ·
+   ringTime: seconds a dropship's dust ring lasts · ringR: how far it spreads (tiles) ·
    ringPuffs: puffs in the ring · ringOver: how thick the ring is over the men standing in it (0..1) */
 const BRUTE_CHARGE = { on:true, min:1.5, max:6, speed:1.8, time:2.5, every:9, radius:1.3, push:1.7, fly:0.5, lift:20, stun:1.1, getUp:0.45 };
 /* on: Brutes charge · min, max: it charges at a soldier this many tiles away (gap) · speed: how much faster while charging · time: the
@@ -259,8 +259,7 @@ function v3Anim4(now,dt,put,lights){ if(typeof THREE==='undefined') return; cons
       case 'relaycall': { gy=v3H(x,z); const tt=f.max-f.t, top=gy+2.3;
         for(let p=0;p<RELAY_FX.pulses;p++){ const s=(tt-p*0.4)/1.6; if(s<0||s>1) continue; for(let i=0;i<10;i++){ const an=i/10*Math.PI*2, r=0.2+s*1.4; put(x+Math.cos(an)*r,top+s*2.5,z+Math.sin(an)*r,0.18,'#e8a33d',0.8*(1-s)); } }
         const q=tt-1.6; if(q>0&&q<RELAY_FX.answer&&Math.sin(q*12)>0) put(x+Math.cos(f.ang)*9,gy+11,z+Math.sin(f.ang)*9,0.9,'#ffd28a',Math.min(1,(RELAY_FX.answer-q)/0.6)); break; }
-      case 'casing': { gy=v3H(x,z); if(!f.rest&&f.gy!=null){ const Z=f.gy/TILE; put(x,v3H(x,Z)+0.04+(f.gy-f.y)/TILE*1.2,Z,0.05,'#f2c230',0.9); }
-        else if(f.rest&&casingGlint(f)) put(x,gy+0.05,z,0.12,'#fff5d2',0.9); break; }
+      case 'casing': { if(f.t>0&&f.gy!=null){ const Z=f.gy/TILE; put(x,v3H(x,Z)+0.04+(f.gy-f.y)/TILE*1.2,Z,0.05,'#f2c230',0.9); } break; }
       case 'hivedeath': { const D=HIVE_DEATH, tt=f.max-f.t, b0=D.scream-(D.beat||0); if(D.beat>0&&tt>=b0&&tt<D.scream){ gy=v3H(x,z); const k=Math.sin(Math.PI*(tt-b0)/D.beat); put(x,gy+1.0,z,0.8+1.4*k,'#b4ff70',0.3*k); } break; }
     } }
   for(const [e,g] of V3.objs){ const U=g.userData; if(!g.visible) continue;
@@ -271,4 +270,3 @@ function v3Anim4(now,dt,put,lights){ if(typeof THREE==='undefined') return; cons
 function v3Anim4Overlay(){ for(const [e,g] of V3.objs){ if(!g.visible||e.kind!=='unit'||!(e.promoT>0)) continue; const p=v3Screen(e.x,e.y,(g.userData.top||1)+0.25); if(p.ok) drawPromoAt(p.x,p.y-14,e); }
   drawSlowVignette(); }
 function v3Lift4(e){ return (leapAir(e)+knockAir(e))/TILE*0.9; }
-function casingGlint(f){ return MOON_FX.glint>0&&animRnd(Math.floor(performance.now()/110)+(f.seed||0))<MOON_FX.glint; }

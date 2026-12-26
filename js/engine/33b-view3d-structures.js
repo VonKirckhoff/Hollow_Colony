@@ -116,7 +116,7 @@ function v3SentryFx(now,dt,put,lights){ const C=SENTRY3D, w=V3._sw||(V3._sw=new 
       if(ANIM.muzzleLight&&C.flash>0) lights.push({ x:w.x, y:w.y+0.2, z:w.z, i:1.6*C.flash, c:0xffc070, d:3.5 }); }
     if(U.shot){ U.shot=false; if(C.casings&&V3.bits.length<40){ U.port.getWorldPosition(w); const r=U.turret.getWorldQuaternion(new THREE.Quaternion()), side=new THREE.Vector3(1,0,0).applyQuaternion(r);
         const o=cyl(MAT.sentryBrass||(MAT.sentryBrass=shiny('#b08a2c',{ specular:0x998855, shininess:60 })),0.014,0.045,0.014,w.x,w.y,w.z); V3.g.add(o);
-        V3.bits.push({ o, vx:side.x*rand(1.0,1.6), vy:rand(1.4,2.0), vz:side.z*rand(1.0,1.6), sx:rand(10,20), sz:rand(5,12), t:0, life:0.9, fade:0.3 }); } }
+        V3.bits.push({ o, vx:side.x*rand(1.0,1.6), vy:rand(1.4,2.0), vz:side.z*rand(1.0,1.6), sx:rand(10,20), sz:rand(5,12), t:0, life:2, fade:0 }); } }
     if(U.fly){ U.fly=false; U.plate.getWorldPosition(w); U.plate.getWorldQuaternion(V3._sq||(V3._sq=new THREE.Quaternion()));
       const o=SENTRY3D.camo?camoBox(v3SentryCamo(),0.035,0.23,0.37,w.x,w.y,w.z):box(mat('#313843'),0.035,0.23,0.37,w.x,w.y,w.z); o.quaternion.copy(V3._sq); V3.g.add(o); const side=new THREE.Vector3(-1,0,0).applyQuaternion(V3._sq);
       V3.bits.push({ o, vx:side.x*rand(1.5,2.2), vy:rand(2.2,3), vz:side.z*rand(1.5,2.2), sx:rand(4,8), sz:rand(2,5), t:0, life:6, fade:1.5, flat:true });
@@ -126,9 +126,10 @@ function v3SentryFx(now,dt,put,lights){ const C=SENTRY3D, w=V3._sw||(V3._sw=new 
       while(U.sacc>=1){ U.sacc--; V3.sparks.push({ x:w2.x+rand(-0.15,0.15), y:w2.y+0.2, z:w2.z+rand(-0.15,0.15), vx:rand(-0.6,0.6), vy:rand(0.5,1.3), vz:rand(-0.6,0.6), t:0, life:rand(0.3,0.7), col:pick(['#fff3c4','#ffd23f','#9fd3ff']) }); }
       if(Math.random()<dt*3) lights.push({ x:w2.x, y:w2.y+0.4, z:w2.z, i:0.8, c:0x9fd3ff, d:2 }); } }
   for(const b of V3.bits){ b.t+=dt; const o=b.o; if(!b.rest){ b.vy-=4.5*dt; o.position.x+=b.vx*dt; o.position.y+=b.vy*dt; o.position.z+=b.vz*dt; o.rotation.x+=b.sx*dt; o.rotation.z+=b.sz*dt;
-      const gy=v3H(o.position.x,o.position.z)+(b.flat?0.02:0.01); if(o.position.y<=gy&&b.vy<0){ o.position.y=gy; b.vy*=-0.3; b.vx*=0.5; b.vz*=0.5; b.sx*=0.5; b.sz*=0.5;
-        if(Math.abs(b.vy)<0.4){ b.rest=true; o.rotation.set(0,o.rotation.y,Math.PI/2); } } }   /* lies flat: a plate on its face, a casing on its side */
-    if(b.t>b.life-b.fade) o.position.y-=dt*0.02/b.fade; }   /* sinks into the dust before it goes (the 2D casing stays on the ground layer) */
+      const gy=v3H(o.position.x,o.position.z)+(b.flat?0.02:0.01); if(o.position.y<=gy&&b.vy<0){ if(!b.flat){ b.t=b.life; continue; }   /* a casing is gone once it reaches the ground */
+        o.position.y=gy; b.vy*=-0.3; b.vx*=0.5; b.vz*=0.5; b.sx*=0.5; b.sz*=0.5;
+        if(Math.abs(b.vy)<0.4){ b.rest=true; o.rotation.set(0,o.rotation.y,Math.PI/2); } } }   /* a plate lies on its face */
+    if(b.fade&&b.t>b.life-b.fade) o.position.y-=dt*0.02/b.fade; }   /* sinks into the dust before it goes */
   for(const b of V3.bits) if(b.t>=b.life) V3.g.remove(b.o);
   V3.bits=V3.bits.filter(b=>b.t<b.life); }
 

@@ -246,9 +246,9 @@ function render3D(now){
   V3.cost={ tri:R.info.render.triangles, calls:R.info.render.calls };
   v3Overlay(now);
 }
-/* The ground animations of the 2D view (footprints, drag trails, casings, acid pools, burning ground, decals, zones, capture rings, the
+/* The ground animations of the 2D view (footprints, drag trails, acid pools, burning ground, decals, zones, capture rings, the
    building you are placing …) are drawn by the 2D code onto the game canvas, copied into a texture and laid on the 3D ground. */
-const V3_GROUND_FX=new Set(['tendril','casing','melt','stomp','bulge','shaftspit','helmet','topple']);   /* lie in the mycel */
+const V3_GROUND_FX=new Set(['tendril','melt','stomp','bulge','shaftspit','helmet','topple']);   /* lie in the mycel */
 const V3_TOP_FX=new Set(['shock','landring','screech']);   /* rings: on top of the mycel */
 function v3GroundLayer(now){ if(V3.layerT!=null&&now>=V3.layerT&&now-V3.layerT<CUT3D.layerMs&&V3.layerG===G) return; V3.layerT=now; V3.layerG=G;   /* 8 MB to the graphics card each time: 30 times a second is plenty */
   const on=VIEW3D.groundAnims; if(!on){ V3.u.decR.value.set(-1e4,-1e4,1,1); return; }

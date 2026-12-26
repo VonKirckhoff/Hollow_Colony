@@ -6,7 +6,7 @@
    - Camera: mouse wheel zooms, middle mouse drag turns (left/right) and tilts (up/down), the ⟲ ⟳ buttons turn a quarter, Home sets it straight.
      Edge scroll, arrow keys, minimap and camera follow work as in 2D (turned along with the camera).
    - Rock stands up out of the ground and hides what is behind it from the camera. Your own soldiers behind rock show as an outline (xray).
-   - What your units see is lit up a little; the ground animations of the 2D view (footprints, casings, acid, fire, drag trails …) are painted on the 3D ground.
+   - What your units see is lit up a little; the ground animations of the 2D view (footprints, acid, fire, drag trails …) are painted on the 3D ground.
    Tile = 1 unit in the 3D world: map x → world x, map y → world z, up is world y. */
 /* the soldiers' natural gait in 3D (Dec 2026, with style C; toned down the same night): a little deeper knee bend, the foot rolling heel to toe, a slight forward lean,
    a small bob at mid-stride and hip sway. Every soldier walks his own pace (his own start, rate ± vary, stride ± ampVary), and eases into and out of the walk (ease, per second).

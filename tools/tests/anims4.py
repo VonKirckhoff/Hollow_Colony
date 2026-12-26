@@ -1,5 +1,5 @@
 # The fourth round of animations (Dec 2026, 25c-animations4.js): moon physics (explosion without a smoke cloud, debris with a height
-# and a trail, casings that tumble long and glint, the dropship's dust ring), the Brute's charge and knock-back, the Spitter's drips and
+# and a trail, casings that tumble long and are gone on the ground, the dropship's dust ring), the Brute's charge and knock-back, the Spitter's drips and
 # puddle, the Scuttler's leap, the Sentry Gun's heat and steam, scorched hypha, the Sporebag's spore cloud, a hive's death (veins, last
 # heartbeat, withering wave), the Brood Shaft's bulge/cracks/puff, the Relay Tower's lamp and call, creeping tendrils, hitstop, camera
 # shake setting, slow motion, promotion chevrons; 2D and 3D draw without errors. Must end with ALL OK.
@@ -30,10 +30,10 @@ with sync_playwright() as p:
       for(let i=0;i<30*6;i++) __hc.update(1/30); const landed=d.every(f=>f.rest||f.t<=0);
       return [smoke,haze,d.length,up,tr,landed]; }""")
     check('1A explosion: no smoke, haze, debris flies (height + trail) and lands', r[0]==0 and r[1]>=2 and r[2]==14 and r[3]>=8 and r[4]>=8 and r[5], r)
-    # 2B casings: low gravity, long life, glint
+    # 2B casings: low gravity, nothing left lying
     r=J(pg,"""()=>{ const G=__hc.G; G.fx=[]; const g=makeUnit('gunner','corps',P0.x,P0.y); ejectCasing(g); const c=G.fx.find(f=>f.k==='casing'); let air=0;
-      for(let i=0;i<300;i++){ __hc.update(1/60); if(!c.rest) air++; } const life=ANIM.casingLife; MOON_FX.glint=1; const gl=casingGlint(c); MOON_FX.glint=0.05; g.dead=true; return [air/60, c.rest, life, gl]; }""")
-    check('2B casings tumble longer (>0.9 s in the air), lie 14 s, glint', r[0]>0.9 and r[1] and r[2]>=14 and r[3], r)
+      let low=0; for(let i=0;i<300;i++){ __hc.update(1/60); if(G.fx.includes(c)){ air++; low=Math.max(low,c.y-c.gy); } } g.dead=true; return [air/60, G.fx.some(f=>f.k==='casing'), low]; }""")
+    check('2B casings tumble long (>0.9 s in the air) and are gone once they land', 0.9<r[0]<4.5 and not r[1] and r[2]<=3, r)
     # 3B dust ring at a landing
     r=J(pg,"""()=>{ const G=__hc.G; G.fx=[]; const lz=G.ents.find(e=>e.def&&e.def.reinforce)||makeBuilding('lz','corps',Math.floor(P0.x/TILE)-6,Math.floor(P0.y/TILE)+2,true); centerOn(lz.x,lz.y); dustRing(lz.x,lz.y); const f=G.fx.find(f=>f.k==='dustring'); let n=0; ringPuffs(f,()=>n++); return [!!f, n]; }""")
     check('3B dropship dust ring', r[0] and r[1]>=60, r)
