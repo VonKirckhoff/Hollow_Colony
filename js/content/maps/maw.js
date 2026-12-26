@@ -56,8 +56,9 @@ MAPS.maw = {
   ],
   /* [piece, x, y, turn] (_furniture.js): drums, gas, crates, wreckage (Dec 2026) */
   furniture:[
-    ['container',29,40,1],['crates',37,36,0],['drums',49,43,0],['gasrack',28,45,0],['genset',26,36,0],['reel',40,34,0],
-    ['roadblock',34,36,0],['firedrum',28,29,0],['cryo',12,32,0],['drum',31,20,0],['drums',31,15,0],['firedrum',48,16,0],
-    ['container',56,2,0],['crates',5,18,0],['drum',64,23,0],['firedrum',63,33,0],['drums',9,32,0]
+    ['container',29,40,1],['crates',37,36,0],['drums',49,43,0],['gasrack',28,45,0],
+    ['genset',31,40,3],['reel',30,45,0],['container',50,36,2],['firedrum',52,38,0],
+    ['roadblock',34,36,0],['firedrum',28,39,0],['cryo',42,45,0],
+    ['crates',27,40,0],['firedrum',45,36,0]
   ]
 };
