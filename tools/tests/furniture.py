@@ -39,7 +39,7 @@ with sync_playwright() as p:
     for i,c in enumerate(([53,8],[30,24])):
         for q in range(16): pg.evaluate(see,c); pg.wait_for_timeout(400)
         pg.screenshot(path=f'/tmp/furniture/3d-{i}.png')
-    r=pg.evaluate("""()=>{ const K=V3.kit, o={ n:K.furn.length, moves:K.furn.filter(q=>q.moves).map(q=>q.f.k), film:!!K.film&&K.film.visible }; let bad=0, tri=0; K.g.traverse(q=>{ if(q.geometry){ for(const v of q.geometry.attributes.position.array) if(!isFinite(v)) bad++; tri+=q.geometry.attributes.position.count/3; } }); o.bad=bad; o.tri=tri;
+    r=pg.evaluate("""()=>{ const K=V3.kit, o={ n:K.furn.length, moves:K.furn.filter(q=>q.moves).map(q=>q.f.k), film:!!K.film&&K.film.visible }; let bad=0, tri=0; K.g.traverse(q=>{ if(q.geometry&&!q.userData.chunk){ for(const v of q.geometry.attributes.position.array) if(!isFinite(v)) bad++; tri+=q.geometry.attributes.position.count/3; } }); o.bad=bad; o.tri=tri;
       const c=K.furn.find(q=>q.f.k==='culture'), m=c.g.children[0].children.find(x=>x.isGroup), a=[]; for(const t of [1,2,3]){ furnAnim(K,t); a.push(m.rotation.y); } o.turn=new Set(a).size; const at=(f,lx,lz)=>furnAt({...f},lx,lz).join(); o.turned=[0,1,2,3].map(r=>furnAt({k:'freezer',r,cx:0,cz:0},0,1).map(v=>v+0).join(' ')).join('|');
       const n0=nests; nests=()=>[]; G.creep.fill(0); G.creepTgt.fill(0); K.filmT=0; v3FurnFx(performance.now(),0.1,()=>{},[]); o.gone=!K.film.visible; nests=n0; return o; }""")
     check('3D: every piece built, a sane size, the tanks\' spores turn',r['n']==N and not r['bad'] and r['tri']<900000 and 'culture' in r['moves'] and r['turn']==3,r); check('a turned piece faces south, west, north, east',r['turned']=='0 1|-1 0|0 -1|1 0',r)

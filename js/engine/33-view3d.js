@@ -39,7 +39,7 @@ const V3 = { on:store.get('hc-view3d',false), ok:false, g:null, mapId:null, objs
 function v3Init(){
   if(V3.ok||V3.failed) return V3.ok;
   if(typeof THREE==='undefined'){ V3.failed=true; return false; }
-  if(!v3MakeRenderer()){ V3.failed=true; return false; }
+  if(!v3MakeRenderer()){ V3.failed=true; if(!V3.lost){ V3.lost=performance.now(); V3.tries=0; V3.nextTry=V3.lost+LOST3D.every*1000; if(V3.on) toast('No 3D view right now. Playing in 2D, 3D comes when the browser allows it.'); } return false; }
   V3.scene=new THREE.Scene();
   V3.cam=new THREE.PerspectiveCamera(VIEW3D.fov,1,0.3,300);
   V3.hemi=new THREE.HemisphereLight(0xb8c6e4,0x2a2a33,VIEW3D.ambient); V3.scene.add(V3.hemi);
@@ -52,27 +52,45 @@ function v3Init(){
   v3MakeShared();
   V3.ok=true; return true;
 }
+/* can the browser make a WebGL picture now? After a loss Chrome refuses the page for a while; asked with one small canvas, as three.js writes nine red lines a time */
+function glAvailable(){ const c=document.createElement('canvas'); c.addEventListener('webglcontextcreationerror',e=>e.preventDefault()); let g=null; try{ g=c.getContext('webgl2')||c.getContext('webgl'); }catch(e){} if(!g||g.isContextLost()) return false; const x=g.getExtension('WEBGL_lose_context'); if(x) x.loseContext(); return true; }
 /* the renderer and its canvas; also a fresh one after the old one died (v3Rescue): the scene stays, three.js uploads it again */
-function v3MakeRenderer(){ let r; try{ r=new THREE.WebGLRenderer({ antialias:true }); }catch(e){ return false; }
+function v3MakeRenderer(){ if(!glAvailable()) return false; let r; try{ r=new THREE.WebGLRenderer({ antialias:true }); }catch(e){ return false; }
   const c=r.domElement, old=V3.r; if(r.getContext().isContextLost()){ r.dispose(); return false; }
   c.addEventListener('webglcontextlost',()=>{ if(V3.r===r) v3Lost(); }); c.addEventListener('webglcontextrestored',()=>{ if(V3.r===r) v3Restored(); });   /* three.js uploads everything again; the ground canvas needs repainting first */
   r.setClearColor(0x05060a); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
   c.id='game3d'; c.style.cssText='position:fixed;left:0;top:0;display:none;pointer-events:none;';
   if(old){ old.domElement.remove(); try{ old.dispose(); }catch(e){} V3.w=V3.h=V3.dpr=null; }
   cv.parentNode.insertBefore(c,cv); c.style.filter=cv.style.filter;   /* the Brightness setting (34-settings.js) */
-  V3.r=r; return true; }
+  try{ const gl=r.getContext(), x=gl.getExtension('WEBGL_debug_renderer_info'); V3.gpu=x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):''; }catch(e){}
+  if(V3.low&&V3.sun){ const s=V3.sun.shadow; s.mapSize.set(1024,1024); if(s.map){ s.map.dispose(); s.map=null; } }   /* after a loss a lighter picture, until the page is opened again */
+  V3.shadowT=V3.layerT=null; V3.r=r; return true; }
+/* the big still meshes (the ground, the walls and pipes, the furniture, the mist) in pieces of CUT3D.size tiles, so what lies out of the picture is not drawn
+   (Dec 2026: before, every piece on the map was drawn three times a frame wherever you looked, and the graphics card gave up on The Hollow Colony).
+   The mesh itself stays, with its material and its visible, but draws nothing (no layers); its children share its vertices, each with its own triangles. */
+const CUT3D = { size:12, min:2000, shadowMs:30, layerMs:30, fps:60 };
+function v3Cut(o){ const g=o.geometry; if(!g||o.isInstancedMesh||o.userData.cut||!o.isMesh||Array.isArray(o.material)) return; const P=g.attributes.position, I=g.index, n=(I?I.count:P.count)/3; if(n<CUT3D.min) return; if(!g.boundingBox) g.computeBoundingBox(); const b=g.boundingBox, S=CUT3D.size; if(b.max.x-b.min.x<S*1.5&&b.max.z-b.min.z<S*1.5) return;
+  const X=P.array, by=new Map(); for(let t=0;t<n;t++){ const a=I?I.getX(t*3):t*3, c=I?I.getX(t*3+1):t*3+1, d=I?I.getX(t*3+2):t*3+2, k=Math.floor((X[a*3]+X[c*3]+X[d*3])/3/S)*1000+Math.floor((X[a*3+2]+X[c*3+2]+X[d*3+2])/3/S); let L=by.get(k); if(!L) by.set(k,L=[]); L.push(a,c,d); }
+  const v=new THREE.Vector3(), box=new THREE.Box3(); o.userData.cut=true;
+  for(const L of by.values()){ const q=new THREE.BufferGeometry(); for(const k in g.attributes) q.setAttribute(k,g.attributes[k]); q.setIndex(new THREE.BufferAttribute(new Uint32Array(L),1)); box.makeEmpty(); for(const i of L) box.expandByPoint(v.fromBufferAttribute(P,i)); q.boundingSphere=box.getBoundingSphere(new THREE.Sphere()); q.boundingSphere.radius+=0.8;   /* the shaders lift the ground a little */
+    const m=new THREE.Mesh(q,o.material); m.castShadow=o.castShadow; m.receiveShadow=o.receiveShadow; m.renderOrder=o.renderOrder; m.customDepthMaterial=o.customDepthMaterial; if(Object.prototype.hasOwnProperty.call(o,'raycast')) m.raycast=o.raycast; m.matrixAutoUpdate=false; m.userData.chunk=true; o.add(m); }
+  o.layers.disableAll(); }
+function v3CutAll(root){ const L=[]; root.traverse(o=>L.push(o)); for(const o of L) v3Cut(o); }
 /* The graphics card dropped the 3D picture (Dec 2026: the canvas then shows plain white, and Chrome does not always give it back).
    The game goes on in 2D at once (v3Want), and 3D returns by itself: when the browser restores the context, or else with a new renderer (v3Rescue).
    Lost LOST3D.max times within LOST3D.span s: this computer cannot keep up, it stays in 2D until you press F3. */
-const LOST3D = { wait:3, tries:6, max:3, span:300 };
+const LOST3D = { wait:3, every:20, tries:20, max:3, span:600, low:true };
+/* what the graphics card had to do when it gave up: in the console, for the hunt after the cause */
+function v3LostInfo(){ const I=V3.r.info, ms=V3.ms||[], b=(G&&G.blown||[]).length; return JSON.stringify({ gpu:V3.gpu, mission:G&&G.mission.id, time:G&&Math.round(G.time), size:V3.r.domElement.width+'x'+V3.r.domElement.height, kTriangles:Math.round((V3.cost||{}).tri/1e3), calls:(V3.cost||{}).calls, models:I.memory.geometries, textures:I.memory.textures, effects:G&&G.fx.length, blownUp:b, sinceBlast:V3.blastAt?Math.round((performance.now()-V3.blastAt)/100)/10+' s':'none', worstFrameMs:Math.round(Math.max(0,...ms)) }); }
 function v3Swap(f){ const c=G?viewCenter():null; f(); if(c) centerOn(c.x,c.y); }   /* the same spot stays in the middle */
-function v3Lost(){ if(V3.lost) return; const now=performance.now(); console.warn('3D view lost its WebGL context: playing on in 2D.', JSON.stringify(V3.r.info.memory));
+function v3Lost(){ if(V3.lost) return; const now=performance.now(); console.warn('3D view lost its WebGL context: playing on in 2D.', v3LostInfo());
   if(typeof SKY!=='undefined'&&SKY.shot){ SKY.shot.endDue=true; skyDone(); }   /* an opening or closing shot would hold the game */
   V3.lostAt=(V3.lostAt||[]).filter(t=>now-t<LOST3D.span*1000); V3.lostAt.push(now); const often=V3.lostAt.length>=LOST3D.max, was=v3Want();
-  v3Swap(()=>{ V3.lost=now; V3.tries=0; V3.nextTry=now+LOST3D.wait*1000; if(often) V3.on=false; }); v3Label();   /* not stored: the next visit starts in 3D again */
+  v3Swap(()=>{ V3.lost=now; V3.low=!!LOST3D.low; V3.tries=0; V3.nextTry=now+LOST3D.wait*1000; if(often) V3.on=false; }); v3Label();   /* not stored: the next visit starts in 3D again */
   if(was) toast(often?'The graphics card keeps dropping the 3D view. Playing on in 2D, F3 tries 3D again.':'The graphics card dropped the 3D view. Playing on in 2D until it is back.'); }
 function v3Back(){ if(!V3.lost) return; v3Swap(()=>{ V3.lost=0; }); if(v3Want()) toast('3D view is back.',true); }
-function v3Rescue(now){ if(!V3.lost||!V3.on||now<V3.nextTry||V3.tries>=LOST3D.tries) return; V3.tries++; V3.nextTry=now+LOST3D.wait*1000*(V3.tries+1);
+function v3Rescue(now){ if(!V3.lost||!V3.on||now<V3.nextTry||V3.tries>=LOST3D.tries) return; V3.tries++; V3.nextTry=now+LOST3D.every*1000;
+  if(!V3.ok){ V3.failed=false; if(v3Init()) v3Back(); return; }   /* there was no 3D at all yet: the page was opened while the browser still refused it */
   if(v3MakeRenderer()) v3Restored(); else if(V3.tries>=LOST3D.tries) toast('3D view is not available right now. Reload the page (F5) to try again.'); }
 function v3Restored(){ refreshAllGrounds(); v3Back(); }
 /* what a finished game leaves on the graphics card: three.js never frees it by itself (Dec 2026: 70 MB per start of The Hollow Colony).
@@ -272,7 +290,7 @@ function v3MycSetup(){ const M=V3.myc={ veins:new Map() };
       float t=v3Time*uM.y, n=smoothstep(0.35,0.85,fbm(vW.xz*0.45+vec2(t*0.05+uL*3.0,t*0.03)));
       gl_FragColor=vec4(mix(vec3(0.45,0.32,0.55),vec3(0.45,0.7,0.4),uL*0.6),n*m*uM.x*(1.0-f.a)); }`;
   M.mist=[0,1,2].map(L=>{ const m=v3MycShader(mistVs,mistFs,{ uLift:{value:0.28+L*0.2}, uL:{value:L/3}, uM:{value:new THREE.Vector2(0.45,1)} });
-    m.transparent=true; m.depthWrite=false; const o=new THREE.Mesh(V3.hazeGeo||V3.terrain.geometry,m); o.renderOrder=3; o.raycast=()=>{}; V3.fxg.add(o); return o; });
+    m.transparent=true; m.depthWrite=false; const o=new THREE.Mesh(V3.hazeGeo||V3.terrain.geometry,m); o.renderOrder=3; o.raycast=()=>{}; V3.fxg.add(o); v3Cut(o); return o; });
   const N=400, g=new THREE.BufferGeometry(); M.sp=new Float32Array(N*3); M.sc=new Float32Array(N*3); M.life=[];
   for(let i=0;i<N;i++) M.life.push({ t:0, max:0, v:0, ph:Math.random()*6 });
   g.setAttribute('position',new THREE.BufferAttribute(M.sp,3)); g.setAttribute('color',new THREE.BufferAttribute(M.sc,3));
@@ -338,10 +356,10 @@ function v3Shown(e){ const m=G.map;
   return isVisible(e); }
 
 /* ---------- frame ---------- */
-function v3Size(){ const w=ui.vw, h=Math.max(100,ui.vh-ui.hudH); if(V3.w!==w||V3.h!==h||V3.dpr!==ui.dpr){ V3.w=w; V3.h=h; V3.dpr=ui.dpr; V3.r.setPixelRatio(Math.min(ui.dpr,1.5)); V3.r.setSize(w,h); V3.cam.aspect=w/h; V3.cam.updateProjectionMatrix(); } }
+function v3Size(){ const w=ui.vw, h=Math.max(100,ui.vh-ui.hudH); if(V3.w!==w||V3.h!==h||V3.dpr!==ui.dpr){ V3.w=w; V3.h=h; V3.dpr=ui.dpr; V3.r.setPixelRatio(Math.min(ui.dpr,V3.low?1:1.5)); V3.r.setSize(w,h); V3.cam.aspect=w/h; V3.cam.updateProjectionMatrix(); } }
 function v3Reset(){ if(V3.g){ V3.scene.remove(V3.g); v3Free(V3.g); if(V3.u.fog.value) V3.u.fog.value.dispose(); } V3.g=new THREE.Group(); V3.scene.add(V3.g); V3.objs.clear(); V3.forG=G; V3.mapId=G.map.id;
   V3.fxPool.length=V3.shotPool.length=V3.ringPool.length=V3.pingPool.length=0; V3.smoke=[]; V3.sparks=[]; V3.bits=[]; V3.meteors=new Map(); if(typeof v3ImpClear==='function') v3ImpClear(); V3.devils=new Map(); V3.ambT=null; V3.ships=new Map(); V3.myc=null; for(const g of (V3.dying||new Map()).values()) for(const m of g.userData.own) m.dispose(); V3.dying=new Map(); V3.eyeOf=new Map();
-  V3.fxg=new THREE.Group(); V3.g.add(V3.fxg); V3.fxg.add(V3.tracers); V3.fxg.add(V3.ghost); v3BuildTerrain(); v3ReliefBuild(); if(typeof v3KitBuild==='function') v3KitBuild(); v3SceneryBuild(); }   /* the map's pipes and walls: 33g */   /* the moon round the map: 33d-view3d-scenery.js */
+  V3.fxg=new THREE.Group(); V3.g.add(V3.fxg); V3.fxg.add(V3.tracers); V3.fxg.add(V3.ghost); v3BuildTerrain(); v3ReliefBuild(); if(typeof v3KitBuild==='function') v3KitBuild(); v3SceneryBuild(); v3Cut(V3.terrain); if(V3.scen&&V3.scen.wisp) v3Cut(V3.scen.wisp); if(V3.kit&&V3.kit.g.parent) v3CutAll(V3.kit.g); }   /* the map's pipes and walls: 33g */   /* the moon round the map: 33d-view3d-scenery.js */
 function v3Camera(dt){ const V=VIEW3D, tx=(G.cam.x+ui.vw/2)/TILE, tz=(G.cam.y+(ui.vh-ui.hudH)/2)/TILE, ty=Math.max(0,v3H(tx,tz)), sh=shakeAmt()*0.3;
   let d=V3.yaw*Math.PI/180-(V3.yawR||0); d=Math.atan2(Math.sin(d),Math.cos(d)); V3.yawR=(V3.yawR||0)+d*Math.min(1,dt*8);
   V.pitch=clamp(V.pitch,V.minPitch,V.maxPitch); const p=V.pitch*Math.PI/180, hd=V.dist*Math.cos(p), a=V3.yawR;
@@ -472,7 +490,7 @@ function v3Want(){ return !!(V3.on&&!V3.lost&&G&&(ui.mode==='game'||ui.mode==='p
 function v3Active(){ return v3Want()&&V3.ok; }
 function v3Label(){ const b=$('#btn-view'); if(b) b.textContent=V3.on?'3D':'2D'; for(const id of ['btn-turn-l','btn-turn-r']){ const t=$('#'+id); if(t){ t.style.display=''; t.style.visibility=V3.on?'':'hidden'; } }   /* hidden, not removed: the top bar keeps its places */ }
 function toggleView3D(){
-  if(!V3.on&&!v3Init()){ toast('3D view is not available in this browser (no WebGL).'); return; }
+  if(!V3.on&&!V3.lost&&!v3Init()&&!V3.lost){ toast('3D view is not available in this browser (no WebGL).'); return; }
   if(!V3.on&&V3.lost){ V3.tries=0; V3.nextTry=0; V3.lostAt=[]; }   /* asked for it: try again now */
   const c=G?viewCenter():null; V3.on=!V3.on; store.set('hc-view3d',V3.on); v3Label(); if(G) centerOn(c.x,c.y);   /* the same spot stays in the middle */
   toast(V3.on?'3D view. Middle mouse turns the camera, the wheel or + and − zoom, F3 back to 2D.':'2D view.',true); }

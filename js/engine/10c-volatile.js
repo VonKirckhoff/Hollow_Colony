@@ -33,7 +33,7 @@ function volTick(b,dt){ const D=FURNITURE[(b.vk||'').split(',')[0]]; if(!D||!D.b
   if(animOnScreen(b.x,b.y)&&animSeen(b.x,b.y)&&Math.random()<dt*(b.fuse!=null?60:26)){ const w=b.box[2]*TILE*0.32, h=b.box[3]*TILE*0.25; G.fx.push({k:'ember',x:b.x+rand(-w,w),y:b.y-10+rand(-h,h),vx:rand(-20,20),vy:rand(-95,-40),t:0.5,max:0.5,col:D.boom.gas?pick(['#cfe8ff','#8fc4ff','#ffd27a']):pick(['#ffe08a','#ff8a2a','#ffd23f'])}); if(Math.random()<0.35) G.fx.push({k:'dust',x:b.x+rand(-w,w),y:b.y-16,vx:rand(-6,6),vy:-22,t:1.1,max:1.1,r0:2,r1:9,col:'#1f1d1f'}); }
   if(b.fuse==null){ b.hp-=b.maxHp*VOLATILE.burn*dt; if(b.hp<=0) volHit(b,1,null); return; }
   b.fuse-=dt; if(b.fuse<=0) volBlow(b); }
-function volBlow(b){ if(b.dead) return; const f=volPiece(b), D=FURNITURE[b.vk.split(',')[0]].boom, R=D.r*TILE, V=VOLATILE; b.dead=true; b.hp=0;
+function volBlow(b){ if(b.dead) return; if(typeof V3!=='undefined') V3.blastAt=performance.now(); const f=volPiece(b), D=FURNITURE[b.vk.split(',')[0]].boom, R=D.r*TILE, V=VOLATILE; b.dead=true; b.hp=0;
   if(f){ f.gone=true; volBlock(f,false); } (G.blown=G.blown||[]).push({vk:b.vk,x:b.x,y:b.y,r:R}); if(G.sel.includes(b)){ G.sel=G.sel.filter(e=>e!==b); G.selDirty=true; }
   const at={x:b.x,y:b.y,kind:'building',type:'volatile',tx:b.tx,ty:b.ty,size:1};
   for(const e of G.ents){ if(e.dead||e.kind==='crate'||e.kind==='body'||!e.def||e.hidden||(e.def.scenery&&!isVolatile(e))) continue; const d=Math.max(0,Math.hypot(e.x-b.x,e.y-b.y)-(e.kind==='building'?e.r:0)); if(d>=R||fireBlocked(at,e)) continue;

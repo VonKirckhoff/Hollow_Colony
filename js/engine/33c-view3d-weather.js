@@ -237,19 +237,20 @@ function render3D(now){
   else V3.ghost.visible=false;
   v3GroundLayer(now); v3Mycel3D(now/1000,dt);
   /* draw: 1. everything; 2. the depth of the ground and buildings alone; 3. your own soldiers in outline where that stands in front of them (xray) */
-  const R=V3.r, C=V3.cam; R.autoClear=true; C.layers.set(0); C.layers.enable(1); R.render(V3.scene,C);
+  const R=V3.r, C=V3.cam, sh=SKY.shot||V3.shadowT==null||now<V3.shadowT||now-V3.shadowT>=CUT3D.shadowMs||V3.shadowG!==G; if(sh){ V3.shadowT=now; V3.shadowG=G; } R.shadowMap.autoUpdate=!!sh; R.info.autoReset=false; R.info.reset(); R.autoClear=true; C.layers.set(0); C.layers.enable(1); R.render(V3.scene,C);
   MAT.xray.opacity=VIEW3D.xray;
   if(VIEW3D.xray>0&&!SKY.shot){ R.autoClear=false;   /* not during the opening/closing shot: the low camera sees much behind rock */ R.shadowMap.autoUpdate=false; V3.fxg.visible=false;
     R.clearDepth(); V3.scene.overrideMaterial=MAT.depth; C.layers.set(0); R.render(V3.scene,C);
     V3.scene.overrideMaterial=MAT.xray; C.layers.set(1); R.render(V3.scene,C);
-    V3.scene.overrideMaterial=null; V3.fxg.visible=true; R.shadowMap.autoUpdate=true; R.autoClear=true; }
+    V3.scene.overrideMaterial=null; V3.fxg.visible=true; R.autoClear=true; }
+  V3.cost={ tri:R.info.render.triangles, calls:R.info.render.calls };
   v3Overlay(now);
 }
 /* The ground animations of the 2D view (footprints, drag trails, casings, acid pools, burning ground, decals, zones, capture rings, the
    building you are placing …) are drawn by the 2D code onto the game canvas, copied into a texture and laid on the 3D ground. */
 const V3_GROUND_FX=new Set(['tendril','casing','melt','stomp','bulge','shaftspit','helmet','topple']);   /* lie in the mycel */
 const V3_TOP_FX=new Set(['shock','landring','screech']);   /* rings: on top of the mycel */
-function v3GroundLayer(now){
+function v3GroundLayer(now){ if(V3.layerT!=null&&now>=V3.layerT&&now-V3.layerT<CUT3D.layerMs&&V3.layerG===G) return; V3.layerT=now; V3.layerG=G;   /* 8 MB to the graphics card each time: 30 times a second is plenty */
   const on=VIEW3D.groundAnims; if(!on){ V3.u.decR.value.set(-1e4,-1e4,1,1); return; }
   const side=Math.max(ui.vw,ui.vh)+256, x0=G.cam.x+ui.vw/2-side/2, y0=G.cam.y+(ui.vh-ui.hudH)/2-side/2, W=cv.width, H=cv.height, sx=W/side, sy=H/side;
   const vx0=x0, vy0=y0, vx1=x0+side, vy1=y0+side, inView=e=>e.x>vx0&&e.x<vx1&&e.y>vy0&&e.y<vy1;

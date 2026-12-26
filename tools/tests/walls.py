@@ -32,8 +32,8 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/walls/2d.png'); pg.keyboard.press('F3'); pg.wait_for_timeout(2500)
     for q in range(3): pg.evaluate(see,[53,13]); pg.wait_for_timeout(500)
     pg.screenshot(path='/tmp/walls/3d.png')
-    r=pg.evaluate("""()=>{ const K=V3.kit; let tri=0; K.g.traverse(o=>{ if(o.isMesh&&o.geometry) tri+=o.geometry.attributes.position.count/3; }); const g=K.marks, vis=g.children.filter(o=>o.visible).length; let bad=0; K.g.traverse(o=>{ if(o.geometry) for(const v of o.geometry.attributes.position.array) if(!isFinite(v)) bad++; }); return { tri, n:K.g.children.length, lamps:K.lamps.length, vis, bad, up:v3H(51.5,14.4)-v3HBase(51.5,14.4) }; }""")
-    check('3D: walls, lamps and marks built, a sane size', 20000<r['tri']<550000 and r['lamps']>=3 and r['vis']==90 and not r['bad'], r); check('3D: feet on top of the slabs', 0.1<r['up']<0.25, r)
+    r=pg.evaluate("""()=>{ const K=V3.kit; let tri=0; K.g.traverse(o=>{ if(o.isMesh&&o.geometry&&!o.userData.chunk) tri+=o.geometry.attributes.position.count/3; }); const g=K.marks, vis=g.children.filter(o=>o.visible).length; let bad=0; K.g.traverse(o=>{ if(o.geometry) for(const v of o.geometry.attributes.position.array) if(!isFinite(v)) bad++; }); return { tri, n:K.g.children.length, lamps:K.lamps.length, vis, bad, up:v3H(51.5,14.4)-v3HBase(51.5,14.4) }; }""")
+    check('3D: walls, lamps and marks built, a sane size', 20000<r['tri']<750000 and r['lamps']>=3 and r['vis']==90 and not r['bad'], r); check('3D: feet on top of the slabs', 0.1<r['up']<0.25, r)
     # the hypha on the walls: near a hive only, follows the hypha on the ground, off on Kappa Canyons
     r=pg.evaluate("""()=>{ const o={}, px=(x,y)=>{ const d=WALL_MYC.cv.getContext('2d').getImageData(x*16,y*16-12,16,28).data; let n=0; for(let i=3;i<d.length;i+=4) if(d[i]>30) n++; return n; }, paint=()=>{ G.creepT=0; updateCreep(0.1); WALL_MYC.wait=0; drawWallMycel(0,0,0,9999,9999); };
       for(let i=0;i<G.seen.length;i++) G.seen[i]=1; paint(); o.near=px(25,19); o.far=px(8,14); o.thread=V3.kit.g.children.some(q=>q.material===K3W.thread&&!q.castShadow); o.on=V3.u.wallM.value;

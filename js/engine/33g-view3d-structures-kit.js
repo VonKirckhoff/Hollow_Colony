@@ -157,7 +157,7 @@ function k3Main(B,M,Q,mn){ const cx=mn.vert?mn.x+0.5:mn.x+1.5, cz=mn.vert?mn.y+1
   V3.kit.leaks.push({x:base[0]+dir.x*0.82,y:base[1]+dir.y*0.82,z:base[2]+dir.z*0.82,dx:dir.x,dz:dir.z,acc:0,burst:true}); }
 
 /* a piece was mended (structRefresh in 03-maps.js): build the kit again */
-function v3KitRebuild(m){ if(typeof V3==='undefined'||!V3.kit||!V3.g||V3.forG!==G||!G||G.map!==m) return; V3.g.remove(V3.kit.g); V3.kit.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material&&o.material.userData.own){ if(o.material.map) o.material.map.dispose(); o.material.dispose(); } }); V3.kit=null; v3KitBuild(); }
+function v3KitRebuild(m){ if(typeof V3==='undefined'||!V3.kit||!V3.g||V3.forG!==G||!G||G.map!==m) return; V3.g.remove(V3.kit.g); V3.kit.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material&&o.material.userData.own){ if(o.material.map) o.material.map.dispose(); o.material.dispose(); } }); V3.kit=null; v3KitBuild(); if(V3.kit) v3CutAll(V3.kit.g); }
 /* the manifold's lamp and needles at clock T (also used by Intel, 21c) */
 function v3KitAnim(K,T){
   for(const a of K.anim){ const on=structLamp(T+a.seed); if(a.ok) a.lm.color.setRGB(0.25,0.95,0.45); else a.lm.color.setRGB(0.15+0.85*on,0.04+0.2*on,0.03+0.15*on);

@@ -49,9 +49,19 @@ with sync_playwright() as p:
     J(pg,"()=>{ V3.lostAt=[performance.now(),performance.now()]; V3.lost=0; }"); J(pg,"()=>v3Lost()"); pg.wait_for_timeout(300)
     r=J(pg,ST); check('dropped three times: stays in 2D, the choice for 3D is kept', not r['on'] and J(pg,"()=>store.get('hc-view3d',false)")==True, r)
     pg.keyboard.press('F3'); pg.wait_for_timeout(2500); r=J(pg,ST); check('F3 brings 3D back', r['want'] and not r['dead'], r)
+    # Chrome refuses the page ('Web page caused context loss and was blocked'): no storm of tries, back when it may again, with a lighter picture
+    J(pg,"()=>{ V3.lostAt=[]; window._ga=glAvailable; window._n=0; glAvailable=()=>{ window._n++; return false; }; LOST3D.wait=0.5; LOST3D.every=1; }"); J(pg,LOSE); pg.wait_for_timeout(3600); r=J(pg,ST); n=J(pg,"()=>window._n")
+    check('refused: 2D, a few calm tries', r['lost'] and not r['want'] and 1<=n<=5, [n,r]); J(pg,"()=>{ glAvailable=window._ga; }"); pg.wait_for_function("()=>!V3.lost",timeout=30000); pg.wait_for_timeout(800)
+    check('allowed again: 3D is back, lighter', J(pg,"()=>v3Want()&&V3.low&&V3.r.getPixelRatio()<=1&&V3.sun.shadow.mapSize.x===1024"))
+    # what is out of the picture is not drawn; the shadows and the ground layer not every picture
+    r=J(pg,"()=>{ const m=(on)=>{ CUT3D.min=on?2000:1e9; startMission(MISSIONS.find(m=>m.id==='hollow-colony')); render(1e6); v3SceneryFinish(); render(1e6+100); return V3.cost.tri; }; SKY3D.on=false; const a=m(false), b=m(true); render(1e6+110); const c=V3.cost.tri; return [a,b,c]; }"); check('cut in pieces: at least a quarter less to draw, less again without new shadows', r[1]<r[0]*0.75 and r[2]<r[1]*0.9, r)
     # a new start leaves nothing of the old game on the graphics card
     r=J(pg,"""()=>{ SKY3D.on=false; const n=[]; for(let i=0;i<4;i++){ startMission(MISSIONS.find(m=>m.id==='hollow-colony')); render(performance.now()); v3SceneryFinish(); render(performance.now()); n.push([V3.r.info.memory.geometries,V3.r.info.memory.textures]); } return n; }""")
     check('starting again and again does not fill the graphics card', r[3][0]<=r[1][0]+15 and r[3][1]<=r[1][1]+4, r)
+    # opened while refused: 2D, and 3D later by itself (last, the first page closed: two 3D pages are too much for a computer without a graphics card)
+    pg.close()
+    p2=b.new_page(viewport={'width':900,'height':700}); p2.on('pageerror',lambda e: errs.append(str(e))); p2.goto('file:///home/claude/hollow_colony/index.html'); p2.evaluate("()=>{ diffCap=()=>null; SKY3D.on=false; window._ga=glAvailable; glAvailable=()=>false; LOST3D.every=1; V3.on=true; startMission(MISSIONS.find(m=>m.id==='hollow-colony')); }"); p2.wait_for_timeout(1500)
+    a=p2.evaluate("()=>[v3Want(),!!V3.lost]"); p2.evaluate("()=>{ glAvailable=window._ga; }"); p2.wait_for_function("()=>v3Want()&&V3.ok",timeout=30000); check('opened while refused: 2D first, 3D by itself later', a==[False,True], a); p2.close()
     check('no errors', not errs, errs[:3])
     b.close()
 print('ALL OK' if ok else 'SOME FAIL')

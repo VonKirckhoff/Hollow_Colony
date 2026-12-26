@@ -5,7 +5,8 @@ function frame(now){
   const dt=Math.min(0.1,(now-lastT)/1000); lastT=now;
   if(G && !G.paused && !G.devPause && !G.skyHold && (ui.mode==='game'&&!G.over || afterDefeat()&&(ui.mode==='game'||ui.mode==='end'))){   /* after a defeat the battle plays on behind the report */   /* devPause: paused from the dev panel */   /* skyHold: the 3D opening shot (33e-view3d-sky.js) */ acc+=frameTime(dt)*G.speed;   /* a hitstop and slow motion (25c-animations4.js) */ let n=0; while(acc>=STEP && n++<6){ update(STEP); acc-=STEP; } if(n>=6) acc=0; }
   updateCamera(dt);
-  try{ render(now); }catch(err){ console.error(err); }
+  const v3=typeof v3Active==='function'&&v3Active(); if(v3){ (V3.ms=V3.ms||[]).push(dt*1000); if(V3.ms.length>120) V3.ms.shift(); }   /* for the note when the graphics card gives up */
+  if(!v3||now-(V3.drawT||0)>=1000/CUT3D.fps-3.5||now<V3.drawT){ V3.drawT=now; try{ render(now); }catch(err){ console.error(err); } }   /* 3D: at most CUT3D.fps pictures a second, also on a 144 Hz screen */
   try{ cursorTick(now); }catch(err){ console.error(err); }   /* faction cursors and their effects (20c-cursors.js) */
   if(G && (ui.mode==='game'||ui.mode==='pause'||ui.mode==='end')) hudTick();
   requestAnimationFrame(frame);
