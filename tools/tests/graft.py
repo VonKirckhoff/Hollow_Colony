@@ -51,6 +51,13 @@ RAID=HEAD+'''
   step(1); calm(); home(3); for(const u of G.ents) if(u.mine) u.dead=true; const h=V.hive, hp0=h.hp; graftSeedling().invuln=true; step(GRAFT_RAID.delay+1); let near=1e9; for(let i=0;i<30*150&&!G.over&&h.hp>=hp0-100;i++){ __hc.update(1/30); for(const u of V.hunters) if(!u.dead){ u.invuln=true; near=Math.min(near,dist(u,h)); } }
   ok(near<9*TILE,'the strike team reaches the nest ('+(near/TILE).toFixed(1)+' tiles)'); ok(h.hp<hp0-50||h.dead,'and burns it ('+Math.round(h.hp)+'/'+Math.round(hp0)+' at '+Math.round(G.time)+' s)');
 '''+TAIL
+APART=HEAD+'''
+  step(1); calm(); for(const u of G.ents) if(u.mine) u.dead=true; const N=graftSquad('north'), S=graftSquad('south'), T=corps().filter(u=>u.graftPost==='tunnel'), at=u=>[u.x,u.y], s0=S.map(at), n0=N.map(at), far=(q,a)=>Math.max(...q.map((u,i)=>Math.hypot(u.x-a[i][0],u.y-a[i][1])))/TILE;
+  for(const u of corps()) u.hp=u.maxHp=1e5; const b=[]; for(let i=0;i<6;i++){ const d=makeUnit('drone','swarm',N[0].x+i*14-40,N[0].y-3*TILE); d.role='wave'; d.mine=true; d.hp=d.maxHp=1e6; b.push(d); } step(10);
+  ok(N.some(u=>u.target||u.hitAt!=null)&&S.every(u=>!u.target)&&far(S,s0)<1.5,'squad north under attack: squad south stays put ('+far(S,s0).toFixed(1)+' tiles)'); for(const d of b) d.dead=true; step(12);
+  const n1=N.map(at); for(const u of S){ u.hitAt=G.time; } const d=makeUnit('drone','swarm',S[0].x,S[0].y+3*TILE); d.hp=d.maxHp=1e6; for(const u of S) u.hitBy=d; step(3); ok(N.every(u=>u.target!==d),'squad south under attack: squad north stays put'); ok(S.some(u=>u.target===d),'(squad south itself fights it)'); d.dead=true;
+  const m=N.find(u=>u.def.heal); ok(m.ownSquad&&S.find(u=>u.def.heal).ownSquad,'each Medic looks after his own squad');
+'''+TAIL
 SAVE=HEAD+'''
   step(1); calm(); safe(); home(3); step(1); const ra=V.raidAt; ok(saveGame(),'saved'); const f=V.fed; loadGame(); ok(__hc.G.vars.fed===f&&__hc.G.vars.seedPhase&&!!graftSeedling()&&__hc.G.vars.raidAt===ra,'loaded in the Seedling phase'); for(let i=0;i<60;i++) __hc.update(1/30); ok(!__hc.G.over,'and it goes on');
   const s=JSON.parse(localStorage.getItem(SAVE_KEY)); delete s.rev; localStorage.setItem(SAVE_KEY,JSON.stringify(s)); loadGame(); for(let i=0;i<60;i++) __hc.update(1/30); ok(__hc.G.time<5&&!__hc.G.vars.seedPhase&&!__hc.G.over&&__hc.G.ents.filter(e=>!e.dead&&e.mine).length===7,'a save from before the rebuild: the mission starts again');
@@ -59,9 +66,9 @@ RELAY='''()=>{ const G=__hc.G, V=G.vars, out=[], ok=(c,m)=>out.push((c?'OK   ':'
   GRAFT_SEED.bodies=99; for(const u of G.ents) if(u.mine||isGrazer(u)) u.dead=true; step(1); for(const u of G.ents) if(u.mine) u.dead=true; const r=graftRelay(); ok(!!r&&r.clickOnly&&r.ty<12,'a Relay Tower in the north cavern ('+(r&&r.tx)+','+(r&&r.ty)+')');
   ok(graftGarrison().length===14&&G.ents.filter(e=>!e.dead&&e.faction==='corps'&&e.graftPost==='tunnel').length===3,'fourteen in the garrison, three in the tunnel');
   ok(!!G.ents.find(e=>!e.dead&&e.type==='lz'),'a Landing Zone at the station');
-  { const gs=graftGarrison(), f=gs[0].formation, fighters=gs.filter(u=>!u.def.heal), top=fighters.reduce((a,u)=>u.y<a.y?u:a), cx=gs.reduce((a,u)=>a+u.x,0)/gs.length;
-    ok(f&&f.graft&&f.shape==='wedge'&&gs.every(u=>u.formation===f),'the garrison stands in a V (wedge)');
-    ok(Math.abs(top.x-cx)<1.5*TILE&&fighters.filter(u=>Math.abs(u.x-cx)>3*TILE).every(u=>u.y>top.y+2*TILE),'its point is to the north, the wings trail south'); }
+  for(const k of GRAFT_SQ){ const q=graftSquad(k), f=q[0].formation, p=graftSpot(k), c=t=>q.filter(u=>u.type===t).length, m=q.find(u=>u.def.heal), xs=q.map(u=>u.x), ft=q.filter(u=>!u.def.heal);
+    ok(q.length===7&&c('trooper')===4&&c('gunner')===2&&c('medic')===1,k+': 4 Troopers, 2 Gunners, 1 Medic'); ok(f.shape===(k==='north'?'line':'wedge')&&q.every(u=>u.formation===f&&Math.hypot(u.x-p.x,u.y-p.y)<5*TILE),k+': '+f.shape+' on its spot');
+    if(k==='north') ok(Math.max(...ft.map(u=>u.y))-Math.min(...ft.map(u=>u.y))<TILE&&m.y>ft[0].y,'a straight line facing the tunnel, the Medic behind it'); else { const top=ft.reduce((a,u)=>u.y<a.y?u:a); ok(ft.filter(u=>Math.abs(u.x-top.x)>2*TILE).every(u=>u.y>top.y+TILE),'the point of the V to the north'); } ok(q.every(u=>walkableT(Math.floor(u.x/TILE),Math.floor(u.y/TILE))),k+': all on free ground'); }
   /* the brood leaves the tower alone until you send it */
   const ds=[]; for(let i=0;i<3;i++){ const d=makeUnit('drone','swarm',r.x+30+i*10,r.y+40); d.role='brood'; d.mine=true; d.post={x:d.x,y:d.y}; ds.push(d); }
   const hp0=r.hp; step(6); ok(r.hp===hp0&&!ds.some(d=>d.target===r),'brood next to the tower leaves it alone');
@@ -86,7 +93,7 @@ RELAY='''()=>{ const G=__hc.G, V=G.vars, out=[], ok=(c,m)=>out.push((c?'OK   ':'
   ok(lz.flight&&lz.flight.cargo.length===4,'four lost: a ship with four is on its way');
   const before=new Set(G.ents); for(let i=0;i<30*(GRAFT_CORPS.call+25)&&graftGarrison().length<14;i++) __hc.update(1/30); step(1);
   const nw=graftGarrison().filter(u=>!before.has(u)); ok(graftGarrison().length===14&&nw.length===4,'they land and join the garrison ('+graftGarrison().length+')');
-  step(15); ok(graftGarrison().every(u=>u.formation&&u.formation.graft),'the replacements take their place in the V');
+  step(15); ok(GRAFT_SQ.every(k=>graftSquad(k).length===7&&graftSquad(k).every(u=>u.formation&&u.formation.graft===k)),'the replacements take their place in the squad that missed them');
   { const u=nw[0], h=u.hp; damage(u,50,null); ok(u.invuln&&u.hp===h,'off the ship: they cannot be hurt'); step(GRAFT_CORPS.safe+1); damage(u,10,null); ok(!u.invuln&&u.hp<h,'after '+GRAFT_CORPS.safe+' s they can'); }
   /* a dead patrol: a search party, not part of the garrison (case SEARCH); switched off here */
   V.searchNeed=0; V.seedPhase=true;
@@ -99,7 +106,7 @@ res=[]
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'ERR_' not in m.text else None)
-    for nm,js in (('start',START),('feed',FEED),('lose',LOSE),('lose2',LOSE2),('last',LAST),('search',SEARCH),('raid',RAID),('save',SAVE),('relay',RELAY)):
+    for nm,js in (('start',START),('feed',FEED),('lose',LOSE),('lose2',LOSE2),('last',LAST),('apart',APART),('search',SEARCH),('raid',RAID),('save',SAVE),('relay',RELAY)):
         pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
         pg.evaluate(JS_START); pg.wait_for_timeout(50); r=pg.evaluate(js); print('--',nm); print(r); res.append(r)
     b.close()
