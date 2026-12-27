@@ -6,7 +6,7 @@
    A Seedling that dies is laid again after GRAFT_SEED.again s (graftSeedSpare times). The last one dead, or every nest ash, is the mission lost.
    To win, the Seedling must root AND every soldier on the map must be dead (objective 'purge').
    Once the Seedling is out the brood limit grows (GRAFT_BROOD) and a team from the station marches on the nest (GRAFT_RAID, V.hunters).
-   The doors are open; the Lunar Corps holds the station with a garrison of fourteen (u.graftPost 'station'), the two in the tunnel
+   The doors are open; the Lunar Corps holds the station with a garrison of fourteen (u.graftPost 'station'), the three in the tunnel
    (graftPost 'tunnel') walk the patrol. Once they are dead Varga flies in a search party (GRAFT_SEARCH) that takes over their round,
    again and again until the Seedling is out, so there are always bodies to be had.
    Nov 2026: a Relay Tower on the pad in the north cavern. While it stands, every soldier the garrison loses is flown in again
@@ -68,11 +68,11 @@ SWARM_MISSIONS.push(
     briefing:[
       'The station is quiet, but not empty. More soft ones came down after Dust, and they guard the platform and walk the tunnel. None of them may leave the canyons alive.',
       'The western nest is awake, and a small brood waits round it: <b>four Scuttlers, two Spitters and a Husk</b>. All of them are yours. Hatch more (Q, W, E), send them with <b>right-click</b> or attack (A).',
-      `The nest is hungry. Bring it <b>${GRAFT_SEED.bodies} fallen soldiers</b>: kill them, and your brood drags them home (H sends it). Start with the two that walk the tunnel. When they stay silent, others will come looking.`,
+      `The nest is hungry. Bring it <b>${GRAFT_SEED.bodies} fallen soldiers</b>: kill them, and your brood drags them home (H sends it). Start with the three that walk the tunnel. When they stay silent, others will come looking.`,
       'Once it has fed, the nest lays a <b>Seedling</b>. Select it, lead it to a quiet place and press <b>F</b> to take root. It cannot fight, so send brood along. The nest grows stronger then: more brood, and Brutes after a while. But the soft ones will come for the nest. If every nest burns, or the last Seedling dies, the graft has failed.'
     ],
     start:{ camera:'c', rally:{x:20,y:10},
-      units:[ ...Object.entries(GRAFT_CORPS.garrison).map(([t,n])=>[t,'1',n]), ['trooper','3',2] ],   /* the garrison at the station (fourteen), two in the tunnel */
+      units:[ ...Object.entries(GRAFT_CORPS.garrison).map(([t,n])=>[t,'1',n]), ['trooper','3',3] ],   /* the garrison at the station (fourteen), three in the tunnel */
       swarmUnits:GRAFT_START,   /* your brood (swarmBrood in the first trigger) */
       buildings:[ ['relay',GRAFT_CORPS.relay] ],
       hives:[ { at:'c', guardMax:2, guardEvery:20, aggro:5, eggs:3 } ], hiveHp:1.5 },
@@ -84,7 +84,7 @@ SWARM_MISSIONS.push(
       { id:'relay', text:'Tear down their Relay Tower (send the brood at it): no more ships will come', optional:true }
     ],
     triggers:[
-      // who is who: the garrison at the station, the two in the tunnel; the tower is only hit when you send the brood at it
+      // who is who: the garrison at the station, the three in the tunnel; the tower is only hit when you send the brood at it
       { when:g=>g.time>0.1, do:g=>{ swarmBrood(); for(const u of G.ents) if(!u.dead&&u.type==='husk') huskStage(u,HUSK_STAGES.length-1); g.vars.hive=hives()[0];
           for(const at of [{x:24,y:11},{x:28,y:13}]) makeBull(g.spawn('grazer',at,3,{faction:'wild'})[2]);
           const s1=ptWorld('1'); for(const u of g.corps()) u.graftPost=Math.hypot(u.x-s1.x,u.y-s1.y)<8*TILE?'station':'tunnel';
@@ -115,7 +115,7 @@ SWARM_MISSIONS.push(
       // the tower falls: no more ships
       { when:g=>g.time>0.5&&!graftRelay(), do:g=>{ g.vars.cut=true; g.complete('relay'); g.say('Sgt. Kessler','The relay is down! Varga, do you copy? ... Nothing. Nobody is coming.');
           g.brood_say('Their voice is broken. No more of them will fall from the sky.'); } },
-      { when:g=>g.time>1, do:g=>g.brood_say('We are few, and the nest is hungry. Two of them walk the tunnel, far from their guns. Bring them home.') },
+      { when:g=>g.time>1, do:g=>g.brood_say('We are few, and the nest is hungry. Three of them walk the tunnel, far from their guns. Bring them home.') },
       // the dead that come home, one by one; enough of them and the nest lays the Seedling (with nobody left to bring, it makes do)
       { repeat:true, when:g=>g.time>0.5&&!g.vars.seedPhase, do:g=>{ const V=g.vars, N=GRAFT_SEED.bodies;
           for(const b of G.ents) if(b.kind==='body'&&b.home&&!b.fauna&&!b.graftFed){ b.graftFed=true; V.fed=(V.fed||0)+1;
@@ -148,7 +148,7 @@ SWARM_MISSIONS.push(
           else if(!sd&&g.time>=V.seedAt&&graftLaySeed(g)) g.brood_say('A new Seedling crawls from the nest. Go and get it.'); } },
       // the patrol walks the tunnel and looks into the cavern
       { repeat:true, when:g=>g.time>(g.vars.patrolAt||(g.vars.patrolAt=25)), do:g=>{ g.vars.patrolAt=g.time+30; g.vars.pi=(g.vars.pi||0)+1;
-          const team=g.corps().filter(u=>u.graftPost==='tunnel'&&!u.downed);   /* only the two from the tunnel: the garrison stays at the station */
+          const team=g.corps().filter(u=>u.graftPost==='tunnel'&&!u.downed);   /* only the three from the tunnel: the garrison stays at the station */
           const deep=!!(g.vars.searched||g.vars.fed);   /* they only look into the cavern once somebody went missing */
           g.orderCorps(team,(deep?[ '3',{x:38,y:10},'3',{x:44,y:28} ]:[ '3',{x:44,y:28} ])[g.vars.pi%(deep?4:2)],'amove'); } },
       // the strike team marches on the nest; once a Seedling digs in they go for that

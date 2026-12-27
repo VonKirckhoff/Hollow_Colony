@@ -56,7 +56,7 @@ SAVE=HEAD+'''
 '''+TAIL
 RELAY='''()=>{ const G=__hc.G, V=G.vars, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); }; try{
   GRAFT_SEED.bodies=99; for(const u of G.ents) if(u.mine||isGrazer(u)) u.dead=true; step(1); for(const u of G.ents) if(u.mine) u.dead=true; const r=graftRelay(); ok(!!r&&r.clickOnly&&r.ty<12,'a Relay Tower in the north cavern ('+(r&&r.tx)+','+(r&&r.ty)+')');
-  ok(graftGarrison().length===14&&G.ents.filter(e=>!e.dead&&e.faction==='corps'&&e.graftPost==='tunnel').length===2,'fourteen in the garrison, two in the tunnel');
+  ok(graftGarrison().length===14&&G.ents.filter(e=>!e.dead&&e.faction==='corps'&&e.graftPost==='tunnel').length===3,'fourteen in the garrison, three in the tunnel');
   ok(!!G.ents.find(e=>!e.dead&&e.type==='lz'),'a Landing Zone at the station');
   { const gs=graftGarrison(), f=gs[0].formation, fighters=gs.filter(u=>!u.def.heal), top=fighters.reduce((a,u)=>u.y<a.y?u:a), cx=gs.reduce((a,u)=>a+u.x,0)/gs.length;
     ok(f&&f.graft&&f.shape==='wedge'&&gs.every(u=>u.formation===f),'the garrison stands in a V (wedge)');
