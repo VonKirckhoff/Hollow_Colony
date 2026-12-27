@@ -105,12 +105,12 @@ function cursorKind(){
   if(G.side==='swarm'){
     if(ui.burrow) return 'burrow';
     if(ui.rallyPick) return 'move';
-    let us=selSwarm(); if(!us.length&&avatarAlive()&&G.avatar.kind==='unit') us=[G.avatar];
+    const us=selSwarm();
     const t=entityAt(wx,wy,e=>(e.faction==='corps'||e.faction==='loyal'||e.faction==='osprey')&&e.kind!=='crate'||e.faction==='wild'||isVolatile(e));
     if(ui.amove) return t?(curReach(us,t)?'attack':'far'):'attack';
     if(!us.length) return 'point';
     if(t) return curReach(us,t)?'attack':'far';
-    if(us.some(u=>!u.avatar&&!u.def.seed&&!u.haul)&&curBody(wx,wy)) return 'drag';
+    if(us.some(u=>!u.def.seed&&!u.haul)&&curBody(wx,wy)) return 'drag';
     return 'point'; }
   if(ui.placing){ const s=placementSpot(); return s.ok?'point':'no'; }
   if(ui.picking==='cremate') return bodyAt(wx,wy)?'attack':'no';

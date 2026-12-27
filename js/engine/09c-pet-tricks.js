@@ -293,12 +293,12 @@ function bullPrey(c){ let f=null, best=PETX.bullHerd*TILE; const near=(e,g)=>e&&
     if(near(by,g)&&(g!==c||dist(by,c)>2*TILE)){ best=dist(c,by); f=by; }
     if(g!==c) for(const e of G.ents) if(e.target===g&&near(e,g)&&dist(e,g)<2.5*TILE){ best=dist(c,e); f=e; } } return f; }
 function bullDust(x,y,vx,vy,n,col){ if(!animOnScreen(x,y)) return; for(let i=0;i<n;i++) G.fx.push({k:'dust',x:x+rand(-3,3),y:y+rand(-2,2),vx:vx*rand(0.6,1.3)+rand(-5,5),vy:vy*rand(0.6,1.3)+rand(-8,-1),t:1.5,max:1.5,r0:rand(3,5),r1:rand(10,17),col:col||pick(['#b3a58f','#9a968e','#8a7a6a'])}); }
-/* your own creature (The Graft: the Shambler, the Husk) and the Seedling, hit once and walking off: he lets them go for PETX.bullLet s. He is far faster and
-   dazes whatever he hits, so else they never got out of his reach (Dec 2026). Whoever attacks the herd gets no such mercy. */
-const bullLets=e=>(e.avatar||e.graftSeed)&&G.time<(e.bullLet||0)&&!!e.order&&e.order.type==='move';
+/* The Graft's Seedling, hit once and walking off: he lets it go for PETX.bullLet s. He is far faster and
+   dazes whatever he hits, so else it never got out of his reach (Dec 2026). */
+const bullLets=e=>e.graftSeed&&G.time<(e.bullLet||0)&&!!e.order&&e.order.type==='move';
 function bullHit(c,e,amt,push){ if(bullLets(e)) return; const a=Math.atan2(e.y-c.y,e.x-c.x); damage(e,amt*(G.side==='swarm'?PETX.bullSoft:e.faction==='swarm'?1:PETX.bullMan),c); if(e.dead||e.downed||e.def.boss||e.type==='brute'||e.knock) return; let x1=e.x, y1=e.y;
   for(let q=1;q<=8;q++){ const x=e.x+Math.cos(a)*push*TILE*q/8, y=e.y+Math.sin(a)*push*TILE*q/8; if(!walkableP(x,y)) break; x1=x; y1=y; }
-  e.knock={ x0:e.x, y0:e.y, x1, y1, k:0, fly:0.4 }; e.stunT=0.4+PETX.bullDaze; e.path=null; e.goal=null; e.target=e.faction==='swarm'?c:null; e.face=Math.cos(a)>=0?-1:1; if(e.avatar||e.graftSeed) e.bullLet=G.time+e.stunT+PETX.bullLet; if(e.faction!=='swarm') soldierFalls(e); }   /* from now on it has eyes for him, not for the cow */
+  e.knock={ x0:e.x, y0:e.y, x1, y1, k:0, fly:0.4 }; e.stunT=0.4+PETX.bullDaze; e.path=null; e.goal=null; e.target=e.faction==='swarm'?c:null; e.face=Math.cos(a)>=0?-1:1; if(e.graftSeed) e.bullLet=G.time+e.stunT+PETX.bullLet; if(e.faction!=='swarm') soldierFalls(e); }   /* from now on it has eyes for him, not for the cow */
 const bullSfx=(c,n)=>{ if(c.pet||isVisible(c)) SFX.play(n,c.x,c.y); };   /* a wild bull you cannot see is not heard: it would give the Brood away */
 const bullFar=(c,k)=>!!c.home&&Math.hypot(c.x-c.home.x,c.y-c.home.y)>(PETX.bullHome+k)*TILE;   /* without a soldier he stays near the herd's own place */
 function bullLife(c,dt){ if(!isBull(c)) return false; if(!c.bull){ if(c.bullHp){ c.bull=true; c.sprite='grazerbull'; } else makeBull(c); }

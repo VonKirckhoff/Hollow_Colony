@@ -72,7 +72,7 @@ function drillThink(g){ const F=BROOD_TACTICS, dt=g.time-(g.vars.drillT??g.time)
 /* demo helpers for this training */
 const drillAlive=g=>(g.vars.drill||[]).filter(u=>!u.dead&&!u.downed);
 /* Watch mode: after a fight the demo pulls the brood back to the gathering point */
-function demoRetreat(){ if(!(G.demo&&G.demo.on)) return; const us=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='swarm'&&e.mine&&!e.claim&&!e.haul&&!e.avatar), r=G.swarm.rally; if(us.length&&r) demoMove(us,r.x,r.y); }
+function demoRetreat(){ if(!(G.demo&&G.demo.on)) return; const us=G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='swarm'&&e.mine&&!e.claim&&!e.haul), r=G.swarm.rally; if(us.length&&r) demoMove(us,r.x,r.y); }
 const tactPt=p=>({x:(p.x+.5)*TILE,y:(p.y+.5)*TILE});
 TRAINING.swarmTactics = {
   id:'training-swarm-tactics', side:'swarm', training:true, demo:true, title:'Brood Tactics', map:'kappa',

@@ -585,9 +585,9 @@ function burnBody(b){ if(b.dead) return; dropBody(b); b.dead=true; addDecal(b.x,
   for(let i=0;i<10;i++) G.fx.push({k:'ember',x:b.x+rand(-8,8),y:b.y+rand(-4,4),vx:rand(-30,30),vy:rand(-70,-20),t:rand(.5,1),max:1,col:pick(['#ff8a2a','#ffd23f','#8a8f9c'])});
   G.fx.push({k:'text',x:b.x,y:b.y-14,t:1,max:1,txt:'CREMATED',col:'#ffb347'}); }
 /* a Swarm unit that is free to answer a body's call */
-/* who may claim a body (carry it home or guard it): not a boss, a Husk, a Seedling or your own creature,
+/* who may claim a body (carry it home or guard it): not a boss, a Husk or a Seedling,
    nor brood you sent somewhere with a right-click (u.sent, Nov 2026): it holds the spot you gave it and leaves the bodies to the others */
-function bodyFree(e){ return e.kind==='unit'&&!e.dead&&e.faction==='swarm'&&!e.def.boss&&!e.def.founder&&!e.def.seed&&!e.avatar&&!e.claim&&!e.haul&&!e.tunnel&&!e.sent&&(!e.target||dist(e,e.target)>4*TILE); }
+function bodyFree(e){ return e.kind==='unit'&&!e.dead&&e.faction==='swarm'&&!e.def.boss&&!e.def.founder&&!e.def.seed&&!e.claim&&!e.haul&&!e.tunnel&&!e.sent&&(!e.target||dist(e,e.target)>4*TILE); }
 function dropBody(b){ const u=b.carrier; b.carrier=null; b.hidden=false; if(!u) return; u.haul=null; if(!u.dead){ u.claimMode='guard'; u.order=null; u.path=null; } }
 /* ---- room at the hive and the hypha's pull (Dec 2026) ----
    A body brought home is laid on its own spot by the hive (bodySpot): at least BODY_SPACE.gap tiles from every other body there,
@@ -651,9 +651,9 @@ function updateBodies(dt){ const B=SQUAD.body;
     if(G.side==='swarm'&&G.swarm.cfg.manualHaul&&!b.ordered) continue;   /* swarm.manualHaul (the training): a body only goes home once you gave the order (H) */
     /* lying right at the foot of a hive already (a soldier fell next to it), or on the creep of a wall tunnel: the nest takes it at once.
        Anywhere else on the creep it is carried on, up to the hive itself. */
-    if(!b.carrier&&!b.avatarBody){ const h=nearestOf(b,isNest); if(h&&(h.type==='hive'?gapTo(b,h)<TILE*1.2&&!b.pulling&&roomAt(b,h):(creepAt(b.x,b.y)>CREEP.at||dist(b,h)<((h.creepR||2)+1.5)*TILE)&&dist(b,h)<((h.creepR||2)+1.5)*TILE)){ bodyHome(b,h,null); continue; } }
+    if(!b.carrier){ const h=nearestOf(b,isNest); if(h&&(h.type==='hive'?gapTo(b,h)<TILE*1.2&&!b.pulling&&roomAt(b,h):(creepAt(b.x,b.y)>CREEP.at||dist(b,h)<((h.creepR||2)+1.5)*TILE)&&dist(b,h)<((h.creepR||2)+1.5)*TILE)){ bodyHome(b,h,null); continue; } }
     /* on the hypha of a hive, but not by the hive (or no room where it lies): threads drag it slowly to a spot of its own (Dec 2026) */
-    if(!b.carrier&&!b.avatarBody){ const h=pullHive(b); if(h) bodyPull(b,h,dt); else b.pulling=false; if(b.dead||b.home) continue; } else b.pulling=false;
+    if(!b.carrier){ const h=pullHive(b); if(h) bodyPull(b,h,dt); else b.pulling=false; if(b.dead||b.home) continue; } else b.pulling=false;
     /* now and then the body calls the nearest free Swarm units: one to carry it home, a few to guard it */
     b.seekT=(b.seekT||0)-dt; if(b.seekT>0) continue; b.seekT=1;
     if(!nests().length) continue;   /* no nest left to bring it to (Dec 2026): it calls nobody, no guards either */
@@ -668,7 +668,7 @@ function updateBodies(dt){ const B=SQUAD.body;
 function claimThink(u,dt){ const b=u.claim; if(!b) return false;
   if(b.dead||(b.home&&u.claimMode!=='guard')){ u.claim=null; u.claimMode=null; u.haul=null; u.order=null; broodStay(u); return false; }   /* your own brood waits there, it does not go hunting */
   if(u.tunnel) return true;   /* digging through the rock with it */
-  if(!b.avatarBody&&!nests().length){ if(u.haul) dropBody(b); u.claim=null; u.claimMode=null; u.order=null; u.path=null; u.think=0; broodStay(u); return false; }   /* the last nest is gone (Dec 2026): leave the body and go for the soldiers; your own brood waits where it stands */
+  if(!nests().length){ if(u.haul) dropBody(b); u.claim=null; u.claimMode=null; u.order=null; u.path=null; u.think=0; broodStay(u); return false; }   /* the last nest is gone (Dec 2026): leave the body and go for the soldiers; your own brood waits where it stands */
   const d=Math.hypot(u.x-b.x,u.y-b.y), goBody=()=>{ if(!u.order||u.order.type!=='move'||Math.hypot(u.order.x-b.x,u.order.y-b.y)>TILE){ u.order={type:'move',x:b.x,y:b.y}; setPath(u,b.x,b.y); } };
   const fightFor=()=>{ if(!u.order||u.order.type!=='amove'||Math.hypot(u.order.x-b.x,u.order.y-b.y)>TILE){ u.order={type:'amove',x:b.x,y:b.y}; setPath(u,b.x,b.y); } };
   if(u.claimMode==='guard'){   /* stay close and fight whatever comes for it */

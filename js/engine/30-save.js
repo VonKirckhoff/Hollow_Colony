@@ -33,7 +33,7 @@ function encodeGame(){
     if(v instanceof Map) return {__i:id,__map:[...v].map(([k,x])=>[enc(k),enc(x)])};
     if(Array.isArray(v)) return {__i:id,__a:v.map(x=>{ const e=enc(x); return e===undefined?null:e; })};
     const out={__i:id}; for(const k of Object.keys(v)){ if(skip&&skip.has(k)) continue; const e=enc(v[k]); if(e!==undefined) out[k]=e; } return out; };
-  const save={ v:SAVE_VERSION, at:Date.now(), missionId:G.mission.id, mapId:G.mission.map, title:G.mission.title, side:G.side, diffKey:G.diffKey, time:G.time, nextId:NEXT_ID };
+  const save={ v:SAVE_VERSION, at:Date.now(), missionId:G.mission.id, mapId:G.mission.map, title:G.mission.title, side:G.side, diffKey:G.diffKey, rev:G.mission.saveRev||0, time:G.time, nextId:NEXT_ID };
   save.ents=ents.map(e=>enc(e,true,SAVE_SKIP_ENT));
   const g={}; for(const k of Object.keys(G)){ if(SAVE_SKIP_G.has(k)) continue; const e=enc(G[k]); if(e!==undefined) g[k]=e; } save.G=g;
   save.triggers=G.triggers.map(t=>{ const o={}; for(const [k,x] of Object.entries(t)) if(typeof x!=='function'){ const e=enc(x); if(e!==undefined) o[k]=e; } return o; });
@@ -67,6 +67,7 @@ function savedInfo(){ try{ const t=localStorage.getItem(SAVE_KEY); if(!t) return
 function loadGame(){ const save=savedInfo(); if(!save){ toast('No saved game.'); return false; }
   const m=findMission(save); if(!m){ toast('The saved mission no longer exists.'); return false; }
   const keep=ui.diff; ui.diff=save.diffKey; startMission(m); ui.diff=keep;
+  if((save.rev||0)!==(m.saveRev||0)){ toast(`${m.title} was rebuilt since this save, so it starts again.`,true); return true; }   /* mission.saveRev: raised when a mission changes so much that an older save no longer fits (The Graft, Dec 2026) */
   try{ const { ents, g, triggers }=decodeGame(save);
     const cfg=g.swarm&&g.swarm.cfg; for(const [k,v] of Object.entries(g)) G[k]=v;
     if(cfg&&G.mission.swarm){ for(const k of Object.keys(G.mission.swarm)) if(!(k in cfg)) delete G.mission.swarm[k]; Object.assign(G.mission.swarm,cfg); G.swarm.cfg=G.mission.swarm; }

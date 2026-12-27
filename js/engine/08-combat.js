@@ -18,7 +18,7 @@ function fireBlocked(u,t){ const m=G.map, W=m.w, S=membraneTiles(), dx=t.x-u.x, 
 const NEST_PARTS=new Set(['hive','egg','cocoon']);   /* what a squad with u.noNest leaves alone: the nest itself and what lies at its foot */
 function validTarget(u,t,explicit){ return t && !t.dead && !t.calf && !petSafe(t) && !t.invuln && !deadGen(u,t) && !(t.downed&&spareDowned(u)) && !(u.truce&&t.faction===u.truce) && !(u.spare&&t===u.spare) && (explicit||!outLeash(u,t)) && !(t.truce&&t.truce===u.faction) && t.kind!=='crate' && !(t.clickOnly&&u.faction==='swarm'&&!explicit) && !(u.noNest&&NEST_PARTS.has(t.type)&&!explicit) && t.faction!==u.faction && (explicit||hostile(u.faction,t.faction)) && visibleTo(u.faction,t) && !(t.crew&&u.faction==='swarm'&&veiled(t)); }   /* Rogue: the veil (Among Them) */
 /* the Mycelium (except the Matron) leaves a downed soldier alone: it wants the body */
-function spareDowned(u){ return u.faction==='swarm'&&!(u.def&&u.def.boss)&&!u.avatar; }   /* the creature you steer may feed on the fallen */
+function spareDowned(u){ return u.faction==='swarm'&&!(u.def&&u.def.boss); }
 /* the Mycelium wants the escort (Dr. Maas) above all: in a fight it picks her over a soldier up to pull tiles closer, and hunters within hunt tiles of her go for her */
 const SWARM_VIP = { pull:3, hunt:22 };
 /* u.leash {x,y,r} (px): a unit that guards a spot (Needle and Thread's garrison) never picks a target standing further than r from it */
@@ -29,7 +29,7 @@ function findTarget(u,rangeTiles,unitsOnly){
     if(unitsOnly && (e.kind!=='unit'||e.def.passive)) continue;
     if(e.downed&&spareDowned(u)) continue;
     if(deadGen(u,e)) continue;
-    if(e.faction==='wild'&&u.faction==='swarm'&&!u.avatar&&G.swarm.cfg.spareFauna) continue;   /* a mission can leave the grazers to your own creature */   /* the Mycelium wants the body, not a corpse full of holes */
+    if(e.faction==='wild'&&u.faction==='swarm'&&G.swarm.cfg.spareFauna) continue;   /* a mission can leave the grazers alone until you send the brood at them */   /* the Mycelium wants the body, not a corpse full of holes */
     if(outLeash(u,e)) continue;   /* a garrison on a leash only fights what comes near its camp */
     if(e.clickOnly&&u.faction==='swarm') continue;   /* The Graft's Relay Tower: the Brood only goes for it when you send it */
     if(u.noNest&&NEST_PARTS.has(e.type)) continue;   /* The Hollow Choir: a search team on its way into a nest's room holds its fire on the nest (hive, eggs, cocoons) until the circle stands */
@@ -141,7 +141,6 @@ function kill(e,src){
     if(e.faction===G.side){ G.stats.lost++; G.stats.soldiers=(G.stats.soldiers||0)+1; }
     rogueKill(e,src);   /* Rogue: samples, the loyal Corps, a fallen crew member (31-rogue.js) */
     if(e.faction==='corps') obituary(e); if(e.faction==='corps'&&e.def.bio&&e.fallT==null) soldierFalls(e);
-    if(src&&src.avatar) avatarFed(src,e);
     if(src&&src.type==='husk'&&!src.dead&&e.faction==='corps'&&e.kind==='unit') huskScream(src);   /* a Husk screams over its kill */   /* the creature you steer grows by feeding */
     if(G.side==='swarm' && e.faction==='corps' && !e.def.escort){ G.stats.kills++; G.swarm.biomass+=SWARM_PLAY.kill; }   /* playing the Mycelium: every soldier who dies (also one who bleeds out) feeds the brood */
     if(e.faction==='swarm' && e.def.bio!==false) splashAcid(e);

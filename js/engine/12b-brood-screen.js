@@ -23,7 +23,7 @@ const SCREEN = { on:1, behind:1.4, spit:3, gap:0.9, loose:1.6, idle:3, spitFlee:
   shield:{ brute:1, husk:1, bloater:1 } };
 const screenOn=u=>SCREEN.on&&(SCREEN.everywhere||(G.side==='swarm'&&u.mine));
 const isShield=u=>!!SCREEN.shield[u.type];
-const screenHider=u=>!u.dead&&u.kind==='unit'&&u.faction==='swarm'&&!isShield(u)&&!u.avatar&&!u.def.boss&&!u.def.seed&&!u.def.passive;
+const screenHider=u=>!u.dead&&u.kind==='unit'&&u.faction==='swarm'&&!isShield(u)&&!u.def.boss&&!u.def.seed&&!u.def.passive;
 /* an enemy that can fight a creature of the Brood */
 function broodFoe(u,e){ return !e.dead&&e.kind==='unit'&&!e.downed&&!e.hidden&&!e.aboard&&!e.def.passive&&e.def.damage&&e.faction!=='wild'&&hostile(u.faction,e.faction)
   &&!(u.truce&&e.faction===u.truce)&&!(e.truce&&e.truce===u.faction)&&!(e.crew&&veiled(e)); }
@@ -99,7 +99,7 @@ function screenThink(u,dt){ const S=u.screen;
   else goTo(u,x,y,dt,0.8);
   return true; }
 /* a Spitter keeps out of the close fight. true = it is backing off this frame */
-function spitKeep(u,dt){ if(u.def.attack!=='acid'||u.def.boss||u.faction!=='swarm'||!screenOn(u)||u.claim||u.haul||u.avatar) return false;
+function spitKeep(u,dt){ if(u.def.attack!=='acid'||u.def.boss||u.faction!=='swarm'||!screenOn(u)||u.claim||u.haul) return false;
   if(u.order&&u.order.type==='move'&&!u.viaGoal&&(u.mine||u.role!=='wave')){ u.focusOf=null; return false; }   /* your own move order: it goes where you send it */
   spitFocus(u);   /* the same foe as its shield */
   if(u.backP){ const p=u.backP, d=Math.hypot(p.x-u.x,p.y-u.y); u.backT-=dt;

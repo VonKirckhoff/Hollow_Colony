@@ -1,39 +1,10 @@
 'use strict';
-/* ---------- 2x. training missions and playing a single creature ----------
+/* ---------- 2x. training missions ----------
    TUTORIAL (defined in js/content/missions/_missions.js so mission files can use it): tutorial([ step, step, … ]).
      step = { say:'what the instructor says' (shown on a card; the game waits until the player confirms it), obj:'short objective', who:'speaker', mark:point, markLabel:'',
               keys:['A','H'] (command buttons to light up), hl:['#minimap-wrap'] (other parts of the screen to light up),
               setup:g=>{…} (when the step starts), done:g=>bool (checked 4× per second), pause:seconds before the next step }
-     The objective 'tut' shows "Step 3/12: …". Press N to skip a step (training missions only). The card does not pause the game.
-   AVATAR: in a Swarm mission the player can steer one creature through its whole life (G.avatar):
-     a body the hive spits spores on (stage 'spore': the hypha pulls it under) → cocoon (the mound) → Shambler → Husk (a warrior, it never roots).
-     Shambler: grows by staying hidden (no soldier within HUSK.hide tiles for AVATAR.hide seconds). A kill heals it a quarter. Husk: the old nest lays a Seedling (u.graftSeed) for it to guard;
-     the Seedling takes root with F (SWARM_PLAY.seed rules) into the new nest. Moving the selected Seedling, your Husk follows it.
-   AVATAR.seedAgain: seconds before the nest lays a new Seedling when one dies · seedSpare: how many new ones (Normal; Easy +1, Hard −1)
-     · follow: tiles the Husk keeps from the Seedling it follows · guard: tiles round the Seedling where the following Husk takes on a foe */
-const AVATAR = { hide:10, seedAgain:30, seedSpare:2, follow:2.5, guard:5 };
-/* ---- the avatar: one creature you steer through its life ---- */
-function avatarAlive(){ const a=G.avatar; return !!a && !a.dead; }
-function avatarStage(){ const a=G.avatar; if(!a||a.dead) return 'dead'; if(a.kind==='body') return 'spore'; if(a.type==='cocoon') return 'cocoon';
-  if(a.type==='hive') return 'hive'; return ['shambler','husk'][a.stage||0]; }
-function setAvatar(e){ G.avatar=e; e.avatar=true; if(e.kind==='unit'){ selectEntities([e],false); G.following=true; } G.selDirty=true; }
-/* growing up when you steer it: the Shambler has to stay hidden */
-function avatarReady(u,dt){
-  if(u.stage===0){ const n=nearestOf(u,e=>e.faction==='corps'&&e.kind==='unit'&&!e.downed);
-    if(n&&dist(u,n)<HUSK.hide*TILE){ if((u.hidden2||0)>0.5&&isVisible(u)) toast('Seen! Get away from them.',true); u.hidden2=0; } else u.hidden2=(u.hidden2||0)+dt;
-    return u.hidden2>=AVATAR.hide; }
-  return false; }
-function avatarFed(src,e){ if(!src||!src.avatar) return; src.hp=Math.min(src.maxHp,src.hp+src.maxHp*0.25);
-  G.fx.push({k:'text',x:src.x,y:src.y-26,t:1,max:1,txt:'FED',col:'#a6ff4a'}); G.selDirty=true; }
-/* your own creature's buttons (Take root, Find me). They sit in the Orders row and, in a mission with a creature of your own
-   (mission.avatar), stay there the whole mission, greyed out when they do nothing, so no button ever shifts (Nov 2026). */
-function avatarButtons(){ const u=G.avatar, out=[], sd=graftSeedling(), fixed=!!(G.mission&&G.mission.avatar);
-  if(sd||fixed){ const sel=!!sd&&G.sel.includes(sd)&&sd.rootT==null, SD=SWARM_PLAY.seed;
-    out.push({row:'Orders',key:'F',glyph:'✣',off:!sel,tip:`Take root|${!sd?'There is no Seedling yet. ':sd.rootT!=null?'The Seedling is digging in. Guard it. ':sel?'':'Select the Seedling first. '}The Seedling digs in where it stands and grows into your nest in ${SD.root} s: open ground, at least ${SD.clear} tiles from the Lunar Corps and ${SD.gap} from any other nest. It cannot move while it roots.`,act:()=>{ if(sd&&G.sel.includes(sd)&&sd.rootT==null) seedRoot(sd); }}); }
-  const on=avatarAlive()&&u.kind==='unit';
-  if(on||fixed) out.push({row:'Orders',key:'X',glyph:'◎',off:!on,tip:`Find me|${on?'':'Your creature is not out walking right now. '}Centre the camera on your creature.`,act:()=>{ if(avatarAlive()&&G.avatar.kind==='unit'){ centerOn(G.avatar.x,G.avatar.y); G.following=true; } }});
-  return out; }
-
+     The objective 'tut' shows "Step 3/12: …". Press N to skip a step (training missions only). The card does not pause the game. */
 /* ---- the training card: it stays on screen until you close it (Enter or the button), but the game keeps running,
    so you can try things out while you read. ◀ ▶ page through the earlier steps; "Practice again" runs that step once more.
    Closed, a "Tips" tab at the top brings it back. ---- */

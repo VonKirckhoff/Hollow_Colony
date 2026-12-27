@@ -40,7 +40,7 @@ function broodUnlocked(type){ const at=(G.swarm.unlockAt||{})[type] ?? (G.swarm.
 function nestHive(){ const s=G.sel.find(e=>!e.dead&&e.type==='hive'); if(s) return s; const r=G.swarm.rally; const hs=hives(); if(!hs.length) return null; return r?hs.reduce((a,b)=>dist(a,r)<=dist(b,r)?a:b):hs[0]; }
 /* your own brood that has done its job (a body brought home, a guard duty over, a fight won) waits where it is, as brood:
    it never goes hunting across the map by itself. A new gathering point (G, right-click, a team's point) calls it away again. */
-function broodStay(u,at){ if(!u||u.dead||G.side!=='swarm'||!u.mine||u.avatar||u.def.boss||u.def.seed) return false;
+function broodStay(u,at){ if(!u||u.dead||G.side!=='swarm'||!u.mine||u.def.boss||u.def.seed) return false;
   const p=at||{x:u.x,y:u.y}; u.role='brood'; u.post={x:p.x,y:p.y}; u.order=null; u.target=null; u.path=null; u.waveDelay=0; u.waveGoal=null; u.viaGoal=null; G.selDirty=true; return true; }
 /* waiting brood stays near the gathering point and fights whatever comes close */
 function broodThink(u){ if(u.rootT!=null) return;   /* a Seedling taking root stays put */ const r=u.post||G.swarm.rally||u.guardAt; if(!r) return; if(u.order&&u.order.type==='move') return;   /* walking to where you sent it */
@@ -112,12 +112,9 @@ function updateTunnels(dt){ for(const u of G.ents){ if(u.dead||!u.tunnel) contin
 function selSwarm(){ return G.sel.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&!e.def.boss); }
 function freeFromJobs(u){ if(u.haul) dropBody(u.haul); if(u.def.seed&&u.rootT!=null){ u.rootT=null; u.site=null; } u.claim=null; u.claimMode=null; u.waveDelay=0; u.viaGoal=null; u.screen=null; u.pack=null; u.backP=null; u.focusOf=null; }
 /* right-click: with swarm units selected they go there (or attack what you clicked) and wait there; otherwise it sets the gathering point */
-function swarmRight(x,y){ let us=selSwarm(); if(!us.length&&avatarAlive()&&G.avatar.kind==='unit') us=[G.avatar];   /* your own creature listens even when nothing is selected */
+function swarmRight(x,y){ let us=selSwarm();
   if(!us.length){ setRally(x,y); return; }
   const t=entityAt(x,y,e=>e.faction==='corps'&&e.kind!=='crate'||e.faction==='wild'||isVolatile(e));
-  /* the creature you steer simply goes where you click, or attacks what you click */
-  for(const u of us.filter(u=>u.avatar)){ if(u.rootT!=null||u.latched) continue; if(t){ u.target=t; u.order={type:'attack',target:t}; u.path=null; } else { u.target=null; u.order={type:'move',x,y}; setPath(u,x,y); } }
-  if(us.some(u=>u.avatar)){ G.following=true; G.pings.push({x,y,t:0,col:'#c38bff'}); SFX.play('squelch'); } us=us.filter(u=>!u.avatar); if(!us.length) return;
   /* a body under the click (Dec 2026, the drag cursor): the nearest free creature drags it home, the rest go there and wait */
   const bd=!t&&curBody(x,y), free=bd?us.filter(u=>!u.haul&&!u.def.seed):[];
   if(bd&&free.length){ const c=free.reduce((a,u)=>dist(u,bd)<dist(a,bd)?u:a); freeFromJobs(c); bd.ordered=true; c.claim=bd; c.claimMode='haul'; c.target=null; c.order=null;
@@ -129,9 +126,9 @@ function swarmRight(x,y){ let us=selSwarm(); if(!us.length&&avatarAlive()&&G.ava
   SFX.play('squelch'); G.pings.push({x,y,t:0,col:'#c38bff'}); G.selDirty=true; startFollow(); }   /* the camera follows the squad you steer */
 /* H: your selection goes out to fetch the bodies lying in the field; with nothing selected, the waiting brood,
    and if none is waiting, your brood out in the field (first the ones without a fight, then the ones still fighting) */
-function idleBrood(){ return G.ents.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&!e.avatar&&!e.def.boss&&!e.def.seed&&(e.role==='brood'||(e.role==='wave'&&e.mine))&&!e.target&&!e.claim&&!e.haul); }
-function fieldBrood(){ return G.ents.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&e.mine&&!e.avatar&&e.role==='wave'&&!e.claim&&!e.haul); }
-function swarmHarvest(){ const us=(selSwarm().length?selSwarm():myBrood().filter(u=>!u.claim).length?myBrood():idleBrood().length?idleBrood():fieldBrood()).filter(u=>!u.haul&&!u.def.seed&&!u.avatar);   /* a Seedling or your own creature carries no bodies */   /* last resort: your brood still fighting out there */ const bodies=G.ents.filter(b=>!b.dead&&b.kind==='body'&&!b.home&&!b.carrier);
+function idleBrood(){ return G.ents.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&!e.def.boss&&!e.def.seed&&(e.role==='brood'||(e.role==='wave'&&e.mine))&&!e.target&&!e.claim&&!e.haul); }
+function fieldBrood(){ return G.ents.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&e.mine&&e.role==='wave'&&!e.claim&&!e.haul); }
+function swarmHarvest(){ const us=(selSwarm().length?selSwarm():myBrood().filter(u=>!u.claim).length?myBrood():idleBrood().length?idleBrood():fieldBrood()).filter(u=>!u.haul&&!u.def.seed);   /* a Seedling carries no bodies */   /* last resort: your brood still fighting out there */ const bodies=G.ents.filter(b=>!b.dead&&b.kind==='body'&&!b.home&&!b.carrier);
   if(!bodies.length){ toast('No fallen to bring home right now.',true); return; } if(!nests().length){ toast('No hive left to bring them to.'); return; } if(!us.length){ toast('Nobody is free to fetch them.'); return; }
   /* nearest first (Dec 2026): of all free creatures and open bodies, the closest pair is matched first, then the next closest …
      so a creature by a hive takes the body lying by that hive, not the first one in the list across the map */
@@ -170,7 +167,7 @@ function burrowAt(x,y){ const B=SWARM_PLAY.burrow; ui.burrow=false; cv.classList
     for(let j=0;j<6;j++) G.fx.push({k:'ember',x:u.x+rand(-10,10),y:u.y+rand(-4,6),vx:rand(-50,50),vy:rand(-80,-20),t:0.7,max:0.7,col:'#8a7a6a'}); });
   addDecal(x,y,22,'rgba(30,26,22,.6)'); SFX.play('land',x,y); G.swarm.rally={x,y}; G.pings.push({x,y,t:0,col:'#c38bff'}); }
 /* the command card while playing the Mycelium */
-function swarmButtons(){ const out=avatarButtons(), S=G.swarm, used=broodUsed(), cap=broodCap();
+function swarmButtons(){ const out=graftButtons(), S=G.swarm, used=broodUsed(), cap=broodCap();
   const P=SWARM_PLAY.batch, nest=nestHive();
   for(const t of SWARM_PLAY.brood.concat(S.cfg.seedling?['seedling']:[])){ const d=UNITS[t], un=broodUnlocked(t);
     out.push({row:'Brood',key:SWARM_PLAY.keys[t],img:iconUrl(t),cost:d.biomass,off:!un||S.biomass<d.biomass||used>=cap,
@@ -189,7 +186,7 @@ function swarmButtons(){ const out=avatarButtons(), S=G.swarm, used=broodUsed(),
   out.push({row:'Orders',key:'A',glyph:'⚔',cost:waiting||'',active:ui.amove,off:!waiting,tip:`Attack|Click a spot or an enemy: ${sel?`the ${sel} you selected go`:`all ${waiting} waiting go (every team from its own gathering point)`} for it. Shift+A: together, so they all arrive at the same time.`,act:e=>{ ui.amoveSync=!!(e&&e.shiftKey); ui.amove=!ui.amove; ui.burrow=false; ui.rallyPick=false; cv.classList.toggle('amove',ui.amove); }});
   out.push({row:'Orders',key:'G',glyph:'⚑',active:ui.rallyPick,tip:'Gather|Click where the brood gathers. Right-click anywhere does the same. With one team selected: that team\'s own gathering point. New brood hatches at the hive nearest to it, or at the hive you selected.',act:()=>{ ui.rallyPick=!ui.rallyPick; ui.amove=false; ui.burrow=false; cv.classList.toggle('amove',ui.rallyPick); }});
   const nb=G.ents.filter(b=>!b.dead&&b.kind==='body'&&!b.home&&!b.carrier).length;
-  out.push({row:'Orders',key:'H',glyph:'⤓',cost:nb||'',off:!nb,tip:`Harvest|${sel?'The units you selected':'The waiting brood'} go out to carry the ${nb} fallen lying in the field home to a hive. One carries, one guards. On the hypha a Grafter from a hive egg turns them.`,act:swarmHarvest});
+  out.push({row:'Orders',key:'H',glyph:'⤓',cost:nb||'',off:!nb,tip:`Harvest|${sel?'The units you selected':'The waiting brood'} go out to carry the ${nb} fallen lying in the field home to a hive. One carries, one guards. On the hypha the hive spits its spores on them.`,act:swarmHarvest});
   const B=SWARM_PLAY.burrow, cd=Math.ceil(B.cooldown-(G.time-S.burrowAt));
   out.push({row:'Orders',key:'B',glyph:'⇣',cost:cd>0?`${cd}s`:B.cost,active:ui.burrow,off:cd>0||S.biomass<B.cost,tip:`Burrow|${B.units.length} of the brood dig up out of the ground where you click, at least ${B.clear} tiles from the Lunar Corps. Costs ${B.cost} biomass, then the ground needs ${B.cooldown} seconds.`,act:()=>{ ui.burrow=!ui.burrow; ui.amove=false; ui.rallyPick=false; cv.classList.toggle('amove',ui.burrow); }});
   return out; }

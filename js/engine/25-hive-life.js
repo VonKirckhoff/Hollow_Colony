@@ -5,13 +5,13 @@
           (per hive or per mission: creep:<tiles>, creep:0 for none). Swarm units standing on it heal `heal` HP/s.
           When the hive dies, the creep withers away. Every Brood shaft has a small patch of its own, `shaft` tiles (Dec 2026; creep:<tiles> on the shaft entry, 0 for none).
    HUSK:  tears out of the mound a body became (see 'turning a body' below) (see the stages below). The Brood's own Husks hatch full grown (skipShambler);
-          a Shambler withdraws from the battle (keeps `hide` tiles from your troops), and the finished Husk is a warrior that hunts. Only the creature you steer in The Graft
-          can take root (`root` seconds) and become a young hive with `hiveHp` of a normal hive's health and `guardMax` guards. */
+          a Shambler withdraws from the battle (it stays on the hypha), and the finished Husk is a warrior that hunts. It never roots: a
+          Seedling does, and becomes a young hive with `hiveHp` of a normal hive's health and `guardMax` guards. */
 const CREEP = { start:2, max:8, shaft:3, grow:150, rise:0.5, fade:0.07, heal:4, at:0.3, every:0.5 };
 /* how the mycel looks (Nov 2026): a network of veins from every nest with green pulses running out through them, tracks where something
    walked over it, and thin threads that creep to the feet of a creature healing on it */
 const MYCEL = { veins:true, branches:7, pulseSpeed:0.45, tracks:true, trackLife:6, healThreads:true };
-const HUSK  = { hiveHp:0.55, guardMax:2, hide:11, skipShambler:true };   /* hide: The Graft, your Shambler counts as hidden with no soldier this many tiles close · skipShambler: a Husk of the Mycelium crawls out of its cocoon full grown (the creature you steer in The Graft is a Shambler first) */
+const HUSK  = { hiveHp:0.55, guardMax:2, skipShambler:true };   /* skipShambler: a Husk of the Mycelium crawls out of its cocoon full grown */
 
 /* ---- creep ---- */
 function creepNoise(x,y){ const n=Math.sin(x*127.1+y*311.7)*43758.5453; return n-Math.floor(n); }
@@ -107,7 +107,7 @@ function paintWallMycel(x,w,s,t,glow){ const T=16, LF=STRUCT.lift, N=structNoise
 /* ---- the Husk: the turning of a fallen soldier ----
    The hive spits spores on the body, the hypha pulls it half under and it becomes a mound (the Cocoon) that beats like a heart,
    faster and faster until it cracks. What crawls out of it is a Husk, full grown (the Twitcher stage was cut in Nov 2026).
-   Only with HUSK.skipShambler off, and always for the creature you steer in The Graft, it is a Shambler first and molts once
+   Only with HUSK.skipShambler off it is a Shambler first and molts once
    (its skin splits; it takes 50% more damage while it does).
      Shambler: upright, half armour, half flesh · Husk: the final form.
    hp/speed/dmg are shares of the Husk's own numbers. */
@@ -116,14 +116,14 @@ const HUSK_STAGES = [
   { name:'Husk',     sprite:'husk',  hp:1,    speed:1,   dmg:1 }
 ];
 const MOLT = { time:1.6, vuln:1.5 };
-/* the stage a molt leads to: the Mycelium's own Husks skip the Shambler (HUSK.skipShambler); the creature you steer does not */
+/* the stage a molt leads to: the Mycelium's own Husks skip the Shambler (HUSK.skipShambler) */
 function nextStage(u){ return Math.min(HUSK_STAGES.length-1,u.stage+1); }
-/* the stage a fresh Husk crawls out of its cocoon in: full grown, or a Shambler (The Graft's creature, or with HUSK.skipShambler off) */
-function firstStage(avatar){ return (HUSK.skipShambler&&!avatar)?HUSK_STAGES.length-1:0; }
+/* the stage a fresh Husk crawls out of its cocoon in: full grown, or a Shambler (with HUSK.skipShambler off) */
+function firstStage(){ return HUSK.skipShambler?HUSK_STAGES.length-1:0; }
 function huskStage(u,i){ const st=HUSK_STAGES[i], f=u.maxHp?u.hp/u.maxHp:1, base=toughHp(u.type)*G.diff.hp;
   u.stage=i; u.sprite=st.sprite; u.stageName=i<HUSK_STAGES.length-1?st.name:null; u.speedMul=st.speed; u.dmgMul=(G.diff.dmg||1)*st.dmg;
   u.maxHp=base*st.hp; u.hp=Math.min(u.maxHp,Math.max(u.maxHp*f,u.maxHp*0.5)); u.stageT=st.time||0; }
-function huskHatched(u,avatar){ u.role='hunt'; const s0=firstStage(avatar); huskStage(u,s0); u.foundT=0; const full=s0===HUSK_STAGES.length-1;
+function huskHatched(u){ u.role='hunt'; const s0=firstStage(); huskStage(u,s0); u.foundT=0; const full=s0===HUSK_STAGES.length-1;
   const vis=isVisible(u); G.fx.push({k:'boom',x:u.x,y:u.y,t:0.6,max:0.6,r:34,col:'#c38bff'}); addDecal(u.x,u.y,18,'rgba(70,30,90,.6)');
   for(let i=0;i<26;i++) G.fx.push({k:'ember',x:u.x+rand(-6,6),y:u.y-6+rand(-6,6),vx:rand(-120,120),vy:rand(-170,-20),t:rand(.5,1.1),max:1.1,col:pick(['#a6ff4a','#c38bff','#7a5a8e','#d23a3a','#eef2f5'])});
   if(vis){ SFX.play('huskborn',u.x,u.y); G.shake=Math.max(G.shake||0,0.3); G.fx.push({k:'text',x:u.x,y:u.y-30,t:1.6,max:1.6,txt:'IT LIVES',col:'#c38bff'}); }
@@ -137,10 +137,10 @@ function huskGrow(u,dt){
       for(let i=0;i<14;i++) G.fx.push({k:'spark',x:u.x,y:u.y-10,vx:rand(-90,90),vy:rand(-120,0),t:0.5,max:0.5,col:pick(['#7a5a8e','#a6ff4a','#5d6f83'])});   /* shed armour and skin */
       const final=u.stage===HUSK_STAGES.length-1;
       if(vis){ SFX.play(final?'huskroar':'crack',u.x,u.y); G.fx.push({k:'text',x:u.x,y:u.y-32,t:1.4,max:1.4,txt:final?'HUSK':HUSK_STAGES[u.stage].name.toUpperCase(),col:final?'#ff5a4f':'#c38bff'}); if(final) G.shake=Math.max(G.shake||0,0.25); }
-      if(final){ u.foundT=0; u.hide=null; if(!u.avatar&&G.side!=='swarm'){ u.role='hunt'; u.guardAt=null; u.order=null; }   /* full grown: it leaves the creep and hunts */
+      if(final){ u.foundT=0; u.hide=null; if(G.side!=='swarm'){ u.role='hunt'; u.guardAt=null; u.order=null; }   /* full grown: it leaves the creep and hunts */
         if(vis&&!G.saidHuskFull){ G.saidHuskFull=true; say('Dr. Maas','It has finished turning. A Husk: it leaves the hypha now, and it is coming for us.','alert'); } } }
     return true; }
-  if(u.stage<HUSK_STAGES.length-1){ const ready=u.avatar?avatarReady(u,dt):(u.stageT-=dt)<=0;   /* the creature you steer grows by feeding and hiding, not by the clock */
+  if(u.stage<HUSK_STAGES.length-1){ const ready=(u.stageT-=dt)<=0;
     if(ready){ u.molt=MOLT.time; if(isVisible(u)) SFX.play('molt',u.x,u.y); return true; } }
   return false; }
 /* drawn on top of the Husk while it molts: it shakes, its skin glows and the next form pushes through */
@@ -183,14 +183,14 @@ function drawHuskCracks(c){ const p=1-c.hatchT/c.hatchMax; if(p<0.55) return; co
 function hiveMax(){ const c=G.swarm.cfg.maxHives; return c!=null?c:Math.max(3,(G.mission.start.hives||[]).length+1); }
 function rooting(){ return G.ents.filter(e=>!e.dead&&e.rootT!=null).length; }
 /* The Husk is a warrior. While it is still turning (a Shambler) it stays on the creep of its hive and only fights what comes there;
-   full grown, it leaves the creep and hunts (role 'hunt', see swarmThink). Only the creature you steer yourself in The Graft takes root (F).
+   full grown, it leaves the creep and hunts (role 'hunt', see swarmThink).
    When a Husk kills a soldier it screams: the soldiers close by flinch (suppressed). Returns true while it is busy (molting). */
 const HUSK_WARRIOR = { stay:true, screamR:3.5, mendAt:0.65, mendDone:0.95, escort:3, escortR:14, escortEvery:12 };   /* mendAt: a Husk that brings a soldier down while below this share of its health goes back to the creep to heal; mendDone: it hunts again from this share.
    escort: a full-grown Husk goes to war with this many Swarm creatures round it (gathered within escortR tiles, the rest hatched from the nest it stands at;
    topped up every escortEvery seconds). */
 function founderThink(u,dt){
   if(huskGrow(u,dt)) return true;
-  if(u.avatar||G.side==='swarm') return false;   /* yours: you decide */
+  if(G.side==='swarm') return false;   /* yours: you decide */
   if(u.stage!=null&&u.stage<HUSK_STAGES.length-1&&HUSK_WARRIOR.stay) return stayOnCreep(u);
   if(!u.mend&&u.type==='husk'&&u.stage===HUSK_STAGES.length-1&&!u.target&&u.hp<u.maxHp*HUSK_WARRIOR.mendAt&&nests().some(h=>(h.creepR||0)>=1)) u.mend=true;   /* hurt and nothing to fight: back to the creep first */
   if(u.mend) return mendThink(u);
@@ -203,7 +203,7 @@ function creepSpot(h,u){ const R=Math.ceil(h.creepR||2), cx=Math.floor(h.x/TILE)
   return best||spawnSpotToward(h,u); }
 /* ---- the Husk's war party ---- */
 function escortsOf(u){ return G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.role==='escort'&&e.leader===u); }
-function escortFree(e){ return e.kind==='unit'&&!e.dead&&e.faction==='swarm'&&!e.def.founder&&!e.def.boss&&!e.claim&&!e.haul&&!e.tunnel&&!e.avatar
+function escortFree(e){ return e.kind==='unit'&&!e.dead&&e.faction==='swarm'&&!e.def.founder&&!e.def.boss&&!e.claim&&!e.haul&&!e.tunnel
   &&(e.role==='guard'||e.role==='hunt'||e.role==='wave'||!e.role||(e.role==='escort'&&(!e.leader||e.leader.dead))); }
 function huskEscort(u,dt){ u.escortT=(u.escortT||0)-dt; if(u.escortT>0) return; u.escortT=HUSK_WARRIOR.escortEvery;
   let need=HUSK_WARRIOR.escort-escortsOf(u).length; if(need<=0) return;
@@ -222,7 +222,7 @@ function huskEscortThink(e){ const L=e.leader;
   const x=L.x+Math.cos(e.slot||0)*1.5*TILE, y=L.y+Math.sin(e.slot||0)*1.5*TILE, ok=walkableP(x,y), tx=ok?x:L.x, ty=ok?y:L.y;
   if(d>=2.6*TILE&&(!e.order||e.order.type!=='amove'||Math.hypot(e.order.x-tx,e.order.y-ty)>TILE)){ e.order={type:'amove',x:tx,y:ty}; setPath(e,tx,ty); } }
 /* a full-grown Husk that is free to hunt (leads a war party) */
-function huskHunter(e){ return e.type==='husk'&&!e.dead&&!e.avatar&&!e.mend&&!(e.molt>0)&&e.stage===HUSK_STAGES.length-1; }
+function huskHunter(e){ return e.type==='husk'&&!e.dead&&!e.mend&&!(e.molt>0)&&e.stage===HUSK_STAGES.length-1; }
 /* a wounded Husk that just made a kill goes back to the creep of the nearest hive, heals there (it only fights what comes right up to it)
    and goes hunting again once it is whole. Returns true while it is mending. */
 function mendThink(u){
@@ -249,7 +249,7 @@ function huskScream(u){ if(!u||u.dead) return; const vis=isVisible(u); u.screamA
   if(vis){ SFX.play('huskroar',u.x,u.y); G.fx.push({k:'text',x:u.x,y:u.y-34,t:1.2,max:1.2,txt:'SCREAM',col:'#ff5a4f'}); G.shake=Math.max(G.shake||0,0.2); }
   for(const e of G.ents) if(!e.dead&&e.kind==='unit'&&e.faction==='corps'&&!e.downed&&dist(e,u)<HUSK_WARRIOR.screamR*TILE) e.suppressT=Math.max(e.suppressT||0,SQUAD.suppress.time);
   /* wounded after its kill: back to the creep to heal first */
-  if(u.type==='husk'&&!u.avatar&&G.side!=='swarm'&&u.stage===HUSK_STAGES.length-1&&!u.mend&&u.hp<u.maxHp*HUSK_WARRIOR.mendAt&&nests().some(h=>(h.creepR||0)>=1)){
+  if(u.type==='husk'&&G.side!=='swarm'&&u.stage===HUSK_STAGES.length-1&&!u.mend&&u.hp<u.maxHp*HUSK_WARRIOR.mendAt&&nests().some(h=>(h.creepR||0)>=1)){
     u.mend=true; u.target=null; u.order=null;
     if(vis){ G.fx.push({k:'text',x:u.x,y:u.y-48,t:1.4,max:1.4,txt:'FALLS BACK',col:'#c38bff'});
       if(!G.saidMend){ G.saidMend=true; say('Dr. Maas','It is going back to the hypha to heal. It will come out again for the next one of us. Do not let it get there!','alert'); } } } }
@@ -257,7 +257,7 @@ function rootHive(u){
   const s=u.site; u.dead=true; if(G.sel.includes(u)){ G.sel=G.sel.filter(x=>x!==u); G.selDirty=true; }
   const h=makeBuilding('hive','swarm',s.x-1,s.y-1,true);
   h.maxHp=BUILDINGS.hive.hp*HUSK.hiveHp*(G.diff.hiveHp||1); h.hp=h.maxHp*0.6; h.spawnT=5; h.cfg={ guardMax:HUSK.guardMax, offshoot:true }; h.offshoot=true; h.creepR=1;
-  G.swarm.founded=(G.swarm.founded||0)+1; if(u.avatar){ h.avatar=true; G.avatar=h; }
+  G.swarm.founded=(G.swarm.founded||0)+1;
   /* nobody may stand inside the new hive */
   for(const e of G.ents){ if(e.dead||e.kind!=='unit') continue; const tx=Math.floor(e.x/TILE), ty=Math.floor(e.y/TILE);
     if(tx>=h.tx&&tx<h.tx+3&&ty>=h.ty&&ty<h.ty+3){ const f=nearestWalkable(tx,ty); if(f){ e.x=(f.x+.5)*TILE; e.y=(f.y+.5)*TILE; e.path=null; } } }
@@ -298,7 +298,6 @@ function bodyTurned(b){ const B=SQUAD.body; b.dead=true;
   const c=makeBuilding('cocoon','swarm',Math.floor(b.x/TILE),Math.floor(b.y/TILE),true); c.x=b.x; c.y=b.y; c.r=10; c.mound=true; c.fauna=b.fauna||undefined; c.face=b.face;
   if(b.fauna){ c.hatchT=c.hatchMax=BUILDINGS.cocoon.hatch; c.hatchType='bloater'; }   /* a grazer becomes a Sporebag */
   else { c.hatchT=c.hatchMax=BUILDINGS.cocoon.hatch*B.huskHatch; c.hatchType='husk'; c.husk=true; }
-  if(b.avatar) setAvatar(c);   /* The Graft: your creature grows in the mound */
   if(isVisible(c)){ SFX.play('squelch',c.x,c.y); G.fx.push({k:'boom',x:c.x,y:c.y,t:0.35,max:0.35,r:18,col:'#c38bff'}); } G.stats.cocoons++;
   if(b.fauna&&isVisible(c)&&!G.saidBloat&&G.side==='corps'){ G.saidBloat=true; say('Dr. Maas','They are turning a grazer. What tears out of that mound will be swollen with acid. Kill it at range.','alert'); }
   else if(!b.fauna&&isVisible(c)&&!G.saidInfect&&G.side==='corps'){ G.saidInfect=true; say('Dr. Maas','The hypha has pulled the body under. Whatever tears out of that mound will not be one of the usual ones. Burn it!','alert'); }
