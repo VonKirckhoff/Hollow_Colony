@@ -8,6 +8,7 @@
    swarm:     AI tuning (see "Moeilijkheid aanpassen" in the README). waves:null means no attack waves.
               biomass, rate, guardMax, guardEvery, hiveRage, aggro, aggroBrood, aggroCooldown, brood, guards:[types], creep (tiles of fungus), husks (max new hives),
               waves:{ first, every, budget, growth, types:[types] }, unlock:{ type:seconds }, burrows
+   start.shafts: Brood shafts, { x, y, wall:'n'|'s'|'e'|'w', creep (tiles of hypha, CREEP.shaft if left out, 0 = none), creepLate:true (hypha only once every hive is gone), under, exit }
    start.hives: map points, or { at:'a', hp, guardMax, guardEvery, guards, aggro, aggroBrood, aggroCooldown, brood, rage, creep } per hive
    dark:      optional { sight }: the mission plays in the dark (sight × sight; running generators give light)
    start.beacons: true = start.uplinks are beacons an Engineer sets up and the Brood tears down (10b-beacons.js); morse: their message (letters)

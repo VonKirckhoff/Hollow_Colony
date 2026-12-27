@@ -22,8 +22,9 @@ function heirTakeover(){ for(const s of shafts()){ if(s.heir||s.heirOf==null) co
       G.pings.push({x:o.x,y:o.y,t:0,col:'#a6ff4a'}); if(isVisible(o)||G.seen[Math.floor(o.y/TILE)*G.map.w+Math.floor(o.x/TILE)]) SFX.play('hatch',o.x,o.y); }
     if(G.side==='corps'&&s.under){ say('Sgt. Kessler',G.saidUnder?'Another tunnel open under a burnt hive. Only that charge will shut it.':'The hive is ash, but there is a tunnel under it. They will keep coming up out of that hole until the charge brings the roof down on it.','alert'); G.saidUnder=true; continue; }
     if(G.side==='corps') say(G.mission.rogue?'Capt. Kerckhoffs':'Sgt. Kessler',G.saidHeir?'Another one. That shaft has taken over from the hive we burnt.':'The hive is ash, but listen: they are coming up the old mine shaft behind it now. Same numbers as before.','alert'); G.saidHeir=true; } }
-/* nests: everything with creep the Mycelium brings its dead home to and where Husks heal: hives, and shafts with creep of their own (shaft entry creep:<tiles>) */
-function isNest(e){ return !e.dead&&(e.type==='hive'||(e.type==='shaft'&&e.cfg&&e.cfg.creep>0)); }
+/* nests: everything with creep the Mycelium brings its dead home to and where Husks heal: hives, and shafts with creep of their own (every shaft since Dec 2026, CREEP.shaft).
+   Not yet: a tunnel under a living hive (under:true, the hive is the nest there) and a creepLate shaft while any hive lives. */
+function isNest(e){ return !e.dead&&(e.type==='hive'||(e.type==='shaft'&&!e.exit&&!!e.cfg&&e.cfg.creep>0&&!(e.under&&!e.heir)&&!(e.creepLate&&hives().length))); }
 function nests(){ return G.ents.filter(isNest); }
 /* Waves: they grow for the first few waves and then stop growing, they shrink as you burn hives, and the Mycelium never
    fields more than a set number of creatures at once (a wave that would go over waits).

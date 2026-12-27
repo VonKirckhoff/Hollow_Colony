@@ -132,7 +132,7 @@ function swarmRight(x,y){ let us=selSwarm(); if(!us.length&&avatarAlive()&&G.ava
 function idleBrood(){ return G.ents.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&!e.avatar&&!e.def.boss&&!e.def.seed&&(e.role==='brood'||(e.role==='wave'&&e.mine))&&!e.target&&!e.claim&&!e.haul); }
 function fieldBrood(){ return G.ents.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&e.mine&&!e.avatar&&e.role==='wave'&&!e.claim&&!e.haul); }
 function swarmHarvest(){ const us=(selSwarm().length?selSwarm():myBrood().filter(u=>!u.claim).length?myBrood():idleBrood().length?idleBrood():fieldBrood()).filter(u=>!u.haul&&!u.def.seed&&!u.avatar);   /* a Seedling or your own creature carries no bodies */   /* last resort: your brood still fighting out there */ const bodies=G.ents.filter(b=>!b.dead&&b.kind==='body'&&!b.home&&!b.carrier);
-  if(!bodies.length){ toast('No fallen to bring home right now.',true); return; } if(!us.length){ toast('Nobody is free to fetch them.'); return; }
+  if(!bodies.length){ toast('No fallen to bring home right now.',true); return; } if(!nests().length){ toast('No hive left to bring them to.'); return; } if(!us.length){ toast('Nobody is free to fetch them.'); return; }
   /* nearest first (Dec 2026): of all free creatures and open bodies, the closest pair is matched first, then the next closest …
      so a creature by a hive takes the body lying by that hive, not the first one in the list across the map */
   let n=0; const open=bodies.slice();

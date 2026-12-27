@@ -3,11 +3,11 @@
    CREEP: a living carpet grows out from every hive, from `start` tiles to `max` tiles over `grow` seconds; nests that stand there when a
           mission begins start fully grown (G.creepReady), only nests that come later grow
           (per hive or per mission: creep:<tiles>, creep:0 for none). Swarm units standing on it heal `heal` HP/s.
-          When the hive dies, the creep withers away.
+          When the hive dies, the creep withers away. Every Brood shaft has a small patch of its own, `shaft` tiles (Dec 2026; creep:<tiles> on the shaft entry, 0 for none).
    HUSK:  tears out of the mound a body became (see 'turning a body' below) (see the stages below). The Brood's own Husks hatch full grown (skipShambler);
           a Shambler withdraws from the battle (keeps `hide` tiles from your troops), and the finished Husk is a warrior that hunts. Only the creature you steer in The Graft
           can take root (`root` seconds) and become a young hive with `hiveHp` of a normal hive's health and `guardMax` guards. */
-const CREEP = { start:2, max:8, grow:150, rise:0.5, fade:0.07, heal:4, at:0.3, every:0.5 };
+const CREEP = { start:2, max:8, shaft:3, grow:150, rise:0.5, fade:0.07, heal:4, at:0.3, every:0.5 };
 /* how the mycel looks (Nov 2026): a network of veins from every nest with green pulses running out through them, tracks where something
    walked over it, and thin threads that creep to the feet of a creature healing on it */
 const MYCEL = { veins:true, branches:7, pulseSpeed:0.45, tracks:true, trackLife:6, healThreads:true };
@@ -291,7 +291,7 @@ function sporeLanded(s){ const b=s.body; if(!b) return; b.spitting=false; if(b.d
   addDecal(b.x,b.y,11,'rgba(110,200,40,.35)');
   for(let i=0;i<14;i++) G.fx.push({k:'spark',x:b.x+rand(-6,6),y:b.y-4,vx:rand(-50,50),vy:rand(-60,-5),t:0.7,max:0.7,col:pick(['#a6ff4a','#cfe8a8','#c38bff'])});
   if(isVisible(b)){ SFX.play('splat',b.x,b.y);
-    if(G.side==='corps'&&!G.saidSpit){ G.saidSpit=true; say('Dr. Maas','The hive just spat on that body. The hypha is going to pull it under. Burn it, now!','alert'); } } }
+    if(G.side==='corps'&&!G.saidSpit){ G.saidSpit=true; say('Dr. Maas',(b.home.type==='shaft'?'The shaft':'The hive')+' just spat on that body. The hypha is going to pull it under. Burn it, now!','alert'); } } }
 /* the body has gone under: a Cocoon, the mound, takes its place (a grazer's carcass gives a Sporebag) */
 function bodyTurned(b){ const B=SQUAD.body; b.dead=true;
   for(const e of G.ents) if(e.claim===b){ e.claim=null; e.claimMode=null; e.order=null; }

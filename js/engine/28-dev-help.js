@@ -1059,6 +1059,7 @@ const DEV_HELP = {
   /* creep */
   'CREEP|start':'Tiles of hypha around a nest that appears during a mission (nests there at the start begin fully grown).',
   'CREEP|max':'Tiles the hypha grows to.',
+  'CREEP|shaft':'Tiles of hypha round every Brood shaft, unless the mission gives that shaft its own size (creep; 0 = none). A shaft with hypha is a nest: bodies are dragged there and turned. Counts from the next start of a mission.',
   'CREEP|grow':'Seconds the hypha of a new nest takes to grow from start to max.',
   'CREEP|rise':'How fast a hypha tile fills in (per second).',
   'CREEP|fade':'How fast hypha withers away after its hive dies (per second).',
