@@ -15,7 +15,7 @@ START=HEAD+'''
   ok(n('drone')===4&&n('spitter')===2&&n('husk')===1&&us.length===7,'4 Scuttlers, 2 Spitters, 1 Husk, all yours'); const hk=us.find(u=>u.type==='husk');
   ok(hk.stage===HUSK_STAGES.length-1&&!hk.stageName,'the Husk is full grown'); ok(broodCap()===10&&broodUsed()===7,'brood 7/10');
   ok(!G.ents.some(e=>e.kind==='body')&&!graftSeedling(),'no body and no Seedling yet'); ok(obj('feed').state==='active'&&/0\\/3/.test(obj('feed').text)&&!obj('seed').id,'first objective: '+obj('feed').text);
-  ok(graftGarrison().length===14,'fourteen at the station'); ok(!swarmButtons().some(b=>b.key==='X'),'no Find me button'); ok(swarmButtons().find(b=>b.key==='F').off,'Take root greyed out');
+  ok(graftGarrison().length===18,'eighteen at the station'); ok(!swarmButtons().some(b=>b.key==='X'),'no Find me button'); ok(swarmButtons().find(b=>b.key==='F').off,'Take root greyed out');
   selectEntities(us,false); const p0=us.map(u=>u.x); swarmRight(30*TILE,11*TILE); step(5); ok(us.filter((u,i)=>u.x>p0[i]+2*TILE).length>=6,'a right-click moves the whole group');
 '''+TAIL
 FEED=HEAD+'''
@@ -44,7 +44,7 @@ LAST=HEAD+''' step(1); calm(); kill(graftRelay(),null); step(1); for(const l of 
 SEARCH=HEAD+'''
   step(6); calm(); for(const u of corps()) if(u.graftPost==='tunnel') u.dead=true; for(const u of G.ents) if(u.mine) u.dead=true;
   step(GRAFT_SEARCH.after+2); const lz=G.ents.find(e=>e.type==='lz'); ok(lz.flight&&lz.flight.cargo.length===3,'patrol dead: a search party of three on its way');
-  for(let i=0;i<30*80&&!corps().some(u=>u.graftPost==='tunnel');i++) __hc.update(1/30); step(1); const p=corps().filter(u=>u.graftPost==='tunnel'); ok(p.length===3&&graftGarrison().length===14,'three searchers, the garrison still fourteen');
+  for(let i=0;i<30*80&&!corps().some(u=>u.graftPost==='tunnel');i++) __hc.update(1/30); step(1); const p=corps().filter(u=>u.graftPost==='tunnel'); ok(p.length===3&&graftGarrison().length===18,'three searchers, the garrison still eighteen');
   let north=false,hurt=false; for(let i=0;i<30*70&&!north;i++){ __hc.update(1/30); north=p.some(u=>u.y<18*TILE); if(p.some(u=>u.y<20*TILE&&!u.invuln)) hurt=true; } ok(north&&hurt,'they walk up the tunnel, without their shield');
 '''+TAIL
 RAID=HEAD+'''
@@ -56,6 +56,8 @@ APART=HEAD+'''
   for(const u of corps()) u.hp=u.maxHp=1e5; const b=[]; for(let i=0;i<6;i++){ const d=makeUnit('drone','swarm',N[0].x+i*14-40,N[0].y-3*TILE); d.role='wave'; d.mine=true; d.hp=d.maxHp=1e6; b.push(d); } step(10);
   ok(N.some(u=>u.target||u.hitAt!=null)&&S.every(u=>!u.target)&&far(S,s0)<1.5,'squad north under attack: squad south stays put ('+far(S,s0).toFixed(1)+' tiles)'); for(const d of b) d.dead=true; step(12);
   const n1=N.map(at); for(const u of S){ u.hitAt=G.time; } const d=makeUnit('drone','swarm',S[0].x,S[0].y+3*TILE); d.hp=d.maxHp=1e6; for(const u of S) u.hitBy=d; step(3); ok(N.every(u=>u.target!==d),'squad south under attack: squad north stays put'); ok(S.some(u=>u.target===d),'(squad south itself fights it)'); d.dead=true;
+  const e=makeUnit('drone','swarm',44.5*TILE,37.5*TILE); e.hp=e.maxHp=1e6; e.role='brood'; e.post={x:e.x,y:e.y}; step(3); ok(S.some(u=>u.target===e),'brood that strays south of squad north is seen by squad south'); e.dead=true;
+  const gun=G.ents.find(b=>!b.dead&&b.type==='sentry'); ok(gun&&gun.built&&gun.ty<32&&gun.graftSq==='north','a Sentry Gun at the tunnel mouth');
   const m=N.find(u=>u.def.heal); ok(m.ownSquad&&S.find(u=>u.def.heal).ownSquad,'each Medic looks after his own squad');
 '''+TAIL
 SAVE=HEAD+'''
@@ -64,11 +66,11 @@ SAVE=HEAD+'''
 '''+TAIL
 RELAY='''()=>{ const G=__hc.G, V=G.vars, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); }; try{
   GRAFT_SEED.bodies=99; for(const u of G.ents) if(u.mine||isGrazer(u)) u.dead=true; step(1); for(const u of G.ents) if(u.mine) u.dead=true; const r=graftRelay(); ok(!!r&&r.clickOnly&&r.ty<12,'a Relay Tower in the north cavern ('+(r&&r.tx)+','+(r&&r.ty)+')');
-  ok(graftGarrison().length===14&&G.ents.filter(e=>!e.dead&&e.faction==='corps'&&e.graftPost==='tunnel').length===3,'fourteen in the garrison, three in the tunnel');
+  ok(graftGarrison().length===18&&G.ents.filter(e=>!e.dead&&e.faction==='corps'&&e.graftPost==='tunnel').length===3,'eighteen in the garrison, three in the tunnel');
   ok(!!G.ents.find(e=>!e.dead&&e.type==='lz'),'a Landing Zone at the station');
   for(const k of GRAFT_SQ){ const q=graftSquad(k), f=q[0].formation, p=graftSpot(k), c=t=>q.filter(u=>u.type===t).length, m=q.find(u=>u.def.heal), xs=q.map(u=>u.x), ft=q.filter(u=>!u.def.heal);
-    ok(q.length===7&&c('trooper')===4&&c('gunner')===2&&c('medic')===1,k+': 4 Troopers, 2 Gunners, 1 Medic'); ok(f.shape===(k==='north'?'line':'wedge')&&q.every(u=>u.formation===f&&Math.hypot(u.x-p.x,u.y-p.y)<5*TILE),k+': '+f.shape+' on its spot');
-    if(k==='north') ok(Math.max(...ft.map(u=>u.y))-Math.min(...ft.map(u=>u.y))<TILE&&m.y>ft[0].y,'a straight line facing the tunnel, the Medic behind it'); else { const top=ft.reduce((a,u)=>u.y<a.y?u:a); ok(ft.filter(u=>Math.abs(u.x-top.x)>2*TILE).every(u=>u.y>top.y+TILE),'the point of the V to the north'); } ok(q.every(u=>walkableT(Math.floor(u.x/TILE),Math.floor(u.y/TILE))),k+': all on free ground'); }
+    ok(q.length===9&&c('trooper')===6&&c('gunner')===2&&c('medic')===1,k+': 6 Troopers, 2 Gunners, 1 Medic'); ok(f.shape===(k==='north'?'line':'wedge')&&q.every(u=>u.formation===f&&Math.hypot(u.x-p.x,u.y-p.y)<5*TILE),k+': '+f.shape+' on its spot');
+    if(k==='north') ok(Math.max(...ft.map(u=>u.y))-Math.min(...ft.map(u=>u.y))<TILE&&m.y>ft[0].y,'a straight line facing the tunnel, the Medic behind it'); else { const top=ft.reduce((a,u)=>u.y<a.y?u:a); ok(ft.filter(u=>Math.abs(u.x-top.x)>2*TILE).every(u=>u.y>top.y+TILE),'the point of the V to the north'); const L=ft.filter(u=>u.x<top.x-4).length, R=ft.filter(u=>u.x>top.x+4).length, gap=Math.min(...q.flatMap((u,i)=>q.slice(i+1).map(v=>dist(u,v))))/TILE; ok(Math.abs(L-R)<=1&&gap>0.8,'the whole V fits: '+L+' left, '+R+' right, '+gap.toFixed(2)+' tiles apart'); } ok(q.every(u=>walkableT(Math.floor(u.x/TILE),Math.floor(u.y/TILE))),k+': all on free ground'); }
   /* the brood leaves the tower alone until you send it */
   const ds=[]; for(let i=0;i<3;i++){ const d=makeUnit('drone','swarm',r.x+30+i*10,r.y+40); d.role='brood'; d.mine=true; d.post={x:d.x,y:d.y}; ds.push(d); }
   const hp0=r.hp; step(6); ok(r.hp===hp0&&!ds.some(d=>d.target===r),'brood next to the tower leaves it alone');
@@ -91,9 +93,9 @@ RELAY='''()=>{ const G=__hc.G, V=G.vars, out=[], ok=(c,m)=>out.push((c?'OK   ':'
   ok(!lz.flight,'two lost: no ship yet (never in ones and twos)');
   tr=graftGarrison().filter(u=>u.type==='trooper'&&!u.invuln).slice(0,2); for(const u of tr) kill(u,null); step(1);
   ok(lz.flight&&lz.flight.cargo.length===4,'four lost: a ship with four is on its way');
-  const before=new Set(G.ents); for(let i=0;i<30*(GRAFT_CORPS.call+25)&&graftGarrison().length<14;i++) __hc.update(1/30); step(1);
-  const nw=graftGarrison().filter(u=>!before.has(u)); ok(graftGarrison().length===14&&nw.length===4,'they land and join the garrison ('+graftGarrison().length+')');
-  step(15); ok(GRAFT_SQ.every(k=>graftSquad(k).length===7&&graftSquad(k).every(u=>u.formation&&u.formation.graft===k)),'the replacements take their place in the squad that missed them');
+  const before=new Set(G.ents); for(let i=0;i<30*(GRAFT_CORPS.call+25)&&graftGarrison().length<18;i++) __hc.update(1/30); step(1);
+  const nw=graftGarrison().filter(u=>!before.has(u)); ok(graftGarrison().length===18&&nw.length===4,'they land and join the garrison ('+graftGarrison().length+')');
+  step(15); ok(GRAFT_SQ.every(k=>graftSquad(k).length===9&&graftSquad(k).every(u=>u.formation&&u.formation.graft===k)),'the replacements take their place in the squad that missed them');
   { const u=nw[0], h=u.hp; damage(u,50,null); ok(u.invuln&&u.hp===h,'off the ship: they cannot be hurt'); step(GRAFT_CORPS.safe+1); damage(u,10,null); ok(!u.invuln&&u.hp<h,'after '+GRAFT_CORPS.safe+' s they can'); }
   /* a dead patrol: a search party, not part of the garrison (case SEARCH); switched off here */
   V.searchNeed=0; V.seedPhase=true;

@@ -6,9 +6,9 @@
    A Seedling that dies is laid again after GRAFT_SEED.again s (graftSeedSpare times). The last one dead, or every nest ash, is the mission lost.
    To win, the Seedling must root AND every soldier on the map must be dead (objective 'purge').
    Once the Seedling is out the brood limit grows (GRAFT_BROOD) and a team from the station marches on the nest (GRAFT_RAID, V.hunters).
-   The doors are open; the Lunar Corps holds the station with a garrison of fourteen (u.graftPost 'station')
-   in two squads that never come to each other's aid, nor to the patrol's (u.graftSq, Dec 2026): 'north' in a line at the platform's north edge, before the tunnel mouth, 'south' in a V south
-   of the platform. The three in the tunnel
+   The doors are open; the Lunar Corps holds the station with a garrison of eighteen (u.graftPost 'station')
+   in two squads of nine that never come to each other's aid, nor to the patrol's (u.graftSq, Dec 2026): 'north' in a line at the platform's north edge, before the tunnel mouth, 'south' in a V at the platform's
+   south end, close enough to see (and fight) brood that strays far south in the fight for the north side. The three in the tunnel
    (graftPost 'tunnel') walk the patrol. Once they are dead Varga flies in a search party (GRAFT_SEARCH) that takes over their round,
    again and again until the Seedling is out, so there are always bodies to be had.
    Nov 2026: a Relay Tower on the pad in the north cavern. While it stands, every soldier the garrison loses is flown in again
@@ -29,12 +29,12 @@ const GRAFT_RAID = { trooper:3, gunner:1, delay:60 };   /* delay: seconds after 
 const GRAFT_BROOD = { cap:10, biomass:150, brute:120, rate:1, root:150 };   /* rate: biomass per second of every nest from then on (swarm.rate before that) · root: extra biomass when the Seedling has rooted */
 /* GRAFT_CORPS: squad = who stands in each of the garrison's two squads (kept at full strength while the Relay Tower stands) · call: seconds a ship needs to bring replacements
    · relay: the tower's middle (on the R pad of the north cavern) */
-const GRAFT_CORPS = { squad:{ trooper:4, gunner:2, medic:1 }, call:30, relay:{x:49,y:5}, bulk:4, safe:60, repairTeam:{ engineer:1, trooper:3 }, campR:10 };   /* bulk: a ship only goes once this many are missing · safe: seconds a man off the ship cannot be hurt
+const GRAFT_CORPS = { squad:{ trooper:6, gunner:2, medic:1 }, sentry:{x:44,y:30}, call:30, relay:{x:49,y:5}, bulk:4, safe:60, repairTeam:{ engineer:1, trooper:3 }, campR:10 };   /* bulk: a ship only goes once this many are missing · safe: seconds a man off the ship cannot be hurt
    · campR: the repair team loses that shield as soon as it is this many tiles from the station (point 1): out of the camp it can be hurt */
 /* the garrison's two squads: x, y the tile they stand round, shape their formation · dir: which way they face (radians; −π/2 = north, where the tunnel comes in)
    · join: a replacement within this many tiles of his squad's spot takes his place in its formation */
-const GRAFT_FORM = { dir:-Math.PI/2, join:7, north:{ shape:'line', x:44, y:32 }, south:{ shape:'wedge', x:43, y:48 } };
-const GRAFT_SQ = ['north','south'], graftSpot=k=>({ x:(GRAFT_FORM[k].x+.5)*TILE, y:(GRAFT_FORM[k].y+.5)*TILE });
+const GRAFT_FORM = { dir:-Math.PI/2, join:7, north:{ shape:'line', x:44, y:32 }, south:{ shape:'wedge', x:43.5, y:44 } };
+const GRAFT_SQ = ['north','south'], graftSpot=k=>({ x:(GRAFT_FORM[k].x+.5)*TILE, y:(GRAFT_FORM[k].y+.5)*TILE }), graftTile=k=>({ x:Math.floor(GRAFT_FORM[k].x), y:Math.floor(GRAFT_FORM[k].y) });
 const graftSquad=k=>graftGarrison().filter(u=>u.graftSq===k);
 /* (re)form a squad: the members still on their feet share out its places again, round its spot (now: they stand there at once) */
 function graftFormUp(k,now){ const units=graftSquad(k).filter(u=>!u.downed); if(!units.length) return; const D=GRAFT_FORM[k];
@@ -76,15 +76,15 @@ SWARM_MISSIONS.push(
     id:'swarm-graft', side:'swarm', title:'The Graft', map:'canyons', pipesMended:true, graft:true, saveRev:1,   /* graft: Take root always on the command card */
     summary:'Feed the nest with the fallen, then guard the Seedling that roots a nest of your own.',
     briefing:[
-      'The station is quiet, but not empty. More soft ones came down after Dust, and three of them walk the tunnel. The rest guard the platform in two squads: one in a line before the tunnel mouth, one to the south. Strike one, and the other will not come. None of them may leave the canyons alive.',
+      'The station is quiet, but not empty. More soft ones came down after Dust, and three of them walk the tunnel. The rest guard the platform in two squads: one in a line before the tunnel mouth, with a gun that never sleeps, and one to the south. Strike the first and the other will not come, unless you stray into its sight. None of them may leave the canyons alive.',
       'The western nest is awake, and a small brood waits round it: <b>four Scuttlers, two Spitters and a Husk</b>. All of them are yours. Hatch more (Q, W, E), send them with <b>right-click</b> or attack (A).',
       `The nest is hungry. Bring it <b>${GRAFT_SEED.bodies} fallen soldiers</b>: kill them, and your brood drags them home (H sends it). Start with the three that walk the tunnel. When they stay silent, others will come looking.`,
       'Once it has fed, the nest lays a <b>Seedling</b>. Select it, lead it to a quiet place and press <b>F</b> to take root. It cannot fight, so send brood along. The nest grows stronger then: more brood, and Brutes after a while. But the soft ones will come for the nest. If every nest burns, or the last Seedling dies, the graft has failed.'
     ],
     start:{ camera:'c', rally:{x:20,y:10},
-      units:[ ...GRAFT_SQ.flatMap(k=>Object.entries(GRAFT_CORPS.squad).map(([t,n])=>[t,{x:GRAFT_FORM[k].x,y:GRAFT_FORM[k].y},n])), ['trooper','3',3] ],   /* the two squads of the garrison (seven each), three in the tunnel */
+      units:[ ...GRAFT_SQ.flatMap(k=>Object.entries(GRAFT_CORPS.squad).map(([t,n])=>[t,graftTile(k),n])), ['trooper','3',3] ],   /* the two squads of the garrison (nine each), three in the tunnel */
       swarmUnits:GRAFT_START,   /* your brood (swarmBrood in the first trigger) */
-      buildings:[ ['relay',GRAFT_CORPS.relay] ],
+      buildings:[ ['relay',GRAFT_CORPS.relay], ['sentry',GRAFT_CORPS.sentry] ],   /* the Sentry Gun stands before squad north, at the tunnel mouth; a destroyed one is not replaced */
       hives:[ { at:'c', guardMax:2, guardEvery:20, aggro:5, eggs:3 } ], hiveHp:1.5 },
     landingZone:{ tx:45, ty:37, scripted:true, rally:'1' },   /* replacements walk to the station */
     swarm:{ biomass:60, rate:0.35, guardMax:2, waves:null, cap:10, unlock:{ spitter:0, brute:9999 }, husks:0, spareFauna:true },
@@ -98,14 +98,14 @@ SWARM_MISSIONS.push(
       { when:g=>g.time>0.1, do:g=>{ swarmBrood(); for(const u of G.ents) if(!u.dead&&u.type==='husk') huskStage(u,HUSK_STAGES.length-1); g.vars.hive=hives()[0];
           for(const at of [{x:24,y:11},{x:28,y:13}]) makeBull(g.spawn('grazer',at,3,{faction:'wild'})[2]);
           for(const u of g.corps()){ const k=GRAFT_SQ.find(k=>{ const p=graftSpot(k); return Math.hypot(u.x-p.x,u.y-p.y)<8*TILE; }); if(k){ u.graftPost='station'; u.graftSq=k; if(u.def.heal) u.ownSquad=true; } else u.graftPost=u.graftSq='tunnel'; }
-          for(const b of G.ents) if(!b.dead&&b.type==='relay'&&b.faction==='corps'){ b.graft=true; b.clickOnly=true; }
+          for(const b of G.ents) if(!b.dead&&b.type==='relay'&&b.faction==='corps'){ b.graft=true; b.clickOnly=true; } else if(!b.dead&&b.type==='sentry'&&b.faction==='corps') b.graftSq='north';   /* a hit on the gun calls squad north, not the other */
           for(const k of GRAFT_SQ) graftFormUp(k,true); } },   /* the line and the V, both facing north */
       // a replacement walks to his squad's spot and takes his place in its formation there
       { repeat:true, when:g=>g.time>(g.vars.joinAt||0), do:g=>{ g.vars.joinAt=g.time+1;
           for(const u of graftGarrison()) if(!u.graftSq) graftAssign(u);   /* a save from when the garrison was one squad */
           for(const k of GRAFT_SQ){ const p=graftSpot(k); let fresh=false;
             for(const u of graftSquad(k)){ if(u.downed||(u.formation&&u.formation.graft===k)) continue;
-              if(Math.hypot(u.x-p.x,u.y-p.y)<GRAFT_FORM.join*TILE) fresh=true; else if(!u.target&&(!u.order||u.order.type==='hold')) g.orderCorps([u],{x:GRAFT_FORM[k].x,y:GRAFT_FORM[k].y},'amove'); }
+              if(Math.hypot(u.x-p.x,u.y-p.y)<GRAFT_FORM.join*TILE) fresh=true; else if(!u.target&&(!u.order||u.order.type==='hold')) g.orderCorps([u],graftTile(k),'amove'); }
             if(fresh) graftFormUp(k); } } },
       // whoever comes off a ship: the repair team first (by kind), then the search party, the rest joins the garrison; none of them can be hurt for a while
       { repeat:true, when:g=>g.time>0.5, do:g=>{ const V=g.vars, rp=V.repairNeed||{}, team=[], look=[];

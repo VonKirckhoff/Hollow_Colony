@@ -1145,6 +1145,7 @@ const DEV_HELP = {
   'GRAFT_CORPS|squad.trooper':'The Graft: Troopers in each of the garrison\'s two squads; while the Relay Tower stands, replacements keep them at this many. Next start.',
   'GRAFT_CORPS|squad.gunner':'The Graft: Gunners in each of the two squads.',
   'GRAFT_CORPS|squad.medic':'The Graft: Medics in each of the two squads.',
+  'GRAFT_CORPS|sentry.x':'The Graft: where the Sentry Gun at the tunnel mouth stands (tile x; next start).', 'GRAFT_CORPS|sentry.y':'The Graft: ...tile y.',
   'GRAFT_CORPS|bulk':'The Graft: a ship with replacements only goes once the garrison misses this many (never one man alone).',
   'GRAFT_CORPS|safe':'The Graft: seconds a soldier off the ship cannot be hurt (SHIELDED).',
   'GRAFT_CORPS|repairTeam.engineer':'The Graft: Engineers in the team Varga flies in when the Relay Tower is hurt (it walks to the tower, mends it and stays on guard).',
