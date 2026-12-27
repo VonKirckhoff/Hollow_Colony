@@ -66,7 +66,7 @@ CODE='''()=>{ const G=__hc.G, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m);
     ok(Math.hypot(m.x/TILE-CHOIR_SQUAD.crater.x,m.y/TILE-CHOIR_SQUAD.crater.y)<1.6,'Maas in the middle of it');
     step(25); const gun=G.vars.choirGun; ok(alive(gun)&&gun.built,'the Engineer set up a Sentry Gun in the crater');
     const h=hc; ok(h&&gapTo(gun,h)<=gun.def.range*TILE,'the nearby hive lies within the Sentry\\'s reach ('+(gapTo(gun,h)/TILE).toFixed(1)+' tiles)');
-    const hp0=h.hp; step(10); ok(h.hp<hp0,'they shoot the nest from the crater');
+    const hp0=h.hp; step(30,()=>h.hp<hp0); /* the Brood that comes at them goes first */ ok(h.hp<hp0,'they shoot the nest from the crater');
     ok(team().filter(u=>!u.def.builder).every(u=>Math.hypot(u.x/TILE-CHOIR_SQUAD.crater.x,u.y/TILE-CHOIR_SQUAD.crater.y)<4),'nobody leaves the crater to chase the nest');
     ok(!G.ents.some(e=>!e.dead&&e.faction==='corps'&&e.kind==='unit'&&!e.choir),'no fire team on the pad');
     /* save and load in the crater: they still hold, and still leave in time */

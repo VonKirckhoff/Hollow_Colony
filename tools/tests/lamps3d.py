@@ -5,7 +5,7 @@ errs=[]; ok=True
 J=lambda pg,s: pg.evaluate(s)
 def check(n,c,v=''):
     global ok; print(n,'OK' if c else 'FAIL',v); ok&=bool(c)
-mission=sys.argv[1]
+mission=sys.argv[1] if len(sys.argv)>1 else 'blackout'
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':1366,'height':800})
     pg.on('pageerror',lambda e: errs.append(str(e)))
