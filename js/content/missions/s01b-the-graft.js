@@ -23,8 +23,8 @@ const GRAFT_START = [ ['drone',{x:21,y:9},4], ['spitter',{x:20,y:11},2], ['husk'
 const GRAFT_SEED = { bodies:3, again:30, spare:2 };
 /* GRAFT_SEARCH: the party that comes looking `after` s after the tunnel patrol died · GRAFT_RAID: the team that attacks the nest once the Seedling is out (a Pyro joins on Hard) */
 const GRAFT_SEARCH = { after:20, trooper:3 };
-const GRAFT_RAID = { trooper:3, gunner:1 };
-const GRAFT_BROOD = { cap:10, biomass:150, brute:120 };
+const GRAFT_RAID = { trooper:3, gunner:1, delay:60 };   /* delay: seconds after the Seedling before they move out */
+const GRAFT_BROOD = { cap:10, biomass:150, brute:120, rate:1, root:150 };   /* rate: biomass per second of every nest from then on (swarm.rate before that) · root: extra biomass when the Seedling has rooted */
 /* GRAFT_CORPS: the station garrison (kept at full strength while the Relay Tower stands) · call: seconds a ship needs to bring replacements
    · relay: the tower's middle (on the R pad of the north cavern) */
 const GRAFT_CORPS = { garrison:{ trooper:8, gunner:4, medic:2 }, call:30, relay:{x:49,y:5}, bulk:4, safe:60, repairTeam:{ engineer:1, trooper:3 }, campR:10 };   /* bulk: a ship only goes once this many are missing · safe: seconds a man off the ship cannot be hurt
@@ -59,8 +59,12 @@ function graftSeedPhase(g){ const V=g.vars, SD=SWARM_PLAY.seed; if(!graftLaySeed
   G.swarm.capExtra=(G.swarm.capExtra||0)+GRAFT_BROOD.cap; G.swarm.biomass+=GRAFT_BROOD.biomass; (G.swarm.unlockAt=G.swarm.unlockAt||{}).brute=g.time+GRAFT_BROOD.brute;
   g.addObjective('seed','Lead the Seedling to a quiet spot, select it and press F');
   g.brood_say(`The nest has fed, and it has grown a Seedling. Select it and lead it to open ground, at least ${SD.clear} tiles from them and ${SD.gap} from any nest, then press F. It cannot fight: send brood along to guard it. The nest swells: more brood can hatch now, and Brutes in ${Math.round(GRAFT_BROOD.brute/60)} minutes.`);
+  V.raidAt=g.time+GRAFT_RAID.delay;
+  g.say('Cmdr. Varga',`They drag our dead into that western cavern, and something new just crawled out of it. Strike team, gear up. You move out in ${GRAFT_RAID.delay} seconds.`); }
+/* the strike team moves out, GRAFT_RAID.delay s after the Seedling came (nobody left at the station and no tower: nobody comes) */
+function graftRaid(g){ const V=g.vars; V.raidAt=null; if(V.cut&&!g.corps().length) return;
   V.hunters=[...g.spawn('trooper','1',g.n(GRAFT_RAID.trooper),{faction:'corps'}),...g.spawn('gunner','1',GRAFT_RAID.gunner,{faction:'corps'}),...(G.diffKey==='hard'?g.spawn('pyro','1',1,{faction:'corps'}):[])];   /* a Pyro joins them on Hard */
-  g.say('Cmdr. Varga','They drag our dead into that western cavern, and something new just crawled out of it. Strike team, go in and burn that nest.'); }
+  g.say('Cmdr. Varga','Strike team is moving. Go in and burn that nest.'); g.brood_say('They are coming for the nest. Meet them in the tunnel.'); }
 SWARM_MISSIONS.push(
   {
     id:'swarm-graft', side:'swarm', title:'The Graft', map:'canyons', pipesMended:true, graft:true, saveRev:1,   /* graft: Take root always on the command card */
@@ -132,13 +136,15 @@ SWARM_MISSIONS.push(
       // the Seedling, the new nest, won and lost
       { repeat:true, when:()=>true, do:g=>{ const V=g.vars, sd=graftSeedling(); if(V.won) return;
           { const n=g.corps().length+g.inbound(); g.setText('purge',n?`Kill every soldier (${n} left${V.cut?'':', more will come'})`:'Kill every soldier'); }
+          if(V.seedPhase) for(const h of hives()) h.feed=GRAFT_BROOD.rate/G.swarm.cfg.rate;   /* every nest feeds the brood better now, the new one too */
+          if(V.raidAt!=null&&g.time>=V.raidAt) graftRaid(g);
           if(g.time>0.5&&!hives().length){ V.won=true; g.fail(V.seedPhase&&!V.rooted?'seed':V.rooted?'purge':'feed'); g.lose('Every nest is ash. The soft ones hold the canyons.'); return; }
           if(V.rooted){ if(!g.corps().length&&!g.inbound()){ V.won=true; g.complete('purge'); g.win('A new nest breathes in the canyons, and not one of them is left to see it. They fed it themselves.'); } return; }
           if(!V.seedPhase) return;
-          if((G.swarm.founded||0)>0){ V.rooted=true; g.complete('seed'); const n=g.corps().length;
-            if(n) g.brood_say(`The seed has rooted. Now the soft ones: ${n} of them still breathe in the canyons. Hunt them all.`); return; }
+          if((G.swarm.founded||0)>0){ V.rooted=true; G.swarm.biomass+=GRAFT_BROOD.root; g.complete('seed'); const n=g.corps().length;
+            if(n) g.brood_say(`The seed has rooted, and it feeds the brood. Now the soft ones: ${n} of them still breathe in the canyons. Hunt them all.`); return; }
           g.setText('seed',sd?(sd.rootT!=null?`Seedling taking root (${Math.ceil(sd.rootT)} s): guard it`:'Lead the Seedling to a quiet spot, select it and press F'):V.seedAt!=null?`The nest lays a new Seedling (${Math.max(0,Math.ceil(V.seedAt-g.time))} s)`:'Lead the Seedling to a quiet spot, select it and press F');
-          if(sd&&sd.rootT!=null&&!V.rootSaid){ V.rootSaid=true; g.say('Sgt. Kessler','That pod is digging in! Strike team, on it!'); V.huntAt=0;
+          if(sd&&sd.rootT!=null&&!V.rootSaid){ V.rootSaid=true; g.say('Sgt. Kessler',V.hunters?'That pod is digging in! Strike team, on it!':'That pod is digging in! Where is that strike team?'); V.huntAt=0;
             g.brood_say('They are coming. The nest sends its guards to the seed; the rest of the brood is yours to send.');
             for(const e of G.ents) if(!e.dead&&e.kind==='unit'&&e.homeHive!=null&&e.faction==='swarm'&&!e.mine){ e.role='brood'; e.post={x:sd.x,y:sd.y}; e.order=null; } }   /* only the nest's own guards: the brood stays where you put it */
           if(sd&&sd.rootT==null) V.rootSaid=false;

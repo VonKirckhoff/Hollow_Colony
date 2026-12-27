@@ -23,7 +23,8 @@ FEED=HEAD+'''
   home(2); ok(V.fed===2&&!V.seedPhase&&/2\\/3/.test(obj('feed').text),'two bodies home: '+obj('feed').text); const b1=G.swarm.biomass; home(1);
   const sd=graftSeedling(); ok(V.fed===3&&!!sd&&V.seedPhase,'three: the nest lays the Seedling'); ok(obj('feed').state==='done'&&obj('seed').state==='active','objectives moved on: '+obj('seed').text);
   ok(broodCap()===20&&G.swarm.biomass>b1+GRAFT_BROOD.biomass-1&&!broodUnlocked('brute'),'limit 20, biomass +150, no Brutes yet'); { const t0=G.time; G.time+=GRAFT_BROOD.brute+1; ok(broodUnlocked('brute'),'Brutes later'); G.time=t0; }
-  ok(V.hunters.length===4,'the strike team: '+V.hunters.map(h=>h.type)); V.hunters.forEach(h=>h.dead=true);
+  { const a=G.swarm.biomass, t=G.time; step(20); const r=(G.swarm.biomass-a)/(G.time-t)*60; ok(r>58&&r<62,'income '+Math.round(r)+' a minute (21 before)'); }
+  ok(!V.hunters&&V.raidAt>G.time,'the strike team is only announced'); step(GRAFT_RAID.delay-18); ok(V.hunters&&V.hunters.length===4,'after a minute it moves out: '+(V.hunters||[]).map(h=>h.type)); V.hunters.forEach(h=>h.dead=true);
   const us=G.ents.filter(e=>!e.dead&&e.mine&&!e.def.seed); for(const u of us){ u.claim=null; u.sent=true; } step(2); const at=us.map(u=>[u.x,u.y]);
   selectEntities([sd],false); const x0=sd.x; swarmRight(sd.x+8*TILE,sd.y+TILE); step(12); ok(sd.x>x0+4*TILE,'the Seedling walks where you send it'); ok(us.every((u,i)=>Math.hypot(u.x-at[i][0],u.y-at[i][1])<3*TILE),'nothing follows it by itself');
   ok(!myBrood().includes(sd)&&!idleBrood().includes(sd),'A, H and the gathering point leave the Seedling out');
@@ -31,11 +32,11 @@ FEED=HEAD+'''
   selectEntities([s2],false); graftButtons()[0].act(); ok(s2.rootT==null,'too close to the old nest: refused');
   let spot=null; const S=SWARM_PLAY.seed; for(let ty=4;ty<56&&!spot;ty++) for(let tx=4;tx<80&&!spot;tx++){ let free=true; for(let y=ty-1;y<=ty+1;y++) for(let x=tx-1;x<=tx+1;x++) if(!walkableT(x,y)) free=false; if(!free) continue; const px=(tx+.5)*TILE, py=(ty+.5)*TILE;
     if(hives().some(h=>Math.hypot(h.x-px,h.y-py)<(S.gap+1)*TILE)||G.ents.some(e=>!e.dead&&e.faction==='corps'&&Math.hypot(e.x-px,e.y-py)<(S.clear+2)*TILE)||G.ents.some(e=>!e.dead&&e.kind==='building'&&Math.hypot(e.x-px,e.y-py)<3*TILE)) continue; spot={x:px,y:py}; }
-  s2.x=spot.x; s2.y=spot.y; s2.path=null; s2.order=null; s2.post={...spot}; s2.invuln=true; graftButtons()[0].act(); ok(s2.rootT!=null,'a quiet spot: it digs in'); step(S.root+2); ok(!G.over&&V.rooted&&obj('seed').state==='done','the nest stands, soldiers still live: not won yet');
+  s2.x=spot.x; s2.y=spot.y; s2.path=null; s2.order=null; s2.post={...spot}; s2.invuln=true; graftButtons()[0].act(); ok(s2.rootT!=null,'a quiet spot: it digs in'); step(S.root-1); const br=G.swarm.biomass; step(3); ok(G.swarm.biomass>br+GRAFT_BROOD.root,'rooted: biomass +'+GRAFT_BROOD.root); { const a=G.swarm.biomass, t=G.time; step(10); const r=(G.swarm.biomass-a)/(G.time-t)*60; ok(r>115&&r<125,'two nests: '+Math.round(r)+' a minute'); } ok(!G.over&&V.rooted&&obj('seed').state==='done','the nest stands, soldiers still live: not won yet');
   kill(graftRelay(),null); step(1); for(const l of G.ents) if(l.type==='lz') l.flight=null; for(const e of corps()){ e.invuln=false; kill(e,null); } step(1); ok(G.over&&G.over.win,'every soldier dead: won');
 '''+TAIL
 LOSE=HEAD+'''
-  step(1); calm(); safe(); home(3); for(const h of V.hunters) h.dead=true; for(const e of G.ents) if(e.type==='husk') e.dead=true; step(1); ok(!G.over,'a dead Husk costs nothing');
+  step(1); calm(); safe(); home(3); V.raidAt=null; for(const e of G.ents) if(e.type==='husk') e.dead=true; step(1); ok(!G.over,'a dead Husk costs nothing');
   V.spareUsed=graftSeedSpare(); graftSeedling().dead=true; step(1); ok(G.over&&!G.over.win,'the last Seedling dead: lost');
 '''+TAIL
 LOSE2=HEAD+''' step(1); for(const h of hives()) h.dead=true; step(1); ok(G.over&&!G.over.win,'every nest ash before the Seedling: lost'); '''+TAIL
@@ -47,11 +48,11 @@ SEARCH=HEAD+'''
   let north=false,hurt=false; for(let i=0;i<30*70&&!north;i++){ __hc.update(1/30); north=p.some(u=>u.y<18*TILE); if(p.some(u=>u.y<20*TILE&&!u.invuln)) hurt=true; } ok(north&&hurt,'they walk up the tunnel, without their shield');
 '''+TAIL
 RAID=HEAD+'''
-  step(1); calm(); home(3); for(const u of G.ents) if(u.mine) u.dead=true; const h=V.hive, hp0=h.hp; graftSeedling().invuln=true; let near=1e9; for(let i=0;i<30*150&&!G.over&&h.hp>=hp0-100;i++){ __hc.update(1/30); for(const u of V.hunters) if(!u.dead){ u.invuln=true; near=Math.min(near,dist(u,h)); } }
+  step(1); calm(); home(3); for(const u of G.ents) if(u.mine) u.dead=true; const h=V.hive, hp0=h.hp; graftSeedling().invuln=true; step(GRAFT_RAID.delay+1); let near=1e9; for(let i=0;i<30*150&&!G.over&&h.hp>=hp0-100;i++){ __hc.update(1/30); for(const u of V.hunters) if(!u.dead){ u.invuln=true; near=Math.min(near,dist(u,h)); } }
   ok(near<9*TILE,'the strike team reaches the nest ('+(near/TILE).toFixed(1)+' tiles)'); ok(h.hp<hp0-50||h.dead,'and burns it ('+Math.round(h.hp)+'/'+Math.round(hp0)+' at '+Math.round(G.time)+' s)');
 '''+TAIL
 SAVE=HEAD+'''
-  step(1); calm(); safe(); home(3); step(1); ok(saveGame(),'saved'); const f=V.fed; loadGame(); ok(__hc.G.vars.fed===f&&__hc.G.vars.seedPhase&&!!graftSeedling()&&__hc.G.vars.hunters.length===4,'loaded in the Seedling phase'); for(let i=0;i<60;i++) __hc.update(1/30); ok(!__hc.G.over,'and it goes on');
+  step(1); calm(); safe(); home(3); step(1); const ra=V.raidAt; ok(saveGame(),'saved'); const f=V.fed; loadGame(); ok(__hc.G.vars.fed===f&&__hc.G.vars.seedPhase&&!!graftSeedling()&&__hc.G.vars.raidAt===ra,'loaded in the Seedling phase'); for(let i=0;i<60;i++) __hc.update(1/30); ok(!__hc.G.over,'and it goes on');
   const s=JSON.parse(localStorage.getItem(SAVE_KEY)); delete s.rev; localStorage.setItem(SAVE_KEY,JSON.stringify(s)); loadGame(); for(let i=0;i<60;i++) __hc.update(1/30); ok(__hc.G.time<5&&!__hc.G.vars.seedPhase&&!__hc.G.over&&__hc.G.ents.filter(e=>!e.dead&&e.mine).length===7,'a save from before the rebuild: the mission starts again');
 '''+TAIL
 RELAY='''()=>{ const G=__hc.G, V=G.vars, out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); }; try{
