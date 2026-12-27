@@ -25,6 +25,7 @@
      g.wall(at,radius,tag,kind)  g.openWall(tag)  g.weakenWall(tag,hp)  g.walls(tag)  g.airdrop(list,seconds,rallyAt)  g.troops()
      g.setSwarm({...})  g.online()  g.generatorAt(at)  g.chargeSite(at,tag)  g.charge(tag)  g.chargeFuse(tag)  g.bury(at,radius,tag)  g.hiveAt(at)  g.boss(unit,title)
      g.mendSite(tag,[x,y,w,h],ch,{sec})  g.mended(tag)  g.mendOff(tag)  g.pipesOk()  g.flarePack(at,n)
+     mission.pipesMended:true = every broken pipe and tank on the map is whole from the start (The Graft)
      g.timerLeft()  g.win(text)  g.lose(text) */
 const MISSIONS = [];
 /* The Mycelium campaign: the same maps and story, played as the Brood (side:'swarm'). The Lunar Corps is the computer.

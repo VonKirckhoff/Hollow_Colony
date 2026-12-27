@@ -70,6 +70,13 @@ function mendTiles(box,ch,quiet){ const m=G.map; if(!m.tiles0) m.tiles0=m.tiles.
   if(!quiet){ (G.mended=G.mended||[]).push({box,ch}); structRefresh(m,G.pipesOk); } }
 function mendReapply(){ if(!(G.mended||[]).length&&!G.pipesOk) return; for(const q of G.mended||[]) mendTiles(q.box,q.ch,true); structRefresh(G.map,G.pipesOk); }
 function mapUnmend(m){ if(!m.tiles0&&!(m.struct&&m.struct.ok)) return; if(m.tiles0) for(let i=0;i<m.tiles.length;i++) if(m.tiles[i]!==m.tiles0[i]){ m.tiles[i]=m.tiles0[i]; m.walk[i]=TILE_DEF[m.tiles[i]].walk; } m.tiles0=null; structRefresh(m,false); }
+/* mission.pipesMended (The Graft, Dec 2026): the soldiers mended the station before this mission, so every broken pipe (Z, X) starts as a high run (H: walk under it,
+   no cover), torn tanks as whole ones and the manifold's lamp is green. The breaks are read from the map, so they may be moved in the editor;
+   one open tile left between two broken pieces in a line is bridged. */
+function mendWholeMap(){ const m=G.map, broken=(x,y)=>{ const c=tileAt(m,x,y); return c==='Z'||c==='X'; }, list=[];
+  for(let y=0;y<m.h;y++) for(let x=0;x<m.w;x++){ const c=tileAt(m,x,y);
+    if(broken(x,y)||(c==='.'&&((broken(x-1,y)&&broken(x+1,y))||(broken(x,y-1)&&broken(x,y+1))))) list.push({box:[x,y,1,1],ch:'H'}); else if(c==='U') list.push({box:[x,y,1,1],ch:'G'}); }
+  for(const q of list) mendTiles(q.box,q.ch,true); G.mended=list; G.pipesOk=true; structRefresh(m,true); }
 function refreshAllGrounds(){ for(const m of Object.values(MAP_CACHE)) refreshGround(m); }
 /* Height map: plateau = 1, normal ground and ramps = 0, crater floor = -1. Only used to keep burrowing Swarm off plateaus and crater floors. */
 function tileAt(m,x,y){ return (x<0||y<0||x>=m.w||y>=m.h) ? '^' : m.tiles[y*m.w+x]; }

@@ -31,6 +31,7 @@ function newGame(mission, diffKey){
       cam:{x:0,y:0}, pings:[], pools:[], acidSplats:[], flareList:[], barks:[], flares:(mission.flares!==undefined?mission.flares:mission.dark?SQUAD.flare.perDarkMission:SQUAD.flare.perMission), markers:[], alert:null, alertT:0, trigT:0, fogT:0, hudT:0, selDirty:true, objDirty:true, msgDirty:true,
       swarm:{ cfg:mission.swarm, biomass:mission.swarm.biomass||0, nextWave:mission.swarm.waves?mission.swarm.waves.first*(DIFFICULTY[diffKey]||DIFFICULTY.normal).interval:Infinity, waveN:0, rally:null, burrowAt:-99, teamRally:{}, hatchTeam:null } };
   for(let i=0;i<N;i++) G.block[i]=map.walk[i]?0:1;
+  if(mission.pipesMended) mendWholeMap();   /* the station's pipes are whole from the start (03-maps.js) */
   volSpawn();   /* fuel drums and gas bottles (10c-volatile.js) */
   initPathBuffers();
   const st=mission.start;
