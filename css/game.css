@@ -780,3 +780,7 @@ body.as-swarm #r-salvage{color:#a6ff4a;}
 #log-list time{font-family:var(--f-body);font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;padding-top:1px;}
 #objectives li.newobj{animation:obj-fresh var(--fresh,4s) ease-out both;animation-delay:var(--at,0s);}
 @keyframes obj-fresh{0%,45%{background:rgba(232,163,61,.3);box-shadow:0 0 0 4px rgba(232,163,61,.3);}100%{background:transparent;box-shadow:0 0 0 4px transparent;}}
+/* Field Manual: the difficulty table of the Mycelium campaign */
+.dtab{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px;font-variant-numeric:tabular-nums;}
+.dtab th,.dtab td{padding:4px 0;border-top:1px solid var(--line);text-align:right;font-weight:400;}
+.dtab th:first-child{text-align:left;} .dtab thead th{border-top:0;color:var(--dim);}

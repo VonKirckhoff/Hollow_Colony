@@ -14,7 +14,7 @@ function goMenu(name){
   if(name==='campaign') buildCampaign();
   if(name==='skirmish') buildSkirmish();
   if(name==='veterans') buildVeterans();
-  if(name==='manual'){ $('#manual-ranks').innerHTML=rankCards(); const cur=SCREENS.find(x=>!$('#s-'+x).hidden); if(cur&&cur!=='manual'&&cur!=='intel') ui.manualFrom=cur; }
+  if(name==='manual'){ $('#manual-ranks').innerHTML=rankCards(); $('#manual-swarmdiff').innerHTML=swarmDiffTable(); const cur=SCREENS.find(x=>!$('#s-'+x).hidden); if(cur&&cur!=='manual'&&cur!=='intel') ui.manualFrom=cur; }
   if(name==='cenotaph') buildCenotaph();
   if(name==='trophies') buildTrophies();
   if(name==='intel'){ const cur=SCREENS.find(x=>!$('#s-'+x).hidden); if(cur&&cur!=='intel') ui.intelFrom=cur; buildIntel(); }
@@ -69,6 +69,9 @@ $('#mission-list').addEventListener('click',e=>{ const b=e.target.closest('[data
   if(b.getAttribute('aria-disabled')==='true'){
     if(!e.shiftKey){ toast('Finish the previous mission first. Shift-click to play it anyway.',true); return; } }
   openBriefing(+b.dataset.mission); });
+/* Field Manual, tab Campaigns: what the difficulty does when you play the Mycelium (until late Dec 2026 a paragraph in every Mycelium briefing); the numbers straight from SWARM_DIFF */
+function swarmDiffTable(){ const D=Object.values(SWARM_DIFF), row=(name,k)=>`<tr><th scope="row">${name}</th>${D.map(d=>`<td>${Math.round(d[k]*100)}%</td>`).join('')}</tr>`;
+  return `<table class="dtab"><thead><tr><th scope="col">Lunar Corps</th>${D.map(d=>`<th scope="col">${d.label}</th>`).join('')}</tr></thead><tbody>${row('Health','hp')}${row('Damage','dmg')}${row('Reinforcements','reinforce')}</tbody></table>`; }
 function rankCards(){ return RANKS.map(k=>`<div><b>${k.mark||'·'} ${k.name}</b><span>${k.xp} XP${k.heroOnly?' · your own soldier only':''}</span><span>${k.hp>1?`+${Math.round((k.hp-1)*100)}% HP, +${Math.round((k.dmg-1)*100)}% damage, +${Math.round((k.rate-1)*100)}% rate`:'base'}</span>${k.perk&&!k.aura?'<span>+ an ability of his type</span>':''}${k.aura?`<span>+ leads: soldiers within ${AURA.radius} tiles fire ${Math.round((AURA.rate-1)*100)}% faster, take ${Math.round(AURA.armor*100)}% less damage</span>`:''}</div>`).join(''); }
 function buildVeterans(){
   const R=ui.roster;
@@ -262,9 +265,7 @@ function openBriefing(i){ briefIdx=i; const m=briefMission(i), sw=m.side==='swar
   $('#b-text').innerHTML=m.briefing.map(p=>`<p>${p}</p>`).join('');
   const res=resultOf(m.id); $('#b-eyebrow').textContent+= res?` · COMPLETED ON ${DIFFICULTY[res.diff].label.toUpperCase()}`:'';
   const nv=sw||rg?0:ui.roster.active.length; if(rg) $('#b-text').innerHTML+=rogueBriefNote(); $('#b-text').innerHTML+= nv?`<p class="rdim">${nv} veteran${nv>1?'s':''} on the roster will join this mission: ${ui.roster.active.slice(0,6).map(v=>`${RANKS[v.rank].abbr} ${v.name}`).join(', ')}${nv>6?'…':''}.</p>`:'';
-  if(sw){ const row=k=>['easy','normal','hard'].map(d=>`${SWARM_DIFF[d].label||d[0].toUpperCase()+d.slice(1)} ${Math.round(SWARM_DIFF[d][k]*100)}%`).join(', ');   /* every number straight from SWARM_DIFF, so the note follows the dev panel */
-    $('#b-text').innerHTML+=`<p class="rdim">Difficulty makes the Lunar Corps tougher. Health: ${row('hp')}. Damage: ${row('dmg')}. Reinforcements: ${row('reinforce')}. The harder it gets, the higher the ranks its soldiers come in with.</p>`; }
-  else if(!m.training&&!rg){ const r=resultOf(m.id); if(r&&r.flawless) $('#b-text').innerHTML+=`<p class="rdim">Done flawless (no soldier lost) on ${DIFFICULTY[r.flawless].label}.</p>`; }
+  if(!sw&&!m.training&&!rg){ const r=resultOf(m.id); if(r&&r.flawless) $('#b-text').innerHTML+=`<p class="rdim">Done flawless (no soldier lost) on ${DIFFICULTY[r.flawless].label}.</p>`; }
   $('#b-obj').innerHTML=m.objectives.map(o=>`<li>${o.text}${o.optional?' (optional)':''}</li>`).join('');
   $('#b-watch').hidden=!m.demo;
   const lab=$('#b-lab'); lab.hidden=!rg; if(rg) buildCrew(lab); else lab.innerHTML='';   /* Rogue: splice and stabilize before going dark */

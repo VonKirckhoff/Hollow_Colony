@@ -42,5 +42,7 @@ with sync_playwright() as p:
     J("()=>{ for(let i=0;i<16;i++) note('Sgt. Kessler','Extra line '+i,i%5?'':'alert'); pause(true); }"); pg.screenshot(path='/tmp/lesstext_pause.png'); pg.click('#p-log'); pg.wait_for_timeout(200); pg.screenshot(path='/tmp/lesstext_log.png')
     r=J("()=>[!document.querySelector('#s-log').hidden,document.querySelectorAll('#log-list .msg').length]"); ok('Radio log opens',r[0] and r[1]>16,r)
     pg.keyboard.press('Escape'); r=J("()=>!document.querySelector('#s-pause').hidden"); ok('Esc goes back to the pause menu',r)
+    r=J("()=>{ ui.campSide='swarm'; const L=SWARM_MISSIONS, bad=L.filter((m,i)=>{ openBriefing(i); return /Difficulty makes|%/.test(document.querySelector('#b-text').textContent); }).length; goMenu('manual'); return [L.length,bad,document.querySelector('#manual-swarmdiff').innerText.replace(/\\s+/g,' ')]; }")
+    ok('Mycelium briefings without the difficulty numbers; they are in the Field Manual',r[0]>5 and r[1]==0 and '135%' in r[2],r)
     ok('no page errors',not errs,errs); b.close()
 print('ALL OK' if not bad else 'BAD: '+', '.join(bad))
