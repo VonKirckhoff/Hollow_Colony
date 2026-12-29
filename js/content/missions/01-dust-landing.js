@@ -125,8 +125,8 @@ MISSIONS.push(
     placeZone:type=>{ const t=dustGuardOpen(); return type==='sentry'&&t?{x:t.x,y:t.y,r:DUST_GUARD.r*TILE}:null; },
     repairStay:true,   /* Dec 2026: a repair ordered with the whole squad selected sends only the Engineers, the rest keep their places (smartCommand in 19) */
     buildFirst:'relay',   /* Dec 2026: nothing else is built until the Relay Tower has stood, so the crate salvage cannot go to a Sentry Gun first */
-    swarm:{ shell:true, helpAt:1, lastBrood:60, biomass:95, rate:2.3, guardMax:7, guardEvery:16, hiveRage:1.6, aggro:0, huntHold:true, waves:null,
-      unlock:{ spitter:300, brute:9999 } },   /* aggro:0 and no hunting parties (huntHold) until the blast doors open: they could not reach anybody and only piled up behind the doors (late Dec 2026) */
+    swarm:{ shell:true, helpAt:1, lastBrood:60, biomass:95, rate:2.3, guardMax:7, guardEvery:16, hiveRage:1.6, aggro:0, waves:null,
+      unlock:{ spitter:300, brute:9999 } },   /* aggro:0 until the blast doors open. The hunting parties gather behind the doors all that time, on purpose (Von, Dec 2026): the squad has to be set up before the doors are blown */
     objectives:[
       { id:'reach',  text:'Reach Kappa Station' },
       { id:'crates', text:'Recover 3 salvage crates (0/3)' }   /* not optional since Nov 2026: the Relay Tower needs their salvage */
@@ -248,7 +248,7 @@ MISSIONS.push(
           g.say('Sgt. Kessler','Movement in the east shaft! If they hit him, he has to start over.'); dustShaftWave(g,DUST_SHAFT_E,DUST_BREACH.wave); } },
       { when:g=>g.charge('breach')==='armed', do:g=>{ g.unmark('breach'); /* the Engineer says it himself (updateCharges) */ } },
       { when:g=>g.charge('breach')==='blown', do:g=>{
-          g.complete('breach'); g.unmark('breach'); for(const y of DUST_DOOR_ROWS) g.ping({x:44,y}); g.setSwarm({ aggro:7, huntHold:false });
+          g.complete('breach'); g.unmark('breach'); for(const y of DUST_DOOR_ROWS) g.ping({x:44,y}); g.setSwarm({ aggro:7 });
           g.say('Cmdr. Varga','That woke them up. Find the nest and destroy it.');
           g.addObjective('nest','Destroy the hive in the western cavern'); g.marker('tunnel','3','Tunnel'); g.vars.open=true; } },
       { when:g=>g.vars.open && g.near('corps','3',3)>0, do:g=>{ g.unmark('tunnel'); g.reveal('c',4,10); g.ping('c'); g.marker('nest','c','Hive'); } },

@@ -353,7 +353,7 @@ function drawAcidEat(u,now){ const a=Math.min(1,u.eatT/0.6), sp=SPR[u.sprite||u.
    - idle hunters go looking for soldiers;
    - with no Husk about, a plain wave goes for a soldier.
    This comes on top of the mission's own waves. Each round is a little bigger (grow, up to growMax rounds).
-   A mission can switch it off with swarm.hunt:false (the hunt after a defeat still runs), hold its parties back with swarm.huntHold:true, or tune it with swarm.hunt:{ every, budget, grow, growMax, … }. */
+   A mission can switch it off with swarm.hunt:false (the hunt after a defeat still runs), or tune it with swarm.hunt:{ every, budget, grow, growMax, … }. */
 const HUNT_DEFAULT = { every:30, afterEvery:20, first:6, budget:40, afterBudget:60, grow:0.2, growMax:10, partyMax:8 };
 function huntCfg(){ const h=G.swarm.cfg.hunt; return h&&typeof h==='object'?{...HUNT_DEFAULT,...h}:HUNT_DEFAULT; }
 function swarmHunt(dt){ if(G.side!=='corps'||G.mission.training) return; const S=G.swarm, lost=afterDefeat(); if(!lost&&S.cfg.hunt===false) return;
@@ -365,9 +365,8 @@ function swarmHunt(dt){ if(G.side!=='corps'||G.mission.training) return; const S
     if(!(u.role==='hunt'||u.role==='wave')||(u.order&&u.order.type==='amove')) continue; const t=near(u); u.order={type:'amove',x:t.x,y:t.y}; setPath(u,t.x,t.y); }
   const n=S.huntN=(S.huntN||0)+1, budget=(lost?HUNT.afterBudget:HUNT.budget)*(1+HUNT.grow*Math.min(n,HUNT.growMax))*G.diff.budget;
   const husk=G.ents.filter(e=>huskHunter(e)).sort((a,b)=>dist(a,near(a))-dist(b,near(b)))[0];
-  const hold=!lost&&!!S.cfg.huntHold;   /* swarm.huntHold: no new hunting parties yet (Dust Landing: while the blast doors are shut), but every round counts, so the later ones are as big as ever */
   if(husk){ const t=near(husk); if(!husk.target){ husk.order={type:'amove',x:t.x,y:t.y}; setPath(husk,t.x,t.y); }
-    if(!hold&&escortsOf(husk).length<HUNT.partyMax&&nests().length&&roamCount()<swarmCap()) for(const u of launchWave(budget,husk)) joinEscort(u,husk);   /* they gather round the Husk and go in with him */
+    if(escortsOf(husk).length<HUNT.partyMax&&nests().length&&roamCount()<swarmCap()) for(const u of launchWave(budget,husk)) joinEscort(u,husk);   /* they gather round the Husk and go in with him */
     if(isVisible(husk)){ G.fx.push({k:'text',x:husk.x,y:husk.y-48,t:1.4,max:1.4,txt:'THE HUNT',col:'#ff5a4f'});
       if(!G.saidHunt){ G.saidHunt=true; sayOnce('hunt','Dr. Maas','The Husk is calling the brood to it. They are coming for us.','alert'); } } }
-  else if(!hold&&roamCount()<swarmCap()) launchWave(budget,pick(corps)); }
+  else if(roamCount()<swarmCap()) launchWave(budget,pick(corps)); }

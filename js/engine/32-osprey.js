@@ -73,12 +73,14 @@ function ospreyMake(type,at,n,opt={}){ const k=G.diffKey||'normal', us=spawnAt(t
     if(opt.capt) u.ospCapt=true; }
   return us; }
 /* he breaks off: smoke, out of reach, off to the nearest way out */
+/* what the crew shouts in a fight is only heard (late Dec 2026): the radio click and his own voice, no message and no speech bubble; the radio log keeps it */
+function ospreyShout(u,lines){ const line=pick(lines); note(G.mission.ospreyVoice||'Osprey crew',line,'crew'); SFX.play('chirp'); speak(u,line,'contact'); }
 function ospreyBreak(u,src,out){ if(u.ospBroke) return; const S=ospreyState(); if(out) u.ospOut=true; if(u.demo){ u.demo=null; if(!S.saidDemo){ S.saidDemo=true; sayOnce('demo','Sgt. Kessler','Got him before he set it. Watch their Engineer, he goes for the guns.'); } } u.ospBroke=G.time; u.hp=Math.max(u.hp,1); u.invuln=true; u.target=null; u.order=null; u.path=null; u.ospHunt=false; u.ospPatrol=null;
   u.speedMul=(u.speedMul||1)*OSPREY.run; S.broken++;
   dustPuff(u.x,u.y,16); for(let i=0;i<10;i++) G.fx.push({k:'dust',x:u.x+rand(-10,10),y:u.y+rand(-10,6),vx:rand(-25,25),vy:rand(-30,-5),t:rand(1.2,2.2),max:2.2,r:rand(5,10)});
   G.fx.push({k:'text',x:u.x,y:u.y-30,t:1.6,max:1.6,txt:'BREAKS OFF',col:'#e2556b'}); SFX.play('boom',u.x,u.y);
   if(src&&src.faction==='corps'&&src.vet&&!src.dead) gainXP(src,OSPREY.xp);
-  if(G.time-S.barkAt>9){ S.barkAt=G.time; say(G.mission.ospreyVoice||'Osprey crew',pick(['I am hit. Falling back!','Smoke out! I am gone.','Breaking off. Do not wait for me.','Hit bad. Going to ground.']),'crew'); }
+  if(G.time-S.barkAt>9){ S.barkAt=G.time; ospreyShout(u,['I am hit. Falling back!','Smoke out! I am gone.','Breaking off. Do not wait for me.','Hit bad. Going to ground.']); }
   ospreyLeave(u); ospreyRoute(u); }
 /* a spot 1.5 to 3 tiles from a hive, where one of them heals */
 function hiveSpot(h){ const c={x:Math.floor(h.x/TILE),y:Math.floor(h.y/TILE)}, f=pick(freeTilesNear(c.x,c.y,10).filter(t=>Math.hypot(t.x-c.x,t.y-c.y)>=1.5&&Math.hypot(t.x-c.x,t.y-c.y)<=3))||freeTilesNear(c.x,c.y,1)[0]||c;
@@ -127,7 +129,7 @@ function ospreyGrenade(u){ if(G.time<(u.nadeAt||0)) return; const R=OSPREY.nadeR
   let best=null, bn=0; for(const e of dust){ const n=dust.filter(o=>Math.hypot(o.x-e.x,o.y-e.y)<R).length; if(n>bn){ bn=n; best=e; } }
   if(!best||bn<OSPREY.nadeMin) return; u.nadeAt=G.time+OSPREY.nadeEvery; const d=dist(u,best);
   G.shots.push({k:'grenade',sx:u.x,sy:u.y-10,tx:best.x,ty:best.y,t:0,dur:d/260+0.25,src:u,dmg:OSPREY.nadeDmg*(u.dmgMul||1),splash:R,faction:u.faction});
-  const S=ospreyState(); if(G.time-(S.nadeSaid||-99)>20){ S.nadeSaid=G.time; say(G.mission.ospreyVoice||'Osprey crew',pick(['Grenade out!','Bunched up. Frag out!','Spread them out for me.']),'crew'); } }
+  const S=ospreyState(); if(G.time-(S.nadeSaid||-99)>20){ S.nadeSaid=G.time; ospreyShout(u,['Grenade out!','Bunched up. Frag out!','Spread them out for me.']); } }
 /* ---- their Engineer: charges on your defences ---- */
 const OSP_DEMO=['barricade','sentry','relay'];
 function ospreyDemoPick(u){ if(G.time<(u.demoAt||0)||u.demo) return; let best=null, bd=OSPREY.demoSeek*TILE;

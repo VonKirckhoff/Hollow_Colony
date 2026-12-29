@@ -1358,7 +1358,6 @@ const DEV_HELP = {
   'M|swarm.eggs':'Eggs a hive keeps waiting in this mission.',
   'M|swarm.aggroCooldown':'Seconds before a hive can react to nearby soldiers again. Empty = 18.',
   'M|swarm.burrows':'When every hive is gone, waves dig up out of the ground.',
-  'M|swarm.huntHold':'The hunt sends no new parties while this is on (Dust Landing: until the blast doors are blown); each round still counts.',
   'M|swarm.spareFauna':'The Mycelium\'s Brood leaves the grazers alone.',
   'M|swarm.creep':'Tiles of hypha around the hives in this mission (0 = none).'
 };

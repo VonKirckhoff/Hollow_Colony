@@ -1,5 +1,5 @@
 # Less text on the screen (late Dec 2026): no wave alert or horn, no "under attack" text, a new objective without a message, at most MSG_TIME.max messages,
-# explanations once per campaign (hc-told), the radio log, Dust Landing's hunt held until the doors are blown. Must end with ALL OK.
+# explanations once per campaign (hc-told), the radio log, the Osprey crew's shouts only heard. Must end with ALL OK.
 from playwright.sync_api import sync_playwright
 bad=[]
 def ok(name,c,x=''):
@@ -29,14 +29,15 @@ with sync_playwright() as p:
     r=J("""()=>{ start('dust-landing'); T(2); const G=__hc.G; G.api.addObjective('zz','Do a thing (T) · salvage 1/2'); hudTick(); const li=[...document.querySelectorAll('#obj-list li')].at(-1); const a=[li.className,G.msgs.some(m=>/Do a thing/.test(m.text)),G.msgLog.some(m=>/Do a thing/.test(m.text))];
       G.api.complete('zz'); a.push(document.querySelector('#obj-band .ob-s').textContent); return a; }""")
     ok('a new objective: lit in the list, in the log, no message','newobj' in r[0] and not r[1] and r[2] and r[3]=='Do a thing',r)
-    for hold in ('true','false'):
-        r=J("""(h)=>{ start('dust-landing'); const G=__hc.G; if(!h) G.api.setSwarm({ huntHold:false }); for(const u of G.ents) if(u.faction==='corps') u.invuln=true; T(200); return [G.ents.filter(e=>!e.dead&&e.faction==='swarm'&&e.kind==='unit'&&e.role==='wave').length,G.swarm.huntN]; }""",hold=='true')
-        if hold=='true': ok('Dust Landing, doors shut, 200 s: no hunting party, the rounds count',r[0]==0 and r[1]>=6,r)
-        else: ok('  (without huntHold they do come)',r[0]>0,r)
-    r=J("""()=>{ start('dust-landing'); T(3); const s=encodeGame(); localStorage.setItem('hc-save',JSON.stringify(s)); const n=G.msgLog.length; goMenu('menu'); loadGame(); return [n,__hc.G.msgLog.length,__hc.G.swarm.cfg.huntHold]; }""")
-    ok('the log travels with a save',r[0]>0 and r[1]==r[0] and r[2],r)
-    r=J("()=>{ start('dust-landing'); T(1); const G=__hc.G; G.api.setSwarm({ aggro:7, huntHold:false }); const a=[G.swarm.cfg.aggro]; start('dust-landing'); a.push(__hc.G.swarm.cfg.aggro,__hc.G.swarm.cfg.huntHold); return a; }")
-    ok('a restart puts the hives back as they were (setSwarm)',r==[7,0,True],r)
+    r=J("""()=>{ start('dust-landing'); const G=__hc.G; for(const u of G.ents) if(u.faction==='corps') u.invuln=true; T(200); return [G.ents.filter(e=>!e.dead&&e.faction==='swarm'&&e.kind==='unit'&&e.role==='wave').length,G.msgLog.filter(m=>/wave/i.test(m.text)).length]; }""")
+    ok('Dust Landing, doors shut, 200 s: the parties gather behind the doors, without a message',r[0]>=8 and r[1]==0,r)
+    r=J("""()=>{ start('night-shift'); T(1); const G=__hc.G, u=G.ents.find(e=>e.kind==='unit'&&e.faction==='corps'), said=[], sp=speak; speak=(a,l)=>said.push(l); const m=G.msgs.length+G.msgQ.length, b=G.barks.length; snd.length=0;
+      ospreyShout(u,['Grenade out!']); speak=sp; return [said,G.msgs.length+G.msgQ.length-m,G.barks.length-b,snd.includes('chirp'),G.msgLog.at(-1).text]; }""")
+    ok('the Osprey crew shouts: heard, no message, no bubble',r==[['Grenade out!'],0,0,True,'Grenade out!'],r)
+    r=J("""()=>{ start('dust-landing'); T(3); const s=encodeGame(); localStorage.setItem('hc-save',JSON.stringify(s)); const n=G.msgLog.length; goMenu('menu'); loadGame(); return [n,__hc.G.msgLog.length]; }""")
+    ok('the log travels with a save',r[0]>0 and r[1]==r[0],r)
+    r=J("()=>{ start('dust-landing'); T(1); const G=__hc.G; G.api.setSwarm({ aggro:7 }); const a=[G.swarm.cfg.aggro]; start('dust-landing'); a.push(__hc.G.swarm.cfg.aggro); return a; }")
+    ok('a restart puts the hives back as they were (setSwarm)',r==[7,0],r)
     J("()=>{ start('dust-landing'); T(14); const G=__hc.G; G.api.addObjective('kit','Engineer: pick up the breaching kit'); hudTick(); G.paused=false; }"); pg.wait_for_timeout(500); pg.screenshot(path='/tmp/lesstext_game.png')
     J("()=>{ for(let i=0;i<16;i++) note('Sgt. Kessler','Extra line '+i,i%5?'':'alert'); pause(true); }"); pg.screenshot(path='/tmp/lesstext_pause.png'); pg.click('#p-log'); pg.wait_for_timeout(200); pg.screenshot(path='/tmp/lesstext_log.png')
     r=J("()=>[!document.querySelector('#s-log').hidden,document.querySelectorAll('#log-list .msg').length]"); ok('Radio log opens',r[0] and r[1]>16,r)
