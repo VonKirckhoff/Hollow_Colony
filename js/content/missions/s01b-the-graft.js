@@ -15,7 +15,8 @@
    (GRAFT_CORPS) to the Landing Zone at the station, always in bulk (at least GRAFT_CORPS.bulk at once, never one man alone);
    the raiders are not replaced. Whoever comes off a ship cannot be hurt for GRAFT_CORPS.safe seconds.
    Once the tower is hurt, Varga flies in a repair team (GRAFT_CORPS.repairTeam, graftPost 'repair'; shielded only inside the camp): it walks to the tower,
-   its Engineer mends it and the team stays there on guard. A new team only once that one is gone. Torn down: no more ships.
+   its Engineer mends it and the team stays there on guard. A new team only once that one is gone. Torn down: no more ships, unless a repair
+   team is still alive: it goes to the pad all the same and its Engineer builds the tower again (graftRebuild, late Dec 2026); then the ships come back.
    The Brood never attacks the tower on its own (b.clickOnly): you have to send them at it (right-click it, or A + click on it). */
 /* GRAFT_BROOD: when the Seedling comes out, the brood limit grows by `cap`, you get `biomass` extra, Brutes can hatch `brute` s later */
 /* GRAFT_START: your brood at the start [type, where, how many] */
@@ -29,7 +30,7 @@ const GRAFT_RAID = { trooper:3, gunner:1, delay:60 };   /* delay: seconds after 
 const GRAFT_BROOD = { cap:10, biomass:150, brute:120, rate:1, root:150 };   /* rate: biomass per second of every nest from then on (swarm.rate before that) · root: extra biomass when the Seedling has rooted */
 /* GRAFT_CORPS: squad = who stands in each of the garrison's two squads (kept at full strength while the Relay Tower stands) · call: seconds a ship needs to bring replacements
    · relay: the tower's middle (on the R pad of the north cavern) */
-const GRAFT_CORPS = { squad:{ trooper:6, gunner:2, medic:1 }, sentry:{x:44,y:30}, call:30, relay:{x:49,y:5}, bulk:4, safe:60, repairTeam:{ engineer:1, trooper:3 }, campR:10 };   /* bulk: a ship only goes once this many are missing · safe: seconds a man off the ship cannot be hurt
+const GRAFT_CORPS = { squad:{ trooper:6, gunner:2, medic:1 }, sentry:{x:44,y:30}, call:30, relay:{x:49,y:5}, bulk:4, safe:60, repairTeam:{ engineer:1, trooper:3 }, campR:10, siteClear:6, roadMax:3, teamWait:{x:60,y:38} };   /* bulk: a ship only goes once this many are missing · safe: seconds a man off the ship cannot be hurt
    · campR: the repair team loses that shield as soon as it is this many tiles from the station (point 1): out of the camp it can be hurt */
 /* the garrison's two squads: x, y the tile they stand round, shape their formation · dir: which way they face (radians; −π/2 = north, where the tunnel comes in)
    · join: a replacement within this many tiles of his squad's spot takes his place in its formation */
@@ -44,7 +45,30 @@ function graftFormUp(k,now){ const units=graftSquad(k).filter(u=>!u.downed); if(
 /* a soldier joins the squad that misses his kind most; a Medic looks after his own squad only */
 function graftAssign(u){ const miss=k=>(GRAFT_CORPS.squad[u.type]||0)-graftSquad(k).filter(e=>e!==u&&e.type===u.type).length;
   u.graftPost='station'; u.graftSq=miss('south')>miss('north')?'south':'north'; u.formation=null; u.slot=null; if(u.def.heal) u.ownSquad=true; }
-const graftRelay=()=>G.ents.find(e=>!e.dead&&e.type==='relay'&&e.faction==='corps'&&e.graft);
+const graftRelay=()=>G.ents.find(e=>!e.dead&&e.type==='relay'&&e.faction==='corps'&&e.graft&&e.built);   /* a standing tower: the scaffolding of a new one calls no ships */
+const graftSite=()=>G.ents.find(e=>!e.dead&&e.type==='relay'&&e.faction==='corps'&&e.graft&&!e.built);
+const graftTeam=()=>G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'&&e.graftPost==='repair');
+/* its pad in the north cavern */
+function graftPad(){ const p=GRAFT_CORPS.relay; return G.map.sites.reduce((a,s)=>Math.hypot(s.x+1-p.x,s.y+1-p.y)<Math.hypot(a.x+1-p.x,a.y+1-p.y)?s:a); }
+/* is the way to the pad free: at most GRAFT_CORPS.roadMax creatures of the Brood along it (a nest's own guards alone do not hold it) */
+function graftRoadClear(u,at){ const way=[{x:u.x,y:u.y},...(findPath(u.x,u.y,at.x,at.y)||[])], pts=[]; for(let i=1;i<way.length;i++){ const a=way[i-1], b=way[i], n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/(3*TILE))); for(let k=0;k<=n;k++) pts.push({x:a.x+(b.x-a.x)*k/n,y:a.y+(b.y-a.y)*k/n}); }
+  return G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='swarm'&&!e.def.seed&&pts.some(p=>Math.hypot(p.x-e.x,p.y-e.y)<7*TILE)).length<=GRAFT_CORPS.roadMax; }
+/* the repair team belongs at the tower (Dec 2026), also when it fell before they got there: whoever stands idle away from it walks on to it, and their Engineer
+   puts a new one up on the pad. While the Brood holds the way they wait at GRAFT_CORPS.teamWait, a place of their own out of sight of both squads: going at a swarm in
+   the tunnel would draw squad north into that fight, and standing by the station would make squad north thirteen (not while the Brood is within GRAFT_CORPS.siteClear tiles). It stands again: the ships come back (graftRelayUp) */
+function graftRebuild(g){ const team=graftTeam().filter(u=>!u.downed); if(!team.length) return; const pad=graftPad(), at={x:(pad.x+1)*TILE,y:(pad.y+1)*TILE};
+  const cut=!graftRelay(), W=GRAFT_CORPS.teamWait, clear=!cut||graftRoadClear(team[0],at), to=clear?{x:pad.x,y:pad.y+3}:W, key=clear?'pad':'wait', tx=(to.x+.5)*TILE, ty=(to.y+.5)*TILE;
+  const go=team.filter(u=>Math.hypot(u.x-tx,u.y-ty)>(clear?6:3)*TILE&&!(u.order&&u.order.type==='repair')&&(cut?u.graftTo!==key||!u.target&&!(u.order&&u.order.type==='move'):!u.target&&(!u.order||u.order.type==='hold')));
+  for(const u of team) u.graftTo=key; if(go.length) g.orderCorps(go,to,cut?'move':'amove');   /* tower down: they press on, firing as they walk */
+  if(graftRelay()||graftSite()) return;
+  const eng=team.find(u=>u.def.builder&&Math.hypot(u.x-at.x,u.y-at.y)<7*TILE); if(!eng||(eng.order&&eng.order.type==='repair')) return;
+  if(G.ents.some(e=>!e.dead&&e.kind==='unit'&&e.faction==='swarm'&&!e.hidden&&!e.def.seed&&Math.hypot(e.x-at.x,e.y-at.y)<GRAFT_CORPS.siteClear*TILE)||!canPlace('relay',pad.x,pad.y,true)) return;
+  const b=makeBuilding('relay','corps',pad.x,pad.y,false); b.graft=true; b.clickOnly=true; for(const e of G.ents) if(e.kind==='unit'&&!e.dead&&!walkableP(e.x,e.y)){ const f=nearestWalkable(Math.floor(e.x/TILE),Math.floor(e.y/TILE)); if(f){ e.x=(f.x+.5)*TILE; e.y=(f.y+.5)*TILE; } }
+  eng.order={type:'repair',target:b}; eng.target=null; eng.path=null; eng.goal=null;
+  G.pings.push({x:b.x,y:b.y,t:0,col:'#ff5a4f'}); g.brood_say('They are raising their voice again in the north cavern. Tear it down before it speaks.'); }
+/* the new tower stands: ships again, and the objective is open again */
+function graftRelayUp(g){ g.vars.cut=false; const o=G.objectives.find(o=>o.id==='relay'); if(o){ o.state='active'; o.gone=false; delete o.endAt; G.objDirty=true; }
+  g.say('Cmdr. Varga','I read you again, Kappa. The relay is back up. Replacements will fly.'); }
 function graftGarrison(){ return G.ents.filter(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'&&e.graftPost==='station'); }
 /* the soldiers the garrison is short of, by kind (what died is what comes back) */
 function graftShort(){ return Object.entries(GRAFT_CORPS.squad).map(([t,n])=>[t,GRAFT_SQ.reduce((s,k)=>s+Math.max(0,n-graftSquad(k).filter(u=>u.type===t).length),0)]).filter(([,n])=>n>0); }
@@ -112,7 +136,7 @@ SWARM_MISSIONS.push(
           for(const u of g.corps()){ if(u.graftPost||(V.hunters||[]).includes(u)) continue;
             if(rp[u.type]>0){ rp[u.type]--; u.graftPost='repair'; team.push(u); } else if(u.type==='trooper'&&V.searchNeed>0){ V.searchNeed--; u.graftPost=u.graftSq='tunnel'; look.push(u); } else graftAssign(u);
             u.invuln=true; u.graftSafe=g.time+GRAFT_CORPS.safe; G.fx.push({k:'text',x:u.x,y:u.y-24,t:1.2,max:1.2,txt:'SHIELDED',col:'#7fd3ff'}); }
-          if(team.length){ const r=graftRelay(); if(r) g.orderCorps(team,{x:r.tx,y:r.ty+3},'amove'); }
+          if(team.length&&graftRelay()){ const r=graftPad(); g.orderCorps(team,{x:r.x,y:r.y+3},'amove'); }   /* the tower fell while they were in the air: graftRebuild sends them */
           if(look.length) g.orderCorps(look,'3','amove');
           const s1=ptWorld('1'); for(const u of g.corps()) if(u.graftSafe&&(g.time>=u.graftSafe||(u.graftPost!=='station'&&Math.hypot(u.x-s1.x,u.y-s1.y)>GRAFT_CORPS.campR*TILE))){ u.graftSafe=null; u.invuln=false; } } },   /* the repair team and the search party: no shield once they leave the camp */
       // the garrison is short: while the tower stands, Varga flies in what it lost, in bulk (one ship at a time)
@@ -123,10 +147,10 @@ SWARM_MISSIONS.push(
         do:g=>{ const list=Object.entries(GRAFT_CORPS.repairTeam); g.vars.repairNeed=Object.fromEntries(list); g.airdrop(list,GRAFT_CORPS.call,'1');
           g.say('Cmdr. Varga','The relay in the north cavern is taking damage. I am sending an Engineer with an escort to patch it up. Keep that line open.'); } },
       // the repair team at the tower: the Engineer mends it while it is hurt
-      { repeat:true, when:g=>g.time>(g.vars.mendAt||0), do:g=>{ g.vars.mendAt=g.time+1; const r=graftRelay(); if(!r) return;
-          for(const u of g.corps()) if(u.graftPost==='repair'&&u.def.builder&&!u.downed&&r.hp<r.maxHp&&dist(u,r)<10*TILE&&!(u.order&&u.order.type==='repair')){ u.order={type:'repair',target:r}; u.target=null; } } },
+      { repeat:true, when:g=>g.time>(g.vars.mendAt||0), do:g=>{ g.vars.mendAt=g.time+1; graftRebuild(g); const r=graftRelay()||graftSite(); if(!r) return;
+          for(const u of g.corps()) if(u.graftPost==='repair'&&u.def.builder&&!u.downed&&(!r.built||r.hp<r.maxHp)&&dist(u,r)<10*TILE&&!(u.order&&u.order.type==='repair')){ u.order={type:'repair',target:r}; u.target=null; } } },
       // the tower falls: no more ships
-      { when:g=>g.time>0.5&&!graftRelay(), do:g=>{ g.vars.cut=true; g.complete('relay'); g.say('Sgt. Kessler','The relay is down! Varga, do you copy? ... Nothing. Nobody is coming.');
+      { repeat:true, when:g=>g.time>0.5&&!!g.vars.cut===!!graftRelay(), do:g=>{ if(graftRelay()){ graftRelayUp(g); return; }   /* up again (graftRebuild) */ g.vars.cut=true; g.complete('relay'); g.say('Sgt. Kessler','The relay is down! Varga, do you copy? ... Nothing. Nobody is coming.');
           g.brood_say('Their voice is broken. No more of them will fall from the sky.'); } },
       { when:g=>g.time>1, do:g=>g.brood_say('We are few, and the nest is hungry. Three of them walk the tunnel, far from their guns. Bring them home.') },
       // the dead that come home, one by one; enough of them and the nest lays the Seedling (with nobody left to bring, it makes do)

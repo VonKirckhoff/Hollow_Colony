@@ -104,11 +104,25 @@ RELAY='''()=>{ const G=__hc.G, V=G.vars, out=[], ok=(c,m)=>out.push((c?'OK   ':'
   kill(r,null); step(1); ok(V.cut&&G.objectives.find(o=>o.id==='relay').state==='done','the tower is down: objective done');
   kill(graftGarrison()[0],null); step(3); ok(!G.ents.some(e=>e.type==='lz'&&e.flight),'no tower: no ship for the next loss');
   }catch(e){ out.push('FAIL error '+e.message+' '+e.stack.split('\\n')[1]); } return out.join('\\n'); }'''
+# the tower falls while a repair team lives: they go to the pad all the same and build it again (late Dec 2026)
+REBUILD=HEAD+'''
+  step(1); calm(); V.searchAt=1e9; V.seedPhase=true; for(const u of G.ents) if(u.mine) u.dead=true; for(const u of corps()) if(u.graftPost==='tunnel') u.dead=true; for(const h of hives()) h.cfg.guardMax=0; const r=graftRelay(), pad=graftPad(), at={x:(pad.x+1)*TILE,y:(pad.y+1)*TILE};
+  ok(Math.hypot(r.x-at.x,r.y-at.y)<2,'the pad is where the tower stands'); damage(r,50,null); step(2); kill(r,null); step(1); ok(V.cut&&obj('relay').state==='done','torn down while the team is in the air');
+  for(let i=0;i<30*60&&graftTeam().length<4;i++) __hc.update(1/30); ok(graftTeam().length===4,'the team lands');
+  { const W=GRAFT_CORPS.teamWait, w={x:(W.x+.5)*TILE,y:(W.y+.5)*TILE}, bl=[]; for(let i=0;i<6;i++){ const d=makeUnit('drone','swarm',(43+i%3)*TILE,(12+(i>>1))*TILE); d.role='brood'; d.mine=true; d.post={x:d.x,y:d.y}; bl.push(d); } step(25);
+    ok(graftTeam().length===4&&graftTeam().every(u=>dist(u,w)<4*TILE),'the Brood holds the tunnel: they wait on their own spot in the east'); ok(GRAFT_SQ.every(k=>Math.hypot(graftSpot(k).x-w.x,graftSpot(k).y-w.y)>12*TILE),'far from both squads'); for(const d of bl) d.dead=true; }
+  const guard=makeUnit('drone','swarm',at.x+2*TILE,at.y+2*TILE); guard.role='brood'; guard.mine=true; guard.hidden=false; guard.invuln=true; guard.post={x:guard.x,y:guard.y}; const T=graftTeam(); for(let i=0;i<30*90&&!T.some(u=>dist(u,at)<7*TILE);i++) __hc.update(1/30);
+  ok(T.some(u=>dist(u,at)<7*TILE),'they walk to the pad, not to the station'); step(3); ok(!graftSite(),'Brood at the pad: no building'); guard.dead=true;
+  for(let i=0;i<30*90&&!graftSite()&&!graftRelay();i++) __hc.update(1/30); ok(!!graftSite()&&V.cut,'the Engineer starts on a new tower, no ships yet'); ok(graftSite()&&graftSite().clickOnly,'the Brood leaves it alone until you send it');
+  for(let i=0;i<30*60&&!graftRelay();i++) __hc.update(1/30); step(1); ok(!!graftRelay()&&!V.cut&&obj('relay').state==='active'&&!obj('relay').gone,'it stands: the ships come back and the objective is open again');
+  ok(graftTeam().every(u=>dist(u,at)<9*TILE)&&graftGarrison().length===18,'the team stays there, the garrison is eighteen');
+  for(const u of T) kill(u,null); kill(graftRelay(),null); step(20); ok(V.cut&&!graftSite()&&obj('relay').state==='done','torn down again with nobody to build it: it stays down');
+'''+TAIL
 res=[]
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1366,'height':800}); pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'ERR_' not in m.text else None)
-    for nm,js in (('start',START),('feed',FEED),('lose',LOSE),('lose2',LOSE2),('last',LAST),('apart',APART),('search',SEARCH),('raid',RAID),('save',SAVE),('relay',RELAY)):
+    for nm,js in (('start',START),('feed',FEED),('lose',LOSE),('lose2',LOSE2),('last',LAST),('apart',APART),('search',SEARCH),('raid',RAID),('save',SAVE),('relay',RELAY),('rebuild',REBUILD)):
         pg.goto('file:///home/claude/hollow_colony/index.html'); pg.evaluate("()=>{ diffCap=()=>null; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
         pg.evaluate(JS_START); pg.wait_for_timeout(50); r=pg.evaluate(js); print('--',nm); print(r); res.append(r)
     b.close()
