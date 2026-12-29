@@ -127,7 +127,7 @@ function launchWave(budget,aim,not){
   for(const u of out){ const t=aim || nearestOf(u,e=>e.faction==='corps'&&e.kind==='building'&&!e.def.ground&&!e.def.scenery&&!e.clickOnly&&!deadGen(u,e)) || nearestOf(u,e=>e.faction==='corps'&&e.kind==='unit'&&!e.downed&&!veiled(e));
     if(t){ u.order={type:'amove',x:t.x+rand(-30,30),y:t.y+rand(-30,30)}; setPath(u,u.order.x,u.order.y); } }
   if(hs.length||shafts().length) waveTactic(out);
-  makePacks(out);
+  makePacks(out,!!not);   /* called to the help of a hive: no gathering first */
   /* no text and no horn for a wave (late Dec 2026): the motion tracker and the pings announce it */
   return out;
 }
@@ -172,9 +172,10 @@ function waveTactic(out,forced){
    PACK: contact = tiles to the enemy that let the pack loose · lead = tiles a unit may be ahead of the pack's middle before it waits
    · wait = share of the pace it walks at while it waits · every = seconds between two checks of a pack. */
 const PACK = { contact:7, lead:2.5, wait:0.35, every:0.5 };
-function makePacks(out){ const groups=new Map();
+function makePacks(out,rush){ const groups=new Map();
   for(const u of out){ if(!u.order&&!(u.waveDelay>0)) continue; const k=(u.viaGoal?1:0)+(u.waveDelay>0?2:0); if(!groups.has(k)) groups.set(k,{ members:[], t:-1 }); groups.get(k).members.push(u); }
-  for(const P of groups.values()) broodGroup(P.members,P.members[0].order||null); }   /* a shield in front and the weaker ones behind it, or one pack (12b-brood-screen.js) */
+  const link={ list:[] }, lure=groups.has(2)||groups.has(3);   /* the halves of a wave storm together; the bait of a lure (and a rush) goes straight in (12c-brood-assault.js) */
+  for(const [k,P] of groups) assaultSend(P.members,P.members[0].viaGoal||P.members[0].waveGoal||P.members[0].order||null,{ gather:!rush&&!(lure&&k<2), link:lure||rush?null:link }); }   /* a shield in front and the weaker ones behind it, or one pack (12b-brood-screen.js) */
 function packUpdate(P){ if(G.time<P.t) return; P.t=G.time+PACK.every;
   const live=P.members.filter(u=>!u.dead&&u.pack===P&&u.role==='wave'&&!u.claim&&!u.haul); P.live=live.length;
   if(live.length<2){ P.contact=true; return; }

@@ -22,7 +22,7 @@ function nadeAITick(dt){
         if(walkableP(x,y)&&lineClear(u.x,u.y,x,y)){ u.dodgeP={x,y}; u.dodgeT=s.dur-s.t+0.15; break; } } } }
   if(!NADE_AI.spread) return;
   const gs=G.ents.filter(grenadier); if(!gs.length) return;
-  const near=G.ents.filter(u=>nadeMinds(u)&&!(u.dodgeT>0)&&gs.some(g=>dist(g,u)<(PERKS.trooper.throw+NADE_AI.reach)*TILE)), gap=NADE_AI.gap*TILE;
+  const near=G.ents.filter(u=>nadeMinds(u)&&!assaultHolds(u)&&!(u.dodgeT>0)&&gs.some(g=>dist(g,u)<(PERKS.trooper.throw+NADE_AI.reach)*TILE)), gap=NADE_AI.gap*TILE;
   for(const u of near){ let px=0, py=0;
     for(const o of near){ if(o===u) continue; const dx=u.x-o.x, dy=u.y-o.y, d=Math.hypot(dx,dy); if(d>=gap) continue; const k=(gap-d)/gap; if(d<0.5){ const a=Math.random()*6.28; px+=Math.cos(a)*k; py+=Math.sin(a)*k; } else { px+=dx/d*k; py+=dy/d*k; } }
     const m=Math.hypot(px,py); if(m<0.01) continue; const step=NADE_AI.push*dt*Math.min(1,m), x=u.x+px/m*step, y=u.y+py/m*step;
@@ -50,7 +50,7 @@ function updateUnit(u,dt){
   if(d.passive){ wildThink(u,dt); return; }
   if(d.escort){ escortThink(u,dt); return; }
   if(d.boss) bossThink(u,dt);
-  if(u.faction==='swarm'){ swarmThink(u,dt); if(u.screen&&screenThink(u,dt)) return; if(spitKeep(u,dt)) return; }   /* behind its shield; a Spitter out of the close fight (12b-brood-screen.js) */
+  if(u.faction==='swarm'){ swarmThink(u,dt); if(u.assault&&assaultThink(u,dt)) return; if(u.screen&&screenThink(u,dt)) return; if(spitKeep(u,dt)) return; }   /* gathering for an attack (12c-brood-assault.js); behind its shield; a Spitter out of the close fight (12b-brood-screen.js) */
   if(u.order&&u.order.type==='pet'){ petThink(u,dt); return; }   /* petting a grazer (09b-pets.js) */
   if(d.heal){ medicThink(u,dt); return; }
   if(d.builder && (!u.order||u.order.type==='hold')){ u.repScan=(u.repScan||0)-dt;   /* Engineers keep looking after structures, also when defensive */ if(u.repScan<=0){ u.repScan=0.5;

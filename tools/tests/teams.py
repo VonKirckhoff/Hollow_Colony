@@ -32,11 +32,11 @@ with sync_playwright() as p:
       const before=new Set(G.ents); selectEntities([h],false); swarmBreed('drone'); batchReleaseAll(); step(P.grow+1); const nb=G.ents.find(e=>!e.dead&&e.type==='drone'&&e.mine&&!before.has(e));
       ok(nb&&G.groups['2'].includes(nb)&&nb.post&&Math.hypot(nb.post.x-G.swarm.teamRally['2'].x,nb.post.y-G.swarm.teamRally['2'].y)<2,'hatched into team 2, waits at its point');
       step(8);
-      /* A with nothing selected: every team goes; Shift+A: the closer ones wait */
+      /* A with nothing selected: every team goes; Shift+A: the groups wait for each other */
       const corp=G.ents.find(e=>!e.dead&&e.faction==='corps'&&e.kind==='building'); selectEntities([],false);
-      const waiting=myBrood(); sendWave(corp.x,corp.y,true); const del=waiting.filter(u=>u.waveDelay>0);
+      const waiting=myBrood(); sendWave(corp.x,corp.y,true); const As=[...new Set(waiting.map(u=>u.assault).filter(Boolean))];
       ok(waiting.length>=8&&G.groups['1'].concat(G.groups['2']).every(u=>u.role==='wave'),'A with nothing selected: every team goes ('+waiting.length+')');
-      ok(del.length>0&&del.length<waiting.length,'Shift+A: '+del.length+' of '+waiting.length+' wait a little to arrive together');
+      ok(As.length>=2&&As.every(A=>A.sync&&A.link===As[0].link),'Shift+A: '+As.length+' groups that wait for each other (assault.py plays it out)');
       /* the Bloater from a cocoon waits */
       const c=makeBuilding('cocoon','swarm',Math.floor(h.x/TILE),Math.floor(h.y/TILE)+3,true); c.hatchType='bloater'; c.hatchT=0.01; step(1);
       const bl=G.ents.find(e=>!e.dead&&e.type==='bloater'); ok(bl&&bl.role==='brood','a Bloater from a cocoon waits at the gathering point ('+(bl&&bl.role)+')');

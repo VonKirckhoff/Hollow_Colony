@@ -9,8 +9,9 @@
      Hatch into (T)   the team new brood joins: none, or one of your teams (Ctrl+1 …); it hatches at that team's gathering point.
      Gather (G, or right-click)   the gathering point: new brood waits there. With one team selected, G sets that team's own point,
                       and moving a whole team with right-click moves its point too.
-     Attack (A + click)  your selection, or everything waiting (every team from its own point: they come from several sides) goes for that spot.
-                      Shift+A: together: the ones closer wait, so all arrive at the same time.
+     Attack (A + click)  your selection, or everything waiting (every team from its own point: they come from several sides) goes for that spot;
+                      each group gathers out of reach first and then storms as one (12c-brood-assault.js).
+                      Shift+A: together: the groups wait for each other there, so all storm at the same moment.
      Burrow (B + click) a small brood digs up out of the ground, somewhere the Lunar Corps is not standing
    Biomass comes from your hives, from every soldier the brood kills and from bodies carried home.
    The Lunar Corps is the computer: its squads hold their ground, answer when their buildings are hit,
@@ -110,7 +111,7 @@ function updateTunnels(dt){ for(const u of G.ents){ if(u.dead||!u.tunnel) contin
     u.tunnel=null; u.hidden=false; u.invuln=false; u.order=null; u.path=null; for(let j=0;j<6;j++) G.fx.push({k:'ember',x:u.x+rand(-10,10),y:u.y+rand(-4,6),vx:rand(-50,50),vy:rand(-80,-20),t:0.7,max:0.7,col:'#8a7a6a'}); addDecal(u.x,u.y,12,'rgba(30,26,22,.6)'); } }
 /* the swarm units you selected yourself (box-drag or click): you can steer them as a squad */
 function selSwarm(){ return G.sel.filter(e=>!e.dead&&!e.hidden&&e.kind==='unit'&&e.faction==='swarm'&&!e.def.boss); }
-function freeFromJobs(u){ if(u.haul) dropBody(u.haul); if(u.def.seed&&u.rootT!=null){ u.rootT=null; u.site=null; } u.claim=null; u.claimMode=null; u.waveDelay=0; u.viaGoal=null; u.screen=null; u.pack=null; u.backP=null; u.focusOf=null; }
+function freeFromJobs(u){ if(u.haul) dropBody(u.haul); if(u.def.seed&&u.rootT!=null){ u.rootT=null; u.site=null; } u.claim=null; u.claimMode=null; u.waveDelay=0; u.viaGoal=null; u.screen=null; u.pack=null; u.backP=null; u.focusOf=null; assaultLeave(u); }
 /* right-click: with swarm units selected they go there (or attack what you clicked) and wait there; otherwise it sets the gathering point */
 function swarmRight(x,y){ let us=selSwarm();
   if(!us.length){ setRally(x,y); return; }
@@ -119,7 +120,7 @@ function swarmRight(x,y){ let us=selSwarm();
   const bd=!t&&curBody(x,y), free=bd?us.filter(u=>!u.haul&&!u.def.seed):[];
   if(bd&&free.length){ const c=free.reduce((a,u)=>dist(u,bd)<dist(a,bd)?u:a); freeFromJobs(c); bd.ordered=true; c.claim=bd; c.claimMode='haul'; c.target=null; c.order=null;
     G.pings.push({x:bd.x,y:bd.y,t:0,col:'#c38bff'}); SFX.play('squelch'); us=us.filter(u=>u!==c); G.selDirty=true; if(!us.length){ startFollow(); return; } }
-  if(t){ for(const u of us){ freeFromJobs(u); u.role='wave'; u.post=null; u.sent=true; u.target=t; u.order={type:'attack',target:t}; u.path=null; } broodGroup(us,t); SFX.play('attack'); G.pings.push({x:t.x,y:t.y,t:0,col:'#ff5a4f'}); G.selDirty=true; startFollow(); return; }
+  if(t){ for(const u of us){ freeFromJobs(u); u.role='wave'; u.post=null; u.sent=true; u.target=t; u.order={type:'attack',target:t}; u.path=null; } assaultSend(us,t,{ gather:false }); SFX.play('attack'); G.pings.push({x:t.x,y:t.y,t:0,col:'#ff5a4f'}); G.selDirty=true; startFollow(); return; }
   const tm=teamOf(us); if(tm) G.swarm.teamRally[tm]={x,y};   /* a whole team moved: its gathering point moves along */
   for(const u of us){ freeFromJobs(u); u.role='brood'; u.mine=true; u.sent=true; u.target=null; u.post={x,y}; }   /* sent: it fetches no bodies by itself (bodyFree) until you call it away with G, a team's point or A */
   moveGroup(us,x,y,'move'); for(const u of us) if(u.order&&u.order.type==='move') u.post={x:u.order.x,y:u.order.y};   /* each keeps its own place from the move, not all the clicked spot */
@@ -146,10 +147,8 @@ function sendWave(x,y,sync){ sync=sync??ui.amoveSync; ui.amove=false; ui.amoveSy
   for(const u of us){ freeFromJobs(u); u.post=null; u.sent=false; }
   const t=entityAt(x,y,e=>e.faction==='corps'&&e.kind!=='crate'||isVolatile(e));
   for(const u of us){ u.role='wave'; u.target=t||null; u.order={type:'amove',x:x+rand(-24,24),y:y+rand(-24,24)}; setPath(u,u.order.x,u.order.y); if(t&&(t.clickOnly||isVolatile(t))){ u.order={type:'attack',target:t}; u.path=null; } }
-  broodGroup(us,t||{x,y});   /* a shield in front, the weaker ones behind it; or one pack (12b-brood-screen.js) */   /* A + click on a target the brood leaves alone by itself (The Graft's tower): they go for it */
-  if(sync){   /* together: who is closer waits, so they all get there at the same time */
-    const eta=u=>{ let L=0, px=u.x, py=u.y; for(const p of (u.path||[])){ L+=Math.hypot(p.x-px,p.y-py); px=p.x; py=p.y; } return L/Math.max(20,u.def.speed||60); }, T=us.map(eta), mx=Math.max(...T);
-    us.forEach((u,i)=>{ const w=mx-T[i]; if(w>0.5&&!u.screen){ u.waveDelay=w; u.waveGoal={x:u.order.x,y:u.order.y}; u.order=null; u.path=null; u.target=null; } }); }
+  /* they gather out of reach, shields in front, and storm together (12c-brood-assault.js); Shift+A: every group waits until all of them stand ready */
+  assaultSend(us,t||{x,y},sync?{ link:true, sync:true, wait:ASSAULT.syncWait }:null);
   if(sel.length) startFollow();   /* no tactics for the player: you flank or lure with your own groups */
   G.pings.push({x,y,t:0,col:'#ff5a4f'}); SFX.play('horn');
   if(sync) G.swarm.syncN=(G.swarm.syncN||0)+1;
@@ -183,7 +182,7 @@ function swarmButtons(){ const out=graftButtons(), S=G.swarm, used=broodUsed(), 
   if(S.cfg.seedling&&!out.some(c=>c.key==='F')){ const seeds=selSwarm().filter(u=>u.def.seed&&u.rootT==null), SD=SWARM_PLAY.seed; out.push({row:'Orders',key:'F',glyph:'✣',off:!seeds.length,tip:`Take root|${seeds.length?'':'Select a Seedling first. '}The Seedling digs in where it stands and becomes a young nest in ${SD.root} s: open ground, at least ${SD.clear} tiles from the Lunar Corps and ${SD.gap} from any other nest (${G.swarm.founded||0}/${G.swarm.cfg.seedMax??SD.max} new nests).`,act:()=>{ if(seeds.length) seedRootSelected(); }}); }
   const teams=swarmTeams(); out.push({row:'Orders',key:'T',glyph:S.hatchTeam?String(S.hatchTeam):'∅',active:!!S.hatchTeam,off:!teams.length&&!S.hatchTeam,tip:`Hatch into|New brood ${S.hatchTeam?`joins team ${S.hatchTeam} and hatches at its gathering point`:'joins no team'}. Press to switch (teams: ${teams.join(', ')||'none'}). Make a team with Ctrl + a number.`,act:()=>{ if(teams.length||S.hatchTeam) cycleHatchTeam(); }});
   const sel=selSwarm().length, waiting=sel||myBrood().length;
-  out.push({row:'Orders',key:'A',glyph:'⚔',cost:waiting||'',active:ui.amove,off:!waiting,tip:`Attack|Click a spot or an enemy: ${sel?`the ${sel} you selected go`:`all ${waiting} waiting go (every team from its own gathering point)`} for it. Shift+A: together, so they all arrive at the same time.`,act:e=>{ ui.amoveSync=!!(e&&e.shiftKey); ui.amove=!ui.amove; ui.burrow=false; ui.rallyPick=false; cv.classList.toggle('amove',ui.amove); }});
+  out.push({row:'Orders',key:'A',glyph:'⚔',cost:waiting||'',active:ui.amove,off:!waiting,tip:`Attack|Click a spot or an enemy: ${sel?`the ${sel} you selected go`:`all ${waiting} waiting go (every team from its own gathering point)`} for it. They gather just out of reach, the big ones in front, and storm together. Shift+A: groups that come from different places wait for each other too.`,act:e=>{ ui.amoveSync=!!(e&&e.shiftKey); ui.amove=!ui.amove; ui.burrow=false; ui.rallyPick=false; cv.classList.toggle('amove',ui.amove); }});
   out.push({row:'Orders',key:'G',glyph:'⚑',active:ui.rallyPick,tip:'Gather|Click where the brood gathers. Right-click anywhere does the same. With one team selected: that team\'s own gathering point. New brood hatches at the hive nearest to it, or at the hive you selected.',act:()=>{ ui.rallyPick=!ui.rallyPick; ui.amove=false; ui.burrow=false; cv.classList.toggle('amove',ui.rallyPick); }});
   const nb=G.ents.filter(b=>!b.dead&&b.kind==='body'&&!b.home&&!b.carrier).length;
   out.push({row:'Orders',key:'H',glyph:'⤓',cost:nb||'',off:!nb,tip:`Harvest|${sel?'The units you selected':'The waiting brood'} go out to carry the ${nb} fallen lying in the field home to a hive. One carries, one guards. On the hypha the hive spits its spores on them.`,act:swarmHarvest});
