@@ -586,8 +586,9 @@ function burnBody(b){ if(b.dead) return; dropBody(b); b.dead=true; addDecal(b.x,
   G.fx.push({k:'text',x:b.x,y:b.y-14,t:1,max:1,txt:'CREMATED',col:'#ffb347'}); }
 /* a Swarm unit that is free to answer a body's call */
 /* who may claim a body (carry it home or guard it): not a boss, a Husk or a Seedling,
-   nor brood you sent somewhere with a right-click (u.sent, Nov 2026): it holds the spot you gave it and leaves the bodies to the others */
-function bodyFree(e){ return e.kind==='unit'&&!e.dead&&e.faction==='swarm'&&!e.def.boss&&!e.def.founder&&!e.def.seed&&!e.claim&&!e.haul&&!e.tunnel&&!e.sent&&(!e.target||dist(e,e.target)>4*TILE); }
+   nor brood you sent somewhere with a right-click (u.sent, Nov 2026): it holds the spot you gave it and leaves the bodies to the others;
+   nor one with a target you gave it (A on The Graft's Relay Tower) or in the middle of an attack (ASSAULT): first the fight, then the fallen (late Dec 2026) */
+function bodyFree(e){ return e.kind==='unit'&&!e.dead&&e.faction==='swarm'&&!e.def.boss&&!e.def.founder&&!e.def.seed&&!e.claim&&!e.haul&&!e.tunnel&&!e.sent&&!(e.order&&e.order.type==='attack')&&!(e.assault&&(e.assault.phase==='gather'||e.assault.phase==='storm'))&&(!e.target||dist(e,e.target)>4*TILE); }
 function dropBody(b){ const u=b.carrier; b.carrier=null; b.hidden=false; if(!u) return; u.haul=null; if(!u.dead){ u.claimMode='guard'; u.order=null; u.path=null; } }
 /* ---- room at the hive and the hypha's pull (Dec 2026) ----
    A body brought home is laid on its own spot by the hive (bodySpot): at least BODY_SPACE.gap tiles from every other body there,

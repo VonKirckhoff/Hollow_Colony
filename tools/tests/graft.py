@@ -116,7 +116,11 @@ REBUILD=HEAD+'''
   for(let i=0;i<30*90&&!graftSite()&&!graftRelay();i++) __hc.update(1/30); ok(!!graftSite()&&V.cut,'the Engineer starts on a new tower, no ships yet'); ok(graftSite()&&graftSite().clickOnly,'the Brood leaves it alone until you send it');
   for(let i=0;i<30*60&&!graftRelay();i++) __hc.update(1/30); step(1); ok(!!graftRelay()&&!V.cut&&obj('relay').state==='active'&&!obj('relay').gone,'it stands: the ships come back and the objective is open again');
   ok(graftTeam().every(u=>dist(u,at)<9*TILE)&&graftGarrison().length===18,'the team stays there, the garrison is eighteen');
-  for(const u of T) kill(u,null); kill(graftRelay(),null); step(20); ok(V.cut&&!graftSite()&&obj('relay').state==='done','torn down again with nobody to build it: it stays down');
+  /* it can be torn down again, with A too, while the fallen of the team lie round it (they used to walk off with the bodies) */
+  { for(const u of T) kill(u,null); G.devReveal=true; computeFog(); const nr=graftRelay(), ds=[]; ok(G.ents.some(e=>!e.dead&&e.kind==='body'),'the fallen lie by the tower'); for(let i=0;i<8;i++){ const d=makeUnit('drone','swarm',at.x-(5+i%4)*TILE,at.y+(4+(i>>2))*TILE); d.role='brood'; d.mine=true; d.post={x:d.x,y:d.y}; ds.push(d); }
+    selectEntities(ds,false); sendWave(nr.x,nr.y,false); for(let i=0;i<30*40&&!nr.dead;i++) __hc.update(1/30); ok(nr.dead,'A on the rebuilt tower: it goes down ('+Math.round(nr.hp)+' health left)');
+    step(3); ok(ds.some(d=>d.claim||d.haul)||G.ents.some(e=>e.kind==='body'&&(e.home||e.carrier)),'then they fetch the fallen'); for(const d of ds) d.dead=true; }
+  step(20); ok(V.cut&&!graftSite()&&obj('relay').state==='done','torn down again with nobody to build it: it stays down');
 '''+TAIL
 res=[]
 with sync_playwright() as p:
