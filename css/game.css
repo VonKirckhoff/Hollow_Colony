@@ -233,7 +233,6 @@ h2.h{margin:0;font-family:var(--f-display);font-weight:400;font-size:clamp(24px,
 .manual{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;line-height:1.4;}
 .manual dt{font-family:var(--f-display);font-size:11px;color:var(--corps);padding-top:2px;}
 .manual dd{margin:0;color:var(--ink);}
-.factions{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;align-items:start;}
 .faction ul{margin:6px 0 0;padding-left:16px;display:grid;gap:5px;font-size:13px;color:var(--ink);}
 .faction .ftag{float:right;font-family:var(--f-display);font-size:8px;letter-spacing:.12em;color:var(--dim);border:1px solid var(--line);padding:1px 5px;margin-top:-1px;}
 .mgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:10px;}
@@ -735,13 +734,16 @@ body.as-swarm #r-salvage{color:#a6ff4a;}
 .mpanel .mgroup{break-inside:avoid;margin-bottom:10px;}
 .mpanel .notes{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));align-items:start;}
 @media (max-width:1199px){ .mpanel[data-mpanel="herd"] .notes{gap:6px;} .mpanel[data-mpanel="herd"] .note{font-size:12px;line-height:1.36;padding:5px 9px;} }   /* The herd has the most notes: they fit without scrolling */
-.mpanel .notes+.notes,.mpanel .factions+.notes,.mpanel .ranks+.notes{margin-top:10px;}
-.mpanel .factions{grid-template-columns:repeat(3,minmax(0,1fr));}
-.mpanel .faction.rogue{grid-column:3;grid-row:1 / span 2;}
-.mpanel .fnotes{grid-column:1 / span 2;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));}
-@media (max-width:860px){ .mpanel .factions{grid-template-columns:1fr;} .mpanel .faction.rogue,.mpanel .fnotes{grid-column:auto;grid-row:auto;} .mpanel .fnotes{grid-template-columns:1fr;} }
+.mpanel .notes+.notes,.mpanel .ranks+.notes{margin-top:10px;}
+/* Factions and Campaigns: one column per faction with everything about it, whatever the width; on a narrow screen the columns stack, a faction still stays together */
+.fcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.35fr);gap:10px;align-items:start;}   /* Rogue Strain has the most to tell */
+.fcol{display:grid;gap:8px;min-width:0;}
+.mpanel .fcols+.fshared{margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr));}
+@media (max-width:1199px){ .fcols .note,.fcols .faction ul{font-size:12px;line-height:1.36;} .fcols .note{padding:5px 9px;} .fcols .faction{padding:9px;} }
+@media (max-width:860px){ .fcols,.mpanel .fcols+.fshared{grid-template-columns:minmax(0,1fr);} .fcols{gap:18px;} }
 .faction.rogue{border-top:2px solid var(--rogue);}
 .faction .ftag{margin-left:8px;}
+.note.swarm{border-left-color:var(--swarm);} .note.swarm b{color:var(--swarm);}
 .note.rogue{border-left-color:var(--rogue);} .note.rogue b{color:var(--rogue);}
 /* Menu → Settings: light and sound */
 .sheet.settings{max-width:860px;gap:16px;}

@@ -255,23 +255,27 @@
 
     <div class="mpanel" role="tabpanel" data-mpanel="factions" hidden>
     <h2 class="h">Factions</h2>
-    <div class="factions">
+    <div class="fcols">
+      <div class="fcol" data-fcol="corps">
       <div class="faction"><b style="color:var(--corps)"><i data-fmark="corps"></i>Lunar Corps</b><span class="ftag">You</span>
         <ul><li>Salvage from crates and from Relay Towers on relay pads. Each tower adds supply.</li>
             <li>Train soldiers at the Command Post, or order them in at a landing pad.</li>
             <li>Troopers, Gunners and Pyros fight; Medics heal; Engineers build, repair and arm charges.</li></ul></div>
+      </div>
+      <div class="fcol" data-fcol="swarm">
       <div class="faction"><b style="color:var(--swarm)"><i data-fmark="swarm"></i>The Mycelium</b><span class="ftag">Enemy</span>
         <ul><li>Grows from hives and comes in waves that get bigger.</li>
             <li>Crawlers and Scuttlers rush, Spitters lob acid from range, Brutes break walls.</li>
             <li>Everything living it kills becomes a cocoon: new Brood for the Mycelium.</li>
             <li>In its own campaign you are the Mycelium: hatch, hunt and bring the fallen home.</li></ul></div>
+      </div>
+      <div class="fcol" data-fcol="rogue">
       <div class="faction rogue"><b style="color:var(--rogue)"><i data-fmark="rogue"></i>Rogue Strain</b><span class="ftag">Third campaign</span>
         <ul><li>The seven survivors of the Osprey, written off as killed in action. They found Dr. Maas's samples and stopped answering the radio.</li>
             <li>No base, no dropship, no replacements: the same seven people from job to job, led by their Captain.</li>
             <li>They splice Mycelium DNA into their own blood. Strains make them faster, tougher or deadlier; taint makes them stranger, up to a feral fit.</li>
             <li>Black and dark brown uniforms with a red armband.</li>
             <li>Hunted by both sides: the Mycelium's Brood, and the loyal Corps in the normal Corps kit, who shoot on sight.</li></ul></div>
-      <div class="notes fnotes">
       <div class="note rogue"><b>The loyal Corps</b>In Rogue Strain the Lunar Corps is the enemy. Its soldiers fight the Mycelium's Brood and the crew alike: they hold a post, patrol or hunt you, and come running when one of them is hit. Their Relay Towers, Sentry Guns and Barricades are theirs too.</div>
       <div class="note rogue"><b>Playable after the Corps campaign</b>Rogue Strain opens once every Lunar Corps campaign mission is won on Normal or Hard. Its campaign screen and Intel tab can be read before that.</div>
       </div>
@@ -292,13 +296,21 @@
 
     <div class="mpanel" role="tabpanel" data-mpanel="campaigns" hidden>
     <h2 class="h">Campaigns</h2>
-    <div class="notes">
-      <div class="note"><b><i data-fmark="corps"></i><i data-fmark="swarm"></i>Training</b>Both campaigns start with a training (00) that walks you through every button. Press N to skip a step.</div>
+    <div class="fcols">
+      <div class="fcol" data-fcol="corps">
       <div class="note"><b><i data-fmark="corps"></i>The Lunar Corps</b>Squad Dust on the Moon: the main campaign. Win a mission to open the next one; it can be played at most on the difficulty you won the one before on.</div>
-      <div class="note"><b><i data-fmark="swarm"></i>Playing the Mycelium</b>Pick The Mycelium on the campaign screen. Q W E R hatch, right-click sets the gathering point (or moves the swarm units you selected), A + click attacks, H brings the fallen home, B + click burrows up a small brood. Ctrl + a number keeps a group: flank or lure with two groups of your own.</div>
+      </div>
+      <div class="fcol" data-fcol="swarm">
+      <div class="note swarm"><b><i data-fmark="swarm"></i>Playing the Mycelium</b>Pick The Mycelium on the campaign screen. Q W E R hatch, right-click sets the gathering point (or moves the swarm units you selected), A + click attacks, H brings the fallen home, B + click burrows up a small brood. Ctrl + a number keeps a group: flank or lure with two groups of your own.</div>
+      <div class="note swarm"><b><i data-fmark="swarm"></i>Difficulty: the Mycelium</b>A higher difficulty makes the Lunar Corps tougher, and its soldiers come in with higher ranks.<div id="manual-swarmdiff"></div></div>
+      </div>
+      <div class="fcol" data-fcol="rogue">
       <div class="note rogue"><b><i data-fmark="rogue"></i>Rogue Strain</b>Opens once every Lunar Corps campaign mission is won on Normal or Hard. You play the seven survivors of the Osprey. The Mycelium's Brood you kill without fire can leave DNA samples: walk over them. Between jobs, splice them into the crew on the campaign screen. Taint makes them stronger and stranger: from 85% seizures, at 100% a feral fit. A crew Medic with a stabilizer dose fixes that (J). The crew wears black and dark brown with a red armband; soldiers in the normal Corps kit are the loyal Corps, and they shoot you on sight.</div>
+      </div>
+    </div>
+    <div class="notes fshared">
+      <div class="note"><b><i data-fmark="corps"></i><i data-fmark="swarm"></i>Training</b>Both campaigns start with a training (00) that walks you through every button. Press N to skip a step.</div>
       <div class="note"><b>Trophy wall</b>Win every campaign mission with your own soldier alive, for each role and each difficulty. Flawless: win a mission without losing a soldier, one per difficulty. Two grand trophies: all of the Lunar Corps, and every Mycelium mission on every difficulty. Skirmish: your best win on every map, and seven trophies.</div>
-      <div class="note"><b><i data-fmark="swarm"></i>Difficulty: the Mycelium</b>A higher difficulty makes the Lunar Corps tougher, and its soldiers come in with higher ranks.<div id="manual-swarmdiff"></div></div>
     </div>
     </div>
 
