@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 errs=[]
 HEAD='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ const G=__hc.G; for(let i=0;i<s*30&&!G.over;i++) __hc.update(1/30); },
   calm=()=>{ for(const e of __hc.G.ents) if(e.faction==='swarm'||e.faction==='loyal') e.invuln=true; for(const e of __hc.G.ents) if(e.crew) e.invuln=true; },
-  said=(who,re)=>__hc.G.msgs.some(m=>(!who||m.who===who||m.who==='Intercept · '+who)&&re.test(m.text)), job=id=>{ __hc.startMission(ROGUE_MISSIONS.find(m=>m.id===id)); return __hc.G; }, job0=()=>{ __hc.startMission(MISSIONS[MISSIONS.length-1]); return __hc.G; }; try{ '''
+  said=(who,re)=>__hc.G.msgLog.some(m=>(!who||m.who===who||m.who==='Intercept · '+who)&&re.test(m.text)), job=id=>{ __hc.startMission(ROGUE_MISSIONS.find(m=>m.id===id)); return __hc.G; }, job0=()=>{ __hc.startMission(MISSIONS[MISSIONS.length-1]); return __hc.G; }; try{ '''
 TAIL=''' }catch(e){ out.push('FAIL error '+e.message+' '+(e.stack||'').split('\\n')[1]); } return out.join('\\n'); }'''
 CASES=[
 ('the frame','''ui.roster=emptyRoster(); enlistSelf('Vonk','f','trooper'); resetRogue(); const v=rogueStore().crew.find(x=>x.id==='osp-self');
@@ -17,7 +17,7 @@ CASES=[
   ok(/Seed into your blood/.test(ROGUE_TROPHIES.find(t=>t.id==='rogue:ascend').what),'Ascension speaks of the Seed');'''),
 ("Dead Man's Frequency",'''resetRogue(); const G=job('rogue-osprey-down'); calm(); step(17);
   ok(said('Capt. Kerckhoffs',/Welcome to the dead, Vonk/),'Kerckhoffs welcomes you by name'); ok(said('Cmdr. Varga',/Containment Order 10.*Private Vonk/),'Varga names you on the order');
-  ok(said('Vonk',/furnaces/),'your own line'); ok(!G.msgs.some(m=>/Dr\\. Maas \\(intercom\\)/.test(m.who)),'no Maas on the intercom');'''),
+  ok(said('Vonk',/furnaces/),'your own line'); ok(!G.msgLog.some(m=>/Dr\\. Maas \\(intercom\\)/.test(m.who)),'no Maas on the intercom');'''),
 ('Hunted: Kessler and the flag','''resetRogue(); const G=job('rogue-hunted'); calm(); step(13);
   ok(said('Sgt. Kessler',/^Vonk\\. I know you can hear me/),'Kessler calls you by name'); ok(said('Vonk',/furnaces, Sarge/),'you answer him');
 '''),

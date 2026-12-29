@@ -1,13 +1,13 @@
 'use strict';
 /* ---------- 2q. HUD ---------- */
 /* the objectives panel (Nov 2026): only open objectives stay in the list; a done or failed one shows struck through for linger seconds, then goes, so the list never needs scrolling */
-const OBJ_HUD={ linger:3 };
+const OBJ_HUD={ linger:3, fresh:4 };   /* fresh: a new objective lights up in the list this many seconds (late Dec 2026: no message for it any more) */
 /* Dec 2026: a reached objective shows in a band at the top of the screen (proposal 17B): it opens from the middle, OBJECTIVE COMPLETE in
    Michroma between two amber lines with the objective below, and closes again; several queue up. Real time, also in 3D.
    time: seconds one band shows · gap: seconds between two · optional: also for optional objectives */
 const OBJ_BAND={ on:true, time:3.4, gap:0.35, optional:true };
 const obBand={ q:[], busy:false, t:0 };
-function objBand(o){ if(!OBJ_BAND.on||!o||(o.optional&&!OBJ_BAND.optional)||!document.getElementById('obj-band')) return; obBand.q.push(String(o.text).replace(/\s*\(\d+\s*\/\s*\d+\)\s*$/,''));   /* without a counter like (0/2) */ if(!obBand.busy) obBandNext(); }
+function objBand(o){ if(!OBJ_BAND.on||!o||(o.optional&&!OBJ_BAND.optional)||!document.getElementById('obj-band')) return; obBand.q.push(String(o.text).replace(/\s+·\s.*$/,'').replace(/\s*\((?:[A-Z]|\d+\s*\/\s*\d+)\)\s*$/,''));   /* without a counter like (0/2), a key like (T) or what comes after a · */ if(!obBand.busy) obBandNext(); }
 function obBandNext(){ const el=$('#obj-band'), txt=obBand.q.shift(); clearTimeout(obBand.t); if(txt==null){ obBand.busy=false; el.hidden=true; el.classList.remove('show'); return; }
   obBand.busy=true; el.querySelector('.ob-s').innerHTML=txt; el.style.setProperty('--ob-time',OBJ_BAND.time+'s'); el.classList.toggle('low',!$('#bossbar').hidden);
   el.hidden=false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
@@ -29,8 +29,8 @@ function hudTick(){
   $('#clock').textContent=fmtTime(G.time);
   const tw=$('#r-timer-wrap'); if(G.timer){ tw.hidden=false; $('#r-timer-lbl').textContent=G.timer.label; $('#r-timer').textContent=fmtTime(G.timer.end-G.time); } else tw.hidden=true;
   for(const o of G.objectives) if((o.state==='done'||o.state==='failed')&&!o.gone&&!(G.time-(o.endAt??-1e9)<OBJ_HUD.linger)){ o.gone=true; G.objDirty=true; }
-  if(G.objDirty){ G.objDirty=false; $('#obj-list').innerHTML=G.objectives.filter(o=>o.state!=='hidden'&&!o.gone).map(o=>`<li class="${o.state}"><span class="box"></span><span>${o.text}${o.optional?'<span class="opt">OPTIONAL</span>':''}</span></li>`).join(''); }
-  const live=G.msgs.filter(m=>G.time-m.born<m.life);
+  if(G.objDirty){ G.objDirty=false; $('#obj-list').innerHTML=G.objectives.filter(o=>o.state!=='hidden'&&!o.gone).map(o=>`<li class="${o.state}${o.state==='active'&&G.time-(o.bornAt??-1e9)<OBJ_HUD.fresh?' newobj':''}" style="--fresh:${OBJ_HUD.fresh}s;--at:-${o.bornAt!=null?Math.min(99,G.time-o.bornAt).toFixed(2):99}s"><span class="box"></span><span>${o.text}${o.optional?'<span class="opt">OPTIONAL</span>':''}</span></li>`).join(''); }
+  msgTick(); const live=G.msgs.filter(m=>G.time-m.born<m.life);
   if(G.msgDirty||live.length!==G.msgs.length){ G.msgs=live; G.msgDirty=false;
     $('#comms').innerHTML=live.map(m=>`<div class="msg ${m.kind}"><span class="who">${m.who.toUpperCase()}</span><span class="txt">${m.text}</span></div>`).join(''); }
   G.hudT-=1; if(G.selDirty||G.hudT<=0){ G.hudT=8; G.selDirty=false; renderSelection(); renderCmdCard(); tutApplyHighlight(); }

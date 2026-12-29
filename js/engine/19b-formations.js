@@ -174,7 +174,7 @@ function marchTo(units,wx,wy,type,face){
   marchSpots(f,units);
   sweepNote(swept,units); }
 function finishPlace(f,units,at,dir,type){ const swept=settleFormation(f,units,at,dir,type,false,true); sweepNote(swept,units); }
-function sweepNote(swept,units){ if(swept&&units.some(u=>u.faction==='corps')){ toast('Sweep: the line advances and fires on the move.',true); uiUsed('sweep'); } }
+function sweepNote(swept,units){ if(swept&&units.some(u=>u.faction==='corps')){ uiUsed('sweep'); } }
 /* Re-form a squad (a new shape, a new spacing, a soldier back up): on the march it is taken up on the way, else in place.
    force: your own key press, so everyone takes his new place; otherwise a soldier busy with his own work keeps at it. */
 function reformSquad(units,f,oldMarch,force){
@@ -243,7 +243,7 @@ function setFormation(shape){
   const cur=us[0].formation, same=!!cur&&us.every(u=>u.formation===cur), m=same&&marching(cur)?cur.march:null;
   if(same && cur.shape===shape){ us.forEach(u=>{ u.formation=null; u.slot=null; u.home={x:u.x,y:u.y}; }); rememberGroupForm(us,null);
     if(m) moveGroup(us,m.dest.x,m.dest.y,m.type);   /* released on the march: they walk on to the same spot, without a formation */
-    toast('Formation released.',true); G.selDirty=true; return; }
+    G.selDirty=true; return; }
   let dir=cur?cur.dir:-Math.PI/2;
   if(!m&&FACING.has(shape)){ const cx=us.reduce((s,u)=>s+u.x,0)/us.length, cy=us.reduce((s,u)=>s+u.y,0)/us.length;
     const foe=nearestOf({x:cx,y:cy},e=>e.kind==='unit'&&e.faction!=='corps'&&e.faction!=='wild'&&!e.hidden&&isVisible(e)&&Math.hypot(e.x-cx,e.y-cy)<14*TILE); if(foe) dir=Math.atan2(foe.y-cy,foe.x-cx); }
@@ -254,13 +254,13 @@ function setFormation(shape){
   const f={shape,dir,gap:cur?cur.gap||1:1,seq:0}; us.forEach(u=>u.formation=f); rememberGroupForm(us,f);
   if(to){ if(TURNS.has(shape)) f.dir=angTo({x:us.reduce((a,u)=>a+u.x,0)/us.length,y:us.reduce((a,u)=>a+u.y,0)/us.length},to); marchTo(us,to.x,to.y,to.type,null); }
   else reformSquad(us,f,m,true);
-  SFX.play('ack'); toast(`Formation: ${FORMATIONS[shape].name}${m||to?' (on the move)':''}`,true); G.selDirty=true;
+  SFX.play('ack'); G.selDirty=true;
 }
 /* E: tight, normal or wide (the whole formation, also on the march) */
 function cmdGap(){ const us=myUnits(), f=sharedForm(us); if(!f){ toast('Pick a formation first.',true); return; }
   const i=GAPS.findIndex(g=>g.k===(f.gap||1)); f.gap=GAPS[(i+1)%GAPS.length].k;
   reformSquad(formMembers(f),f,marching(f)?f.march:null,true);
-  uiUsed('gap'); SFX.play('ack'); toast(`Spacing: ${gapName(f)}`,true); G.selDirty=true;
+  uiUsed('gap'); SFX.play('ack'); G.selDirty=true;
 }
 /* a control group back into the formation it remembers */
 function groupFormUp(us,f){ us.forEach(u=>u.formation=f); f.march=null; reformSquad(us,f,null,true); }

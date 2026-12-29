@@ -21,7 +21,7 @@ function heirTakeover(){ for(const s of shafts()){ if(s.heir||s.heirOf==null) co
     const group=shafts().filter(o=>o.heirOf===s.heirOf); for(const o of group){ o.heir=true; o.share=1/group.length; o.cfg={...((h&&h.cfg)||{}), creep:(o.cfg&&o.cfg.creep)||0, eggs:(o.cfg&&o.cfg.eggs)||0};   /* a shaft with creep of its own keeps it: still a nest for the dead */ o.spawnT=rand(3,6);
       G.pings.push({x:o.x,y:o.y,t:0,col:'#a6ff4a'}); if(isVisible(o)||G.seen[Math.floor(o.y/TILE)*G.map.w+Math.floor(o.x/TILE)]) SFX.play('hatch',o.x,o.y); }
     if(G.side==='corps'&&s.under){ say('Sgt. Kessler',G.saidUnder?'Another tunnel open under a burnt hive. Only that charge will shut it.':'The hive is ash, but there is a tunnel under it. They will keep coming up out of that hole until the charge brings the roof down on it.','alert'); G.saidUnder=true; continue; }
-    if(G.side==='corps') say(G.mission.rogue?'Capt. Kerckhoffs':'Sgt. Kessler',G.saidHeir?'Another one. That shaft has taken over from the hive we burnt.':'The hive is ash, but listen: they are coming up the old mine shaft behind it now. Same numbers as before.','alert'); G.saidHeir=true; } }
+    if(G.side==='corps') sayOnce(G.saidHeir?'heir2':'heir',G.mission.rogue?'Capt. Kerckhoffs':'Sgt. Kessler',G.saidHeir?'Another one. That shaft has taken over from the hive we burnt.':'The hive is ash, but they are coming up the old mine shaft behind it now.','alert'); G.saidHeir=true; } }
 /* nests: everything with creep the Mycelium brings its dead home to and where Husks heal: hives, and shafts with creep of their own (every shaft since Dec 2026, CREEP.shaft).
    Not yet: a tunnel under a living hive (under:true, the hive is the nest there) and a creepLate shaft while any hive lives. */
 function isNest(e){ return !e.dead&&(e.type==='hive'||(e.type==='shaft'&&!e.exit&&!!e.cfg&&e.cfg.creep>0&&!(e.under&&!e.heir)&&!(e.creepLate&&hives().length))); }
@@ -107,7 +107,7 @@ function launchWave(budget,aim,not){
       for(let j=0;j<5;j++) G.fx.push({k:'ember',x:sh.x+rand(-14,14),y:sh.y+rand(-6,8),vx:rand(-40,40),vy:rand(-90,-30),t:0.8,max:0.8,col:pick(['#8a7a6a','#a6ff4a'])}); }
     if(out.length&&ANIM.emerge>0) G.fx.push({k:'shaftspit',x:sh.x,y:sh.y,t:ANIM.emerge,max:ANIM.emerge,seed:Math.random()*99});
     if(out.length){ if(isVisible(sh)||G.seen[Math.floor(sh.y/TILE)*G.map.w+Math.floor(sh.x/TILE)]) G.pings.push({x:sh.x,y:sh.y,t:0,col:'#a6ff4a'}); SFX.play('hatch',sh.x,sh.y);
-      if(!G.shaftWarned){ G.shaftWarned=true; say('Dr. Maas','The hives are gone, but listen: they are climbing up their shafts. Those tunnels go deep.','alert'); } }
+      if(!G.shaftWarned){ G.shaftWarned=true; sayOnce('shafts','Dr. Maas','The hives are gone, but they are climbing up their shafts.','alert'); } }
   } else if(!hs.length){
     const spot=burrowSpot(aim); if(!spot) return [];
     const types=[], wt=G.swarm.cfg.waves&&G.swarm.cfg.waves.types; while(left>=15 && guard++<80){ const type=pickSwarmType(left,wt); if(!type) break; left-=UNITS[type].biomass; types.push(type); }
@@ -116,7 +116,7 @@ function launchWave(budget,aim,not){
     types.forEach((type,i)=>{ const s=tiles[i]; if(!s) return; const u=makeUnit(type,'swarm',(s.x+.5)*TILE,(s.y+.5)*TILE); u.role='wave'; out.push(u); emergeStart(u);
       for(let j=0;j<6;j++) G.fx.push({k:'ember',x:u.x+rand(-10,10),y:u.y+rand(-4,6),vx:rand(-50,50),vy:rand(-80,-20),t:0.7,max:0.7,col:'#8a7a6a'}); });
     addDecal((spot.x+.5)*TILE,(spot.y+.5)*TILE,22,'rgba(30,26,22,.6)');
-    if(out.length && !G.burrowWarned){ G.burrowWarned=true; say('Dr. Maas','With the hives gone they are burrowing up through the ground. Watch every direction!'); }
+    if(out.length && !G.burrowWarned){ G.burrowWarned=true; sayOnce('burrow','Dr. Maas','They are burrowing up through the ground. Watch every direction!'); }
   } else {
     if(aim) hs=[...hs].sort((a,b)=>dist(a,aim)-dist(b,aim)).slice(0,2);   // aimed waves come from the nearest hives
     const wt=G.swarm.cfg.waves&&G.swarm.cfg.waves.types;
@@ -128,7 +128,7 @@ function launchWave(budget,aim,not){
     if(t){ u.order={type:'amove',x:t.x+rand(-30,30),y:t.y+rand(-30,30)}; setPath(u,u.order.x,u.order.y); } }
   if(hs.length||shafts().length) waveTactic(out);
   makePacks(out);
-  if(out.length){ SFX.play('horn'); say('Alert','Mycelium movement detected. A wave is coming.','alert'); }
+  /* no text and no horn for a wave (late Dec 2026): the motion tracker and the pings announce it */
   return out;
 }
 
@@ -156,12 +156,12 @@ function waveTactic(out,forced){
   if(plan==='lure'){
     const sorted=[...us].sort((a,b)=>b.def.speed-a.def.speed), bait=Math.max(2,Math.round(us.length*0.3));
     sorted.slice(bait).forEach(u=>{ u.waveDelay=TACTICS.lureDelay+rand(0,2); u.waveGoal={x:u.order.x,y:u.order.y}; u.order=null; u.path=null; });
-    if(!G.saidLure){ G.saidLure=true; setTimeout(()=>{ if(G&&!G.over) say('Sgt. Kessler','Only a handful? Careful, that is bait. The rest are waiting.'); },4000); }
+    if(!G.saidLure){ G.saidLure=true; setTimeout(()=>{ if(G&&!G.over) sayOnce('lure','Sgt. Kessler','Only a handful? That is bait. The rest are waiting.'); },4000); }
   } else if(plan==='flank'){
     const goal={x:us[0].order.x,y:us[0].order.y}, cx=us.reduce((s,u)=>s+u.x,0)/us.length, cy=us.reduce((s,u)=>s+u.y,0)/us.length;
     const via=flankPoint(cx,cy,goal); if(!via) return 'direct';   /* no way round out of their reach: straight in */
     us.filter((u,i)=>i%2===1).forEach(u=>{ u.viaGoal={x:u.order.x,y:u.order.y}; u.order={type:'move',x:via.x+rand(-30,30),y:via.y+rand(-30,30)}; setPath(u,u.order.x,u.order.y); });   /* move, not amove: they do not stop to fight on the way round */
-    if(!G.saidFlank){ G.saidFlank=true; say('Dr. Maas','They are splitting up. Part of them is going around you!'); }
+    if(!G.saidFlank){ G.saidFlank=true; sayOnce('flank','Dr. Maas','They are splitting up. Part of them is going around you!'); }
   }
   return plan;
 }
@@ -207,9 +207,9 @@ function hiveScream(h,src){
   h.screamAt=G.time+HIVE_DEFENCE.cooldown*D.interval/Math.sqrt(rage);
   const out=hiveBrood(h,src,hiveOpt(h,'brood',HIVE_DEFENCE.brood)*D.budget*rage);
   if(out.length){ G.fx.push({k:'boom',x:h.x,y:h.y,t:0.35,max:0.35,r:28,col:'#a6ff4a'}); if(isVisible(h)) SFX.play('hatch',h.x,h.y);
-    if(!G.saidScream && isVisible(h)){ G.saidScream=true; say('Dr. Maas','The hive is screaming. It is birthing defenders as fast as it can!'); } }
+    if(!G.saidScream && isVisible(h)){ G.saidScream=true; sayOnce('scream','Dr. Maas','The hive is screaming. It births defenders as long as you hit it!'); } }
   if(!h.calledHelp && h.hp<h.maxHp*hiveOpt(h,'helpAt',HIVE_DEFENCE.helpAt) && hives().length>1){ h.calledHelp=true;
-    const w=launchWave(HIVE_DEFENCE.help*D.budget*rage,{x:h.x,y:h.y},hiveOpt(h,'shell',false)?h:null); if(w.length) say('Sgt. Kessler','The other hives heard that. Everything is converging on the nest you are hitting!','alert'); }
+    const w=launchWave(HIVE_DEFENCE.help*D.budget*rage,{x:h.x,y:h.y},hiveOpt(h,'shell',false)?h:null); if(w.length) sayOnce('help','Sgt. Kessler','The other hives heard that. They are coming to its aid!','alert'); }
 }
 
 /* a setting for one hive: its own value (mission start.hives entry), else the mission's swarm value, else the default */
@@ -231,7 +231,7 @@ function hiveWatch(h,dt){
   const out=hiveBrood(h,t,hiveOpt(h,'aggroBrood',HIVE_DEFENCE.aggroBrood)*D.budget*rage);
   if(out.length){ G.fx.push({k:'boom',x:h.x,y:h.y,t:0.35,max:0.35,r:24,col:'#a6ff4a'}); if(isVisible(h)) SFX.play('hatch',h.x,h.y);
     G.pings.push({x:h.x,y:h.y,t:0,col:'#a6ff4a'});
-    if(!G.saidAggro){ G.saidAggro=true; say('Dr. Maas','The hive has noticed you. Keep your distance, or burn it down.','alert'); } }
+    if(!G.saidAggro){ G.saidAggro=true; sayOnce('aggro','Dr. Maas','The hive has noticed you. Keep your distance, or burn it down.','alert'); } }
 }
 
 /* ---------- a hive shuts itself (Dec 2026): it holds out longer, so there is a swarm to fight ----------
@@ -254,7 +254,7 @@ function hiveShell(h,amt,src){ const S=HIVE_SHELL; if(!src||!src.faction||!hosti
   h.shutN=n+1; h.shutAt=G.time; h.shutT=G.time+S.time; h.shutSaid=G.time+1;
   const out=hiveBrood(h,src,S.brood*G.diff.budget);
   G.fx.push({k:'boom',x:h.x,y:h.y,t:0.4,max:0.4,r:34,col:'#b06adf'}); if(isVisible(h)){ SFX.play('squelch',h.x,h.y); if(out.length) SFX.play('hatch',h.x,h.y); }
-  if(!G.saidShut&&isVisible(h)){ G.saidShut=true; say('Sgt. Kessler','It is shutting itself! Rounds barely scratch it now. Kill what comes out and wait for it to open.','alert'); }
+  if(!G.saidShut&&isVisible(h)){ G.saidShut=true; sayOnce('shut','Sgt. Kessler','It is shutting itself! Kill what comes out and wait for it to open.','alert'); }
   return Math.max(0,h.hp-mark); }
 /* the last brood: booked when the hive dies (kill in 08), out when it caves in */
 function hiveLastBrood(h){ const b=hiveOpt(h,'lastBrood',0); if(!(b>0)||G.side!=='corps') return;
@@ -262,7 +262,7 @@ function hiveLastBrood(h){ const b=hiveOpt(h,'lastBrood',0); if(!(b>0)||G.side!=
 function hiveBurstTick(){ if(!G.hiveBursts||!G.hiveBursts.length) return; const due=G.hiveBursts.filter(b=>G.time>=b.at); if(!due.length) return; G.hiveBursts=G.hiveBursts.filter(b=>G.time<b.at);
   for(const b of due){ const t=nearestOf(b,e=>e.kind==='unit'&&e.faction==='corps'&&!e.downed&&!e.aboard&&!veiled(e)), out=hiveBrood({...b,def:BUILDINGS.hive},t,b.budget);
     if(!out.length) continue; G.fx.push({k:'boom',x:b.x,y:b.y,t:0.4,max:0.4,r:36,col:'#a6ff4a'}); SFX.play('hatch',b.x,b.y);
-    if(!G.saidBurst){ G.saidBurst=true; say('Sgt. Kessler','Still something alive in there. They are breaking out of the husk!','alert'); } } }
+    if(!G.saidBurst){ G.saidBurst=true; sayOnce('burst','Sgt. Kessler','Still something alive in there. They are breaking out!','alert'); } } }
 
 /* ---------- a hive's acid blood (Dec 2026): keep your distance ----------
    Every hit on a hive spatters acid back towards where the shot came from (hiveSpatter, from damage in 08-combat.js). It reaches
@@ -353,7 +353,7 @@ function drawAcidEat(u,now){ const a=Math.min(1,u.eatT/0.6), sp=SPR[u.sprite||u.
    - idle hunters go looking for soldiers;
    - with no Husk about, a plain wave goes for a soldier.
    This comes on top of the mission's own waves. Each round is a little bigger (grow, up to growMax rounds).
-   A mission can switch it off with swarm.hunt:false (the hunt after a defeat still runs), or tune it with swarm.hunt:{ every, budget, grow, growMax, … }. */
+   A mission can switch it off with swarm.hunt:false (the hunt after a defeat still runs), hold its parties back with swarm.huntHold:true, or tune it with swarm.hunt:{ every, budget, grow, growMax, … }. */
 const HUNT_DEFAULT = { every:30, afterEvery:20, first:6, budget:40, afterBudget:60, grow:0.2, growMax:10, partyMax:8 };
 function huntCfg(){ const h=G.swarm.cfg.hunt; return h&&typeof h==='object'?{...HUNT_DEFAULT,...h}:HUNT_DEFAULT; }
 function swarmHunt(dt){ if(G.side!=='corps'||G.mission.training) return; const S=G.swarm, lost=afterDefeat(); if(!lost&&S.cfg.hunt===false) return;
@@ -365,8 +365,9 @@ function swarmHunt(dt){ if(G.side!=='corps'||G.mission.training) return; const S
     if(!(u.role==='hunt'||u.role==='wave')||(u.order&&u.order.type==='amove')) continue; const t=near(u); u.order={type:'amove',x:t.x,y:t.y}; setPath(u,t.x,t.y); }
   const n=S.huntN=(S.huntN||0)+1, budget=(lost?HUNT.afterBudget:HUNT.budget)*(1+HUNT.grow*Math.min(n,HUNT.growMax))*G.diff.budget;
   const husk=G.ents.filter(e=>huskHunter(e)).sort((a,b)=>dist(a,near(a))-dist(b,near(b)))[0];
+  const hold=!lost&&!!S.cfg.huntHold;   /* swarm.huntHold: no new hunting parties yet (Dust Landing: while the blast doors are shut), but every round counts, so the later ones are as big as ever */
   if(husk){ const t=near(husk); if(!husk.target){ husk.order={type:'amove',x:t.x,y:t.y}; setPath(husk,t.x,t.y); }
-    if(escortsOf(husk).length<HUNT.partyMax&&nests().length&&roamCount()<swarmCap()) for(const u of launchWave(budget,husk)) joinEscort(u,husk);   /* they gather round the Husk and go in with him */
+    if(!hold&&escortsOf(husk).length<HUNT.partyMax&&nests().length&&roamCount()<swarmCap()) for(const u of launchWave(budget,husk)) joinEscort(u,husk);   /* they gather round the Husk and go in with him */
     if(isVisible(husk)){ G.fx.push({k:'text',x:husk.x,y:husk.y-48,t:1.4,max:1.4,txt:'THE HUNT',col:'#ff5a4f'});
-      if(!G.saidHunt){ G.saidHunt=true; say('Dr. Maas','The Husk is calling the brood to it. They are coming for us, and they are leaving the kill to it.','alert'); } } }
-  else if(roamCount()<swarmCap()) launchWave(budget,pick(corps)); }
+      if(!G.saidHunt){ G.saidHunt=true; sayOnce('hunt','Dr. Maas','The Husk is calling the brood to it. They are coming for us.','alert'); } } }
+  else if(!hold&&roamCount()<swarmCap()) launchWave(budget,pick(corps)); }

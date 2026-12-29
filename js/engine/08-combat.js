@@ -160,9 +160,11 @@ function kill(e,src){
 }
 function addDecal(x,y,r,col){ G.decals.push({x,y,r,col,seed:Math.random()*1000,t:0}); if(G.decals.length>180) G.decals.shift(); }
 function raiseAlert(t){ if(G.time-G.alertT<10) return; G.alertT=G.time; G.alert={x:t.x,y:t.y}; G.pings.push({x:t.x,y:t.y,t:0,col:'#ff5a4f'});
-  if(G.side==='swarm'){ SFX.play('heartbeat'); say('The Mycelium', t.type==='hive' ? 'A hive is burning. They have found one of our nests.' : 'The soft ones are hurting the brood.', 'swarm alert'); return; }
+  /* late Dec 2026: the sound and the red ping say enough; text only for a building (or a hive) that is off the screen */
+  const far=t.kind==='building'&&!onScreen(t);
+  if(G.side==='swarm'){ SFX.play('heartbeat'); if(far) say('The Mycelium', t.type==='hive' ? 'A hive is burning.' : 'They are tearing down what we grew.', 'swarm alert'); return; }
   SFX.play('alarm');
-  say('Alert', t.kind==='building' ? `${t.def.name} under attack.` : 'Our forces are under attack.', 'alert'); }
+  if(far) say('Alert', `${t.def.name} under attack.`, 'alert'); }
 function hiveAlarm(h,src){ for(const e of G.ents){ if(e.kind==='unit'&&!e.dead&&e.faction==='swarm'&&!e.target&&!e.def.seed&&dist(e,h)<12*TILE) e.target=src; } hiveScream(h,src); }
 /* Lieutenant Trooper: a grenade now and then, aimed at the thickest group near his target */
 /* a human soldier (any side): a grenade hurts him less (PERKS.trooper.vsSoldier) */

@@ -160,7 +160,7 @@ CASES=[
   kill(s1,null); step(0.2); ok(fielded('sentry')===1&&!atLimit('sentry'),'one destroyed: a place is free again'); startPlacing('sentry'); ok(ui.placing&&ui.placing.type==='sentry','a new one can be placed'); ui.placing=null;
   makeBuilding('sentry','corps',12,30,true); step(0.2); ok(atLimit('sentry'),'never more than two at once'); goMenu('menu');'''),
 ('needle: seen early','''resetRogue(); const G=start('''+NT+'''); step(1); for(const e of G.ents) if(e.faction==='swarm') e.invuln=true; const u=crew().find(x=>x.type==='trooper'&&!x.vet.capt); u.invuln=true; tp(u,22,24); step(3);
-  ok(G.vars.alarm!=null&&!G.vars.dlStart,'seen before the download: the alarm goes early'); ok(G.msgs.some(m=>m.who==='Kappa medical'),'Kappa medical calls Tycho');'''),
+  ok(G.vars.alarm!=null&&!G.vars.dlStart,'seen before the download: the alarm goes early'); ok(G.msgLog.some(m=>m.who==='Kappa medical'),'Kappa medical calls Tycho');'''),
 ('needle: raids on the camp from every hive','''resetRogue(); const G=start('''+NT+'''); step(1); calm(); for(const u of crew()){ u.invuln=true; u.quiet=true; }
   ok(Math.abs(G.vars.raidAt-(G.time-1+NT_RAID.first*G.diff.interval))<1.5,'the first raid is planned ('+G.vars.raidAt.toFixed(0)+' s)');
   const hs=G.ents.filter(e=>!e.dead&&e.type==='hive'), C={x:NT_RING.x*TILE,y:NT_RING.y*TILE}, garr=G.ents.filter(e=>!e.dead&&e.faction==='loyal'&&e.kind==='unit');
@@ -208,7 +208,7 @@ CASES=[
   ok(eng.order&&eng.order.type==='repair'&&eng.order.target===site,'safe again: back to the same site');
   for(let i=0;i<40*30&&!(site.built&&G.ents.some(e=>!e.dead&&e.type==='barricade'&&e.tx===bs.tx&&e.ty===bs.ty&&e.built));i++) __hc.update(1/30);
   ok(site.built&&site.faction==='loyal','the Sentry Gun stands again'); ok(G.ents.some(e=>!e.dead&&e.type==='barricade'&&e.tx===bs.tx&&e.ty===bs.ty&&e.built),'then the Barricade');
-  ok(!G.msgs||!G.msgs.some(m=>/online/.test(m.text||'')),'no "online" message for their building');
+  ok(!G.msgLog.some(m=>/online/.test(m.text||'')),'no "online" message for their building');
   /* a dropped Engineer does it too */ eng.dead=true; for(const u of G.ents) if(!u.dead&&u.ringer&&u.def.heal) u.dead=true; const g2=G.ents.find(e=>!e.dead&&e.faction==='loyal'&&e.type==='sentry'); g2.invuln=false; const gs={tx:g2.tx,ty:g2.ty}; kill(g2,null);
   for(let i=0;i<(G.mission.job.call+12)*30;i++){ __hc.update(1/30); if(G.ents.some(e=>!e.dead&&e.type==='sentry'&&e.tx===gs.tx&&e.ty===gs.ty)) break; }
   ok(G.ents.some(e=>!e.dead&&e.type==='sentry'&&e.tx===gs.tx&&e.ty===gs.ty),'the Engineer from the Engineer/Medic drop starts on it');'''),

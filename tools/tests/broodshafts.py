@@ -15,7 +15,7 @@ with sync_playwright() as p:
     r=J(pg,"""()=>{ const G=__hc.G; for(const h of hives()) kill(h); const before=new Set(G.ents.filter(e=>e.faction==='swarm'&&e.kind==='unit').map(e=>e.id));
       const near=[], far=[]; for(let i=0;i<30*48;i++){ __hc.update(1/30);
         for(const e of G.ents) if(!e.dead&&e.faction==='swarm'&&e.kind==='unit'&&!before.has(e.id)){ before.add(e.id); const d=Math.min(...shafts().map(s=>dist(e,s)))/TILE; (d<5?near:far).push(d<5?e.type:[e.type,e.role,Math.round(e.x/TILE),Math.round(e.y/TILE)]); } }
-      return [G.vars.final, hives().length, G.timerLeft?null:0, near.length, far, G.msgs.slice(-4).map(m=>m.who||m.text&&m.text.slice(0,40))]; }""")
+      return [G.vars.final, hives().length, G.timerLeft?null:0, near.length, far, G.msgLog.slice(-4).map(m=>m.who||m.text&&m.text.slice(0,40))]; }""")
     print('final', r); ok&=r[0] and r[1]==0 and r[3]>=4 and len(r[4])==0
     # a director wave with no hive left also comes up a shaft
     r=J(pg,"""()=>{ const out=launchWave(120); return out.map(u=>Math.round(Math.min(...shafts().map(s=>dist(u,s)))/TILE)); }""")

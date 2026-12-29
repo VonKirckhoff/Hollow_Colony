@@ -127,7 +127,7 @@ function huskHatched(u){ u.role='hunt'; const s0=firstStage(); huskStage(u,s0); 
   const vis=isVisible(u); G.fx.push({k:'boom',x:u.x,y:u.y,t:0.6,max:0.6,r:34,col:'#c38bff'}); addDecal(u.x,u.y,18,'rgba(70,30,90,.6)');
   for(let i=0;i<26;i++) G.fx.push({k:'ember',x:u.x+rand(-6,6),y:u.y-6+rand(-6,6),vx:rand(-120,120),vy:rand(-170,-20),t:rand(.5,1.1),max:1.1,col:pick(['#a6ff4a','#c38bff','#7a5a8e','#d23a3a','#eef2f5'])});
   if(vis){ SFX.play('huskborn',u.x,u.y); G.shake=Math.max(G.shake||0,0.3); G.fx.push({k:'text',x:u.x,y:u.y-30,t:1.6,max:1.6,txt:'IT LIVES',col:'#c38bff'}); }
-  if(vis&&!G.saidHusk){ G.saidHusk=true; say('Dr. Maas',full?'That thing was one of ours. A Husk: it leaves the hypha now, and it is coming for us.':'That thing was one of ours. It is still changing, safe on the hypha: once it is a full Husk it comes for us. Kill it while it is weak!','alert'); if(full) G.saidHuskFull=true; } }
+  if(vis&&!G.saidHusk){ G.saidHusk=true; sayOnce('husk','Dr. Maas',full?'A Husk. That thing was one of ours, and it is coming for us.':'That thing was one of ours. Kill it while it is weak!','alert'); if(full) G.saidHuskFull=true; } }
 /* growing up: returns true while it is molting (it stands still and cannot attack) */
 function huskGrow(u,dt){
   if(u.molt>0){ u.molt-=dt; u.order={type:'hold'}; u.path=null; u.target=null; u.cd=Math.max(u.cd,0.3);
@@ -138,7 +138,7 @@ function huskGrow(u,dt){
       const final=u.stage===HUSK_STAGES.length-1;
       if(vis){ SFX.play(final?'huskroar':'crack',u.x,u.y); G.fx.push({k:'text',x:u.x,y:u.y-32,t:1.4,max:1.4,txt:final?'HUSK':HUSK_STAGES[u.stage].name.toUpperCase(),col:final?'#ff5a4f':'#c38bff'}); if(final) G.shake=Math.max(G.shake||0,0.25); }
       if(final){ u.foundT=0; u.hide=null; if(G.side!=='swarm'){ u.role='hunt'; u.guardAt=null; u.order=null; }   /* full grown: it leaves the creep and hunts */
-        if(vis&&!G.saidHuskFull){ G.saidHuskFull=true; say('Dr. Maas','It has finished turning. A Husk: it leaves the hypha now, and it is coming for us.','alert'); } } }
+        if(vis&&!G.saidHuskFull){ G.saidHuskFull=true; sayOnce('husk','Dr. Maas','A Husk. That thing was one of ours, and it is coming for us.','alert'); } } }
     return true; }
   if(u.stage<HUSK_STAGES.length-1){ const ready=(u.stageT-=dt)<=0;
     if(ready){ u.molt=MOLT.time; if(isVisible(u)) SFX.play('molt',u.x,u.y); return true; } }
@@ -212,7 +212,7 @@ function huskEscort(u,dt){ u.escortT=(u.escortT||0)-dt; if(u.escortT>0) return; 
   /* not enough round it: the nest it stands at hatches the rest */
   const h=nearestOf(u,isNest); if(need>0&&h&&dist(u,h)<((h.creepR||2)+4)*TILE){
     for(let i=0;i<need;i++){ const e=spawnNearBuilding(i%2?'crawler':'drone','swarm',h,u); if(e){ joinEscort(e,u); if(isVisible(e)) G.fx.push({k:'boom',x:e.x,y:e.y,t:0.3,max:0.3,r:14,col:'#a6ff4a'}); } } }
-  if(escortsOf(u).length&&isVisible(u)&&!G.saidEscort&&G.side==='corps'){ G.saidEscort=true; say('Dr. Maas','The Husk is not alone: the brood gathers round it like an honour guard. It leads them now.','alert'); } }
+  if(escortsOf(u).length&&isVisible(u)&&!G.saidEscort&&G.side==='corps'){ G.saidEscort=true; sayOnce('escort','Dr. Maas','The brood gathers round the Husk. It leads them now.','alert'); } }
 function joinEscort(e,u){ e.role='escort'; e.leader=u; e.guardAt=null; e.order=null; e.target=null; e.path=null; e.slot=(escortsOf(u).length*2.1)%(Math.PI*2); }
 /* an escort stays round its Husk: it fights what comes close and walks with the Husk otherwise */
 function huskEscortThink(e){ const L=e.leader;
@@ -252,7 +252,7 @@ function huskScream(u){ if(!u||u.dead) return; const vis=isVisible(u); u.screamA
   if(u.type==='husk'&&G.side!=='swarm'&&u.stage===HUSK_STAGES.length-1&&!u.mend&&u.hp<u.maxHp*HUSK_WARRIOR.mendAt&&nests().some(h=>(h.creepR||0)>=1)){
     u.mend=true; u.target=null; u.order=null;
     if(vis){ G.fx.push({k:'text',x:u.x,y:u.y-48,t:1.4,max:1.4,txt:'FALLS BACK',col:'#c38bff'});
-      if(!G.saidMend){ G.saidMend=true; say('Dr. Maas','It is going back to the hypha to heal. It will come out again for the next one of us. Do not let it get there!','alert'); } } } }
+      if(!G.saidMend){ G.saidMend=true; sayOnce('mend','Dr. Maas','The Husk is going back to the hypha to heal. Stop it!','alert'); } } } }
 function rootHive(u){
   const s=u.site; u.dead=true; if(G.sel.includes(u)){ G.sel=G.sel.filter(x=>x!==u); G.selDirty=true; }
   const h=makeBuilding('hive','swarm',s.x-1,s.y-1,true);
@@ -291,7 +291,7 @@ function sporeLanded(s){ const b=s.body; if(!b) return; b.spitting=false; if(b.d
   addDecal(b.x,b.y,11,'rgba(110,200,40,.35)');
   for(let i=0;i<14;i++) G.fx.push({k:'spark',x:b.x+rand(-6,6),y:b.y-4,vx:rand(-50,50),vy:rand(-60,-5),t:0.7,max:0.7,col:pick(['#a6ff4a','#cfe8a8','#c38bff'])});
   if(isVisible(b)){ SFX.play('splat',b.x,b.y);
-    if(G.side==='corps'&&!G.saidSpit){ G.saidSpit=true; say('Dr. Maas',(b.home.type==='shaft'?'The shaft':'The hive')+' just spat on that body. The hypha is going to pull it under. Burn it, now!','alert'); } } }
+    if(G.side==='corps'&&!b.fauna&&!G.saidSpit){ G.saidSpit=true; sayOnce('body','Dr. Maas','They are turning one of our dead. Burn the body!','alert'); } } }
 /* the body has gone under: a Cocoon, the mound, takes its place (a grazer's carcass gives a Sporebag) */
 function bodyTurned(b){ const B=SQUAD.body; b.dead=true;
   for(const e of G.ents) if(e.claim===b){ e.claim=null; e.claimMode=null; e.order=null; }
@@ -299,8 +299,8 @@ function bodyTurned(b){ const B=SQUAD.body; b.dead=true;
   if(b.fauna){ c.hatchT=c.hatchMax=BUILDINGS.cocoon.hatch; c.hatchType='bloater'; }   /* a grazer becomes a Sporebag */
   else { c.hatchT=c.hatchMax=BUILDINGS.cocoon.hatch*B.huskHatch; c.hatchType='husk'; c.husk=true; }
   if(isVisible(c)){ SFX.play('squelch',c.x,c.y); G.fx.push({k:'boom',x:c.x,y:c.y,t:0.35,max:0.35,r:18,col:'#c38bff'}); } G.stats.cocoons++;
-  if(b.fauna&&isVisible(c)&&!G.saidBloat&&G.side==='corps'){ G.saidBloat=true; say('Dr. Maas','They are turning a grazer. What tears out of that mound will be swollen with acid. Kill it at range.','alert'); }
-  else if(!b.fauna&&isVisible(c)&&!G.saidInfect&&G.side==='corps'){ G.saidInfect=true; say('Dr. Maas','The hypha has pulled the body under. Whatever tears out of that mound will not be one of the usual ones. Burn it!','alert'); }
+  if(b.fauna&&isVisible(c)&&!G.saidBloat&&G.side==='corps'){ G.saidBloat=true; sayOnce('bloat','Dr. Maas','They are turning a grazer. What comes out is full of acid. Kill it at range.','alert'); }
+  else if(!b.fauna&&isVisible(c)&&!G.saidInfect&&G.side==='corps'){ G.saidInfect=true; sayOnce('body','Dr. Maas','They are turning one of our dead. Burn that mound!','alert'); }
   return c; }
 /* what tears out of a mound: the mound bursts, torn threads and earth fly, it rises out of the ground (3D, u.emergeAt) */
 function moundBurst(c,u){ u.emergeAt=G.time; addDecal(c.x,c.y,17,'rgba(70,40,90,.6)');

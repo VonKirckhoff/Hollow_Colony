@@ -142,7 +142,7 @@ function suppress(t){ if(t.kind!=='unit'||t.faction==='corps'||t.def.boss) retur
    While aiming (L) the arc and the landing circle are shown (flareAim); a click past the range is red and lands on the edge. */
 function flareThrowers(){ return myUnits().filter(u=>!u.def.builder&&!u.def.heal&&!u.def.escort&&!u.carry); }
 function startFlare(){ if(ui.flare){ clearModes(); return; } clearModes(); if(!G.flares){ toast('No flares left.'); return; } if(!flareThrowers().length){ toast('Select a soldier to throw a flare.'); return; }
-  ui.flare=true; ui.amove=false; ui.placing=null; cv.classList.add('amove'); G.selDirty=true; toast('Click where the flare should land.',true); }
+  ui.flare=true; ui.amove=false; ui.placing=null; cv.classList.add('amove'); G.selDirty=true; }
 /* who throws at (wx,wy) and where it really lands: on the range's edge when clicked too far, on the nearest open tile when clicked on rock */
 function flarePlan(wx,wy){
   const ts=flareThrowers(); if(!ts.length) return null;
@@ -347,7 +347,7 @@ function obituary(u){
   if(u.vet.hero||u.vet.rank>=1||(u.vet.missions||0)>=1){
     const m=u.vet.missions||0;
     if(u.leader) captainDown(u);
-    if(!u.crew&&!u.npc) say('In memory',`${RANKS[u.vet.rank].abbr} ${u.vet.name} has fallen. ${m?`${m} mission${m>1?'s':''}, `:''}${u.vet.kills} kill${u.vet.kills===1?'':'s'}.`,'alert'); }
+    if(!u.crew&&!u.npc) say('In memory',`${RANKS[u.vet.rank].abbr} ${u.vet.name}. ${m?`${m} mission${m>1?'s':''}, `:''}${u.vet.kills} kill${u.vet.kills===1?'':'s'}.`,'alert'); }
 }
 
 /* ---------- dropship: flies in from off the map, settles on the pad in a cloud of dust, unloads and lifts off again ---------- */
@@ -374,8 +374,8 @@ function boardShip(u,b){ u.aboard=b; u.hidden=true; u.invuln=true; u.order=null;
 function pickupTick(b,s,dt){ if(shipHold(b,s,dt)) return;   /* all aboard, only Pepper is still running */ const h=s.hull, who=s.name||'Dropship Icarus', F=rampFoot(b);
   s.t-=dt; if(Math.random()<dt*2) dustPuff(b.x,b.y,1);
   const hp=h?h.hp/h.maxHp:1;
-  if(h&&hp<0.5&&!s.said.h50){ s.said.h50=true; say(who,'Taking hits on the hull! Get them off me!','alert'); }
-  if(h&&hp<0.25&&!s.said.h25){ s.said.h25=true; say(who,'Hull is going! I cannot hold much longer!','alert'); }
+  if(h&&hp<0.5&&!s.said.h50){ s.said.h50=true; say(who,'Taking hits! Get them off me!','alert'); }
+  if(h&&hp<0.25&&!s.said.h25){ s.said.h25=true; say(who,'Hull is going!','alert'); }
   if(s.t<SHIP.warnAt&&!s.said.t30){ s.said.t30=true; say(who,`${Math.round(SHIP.warnAt)} seconds, then I am gone.`,'alert'); }
   for(const u of G.ents){ if(u.dead||u.kind!=='unit'||u.faction!=='corps'||u.aboard||u.downed||u.hidden||u.def.passive&&!u.def.escort) continue;
     const dp=Math.hypot(u.x-b.x,u.y-b.y), df=Math.hypot(u.x-F.x,u.y-F.y);
@@ -521,7 +521,7 @@ function goDown(t,src){ const D=SQUAD.downed;
   t.downed={ t:D.time, max:D.time, patch:0 }; t.hp=t.maxHp*D.hp; t.order=null; t.target=null; t.path=null; t.goal=null; t.moving=false; t.snap=null;
   addDecal(t.x,t.y,t.r*0.9,'rgba(120,24,24,.5)'); SFX.play('death',t.x,t.y); soldierFalls(t); G.barkNext=0; bark(t,'downed');
   if(G.time-(G.downSaid||-99)>6){ G.downSaid=G.time; const n=t.vet?`${RANKS[t.vet.rank].abbr} ${t.vet.name}`:t.def.name; const med=G.ents.some(e=>!e.dead&&!e.downed&&e.faction==='corps'&&e.def.heal);
-    say(t.vet&&t.vet.sex==='f'?'Soldier down':'Man down',`${n} is down! ${med?`Get a Medic to ${pron(t.vet,'him')} within ${D.time} seconds.`:`No Medic in the field. ${pron(t.vet,'He')} has ${D.time} seconds.`}`,'alert'); }
+    say(t.vet&&t.vet.sex==='f'?'Soldier down':'Man down',`${n}: ${D.time} seconds.${med?'':' No Medic in the field!'}`,'alert'); }
   G.pings.push({x:t.x,y:t.y,t:0,col:'#ff5a4f'}); G.selDirty=true; }
 function downedThink(u,dt){ const d=u.downed; u.flash=Math.max(0,u.flash-dt); u.anim+=dt*0.2;
   if(d.tended>0){ d.tended-=dt; return; }   /* a Medic is working on him: the clock stops */
@@ -626,7 +626,7 @@ function bodyHome(b,h,u){ const B=SQUAD.body; dropBody(b); b.home=h; b.t=B.time;
   G.swarm.biomass+=B.biomass; G.stats.fed=(G.stats.fed||0)+1; h.hp=Math.min(h.maxHp,h.hp+h.maxHp*B.heal);
   G.fx.push({k:'boom',x:b.x,y:b.y,t:0.4,max:0.4,r:20,col:'#c38bff'});
   if(isVisible(b)){ SFX.play('squelch',b.x,b.y); G.fx.push({k:'text',x:b.x,y:b.y-24,t:1.4,max:1.4,txt:'HOME',col:'#c38bff'}); }
-  if(G.side==='corps'&&isVisible(h)&&!G.saidFed){ G.saidFed=true; say('Dr. Maas',h.type==='shaft'?'They dragged the body onto the hypha around that shaft. Something down there is going to spit on it. Burn it before it turns!':'They dragged the body onto the hypha around their hive. The hive is going to spit on it. Burn it before it turns!','alert'); } }
+  if(G.side==='corps'&&!b.fauna&&isVisible(h)&&!G.saidFed){ G.saidFed=true; sayOnce('body','Dr. Maas','They dragged a body home to turn it. Burn it!','alert'); } }
 /* room enough where it lies, by this hive: no other body, mound or reserved spot closer than BODY_SPACE.gap */
 function roomAt(b,h){ return !G.ents.some(e=>!e.dead&&e!==b&&((e.kind==='body'&&(e.home===h||e.spotH===h)&&Math.hypot((e.home||!e.spot?e:e.spot).x-b.x,(e.home||!e.spot?e:e.spot).y-b.y)<BODY_SPACE.gap*TILE)||(e.type==='cocoon'&&dist(e,b)<BODY_SPACE.gap*TILE))); }
 function updateBodies(dt){ const B=SQUAD.body;

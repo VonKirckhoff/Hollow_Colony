@@ -21,7 +21,7 @@ function updateBuilding(b,dt){
     const ours=G.ents.some(e=>!e.dead&&e.kind==='unit'&&e.faction==='corps'&&dist(e,b)<R1);
     const theirs=G.ents.some(e=>!e.dead&&e.kind==='unit'&&(e.faction==='swarm'||(e.faction==='osprey'&&!e.ospBroke))&&dist(e,b)<R2);   /* the Osprey crew can take a beacon from you too */
     b.state = ours&&theirs ? 'contested' : ours ? 'ours' : theirs ? 'theirs' : 'idle';
-    if(b.state==='ours'){ b.cap=Math.min(1,(b.cap||0)+dt/d.captureTime); if(b.cap>=1 && !b.owned){ b.owned=true; SFX.play('complete'); say('Uplink',`${b.label||'Beacon'} secured.`,'sys'); G.pings.push({x:b.x,y:b.y,t:0,col:'#5fe3b0'}); } }
+    if(b.state==='ours'){ b.cap=Math.min(1,(b.cap||0)+dt/d.captureTime); if(b.cap>=1 && !b.owned){ b.owned=true; SFX.play('complete'); note('Uplink',`${b.label||'Beacon'} secured.`,'sys'); G.pings.push({x:b.x,y:b.y,t:0,col:'#5fe3b0'}); } }
     if(b.state==='theirs'){ b.cap=Math.max(0,(b.cap||0)-dt/d.loseTime); if(b.cap<=0 && b.owned){ b.owned=false; SFX.play('alarm'); say('Alert',`${b.label||'Beacon'} lost to ${G.ents.some(e=>!e.dead&&e.osprey&&!e.ospBroke&&dist(e,b)<R2)?'the Osprey crew':'the Mycelium\'s Brood'}!`,'alert'); G.pings.push({x:b.x,y:b.y,t:0,col:'#ff5a4f'}); } }
   }
   if(d.reinforce) updateShip(b,dt);
@@ -32,7 +32,7 @@ function updateBuilding(b,dt){
       b.ship={ phase:pickup?'parked':'ground', t:2.6, ang }; b.shipLeft=null; if(pickup){ b.ship.wait=wait; b.ship.name=sname; pickupLand(b,b.ship); } dustPuff(b.x,b.y,22); dustRing(b.x,b.y); G.fx.push({k:'landring',x:b.x,y:b.y+6,t:0.8,max:0.8}); SFX.play('land',b.x,b.y);   /* dustRing: the thrusters blow a ring of dust out (MOON_FX) */
       for(const type of cargo){ if(!UNITS[type]){ dropSupply(b,type); continue; }   /* a folded-up structure (a Sentry Gun): set down on the pad for an Engineer */ const u=spawnNearBuilding(type,'corps',b,rally); if(!u) continue; fromReserve(u); G.stats.trained++;
         if(rally){ const n=(b.rallyN=(b.rallyN||0)+1), a=n*2.4, r=n===1?0:12+4*Math.sqrt(n), rx=rally.x+Math.cos(a)*r, ry=rally.y+Math.sin(a)*r; u.order={type:otype,x:walkableP(rx,ry)?rx:rally.x,y:walkableP(rx,ry)?ry:rally.y}; setPath(u,u.order.x,u.order.y); } else u.home={x:u.x,y:u.y}; }
-      const men=cargo.filter(t=>UNITS[t]).length; if(men){ SFX.play('complete'); say('Dropship Icarus',`${men} reinforcement${men>1?'s':''} on the ground.`,'sys'); } G.selDirty=true; } }
+      const men=cargo.filter(t=>UNITS[t]).length; if(men){ SFX.play('complete'); note('Dropship Icarus',`${men} reinforcement${men>1?'s':''} on the ground.`,'sys'); } G.selDirty=true; } }
   if(d.trains && b.queue.length){
     b.prodT+=dt; const type=b.queue[0];
     if(b.prodT>=UNITS[type].buildTime){
@@ -63,7 +63,7 @@ function drawMendSite(b,now){ const [bx,by,w,h]=b.box, x=bx*TILE, y=by*TILE, W=w
 function updateGenerator(b,dt){
   const d=b.def;
   if(b.powered===undefined){ b.powered=false; b.hp=b.maxHp*d.startHp; }
-  if(!b.powered && b.hp>=b.maxHp-0.5){ b.powered=true; SFX.play('complete',b.x,b.y); say('Colony grid',`${b.label||'Generator'} online.`,'sys'); G.pings.push({x:b.x,y:b.y,t:0,col:'#ffd23f'}); G.selDirty=true; }
+  if(!b.powered && b.hp>=b.maxHp-0.5){ b.powered=true; SFX.play('complete',b.x,b.y); note('Colony grid',`${b.label||'Generator'} online.`,'sys'); G.pings.push({x:b.x,y:b.y,t:0,col:'#ffd23f'}); G.selDirty=true; }
   else if(b.powered && b.hp<b.maxHp*d.failAt){ b.powered=false; b.flickT=1.4;   /* its lights flicker out */ SFX.play('alarm',b.x,b.y); say('Alert',`${b.label||'Generator'} is down! Repair it.`,'alert'); G.pings.push({x:b.x,y:b.y,t:0,col:'#ff5a4f'}); G.selDirty=true; }
   b.status = b.powered ? {txt:'ONLINE',col:'#ffd23f'} : {txt:`OFFLINE ${Math.floor(b.hp/b.maxHp*100)}%`,col:'#ff9a3c'};
 }
@@ -81,7 +81,7 @@ function updateChargeSite(b,dt){
   if(eng){ b.arm+=dt*(hasPerk(eng)?PERKS.engineer.speed:1)/armTime; if(C) C.state='arming'; eng.face=b.x>eng.x?1:-1; if(Math.random()<dt*6) G.fx.push({k:'spark',x:b.x+rand(-6,6),y:b.y-4,vx:rand(-30,30),vy:rand(-50,-10),t:0.3,max:0.3,col:'#ffd23f'}); }
   else if(b.arm>0){ if(C && C.state==='arming') C.state='site';
     if(o.reset){ b.arm=0; G.fx.push({k:'text',x:b.x,y:b.y-20,t:1.2,max:1.2,txt:'INTERRUPTED',col:'#ff5a4f'}); if(C) C.resets=(C.resets||0)+1;
-      if(G.time>(b.resetSaid||-99)){ b.resetSaid=G.time+8; say('Engineer',`Lost the ${o.name||'charge'}! I have to start over.`,'alert'); } } }
+      if(G.time>(b.resetSaid||-99)){ b.resetSaid=G.time+8; say('Engineer',`Lost the ${o.name||'charge'}! Starting over.`,'alert'); } } }
   b.status={ txt: b.arm>0 ? `ARMING ${Math.floor(b.arm*100)}%` : (o.label||'CHARGE SITE'), col:'#ff9a3c', size: b.arm>0?CHARGE_LABEL.size:0 };   /* arming: a big label, easy to read */
   if(b.arm>=1){ b.dead=true; const c=makeBuilding('charge','corps',b.tx,b.ty,true); c.tag=b.tag; c.opt=b.opt; c.fuse=o.fuse||c.def.fuse; G.stats.built--;
     if(o.own){ c.ring={ x:c.x, y:c.y, r:(o.blast||c.def.blast)*TILE, col:'#ff5a4f', label:'BLAST', fill:0.12, blink:120, charge:c.tag }; (G.rings=G.rings||[]).push(c.ring); }
@@ -117,7 +117,7 @@ function chargeLost(c){ chargeRingOff(c); const s=makeBuilding('chargesite','cor
 function dropSupply(lz,type){ const a=rand(0,Math.PI*2), r=TILE*0.6, x=lz.x+Math.cos(a)*r, y=lz.y+TILE*0.4+Math.sin(a)*r*0.4;
   G.ents.push({ id:NEXT_ID++, kind:'crate', supply:type, x, y, r:10, faction:'none', hp:toughHp(type) });
   G.pings.push({x,y,t:0,col:'#ffb347'}); SFX.play('complete');
-  say('Dropship Icarus',`${BUILDINGS[type].name} is on the pad, folded up. Send an Engineer to pick it up.`,'sys'); }
+  say('Dropship Icarus',`${BUILDINGS[type].name} is on the pad. Send an Engineer.`,'sys'); }
 /* an Engineer with free hands who walks onto a supply crate takes it */
 function supplyPickup(c){ const u=G.ents.find(e=>e.kind==='unit'&&!e.dead&&!e.downed&&e.faction==='corps'&&e.def.builder&&!e.carry&&dist(e,c)<e.r+16); if(!u) return;
   c.dead=true; u.carry={type:c.supply,hp:c.hp}; SFX.play('ready'); bark(u,'build');

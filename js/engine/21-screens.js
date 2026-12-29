@@ -245,10 +245,10 @@ let resetArm=null;
 $('#btn-reset').addEventListener('click',()=>{ const b=$('#btn-reset');
   if(!resetArm){ b.classList.add('armed'); b.textContent='Click again to erase all progress'; resetArm=setTimeout(()=>{ resetArm=null; b.classList.remove('armed'); b.textContent='Reset campaign'; },4000); return; }
   clearTimeout(resetArm); resetArm=null;
-  if(ui.campSide==='rogue'){ for(const m of ROGUE_MISSIONS) delete ui.progress.results[m.id]; store.set('hc-progress',ui.progress); resetRogue();   /* the Rogue side: only its own jobs, crew and lab */
+  if(ui.campSide==='rogue'){ for(const m of ROGUE_MISSIONS) delete ui.progress.results[m.id]; store.set('hc-progress',ui.progress); resetRogue(); forgetTold('rogue');   /* the Rogue side: only its own jobs, crew and lab */
     try{ const s=savedInfo(); if(s&&ROGUE_MISSIONS.some(m=>m.id===s.missionId)) localStorage.removeItem('hc-save'); }catch(e){} if(typeof refreshContinue==='function') refreshContinue();
     b.classList.remove('armed'); b.textContent='Reset campaign'; buildCampaign(); toast('The Osprey crew starts over: jobs, strains, taint and samples erased.',true); return; }
-  ui.progress={results:{}}; store.set('hc-progress',ui.progress);
+  ui.progress={results:{}}; store.set('hc-progress',ui.progress); forgetTold();   /* the explanations are given again */
   const own=ui.roster.self; ui.roster=emptyRoster(); if(own){ ui.roster.self=own; ensureSelfRecord(); }   /* the name stays for good; his rank and runs start over */ saveRoster(); resetRogue();
   try{ localStorage.removeItem('hc-save'); }catch(e){}   /* the saved mission goes too */
   if(typeof refreshContinue==='function') refreshContinue();

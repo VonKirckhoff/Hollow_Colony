@@ -104,7 +104,7 @@ CASES=[
   tp(u,Math.floor(exitSpot(ex).x/TILE),Math.floor(exitSpot(ex).y/TILE)); step(0.5); ok(!u.dead,'shut before the job is done');
   G.vars.fzDone=true; G.api.openExit(); step(0.5); ok(u.dead&&G.rogue.out.length===1,'open: he goes in'); for(const x of crew()) x.dead=true; step(0.5); ok(!G.over||G.over.win,'no defeat while someone got out');
   const hs=hives(); for(const h of hs){ h.invuln=false; kill(h,null); } step(1); ok(shafts().every(s=>s.heir),'hives gone: the shafts take over');
-  say('Dr. Maas','test line'); ok(G.msgs.some(m=>m.who==='Devreese'&&m.text==='test line'),'Maas\\'s engine warnings come from Devreese');'''),
+  say('Dr. Maas','test line'); ok(G.msgLog.some(m=>m.who==='Devreese'&&m.text==='test line'),'Maas\\'s engine warnings come from Devreese');'''),
 ('feral comes back to the squad','''resetRogue(); const G=start(0); step(1); calm(); for(const x of crew()) x.invuln=true; selectEntities(crew(),false); setFormation('line'); step(3);
   const u=crew().find(x=>x.type==='trooper'&&!x.vet.capt), f=u.formation; ok(!!f,'in a formation'); u.vet.taint=100; step(0.2); ok(u.feral>0&&!u.formation,'feral: out of the line');
   step(ROGUE.taint.feralTime+ROGUE.taint.collapse); const home=()=>{ const q=formationSpot(u); return q&&Math.hypot(u.x-q.x,u.y-q.y)<TILE*1.5; }; for(let t=0;t<15&&!home();t+=0.5) step(0.5);   /* (Dec 2026) he walks back at his own pace: one who ran 12 tiles off needs more than 6 s */
@@ -119,10 +119,10 @@ CASES=[
 ('osprey down: no Engineer, no job; sorry after a fit','''resetRogue(); const G=start(0); step(1); calm(); const e=crew().find(u=>u.def.builder); damage(e,1e6,null); step(1); ok(!G.over,'Engineer down: not over yet, a Medic can still help'); kill(e,null); step(1); ok(G.over&&!G.over.win&&/Cnudde/.test(G.over.text),'Engineer dead before the freezer: lost');
   resetRogue(); const G2=start(0); step(1); calm(); const u=crew().find(x=>x.type==='trooper'&&!x.vet.capt); u.invuln=true; u.vet.taint=100; step(0.2); G2.barks=[]; step(ROGUE.taint.feralTime+ROGUE.taint.collapse+1.5); ok(G2.barks.some(b=>b.u===u&&ROGUE_VOICE.sorry.includes(b.text)),'back on his feet: sorry about that');'''),
 ('about to go feral: the warning','''resetRogue(); const G=start(0); step(1); calm(); const u=crew().find(x=>x.type==='trooper'&&!x.vet.capt); u.invuln=true; u.vet.taint=ROGUE.taint.warn+1; const np=G.pings.length; step(0.3);
-  ok(u.taintWarned&&taintWarn(u),'past the warn line: warned'); ok(G.msgs.some(m=>m.who==='Devreese'&&/about to snap/.test(m.text)&&/press J/.test(m.text)),'Devreese warns, with the way out');
-  ok(G.pings.length>np,'a ping on the minimap'); const n=G.msgs.length; u.vet.taint=ROGUE.taint.warn+2; step(0.3); ok(!G.msgs.slice(n).some(m=>/about to snap/.test(m.text)),'only once a mission');
+  ok(u.taintWarned&&taintWarn(u),'past the warn line: warned'); ok(G.msgLog.some(m=>m.who==='Devreese'&&/about to snap/.test(m.text)&&/press J/.test(m.text)),'Devreese warns, with the way out');
+  ok(G.pings.length>np,'a ping on the minimap'); const n=G.msgLog.length; u.vet.taint=ROGUE.taint.warn+2; step(0.3); ok(!G.msgLog.slice(n).some(m=>/about to snap/.test(m.text)),'only once a mission');
   selectEntities([u],false); renderSelection(); ok(!!document.querySelector('#selection .portrait.taint-warn'),'red frame round the portrait'); ok(/About to go feral/.test(document.getElementById('selection').innerHTML),'and in the stats');
-  const d=crew().find(x=>x.vet.id==='osp-devreese'); d.invuln=true; d.vet.taint=ROGUE.taint.warn+1; step(0.3); ok(G.msgs.some(m=>m.who==='Capt. Kerckhoffs'&&/Devreese is about to snap/.test(m.text)),'the Medic herself: the Captain warns');
+  const d=crew().find(x=>x.vet.id==='osp-devreese'); d.invuln=true; d.vet.taint=ROGUE.taint.warn+1; step(0.3); ok(G.msgLog.some(m=>m.who==='Capt. Kerckhoffs'&&/Devreese is about to snap/.test(m.text)),'the Medic herself: the Captain warns');
   u.vet.taint=100; step(0.3); ok(u.feral>0&&!taintWarn(u),'feral: no warning any more');'''),
 ('corps campaign untouched','''resetRogue(); __hc.startMission(MISSIONS[0]); const G=__hc.G; step(2); ok(!G.rogue&&!G.ents.some(e=>e.crew),'no crew in a Corps mission'); ok(document.getElementById('r-dna-wrap').hidden,'no DNA counter');''')
 ]

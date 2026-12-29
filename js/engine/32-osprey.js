@@ -73,7 +73,7 @@ function ospreyMake(type,at,n,opt={}){ const k=G.diffKey||'normal', us=spawnAt(t
     if(opt.capt) u.ospCapt=true; }
   return us; }
 /* he breaks off: smoke, out of reach, off to the nearest way out */
-function ospreyBreak(u,src,out){ if(u.ospBroke) return; const S=ospreyState(); if(out) u.ospOut=true; if(u.demo){ u.demo=null; if(!S.saidDemo){ S.saidDemo=true; say('Sgt. Kessler','Got him before he set it. Watch their Engineer, he goes for the guns.'); } } u.ospBroke=G.time; u.hp=Math.max(u.hp,1); u.invuln=true; u.target=null; u.order=null; u.path=null; u.ospHunt=false; u.ospPatrol=null;
+function ospreyBreak(u,src,out){ if(u.ospBroke) return; const S=ospreyState(); if(out) u.ospOut=true; if(u.demo){ u.demo=null; if(!S.saidDemo){ S.saidDemo=true; sayOnce('demo','Sgt. Kessler','Got him before he set it. Watch their Engineer, he goes for the guns.'); } } u.ospBroke=G.time; u.hp=Math.max(u.hp,1); u.invuln=true; u.target=null; u.order=null; u.path=null; u.ospHunt=false; u.ospPatrol=null;
   u.speedMul=(u.speedMul||1)*OSPREY.run; S.broken++;
   dustPuff(u.x,u.y,16); for(let i=0;i<10;i++) G.fx.push({k:'dust',x:u.x+rand(-10,10),y:u.y+rand(-10,6),vx:rand(-25,25),vy:rand(-30,-5),t:rand(1.2,2.2),max:2.2,r:rand(5,10)});
   G.fx.push({k:'text',x:u.x,y:u.y-30,t:1.6,max:1.6,txt:'BREAKS OFF',col:'#e2556b'}); SFX.play('boom',u.x,u.y);
@@ -169,7 +169,7 @@ function ospreyVanish(u){ if(u.dead) return; const S=ospreyState(); u.dead=true;
 function ospreyTick(dt){ const S=G.osprey; if(!S) return;
   if(S.queue&&S.queue.length&&S.back>0) for(const q of [...S.queue]){ if(G.time<q.at) continue; S.queue.splice(S.queue.indexOf(q),1); const a=pick(S.exits); if(!a) continue;
     const u=ospreyMake(q.type,a,1,{ capt:q.capt, spare:q.spare })[0]; if(!u) continue; u.ospBack=true; u.ospHunt=true; dustPuff(u.x,u.y,10); G.fx.push({k:'text',x:u.x,y:u.y-28,t:1.4,max:1.4,txt:'BACK ON HIS FEET',col:'#e2556b'});
-    G.pings.push({x:u.x,y:u.y,t:0,col:'#e2556b'}); if(!S.saidBack){ S.saidBack=true; say('Sgt. Kessler','That one went down a minute ago, and he is back on his feet. Whatever is in their blood, it does not let them stay down.'); } }
+    G.pings.push({x:u.x,y:u.y,t:0,col:'#e2556b'}); if(!S.saidBack){ S.saidBack=true; sayOnce('back','Sgt. Kessler','That one went down a minute ago, and he is back on his feet. Whatever is in their blood, it does not let them stay down.'); } }
   ospreyCharges();
   const list=ospreyUnits(); if(!list.length) return;
   for(const u of list){

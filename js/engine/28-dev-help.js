@@ -571,6 +571,9 @@ const DEV_HELP = {
   'SCENERY3D|budget':'3D land outside: it is built a little at a time when a mission starts, at most this many milliseconds per frame, so the start does not stall.',
   'SCENERY3D|smoke':'3D landmarks outside the map: how thick the smoke plumes are (0 = none).',
   'MSG_TIME|base':'Messages (Varga, Kerckhoffs …): how many seconds each one stays at least, before the time for its length.',
+  'MSG_TIME|max':'Messages: at most this many on the screen at once; the next one waits.',
+  'MSG_TIME|yield':'Messages: a waiting one may take the place of one that has had this share of its time (0.7 = 70%).',
+  'MSG_TIME|wait':'Messages: one that had to wait longer than this many seconds is only shown in the radio log.',
   'MSG_TIME|perSec':'Messages: one extra second for every this many letters (lower = long messages stay longer).',
   'CURSOR|on':'Faction cursors on or off (Menu → Settings sets it): every faction its own pointer that follows what lies under it, the click pings, the eclipse pointer in the menus.',
   'CURSOR|ping':'Seconds a click ping lasts (Corps brackets that snap shut, Mycelium spores, Rogue glitch ring).',
@@ -1184,6 +1187,7 @@ const DEV_HELP = {
   'OBJ_BAND|optional':'Also show the band for optional objectives.',
   'MEND|sec':'Seconds an Engineer needs to mend a break in the station\'s pipes or tanks (Dust Landing). From the next site on.',
   'CHARGE_LABEL|size':'Font size (px) of a charge\'s label while an Engineer arms it (ARMING x%) and of its fuse countdown. Other status labels stay 10 px; 16 keeps the pixel font crisp.',
+  'OBJ_HUD|fresh':'Seconds a new objective lights up in the objectives panel.',
   'OBJ_HUD|linger':'Seconds a done or failed objective stays in the objectives panel (struck through) before it disappears; only open objectives remain.',
   'PROX_PING|on':'Tracker pings on the map for enemies in the dark close to what you see (Hive Sense colours when you play the Mycelium).',
   'PROX_PING|edge':'How many tiles beyond your sight an enemy still gives a ping.',
@@ -1354,6 +1358,7 @@ const DEV_HELP = {
   'M|swarm.eggs':'Eggs a hive keeps waiting in this mission.',
   'M|swarm.aggroCooldown':'Seconds before a hive can react to nearby soldiers again. Empty = 18.',
   'M|swarm.burrows':'When every hive is gone, waves dig up out of the ground.',
+  'M|swarm.huntHold':'The hunt sends no new parties while this is on (Dust Landing: until the blast doors are blown); each round still counts.',
   'M|swarm.spareFauna':'The Mycelium\'s Brood leaves the grazers alone.',
   'M|swarm.creep':'Tiles of hypha around the hives in this mission (0 = none).'
 };

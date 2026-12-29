@@ -168,7 +168,7 @@ function rogueTick(dt){ loyalMortarTick(dt); if(!isRogue()||!G.rogue) return; co
     if(v.taint>=T.seizure){ u.seizeT=(u.seizeT??rand(T.seizureEvery,T.seizureEvery2)*0.5)-dt;
       if(u.seizeT<=0){ u.seizeT=rand(T.seizureEvery,T.seizureEvery2); u.stunT=T.seizureTime; u.target=null; G.fx.push({k:'text',x:u.x,y:u.y-30,t:1.2,max:1.2,txt:'SEIZURE',col:'#9dff6a'});
         G.barkNext=0; bark(u,'seizure');
-        if(!G.saidSeize){ G.saidSeize=true; say('Devreese',`${v.name} is seizing! Too much strain in the blood. A stabilizer dose brings it down: select me and press J.`,'crew'); } } }
+        if(!G.saidSeize){ G.saidSeize=true; sayOnce('seize','Devreese',`${v.name} is seizing! Too much strain in the blood. A stabilizer dose brings it down: select me and press J.`,'crew'); } } }
     else u.seizeT=null;
     if(v.taint>=T.warn&&!u.taintWarned) taintWarning(u);
     if(v.taint>=T.feral) goFeral(u); }
@@ -176,7 +176,7 @@ function rogueTick(dt){ loyalMortarTick(dt); if(!isRogue()||!G.rogue) return; co
   for(const c of G.ents){ if(c.dead||!c.rogue||c.heart) continue; c.t-=dt; if(c.t<=0){ c.dead=true; continue; }   /* c.heart: the Matron's Seed (job 8), the mission decides */
     const u=G.ents.find(e=>e.kind==='unit'&&!e.dead&&!e.downed&&e.crew&&!e.feral&&dist(e,c)<e.r+12); if(!u) continue; c.dead=true;
     if(c.dna){ G.rogue.dna[c.dna]=(G.rogue.dna[c.dna]||0)+1; SFX.play('pickup'); G.fx.push({k:'text',x:c.x,y:c.y-10,t:1.2,max:1.2,txt:`+1 ${STRAINS[c.dna].from} DNA`,col:'#9dff6a'});
-      if(!G.saidDna){ G.saidDna=true; say('Devreese','Got it, a clean sample. Keep them coming: every strain I can bottle, I can put into one of us between jobs.','crew'); } }
+      if(!G.saidDna){ G.saidDna=true; sayOnce('dna','Devreese','Got it, a clean sample. Keep them coming: every strain I can bottle, I can put into one of us between jobs.','crew'); } }
     if(c.stab){ G.rogue.stab+=c.stab; SFX.play('pickup'); G.fx.push({k:'text',x:c.x,y:c.y-10,t:1.2,max:1.2,txt:`+${c.stab} stabilizer`,col:'#7fdfff'}); }
     if(c.loot){ G.salvage+=c.loot; SFX.play('pickup'); G.fx.push({k:'text',x:c.x,y:c.y-10,t:1.2,max:1.2,txt:'+'+c.loot,col:'#ffb347'}); G.stats.crates++; } }
   exitTick(); loyalAI(dt); lullTick(); }
@@ -240,13 +240,13 @@ function rogueKill(e,src){ if(!isRogue()||!G.rogue) return;
   if(e.kind==='unit'&&e.faction==='loyal'&&src&&src.faction==='corps'&&src.vet&&!src.dead){ src.vet.kills++; gainXP(src,ROGUE.loyal.xp); G.stats.loyal=(G.stats.loyal||0)+1; }
   if(e.kind==='unit'&&e.crew){ const f=(G.fallenVets||{})[e.vet.id]; if(f) f.taint=e.vet.taint; if(e.feral>0) e.feral=0;
     const v=e.vet, doc=e.def.heal?'Capt. Kerckhoffs':'Devreese';
-    if(!G.saidCrewDown){ G.saidCrewDown=true; setTimeout(()=>{ if(G&&!G.over) say(doc,doc==='Devreese'?`We lost ${v.name}... no. Wait. The strain is still moving in ${pron(v,'him')}. Win this, and I can bring ${pron(v,'him')} back. ${pron(v,'He')} will not come back clean.`:`Devreese is down... but look at her hand, it is still twitching. The strain will not let her go. Win this and we carry her out.`,'crew'); },1500); }
+    if(!G.saidCrewDown){ G.saidCrewDown=true; setTimeout(()=>{ if(G&&!G.over) sayOnce('crewdown',doc,doc==='Devreese'?`We lost ${v.name}... no. Wait. The strain is still moving in ${pron(v,'him')}. Win this, and I can bring ${pron(v,'him')} back. ${pron(v,'He')} will not come back clean.`:`Devreese is down... but look at her hand, it is still twitching. The strain will not let her go. Win this and we carry her out.`,'crew'); },1500); }
     else say('Crew',`${crewTitle(v)} is down. Win the job and the strain brings ${pron(v,'him')} back, tainted.`,'alert');
     return; }
   const crewKill=src&&(src.crew||src.faction==='corps');   /* the crew, or something of theirs: a Sentry Gun they built, a round from a crew member who has since fallen */
   if(e.kind==='building'&&e.type==='hive'){ if(!crewKill) return;
     if(burntBy(e,src)){ G.rogue.burnt++; G.fx.push({k:'text',x:e.x,y:e.y-40,t:1.6,max:1.6,txt:'BURNT · NO SAMPLES',col:'#ff9a3c'});
-      if(!G.saidBurnt){ G.saidBurnt=true; say('Devreese','Mortier! You cooked it. There is nothing left in there I can use. Kill them with lead if you want samples.','crew'); } return; }
+      if(!G.saidBurnt){ G.saidBurnt=true; sayOnce('burnt','Devreese','Mortier! You cooked it. There is nothing left in there I can use. Kill them with lead if you want samples.','crew'); } return; }
     G.rogue.harvested++; for(let i=0;i<ROGUE.dna.hive;i++) dropSample(e.x,e.y+TILE,'hive',2.4); G.fx.push({k:'text',x:e.x,y:e.y-40,t:1.6,max:1.6,txt:'HARVEST',col:'#9dff6a'}); return; }
   if(e.kind!=='unit'||e.faction!=='swarm'||!crewKill) return; const ch=ROGUE.dna[e.type]; if(!ch||e.def.boss) return;
   if(burntBy(e,src)) return;   /* fire leaves nothing to harvest */
@@ -319,12 +319,12 @@ function veiled(e){ return veilOn()&&veilKin(e)&&!e.downed&&!(G.time<(e.seenUnti
 function breakVeil(u){ if(!veilOn()||!u.crew) return; const was=veiled(u); u.seenUntil=G.time+ROGUE.veil.broken; if(!was) return;
   G.rogue.veilBroken++; u.veilWas=false; G.fx.push({k:'text',x:u.x,y:u.y-34,t:1.4,max:1.4,txt:'SEEN',col:'#ff5a4f'});
   for(const e of G.ents) if(!e.dead&&e.kind==='unit'&&e.faction==='swarm'&&!e.target&&dist(e,u)<5*TILE) e.target=u;   /* the ones close by smell the powder at once */
-  if(!G.saidSeen){ G.saidSeen=true; say('Devreese',`${u.vet.name} fired! They smell the powder on ${pron(u.vet,'him')} now. Hold fire (Q) in the nest, or the veil is gone for ${ROGUE.veil.broken} seconds.`,'crew alert'); } }
+  if(!G.saidSeen){ G.saidSeen=true; sayOnce('seen','Devreese',`${u.vet.name} fired! They smell the powder on ${pron(u.vet,'him')} now. Hold fire (Q) in the nest, or the veil is gone for ${ROGUE.veil.broken} seconds.`,'crew alert'); } }
 function veilTick(u){ const v=veiled(u); if(v===!!u.veilWas) return; u.veilWas=v; if(u.downed) return;
   if(v){ G.fx.push({k:'text',x:u.x,y:u.y-34,t:1.4,max:1.4,txt:'VEILED',col:'#c38bff'});
-    if(!G.saidVeil){ G.saidVeil=true; say('Devreese',`${u.vet.name} smells like them now. As long as ${pron(u.vet,'he')} does not shoot, the brood looks right through ${pron(u.vet,'him')}.`,'crew'); } }
+    if(!G.saidVeil){ G.saidVeil=true; sayOnce('veil','Devreese',`${u.vet.name} smells like them now. As long as ${pron(u.vet,'he')} does not shoot, the brood looks right through ${pron(u.vet,'him')}.`,'crew'); } }
   else if(!(G.time<(u.seenUntil||0))&&!(u.feral>0)){ G.fx.push({k:'text',x:u.x,y:u.y-34,t:1.4,max:1.4,txt:'SEEN',col:'#ff5a4f'});
-    if(!G.saidClean){ G.saidClean=true; say('Devreese',`${u.vet.name} is too clean now: under ${ROGUE.veil.taint} the brood sees ${pron(u.vet,'him')} again. Careful with the needle in there.`,'crew alert'); } } }
+    if(!G.saidClean){ G.saidClean=true; sayOnce('clean','Devreese',`${u.vet.name} is too clean now: under ${ROGUE.veil.taint} the brood sees ${pron(u.vet,'him')} again. Careful with the needle in there.`,'crew alert'); } } }
 /* the lull: while it lasts, every Swarm unit keeps a truce with the crew (they sleep), and the hunt is off */
 function lullTick(){ const R=G.rogue; if(!R.lullUntil) return; const on=G.time<R.lullUntil;
   for(const e of G.ents){ if(e.dead||e.kind!=='unit'||e.faction!=='swarm') continue;

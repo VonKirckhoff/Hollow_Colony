@@ -5,17 +5,17 @@ function myUnits(){ return G.sel.filter(e=>e.kind==='unit'&&e.faction==='corps'&
    Cancel order (S) clears both the current order and the stance. */
 /* only one pointer mode at a time: attack target, flare, sentry pick-up or building placement */
 function clearModes(){ ui.amove=false; ui.flare=false; ui.picking=null; ui.placing=null; cv.classList.remove('amove'); if(G) G.selDirty=true; }
-function cmdStop(){ clearModes(); for(const u of myUnits()){ u.order=null; u.target=null; u.path=null; u.home={x:u.x,y:u.y}; u.stance=null; u.quiet=false; } toast('Orders cancelled.',true); }
+function cmdStop(){ clearModes(); for(const u of myUnits()){ u.order=null; u.target=null; u.path=null; u.home={x:u.x,y:u.y}; u.stance=null; u.quiet=false; } }
 /* Q toggles hold fire: they do not shoot on their own (not even back), only at what you order them to attack.
    It stays on through moves and the defensive stance; A, S or Q again switch it off. */
 function cmdQuiet(){ const us=myUnits(); if(!us.length) return;
-  if(us.every(u=>u.quiet)){ for(const u of us) u.quiet=false; toast('Weapons free.',true); }
-  else { for(const u of us){ u.quiet=true; u.target=null; u.snap=null; } toast('Hold fire: they only shoot when you order an attack.',true); }
+  if(us.every(u=>u.quiet)){ for(const u of us) u.quiet=false; }
+  else { for(const u of us){ u.quiet=true; u.target=null; u.snap=null; } }
   SFX.play('ack'); G.selDirty=true; }
 /* H toggles: on = hold here and after every move; pressing it again (all already defensive) switches it off */
 function cmdHold(){ clearModes(); const us=myUnits();
-  if(us.length && us.every(u=>u.stance==='hold')){ for(const u of us){ u.stance=null; if(u.order&&u.order.type==='hold') u.order=null; u.home={x:u.x,y:u.y}; } toast('Defensive off.',true); return; }
-  for(const u of us){ u.order={type:'hold'}; u.target=null; u.path=null; u.stance='hold'; u.home={x:u.x,y:u.y}; } toast('Defensive: holding position.',true); }
+  if(us.length && us.every(u=>u.stance==='hold')){ for(const u of us){ u.stance=null; if(u.order&&u.order.type==='hold') u.order=null; u.home={x:u.x,y:u.y}; } return; }
+  for(const u of us){ u.order={type:'hold'}; u.target=null; u.path=null; u.stance='hold'; u.home={x:u.x,y:u.y}; } }
 /* A: pick a target or spot (always, also when the squad is already aggressive). Pressing A again while picking cancels the pick.
    The attack stance itself is switched off with S (or replaced by H). */
 function cmdAttack(){ if(ui.amove){ clearModes(); return; } clearModes(); ui.amove=true; cv.classList.add('amove'); G.selDirty=true; }
@@ -142,6 +142,5 @@ function selectAllUnits(){ if(!G||G.over||ui.mode!=='game') return; const all=al
   if(!all.length){ toast('No units to select.',true); return; }
   const again=G.sel.length===all.length&&all.every(x=>G.sel.includes(x));
   selectEntities(all,false); uiUsed('selall');
-  if(again){ const cx=all.reduce((s,u)=>s+u.x,0)/all.length, cy=all.reduce((s,u)=>s+u.y,0)/all.length; centerOn(cx,cy); }
-  else toast(`All units selected (${all.length}).`,true); }
+  if(again){ const cx=all.reduce((s,u)=>s+u.x,0)/all.length, cy=all.reduce((s,u)=>s+u.y,0)/all.length; centerOn(cx,cy); } }
 function selectEntities(list,add){ if(!add) stopFollow(); G.sel = add ? [...new Set([...G.sel,...list])] : list; G.selDirty=true; if(list.length){ SFX.play('select'); if(Math.random()<0.5) anyBarker(list,'select'); } }

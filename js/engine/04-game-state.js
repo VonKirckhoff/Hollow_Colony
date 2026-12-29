@@ -20,7 +20,7 @@ const ui={ mode:'menu', mouse:{x:0,y:0,wx:0,wy:0,inWin:false}, drag:null, pan:nu
   diff:store.get('hc-diff','normal'), follow:store.get('hc-follow',true), tracker:true, voices:store.get('hc-voices',true), voiceVol:store.get('hc-voice-vol',0.3), zombie:store.get('hc-zombie',false), campSide:store.get('hc-camp-side','corps'), skMap:'kappa', progress:loadProgress(), roster:null /* loaded at boot (23-main-loop.js) */, lastClick:{id:0,t:0}, menuCam:{x:0,y:0} };
 let NEXT_ID=1;
 
-function newGame(mission, diffKey){
+function newGame(mission, diffKey){ swarmRestore(mission);
   const map=loadMap(mission.map); mapUnmend(map);   /* what was mended in the last game is broken again */
   const N=map.w*map.h;
   const asSwarm=mission.side==='swarm';
@@ -28,7 +28,7 @@ function newGame(mission, diffKey){
       salvage:mission.start.salvage||0, block:new Uint8Array(N), vis:new Uint8Array(N), seen:new Uint8Array(N), reveals:[],
       sel:[], groups:{}, groupForm:{}, objectives:[], triggers:mission.triggers.map(t=>({...t,fired:false})), vars:{}, timer:null,
       stats:{ kills:0, lost:0, soldiers:0, assets:0, crates:0, cocoons:0, built:0, trained:0, hives:0 }, msgs:[], over:null, paused:false,
-      cam:{x:0,y:0}, pings:[], pools:[], acidSplats:[], flareList:[], barks:[], flares:(mission.flares!==undefined?mission.flares:mission.dark?SQUAD.flare.perDarkMission:SQUAD.flare.perMission), markers:[], alert:null, alertT:0, trigT:0, fogT:0, hudT:0, selDirty:true, objDirty:true, msgDirty:true,
+      cam:{x:0,y:0}, pings:[], pools:[], acidSplats:[], flareList:[], barks:[], msgLog:[], msgQ:[], flares:(mission.flares!==undefined?mission.flares:mission.dark?SQUAD.flare.perDarkMission:SQUAD.flare.perMission), markers:[], alert:null, alertT:0, trigT:0, fogT:0, hudT:0, selDirty:true, objDirty:true, msgDirty:true,
       swarm:{ cfg:mission.swarm, biomass:mission.swarm.biomass||0, nextWave:mission.swarm.waves?mission.swarm.waves.first*(DIFFICULTY[diffKey]||DIFFICULTY.normal).interval:Infinity, waveN:0, rally:null, burrowAt:-99, teamRally:{}, hatchTeam:null } };
   for(let i=0;i<N;i++) G.block[i]=map.walk[i]?0:1;
   if(mission.pipesMended) mendWholeMap();   /* the station's pipes are whole from the start (03-maps.js) */

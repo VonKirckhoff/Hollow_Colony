@@ -11,7 +11,7 @@ JS='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ f
   G.api.addObjective('x','Test fail'); step(0.3); G.api.fail('x'); step(OBJ_HUD.linger+0.5); ok(!rows().some(r=>/Test fail/.test(r)),'a failed one goes too');
   ok(G.api.isDone('reach'),'still counts as done');
   G.api.addObjective('kit','Kit'); G.api.complete('kit'); step(OBJ_HUD.linger+0.5); const o=G.objectives.find(o=>o.id==='kit'); o.state='active'; o.gone=false; o.endAt=null; G.objDirty=true; step(0.3);
-  ok(rows().some(r=>/^active:Kit/.test(r)),'a reopened one comes back');
+  ok(rows().some(r=>/^active( newobj)?:Kit/.test(r)),'a reopened one comes back');
   ok(saveGame(),'saved'); goMenu('menu'); ok(loadGame(),'loaded'); step(0.5); ok(!rows().some(r=>/Reach/.test(r))&&rows().some(r=>/Kit/.test(r)),'after loading: '+rows().join(' | ')); goMenu('menu');
   }catch(e){ out.push('FAIL error '+e.message); } return out.join('\\n'); }'''
 with sync_playwright() as p:

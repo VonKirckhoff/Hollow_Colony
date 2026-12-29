@@ -323,11 +323,22 @@
     <div class="menu-list">
       <button class="menu-btn" type="button" id="p-resume">Resume</button>
       <button class="menu-btn" type="button" id="p-save">Save game <small>One slot: replaces the last save</small></button>
+      <button class="menu-btn" type="button" id="p-log">Radio log <small>Everything said this mission</small></button>
       <button class="menu-btn" type="button" id="p-settings">Settings <small>Light and sound</small></button>
       <button class="menu-btn" type="button" id="p-manual">Field manual</button>
       <button class="menu-btn" type="button" id="p-restart">Restart mission</button>
       <button class="menu-btn" type="button" id="p-quit">Quit to menu</button>
     </div>
+  </div>
+</section>
+
+<!-- RADIO LOG: from the pause menu (21g-radio-log.js) -->
+<section class="screen" id="s-log" hidden>
+  <div class="sheet radiolog">
+    <div class="eyebrow">PAUSED</div>
+    <h2 class="h">Radio log</h2>
+    <div id="log-list" tabindex="0" role="log" aria-label="Radio log, newest first"></div>
+    <div class="menu-list"><button class="menu-btn" type="button" id="log-back">Back</button></div>
   </div>
 </section>
 
@@ -540,6 +551,7 @@
 <script src="js/engine/21f-intel-terrain.js"></script>   <!-- Intel, tab Terrain: slab rock and pools -->
 <script src="js/engine/33i-view3d-relief.js"></script>   <!-- 3D: slab rock and pools -->
 <script src="js/engine/33j-view3d-rockfoot.js"></script>
+<script src="js/engine/21g-radio-log.js"></script>   <!-- pause menu → Radio log -->
 <script src="js/engine/34-settings.js"></script>   <!-- Menu → Settings: light and sound -->   <!-- the 3D view (prototype); before the dev panel: it lists VIEW3D -->
 <script src="js/engine/29-relics.js"></script>   <!-- before the dev panel: it lists RELIC_SITE -->
 <script src="js/engine/28-dev-help.js"></script>

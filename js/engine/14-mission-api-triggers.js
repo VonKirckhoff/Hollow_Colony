@@ -1,11 +1,15 @@
 'use strict';
 /* ---------- 2m. mission API & triggers ---------- */
+/* G.swarm.cfg is the mission's own table: what a mission (setSwarm) or a loaded save changes in it is put back when the mission starts again
+   (late Dec 2026: Dust Landing's hives stayed awake after a restart) */
+function swarmKeep(m,keys){ const K=m.swarmWas=m.swarmWas||new Map(); for(const k of keys) if(!K.has(k)) K.set(k,k in m.swarm?m.swarm[k]:undefined); }
+function swarmRestore(m){ if(!m.swarmWas) return; for(const [k,v] of m.swarmWas){ if(v===undefined) delete m.swarm[k]; else m.swarm[k]=v; } delete m.swarmWas; }
 function makeApi(){
   const objective=id=>G.objectives.find(o=>o.id===id);
   return {
     get time(){ return G.time; }, get vars(){ return G.vars; },
     say:(who,text)=>say(who,text),
-    addObjective(id,text,optional){ if(!objective(id)){ G.objectives.push({id,text,optional,state:'active'}); G.objDirty=true; say('Objective',text,'sys'); } },
+    addObjective(id,text,optional){ if(!objective(id)){ G.objectives.push({id,text,optional,state:'active',bornAt:G.time}); G.objDirty=true; note('Objective',text,'sys'); } },
     complete(id){ const o=objective(id); if(o&&o.state==='active'){ o.state='done'; o.endAt=G.time; G.objDirty=true; objBand(o); } },   /* the band at the top of the screen (OBJ_BAND, 18-hud.js) */
     fail(id){ const o=objective(id); if(o&&o.state==='active'){ o.state='failed'; o.endAt=G.time; G.objDirty=true; } },
     setText(id,text){ const o=objective(id); if(o&&o.text!==text){ o.text=text; G.objDirty=true; } },
@@ -96,7 +100,7 @@ function makeApi(){
     swarmCount:()=>swarmCount(),
     roamCount:()=>roamCount(),   /* without the guards at the hives */
     /* setSwarm({...}): change the mission's swarm settings mid-mission, e.g. g.setSwarm({ aggro:7 }) when the hives wake up */
-    setSwarm(o){ Object.assign(G.swarm.cfg,o||{}); },
+    setSwarm(o){ swarmKeep(G.mission,Object.keys(o||{})); Object.assign(G.swarm.cfg,o||{}); },
     diffBudget:()=>G.diff.budget,
     diffInterval:()=>G.diff.interval,
     uplinks:()=>G.ents.filter(e=>!e.dead&&e.def&&e.def.capture&&e.owned).length,

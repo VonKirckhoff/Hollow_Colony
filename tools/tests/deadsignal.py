@@ -14,7 +14,7 @@ JS='''()=>{ const out=[], ok=(c,m)=>out.push((c?'OK   ':'FAIL ')+m), step=s=>{ c
   ok(!spawners().some(s=>s.type==='shaft'),'no tunnel spawns while its hive lives');
   // burn the central hive: its tunnel takes over
   const tc=under.find(s=>Math.abs(tile(s)[1]-16)<2), hc=G.ents.find(e=>e.id===tc.heirOf); kill(hc,null); step(1);
-  ok(tc.heir&&spawners().includes(tc),'central hive burnt: its tunnel takes over'); ok(G.msgs.some(m=>/tunnel under it/.test(m.text)),'Kessler says so');
+  ok(tc.heir&&spawners().includes(tc),'central hive burnt: its tunnel takes over'); ok(G.msgLog.some(m=>/tunnel under it/.test(m.text)),'Kessler says so');
   const wv=launchWave(80,G.api.where({x:47,y:12})); ok(wv.length>0&&wv.some(u=>Math.hypot(u.x-tc.x,u.y-tc.y)<5*TILE),'a wave at the central charge comes out of that tunnel');
   ok(wv.every(u=>u.path&&u.path.length||Math.hypot(u.x-u.order.x,u.y-u.order.y)<3*TILE),'and has a way to the charge');
   for(const u of wv) u.dead=true;

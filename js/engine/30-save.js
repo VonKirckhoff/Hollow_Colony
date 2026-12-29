@@ -70,7 +70,7 @@ function loadGame(){ const save=savedInfo(); if(!save){ toast('No saved game.');
   if((save.rev||0)!==(m.saveRev||0)){ toast(`${m.title} was rebuilt since this save, so it starts again.`,true); return true; }   /* mission.saveRev: raised when a mission changes so much that an older save no longer fits (The Graft, Dec 2026) */
   try{ const { ents, g, triggers }=decodeGame(save);
     const cfg=g.swarm&&g.swarm.cfg; for(const [k,v] of Object.entries(g)) G[k]=v;
-    if(cfg&&G.mission.swarm){ for(const k of Object.keys(G.mission.swarm)) if(!(k in cfg)) delete G.mission.swarm[k]; Object.assign(G.mission.swarm,cfg); G.swarm.cfg=G.mission.swarm; }
+    if(cfg&&G.mission.swarm){ swarmKeep(G.mission,[...Object.keys(G.mission.swarm),...Object.keys(cfg)]); for(const k of Object.keys(G.mission.swarm)) if(!(k in cfg)) delete G.mission.swarm[k]; Object.assign(G.mission.swarm,cfg); G.swarm.cfg=G.mission.swarm; }
     G.ents=ents; G.fx=[]; G.shots=[]; triggers.forEach((t,i)=>{ if(G.triggers[i]) Object.assign(G.triggers[i],t); });
     mendReapply();   /* the pipes and tanks mended so far (03-maps.js) */
     volSync();   /* the drums that blew up stay gone; furniture put on the map since then blocks its tiles (10c-volatile.js) */

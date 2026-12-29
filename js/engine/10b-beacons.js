@@ -18,12 +18,12 @@ function updateBeacon(b,dt){ const d=b.def, foes=beaconFoes(b);
   if(b.owned){ b.state=foes?'contested':'ours'; if(b.hp>1) return;
     b.owned=false; b.cap=0; b.wrecked=true; b.hp=1; b.state='theirs'; G.selDirty=true; SFX.play('boom',b.x,b.y); debrisBurst(b.x,b.y,14,['#8a8a90','#a3b4c6','#5d6f83']);
     G.fx.push({k:'boom',x:b.x,y:b.y,t:0.5,max:0.5,r:TILE*1.5}); addDecal(b.x,b.y,TILE,'rgba(10,10,12,.6)'); G.pings.push({x:b.x,y:b.y,t:0,col:G.side==='swarm'?'#a6ff4a':'#ff5a4f'});
-    if(G.side==='swarm') say('The Mycelium',`${b.label||'The tower'} is down. It screams no more.`,'swarm'); else { SFX.play('alarm'); say('Alert',`${b.label||'Beacon'} has been torn down by the Mycelium's Brood!`,'alert'); }
+    if(G.side==='swarm') say('The Mycelium',`${b.label||'The tower'} is down. It screams no more.`,'swarm'); else { SFX.play('alarm'); say('Alert',`${b.label||'Beacon'} is torn down!`,'alert'); }
     return; }
   const eng=G.ents.find(e=>!e.dead&&!e.downed&&!e.hidden&&!e.aboard&&e.kind==='unit'&&e.faction==='corps'&&e.def.builder&&dist(e,b)<BEACON.eng*TILE);
   b.state=eng&&foes?'contested':eng?'ours':foes?'theirs':'idle';
   if(b.state==='ours'){ b.cap=Math.min(1,(b.cap||0)+dt/d.captureTime*(hasPerk(eng)?PERKS.engineer.speed:1)); b.weldT=0.25;
-    if(b.cap>=1){ beaconOn(b); SFX.play('complete',b.x,b.y); if(G.side==='corps') say('Uplink',`${b.label||'Beacon'} is online.`,'sys'); G.pings.push({x:b.x,y:b.y,t:0,col:'#5fe3b0'}); return; } }
+    if(b.cap>=1){ beaconOn(b); SFX.play('complete',b.x,b.y); if(G.side==='corps') note('Uplink',`${b.label||'Beacon'} is online.`,'sys'); G.pings.push({x:b.x,y:b.y,t:0,col:'#5fe3b0'}); return; } }
   else if(b.state==='theirs') b.cap=Math.max(0,(b.cap||0)-dt/d.loseTime);
   b.hp=Math.max(1,b.maxHp*(b.cap||0)*0.99); }
 
