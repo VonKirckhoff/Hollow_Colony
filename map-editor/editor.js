@@ -40,6 +40,7 @@ const TERRAIN = [
   { ch:'U', name:'Gas tanks, torn', key:'', walk:0, st:true, tip:'The same, torn open and leaking. Draw all four tiles' },
   { ch:'V', name:'Hab wall panel', key:'', walk:0, st:true, tip:'Blocks the way, bullets and sight; gives cover' },
   { ch:'K', name:'Concrete wall',  key:'', walk:0, st:true, tip:'Blocks the way, bullets and sight; gives cover. Next to rock or a crater rim a wall is built onto it' },
+  { ch:'D', name:'Doorway', key:'', walk:1, st:true, tip:'One to three tiles in the line of a wall, with a wall at both ends: a sliding door between hab panels, a roller shutter between concrete. Runs on the nearest generator; two tiles wide is best (a Brute must fit)' },
   { ch:'v', name:'Fallen hab wall', key:'', walk:1, st:true, tip:'Lies flat: everyone walks over it, no cover. Draw it in the line of the wall; it falls away from a crater close by' },
   { ch:'x', name:'Fallen concrete', key:'', walk:1, st:true, tip:'Lies flat: everyone walks over it, no cover. Draw it in the line of the wall; it falls away from a crater close by' }
 ];
@@ -55,6 +56,8 @@ const MARKERS = [
 const BLOCK=new Set(['#','^','*',')','%','L','X','M','Z','V','K','G','U']);   /* X: counted as blocking here (it only walks between high pipes) */
 const TOOLS=[ {id:'brush',glyph:'✎',name:'Brush',key:'B'}, {id:'rect',glyph:'▭',name:'Rectangle',key:'U'}, {id:'fill',glyph:'◧',name:'Fill',key:'F'},
               {id:'pick',glyph:'⊙',name:'Pick',key:'I'}, {id:'crater',glyph:'◎',name:'Crater',key:'C'}, {id:'plateau',glyph:'⬢',name:'Plateau',key:'L'} ];
+/* the doorways in the editor: shut leaves, as a plain sign (the game draws them moving, js/engine/10d-doors.js) */
+function doorSigns(x,L){ for(const q of L.doors||[]){ const w=q.ax?q.n*16:6, h=q.ax?6:q.n*16, X=q.cx*16-w/2, Y=q.cz*16-h/2-6; x.fillStyle='#0a0b10'; x.fillRect(X-1,Y-1,w+2,h+2); x.fillStyle=q.k==='V'?'#8b959d':'#8a877e'; x.fillRect(X,Y,w,h); x.fillStyle='#ffb050'; if(q.ax) x.fillRect(X+w/2-1,Y,2,h); else x.fillRect(X,Y+h/2-1,w,2); } }
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 function hash2(x,y,s){ let h=(x*374761393+y*668265263+(s|0)*1442695041)|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967296; }
@@ -83,7 +86,7 @@ function texture(ch,variant){
   x.putImageData(img,0,0); return c;
 }
 const TEX={}; for(const t of TERRAIN){ TEX[t.ch]=[0,1,2,3].map(v=>texture(t.ch,v)); }
-const MM_COL={'v':'#6a737c','x':'#6b675f','t':'#6c6a70','T':'#6c6a70','{':'#232a40','[':'#232a40','}':'#4f8a3c',']':'#4f8a3c','G':'#5f7458','U':'#4a5a44','L':'#8b6a45','H':'#6e6450','X':'#7a4a36','M':'#a8865c','Z':'#8b6a45','V':'#8a96a2','K':'#8a8478','.':'#454852',',':'#55524d','o':'#3d4049','O':'#3a3d46','@':'#373a43','~':'#7fa1b0','=':'#59616f','#':'#1d1e25','^':'#141419','*':'#5c4a96',')':'#8a8c95','_':'#33353d',':':'#6a6a70','&':'#6e6c72','%':'#a9a6a0'};
+const MM_COL={'D':'#c9853a','v':'#6a737c','x':'#6b675f','t':'#6c6a70','T':'#6c6a70','{':'#232a40','[':'#232a40','}':'#4f8a3c',']':'#4f8a3c','G':'#5f7458','U':'#4a5a44','L':'#8b6a45','H':'#6e6450','X':'#7a4a36','M':'#a8865c','Z':'#8b6a45','V':'#8a96a2','K':'#8a8478','.':'#454852',',':'#55524d','o':'#3d4049','O':'#3a3d46','@':'#373a43','~':'#7fa1b0','=':'#59616f','#':'#1d1e25','^':'#141419','*':'#5c4a96',')':'#8a8c95','_':'#33353d',':':'#6a6a70','&':'#6e6c72','%':'#a9a6a0'};
 
 /* ---------- state ---------- */
 const S={ g:[], w:0, h:0, key:'mymap', name:'New map', desc:'', zoom:16, ox:0, oy:0, tool:'brush', paint:'.', brush:1, radius:5, ramps:['S'],
@@ -137,7 +140,7 @@ function groundCanvas(){ if(GROUND&&GROUND.w===S.w&&GROUND.h===S.h&&!GROUND.dirt
   if(spots.length){ const img=x.getImageData(0,0,c.width,c.height); craterPaint(img.data,c.width,c.height,16,tileOf,spots); x.putImageData(img,0,0); }
   const rel=S.relief=reliefMake((X,Y)=>S.g[Y][X],tileOf,S.w,S.h); if(rel){ const img=x.getImageData(0,0,c.width,c.height); reliefPaint(img.data,c.width,c.height,16,tileOf,rel,true); x.putImageData(img,0,0); }   /* slab rock and pools */
   { const img=x.getImageData(0,0,c.width,c.height); rockStonePaint(img.data,c.width,c.height,16,rockStones(E)); x.putImageData(img,0,0); }   /* loose stones at the foot of the rock */
-  if(S.furn.length||S.g.some(r=>r.some(ch=>STRUCT_CH[ch]))){ const L=structLayout((X,Y)=>S.g[Y][X],S.w,S.h); L.furn=furnLayout(S.furn); structPaint(x,L); }   /* pipes and walls, as the game paints them */
+  if(S.furn.length||S.g.some(r=>r.some(ch=>STRUCT_CH[ch]))){ const L=structLayout((X,Y)=>S.g[Y][X],S.w,S.h); L.furn=furnLayout(S.furn); structPaint(x,L); doorSigns(x,L); }   /* pipes and walls, as the game paints them */
   GROUND={ c, w:S.w, h:S.h, dirty:false }; return c; }
 function draw(){
   if(!S.w) return; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.imageSmoothingEnabled=false;
@@ -322,7 +325,7 @@ function redo(){ const s=S.redo.pop(); if(!s) return; S.undo.push(snapAll()); re
 /* ---------- palette ---------- */
 function swatch(ch){ const c=document.createElement('canvas'); c.width=c.height=16; const x=c.getContext('2d');
   if(ch.startsWith('f:')){ const k=ch.slice(2), D=FURNITURE[k], s=furnSprite(k,0), n=Math.max(D.w,D.d)*16+8; c.width=c.height=48; x.fillStyle='#3c434f'; x.fillRect(0,0,48,48); x.imageSmoothingEnabled=n>48; x.drawImage(s.cv,-s.px-n/2,-s.py-n/2-5,n,n,0,0,48,48); return c.toDataURL(); }
-  if(STRUCT_CH[ch]){ /* a little sample of the structure, painted as on the map */ const rows=(ch==='M'||ch==='G'||ch==='U')?['....','.'+ch+ch+'.','.'+ch+ch+'.','....']:ch==='Z'?['.....','.ZZZ.','.....']:ch==='X'?['.....','.LXL.','.....']:['.....','.'+ch+ch+ch+'.','.....'];
+  if(STRUCT_CH[ch]){ /* a little sample of the structure, painted as on the map */ const rows=(ch==='M'||ch==='G'||ch==='U')?['....','.'+ch+ch+'.','.'+ch+ch+'.','....']:ch==='Z'?['.....','.ZZZ.','.....']:ch==='X'?['.....','.LXL.','.....']:ch==='D'?['......','.VDDV.','......']:['.....','.'+ch+ch+ch+'.','.....'];
     const W=rows[0].length, H=rows.length, [b,y]=[document.createElement('canvas'),null]; b.width=W*16; b.height=H*16; const bx=b.getContext('2d'); bx.fillStyle='#454852'; bx.fillRect(0,0,b.width,b.height);
     structPaint(bx,structLayout((X,Y)=>rows[Y][X],W,H)); const k=ch==='M'?16:16; x.imageSmoothingEnabled=false; x.drawImage(b,8,4,b.width-16,b.height-8,0,0,16,16); return c.toDataURL(); }
   if(RELIEF_CH[ch]){ const big=RELIEF_CH[ch][1]==='large', n=6, c0=Math.floor(n/2)-1, get=(X,Y)=>X===c0&&Y===c0?ch:'.', b=document.createElement('canvas'); b.width=b.height=n*16; const bx=b.getContext('2d'); bx.fillStyle='#454852'; bx.fillRect(0,0,b.width,b.height);

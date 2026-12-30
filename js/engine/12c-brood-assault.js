@@ -44,8 +44,8 @@ function assaultNearest(us){ let r=null; const es=G.ents.filter(e=>!e.dead&&(e.k
 /* the point `far` px along a path that starts in (x,y), with the direction there */
 function assaultAlong(x,y,path,far){ let px=x, py=y, a=null; for(const p of path||[]){ const L=Math.hypot(p.x-px,p.y-py); if(L<1) continue; a=Math.atan2(p.y-py,p.x-px); if(L>=far) return {x:px+Math.cos(a)*far,y:py+Math.sin(a)*far,a}; far-=L; px=p.x; py=p.y; } return {x:px,y:py,a,over:far}; }
 /* everybody a place: rows across the way they came, the shields in the first one(s) */
-function assaultLineUp(A,us,lead,foe){ const way=findPath(lead.x,lead.y,foe.x,foe.y), to=assaultAlong(lead.x,lead.y,way,2*TILE), dir=to.a==null?Math.atan2(foe.y-lead.y,foe.x-lead.x):Math.atan2(to.y-lead.y,to.x-lead.x);
-  const last=us.reduce((a,u)=>dist(u,lead)>dist(a,lead)?u:a), back=last!==lead?findPath(lead.x,lead.y,last.x,last.y):null;
+function assaultLineUp(A,us,lead,foe){ const way=pathFor(lead,foe.x,foe.y), to=assaultAlong(lead.x,lead.y,way,2*TILE), dir=to.a==null?Math.atan2(foe.y-lead.y,foe.x-lead.x):Math.atan2(to.y-lead.y,to.x-lead.x);
+  const last=us.reduce((a,u)=>dist(u,lead)>dist(a,lead)?u:a), back=last!==lead?pathFor(lead,last.x,last.y):null;
   const kind=u=>isShield(u)?0:u.def.attack==='acid'?2:1; let far=0, guard=0, rowN=0;
   for(const k of [0,1,2]){ const left=us.filter(u=>kind(u)===k).sort((p,q)=>q.maxHp-p.maxHp);   /* the toughest in the first row */
     while(left.length&&guard++<40){ const c=assaultAlong(lead.x,lead.y,back,far); let a=dir;
@@ -72,7 +72,7 @@ function assaultUpdate(A){ if(G.time<A.t) return; A.t=G.time+(A.phase==='storm'?
     if(n&&n.d<ASSAULT.near&&lineClear(n.u.x,n.u.y,n.e.x,n.e.y)){ assaultStorm(A,us); return; }
     if(!A.gather||(us.length<ASSAULT.min&&!A.sync)) return;
     if(G.time<(A.lookT||0)) return; A.lookT=G.time+0.6;
-    const way=findPath(lead.x,lead.y,foe.x,foe.y); let L=0, x=lead.x, y=lead.y; for(const p of way||[]){ L+=Math.hypot(p.x-x,p.y-y); x=p.x; y=p.y; }
+    const way=pathFor(lead,foe.x,foe.y); let L=0, x=lead.x, y=lead.y; for(const p of way||[]){ L+=Math.hypot(p.x-x,p.y-y); x=p.x; y=p.y; }
     if(!way||!way.length||L>(ASSAULT.gather+3)*TILE) return;   /* behind a wall: a long way round still, they walk on */
     A.phase='gather'; A.at=G.time; assaultLineUp(A,us,lead,foe); for(const u of us){ u.target=null; u.path=null; u.goal=null; }
     if(us[0].mine&&G.side==='swarm'){ G.pings.push({x:lead.x,y:lead.y,t:0,col:'#c38bff'}); SFX.play('squelch',lead.x,lead.y); } return; }

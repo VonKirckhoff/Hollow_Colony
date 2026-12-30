@@ -16,6 +16,10 @@
         the joint, so the rock is part of the wall. Rock right beside a wall gets a bank of stones against it (Dec 2026).
      v  a hab wall panel that fell over    x  a concrete wall that fell over (Dec 2026). Everyone walks over them; no cover, nothing is blocked.
         They lie in the line of the wall they stood in and fall away from a crater close by. One character per tile of wall, like V and K.
+     D  a doorway in a wall (Dec 2026): one to three tiles in the line of the wall, a wall at both ends. Between hab panels it holds a sliding door,
+        between concrete a roller shutter; a few sliding doors are jammed (DOOR_JAM). The walls run on into it, so they do not break off there.
+        Who may pass, power and the Brute's ram: js/engine/10d-doors.js. L.doors lists them: x,y the first tile, n tiles, ax lying (true) or standing,
+        k the kind of wall, cx,cz the middle, jam. The windows (w.win) light up with the doors when a generator runs.
    Low and high runs join where one of them runs in line with the joint (a ramp climbs inside the low tile); two runs side by
    side at different heights stay apart. Two runs of the same height side by side become one: leave a tile between them.
    A run that ends against rock goes into the rock; a loose low end dives into the ground, a loose high end gets blind flanges.
@@ -31,7 +35,7 @@ const STRUCT = {
   lampGap:7,                                           /* emergency lamps on hab walls stand at least this far apart (tiles); 0 = none */
   vapour2d:{ puffs:5, every:2.6, size:9 }   /* 2D: the vapour over leaks (structFx2D): puffs per leak at a time, seconds a puff lives, its size in px (×2.5 over torn gas tanks) */
 };
-const STRUCT_CH = { L:1, H:1, X:1, M:1, Z:1, V:1, K:1, G:1, U:1, v:1, x:1 };
+const STRUCT_CH = { L:1, H:1, X:1, M:1, Z:1, V:1, K:1, G:1, U:1, v:1, x:1, D:1 };
 const STRUCT_FALLEN = { v:'V', x:'K' };   /* fallen walls: walkable, nothing is built on them */
 /* the lines keep their side through every bend, as real pipework does: a line you follow never changes colour at a joint.
    Where a run starts (at a junction box, a loose end, or the first tile of a closed loop) the rusty main lies north or west,
@@ -40,6 +44,11 @@ const STRUCT_LANES = [ {o:-0.2, r:0.14, dy:0, k:'rust'}, {o:0.19, r:0.12, dy:0, 
 const STRUCT_DV = { E:[1,0], W:[-1,0], S:[0,1], N:[0,-1] }, STRUCT_OPP = { E:'W', W:'E', N:'S', S:'N' }, STRUCT_DIRS = ['N','E','S','W'];
 const structPipe=c=>c==='L'||c==='H'||c==='X', structWallCh=c=>c==='V'||c==='K', structRock=c=>c==='#'||c==='^'||c==='*'||c==='%';
 function structHash(x,y,k){ let h=(x*374761393+y*668265263+(k|0)*982451653)|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967296; }
+const DOOR_JAM=0.09;   /* the share of sliding doors that is broken: keeps trying to shut and never does */
+function structDoors(at,w,h){ const out=[], done=new Set(), W=structWallCh; for(let y=0;y<h;y++) for(let x=0;x<w;x++){ if(at(x,y)!=='D'||done.has(x+','+y)) continue;
+    const len=(dx,dy)=>{ let n=1; while(at(x+dx*n,y+dy*n)==='D') n++; return n; }, a=len(1,0), b=len(0,1), ax=a>1||b===1&&(W(at(x-1,y))||W(at(x+1,y))), n=ax?a:b;
+    for(let i=0;i<n;i++) done.add(ax?(x+i)+','+y:x+','+(y+i)); const k=[at(ax?x-1:x,ax?y:y-1),at(ax?x+n:x,ax?y:y+n)].find(W)||'V';
+    out.push({x,y,n,ax,k,cx:x+(ax?n/2:0.5),cz:y+(ax?0.5:n/2),jam:k==='V'&&structHash(x,y,91)<DOOR_JAM}); } return out; }
 /* is this structure tile walkable? get(x,y) gives the raw character */
 function structWalk(get,x,y){ const c=get(x,y); if(c==='H') return 1; if(c!=='X') return 0;
   const ns=STRUCT_DIRS.map(d=>get(x+STRUCT_DV[d][0],y+STRUCT_DV[d][1])).filter(c=>c==='H'||c==='L'); return ns.length&&ns.every(c=>c==='H')?1:0; }
@@ -172,7 +181,7 @@ function structLayout(get,w,h){
   for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(at(x,y)==='Z'&&!seenZ.has(x+','+y)){ const vert=at(x,y+1)==='Z'&&at(x+1,y)!=='Z';
     for(let i=0;i<3;i++) seenZ.add(vert?x+','+(y+i):(x+i)+','+y); L.mains.push({x,y,vert}); L.leaks.push(vert?{x:x+0.5,z:y+1.3,h:0.5}:{x:x+1.7,z:y+0.5,h:0.5}); }
   /* walls: per tile the stretches it is made of (runs, for the 3D models) and slices of them (pieces, boxes in plan with a height: the 2D picture and bullet hits) */
-  const joinCh=c=>structRock(c)||c===')', wconn=(x,y)=>DIRS.filter(d=>structWallCh(nb(x,y,d)));
+  const joinCh=c=>structRock(c)||c===')', wconn=(x,y)=>DIRS.filter(d=>structWallCh(nb(x,y,d))||nb(x,y,d)==='D'); L.doors=structDoors(at,w,h);   /* a wall runs on into a doorway */
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const c=at(x,y); if(!structWallCh(c)) continue;
     const con=wconn(x,y), rocks=DIRS.filter(d=>joinCh(nb(x,y,d))), hs=k=>structHash(x,y,k);
     let join=[]; if(con.length===1){ const o=OPP[con[0]]; join=rocks.includes(o)?[o]:rocks.filter(d=>structRock(nb(x,y,d))).slice(0,1); }
@@ -322,7 +331,7 @@ const WALL_MARKS={ g:null, list:[], max:90 };   /* the marks of this game: x,z,h
 function wallAhead(x,y,dx,dy,reach){ const m=G.map, L=m.struct; if(!L||!L.walls.length) return null; if(!L.wallAt){ L.wallAt=new Map(L.walls.map(w=>[w.x+','+w.y,w])); }
   for(let d=0;d<reach;d+=2){ const X=(x+dx*d)/TILE, Z=(y+dy*d)/TILE, c=tileAt(m,Math.floor(X),Math.floor(Z)); if(structWallCh(c)){ const w=L.wallAt.get(Math.floor(X)+','+Math.floor(Z)); if(!w) return null;
       for(const p of w.pieces) if(p.h>0.3&&X>=p.x0&&X<=p.x1&&Z>=p.z0&&Z<=p.z1){ const ax=p.role==='post'?Math.abs(dy)>Math.abs(dx):p.ax; return { x:ax?X:dx>0?p.x0:p.x1, z:ax?(dy>0?p.z0:p.z1):Z, nx:ax?0:dx>0?-1:1, nz:ax?(dy>0?-1:1):0, top:p.h, k:w.kind }; } }
-    else if(FIRE_BLOCK[c]||furnStops(m,Math.floor(Z)*m.w+Math.floor(X))) return null; } return null; }
+    else if(FIRE_BLOCK[c]||furnStops(m,Math.floor(Z)*m.w+Math.floor(X))||doorShutAt(Math.floor(Z)*m.w+Math.floor(X))) return null; } return null; }
 function wallHit(q){ const M=WALL_MARKS, h=Math.min(q.top-0.12,rand(0.35,0.95)), x=q.x*TILE, y=q.z*TILE, V=q.k==='V'; if(M.g!==G){ M.g=G; M.list=[]; } M.list.push({x:q.x,z:q.z,h,nx:q.nx,nz:q.nz,k:q.k,r:rand(0,6)}); if(M.list.length>M.max) M.list.shift(); M.n=(M.n||0)+1;
   for(let i=0;i<(V?8:4);i++) G.fx.push({k:'spark',x,y:y-h*8,air:h,vx:q.nx*rand(20,80)+rand(-35,35),vy:q.nz*rand(15,50)+rand(-50,5),t:0.35,max:0.35,col:V?pick(['#ffe2a8','#ffffff','#ffc060']):pick(['#cfc8ba','#a39c8e'])});
   if(!V){ const g=Math.max(5,ANIM.lowGravity); for(let i=0;i<3;i++){ const vh=rand(6,20); G.fx.push({k:'debris',x:x+q.nx*3,y:y+q.nz*3,vx:q.nx*rand(6,26)+rand(-8,8),vy:q.nz*rand(6,20)+rand(-5,5),h:h*TILE*0.5,vh,t:rand(1.6,2.6),max:3,col:pick(['#a5a199','#87847d','#6d6a64']),rest:false}); } }

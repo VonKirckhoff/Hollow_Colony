@@ -96,6 +96,12 @@ const SFX=(()=>{
     flame:   [0.2, v=>{ noise(0.28,1100,'lowpass',0.6,0.3*v,0,350); }],
     spit:    [0.12,v=>{ tone(520,140,0.18,'sine',0.22*v); noise(0.12,700,'lowpass',1,0.18*v); }],
     splat:   [0.1, v=>{ noise(0.18,600,'lowpass',2,0.3*v,0,150); }],
+    /* the doors of a town (10d-doors.js): a hab door slides with a sigh of air, a shutter rattles up, a Brute against steel, the blow that breaks it */
+    doorSlide:[0.12,v=>{ noise(0.42,1500,'bandpass',0.8,0.1*v,0,420,0.05); tone(120,190,0.38,'triangle',0.06*v); noise(0.05,700,'lowpass',1,0.2*v,0.4,200); }],
+    doorRoll: [0.2, v=>{ for(let i=0;i<9;i++) noise(0.04,1100+(i%3)*260,'bandpass',2.5,0.09*v,i*0.075,700); tone(70,96,0.7,'sawtooth',0.03*v); }],
+    doorRam:  [0.2, v=>{ tone(74,40,0.4,'sine',0.55*v); noise(0.2,420,'lowpass',1,0.5*v,0,90); for(const f of [310,487,733]) tone(f,f*0.97,0.55,'triangle',0.05*v); }],
+    doorBreak:[0.3, v=>{ tone(62,30,0.7,'sine',0.6*v); noise(0.5,900,'lowpass',0.8,0.6*v,0,100); for(const [f,d] of [[290,0],[415,0.05],[655,0.3],[240,0.52]]) tone(f,f*0.94,0.6,'triangle',0.07*v,d); noise(0.18,500,'lowpass',1,0.45*v,0.52,90); }],
+    townHum:  [0.5, v=>{ tone(50,50,1.4,'sawtooth',0.03*v,0,{att:0.5}); for(let i=0;i<4;i++) noise(0.03,3000,'highpass',1,0.05*v,0.1+i*0.17*(1+i*0.2)); }],
     hiss:    [0.25,v=>{ noise(0.45,4200,'highpass',0.7,0.22*v,0,300); noise(0.3,900,'bandpass',2,0.1*v); }],   /* acid eating into armour (HIVE_ACID) */
     wade:    [0.12,v=>{ noise(0.16,900,'bandpass',0.9,0.2*v,0,320); noise(0.1,2600,'highpass',0.6,0.06*v,0.05); },0.8],   /* stepping into a pool */
     slash:   [0.08,v=>{ noise(0.06,4200,'highpass',0.5,0.22*v); }],

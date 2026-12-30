@@ -5,11 +5,11 @@
 const CH_GENS=['1','2','3','4'];
 ROGUE_MISSIONS.push(
   {
-    id:'rogue-cold-harvest', title:'Cold Harvest', map:'mare', rogue:true,
+    id:'rogue-cold-harvest', title:'Cold Harvest', map:'mare', rogue:true, saveRev:1,   /* 1: Mare Colony got buildings with doors (Dec 2026) */
     summary:'Harvest three hives in a dark town the Corps has lit up.',
     briefing:[
       'Devreese has the first strains working in our blood, yours included, but she needs more: whole hives, not scraps. Mare Colony has four, and the Corps has the town.',
-      'They got the generators running. The streets they light are theirs: walk into the light and every soldier at that generator sees you. In the dark they see as little as we do. Night Eyes helps.',
+      'They got the generators running. The streets they light are theirs: walk into the light and every soldier at that generator sees you. In the dark they see as little as we do. Night Eyes helps. The doors have current: they open for us, and for the Corps. The Brood stays outside.',
       'Kill three hives without fire. A burnt hive is worth nothing. When we have three, we leave down the shaft the brood dug in the south-west.'
     ],
     dark:{ sight:0.5 }, flares:2,

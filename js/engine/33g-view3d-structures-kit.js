@@ -110,6 +110,7 @@ function v3KitBuild(){ const L=G.map.struct; if(!L) return; V3.u.wallM.value=(MA
   for(const f of (L.fallen||[])) k3Fallen(B,f);
   k3Lamps(L,grp); k3Threads(B,L);
   furnBuild(B,L,grp);   /* the furniture (33l-view3d-furniture.js) */
+  t3Build(B,L,grp);   /* doors, lamps and lit windows (33m-view3d-doors.js) */
   k3Merge(B,grp); V3.g.add(grp); }
 
 function k3Manifold(B,M,Q,mf,grp){ const X=mf.x+1, Z=mf.y+1, box=(m,w,h,d,x,y,z)=>B.add(Q.box,m,[X+x,y,Z+z],null,[w,h,d]);

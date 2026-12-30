@@ -661,14 +661,15 @@ function updateBodies(dt){ const B=SQUAD.body;
     const mine=G.ents.filter(e=>!e.dead&&e.claim===b), R=B.seek*TILE*(G.side==='swarm'?1.8:1);
     /* nobody came for it: the nearest nest sends a Crawler, however far away it lies (one at a time) */
     if(G.side!=='swarm'&&!b.carrier&&!mine.length){ b.lonely=(b.lonely||0)+1;
-      if(b.lonely>=B.fetch&&nests().length){ b.lonely=0; const ns=nests(), h=G.swarm.cfg.fetchAny?ns[(G.swarm.fetchN=(G.swarm.fetchN||0)+1)%ns.length]:nearestOf(b,isNest), u=h&&spawnNearBuilding('crawler','swarm',h,b); if(u){ u.role='hunt'; u.claim=b; u.claimMode='haul'; } } }   /* swarm.fetchAny (Needle and Thread): the nests take turns, not always the nearest */
+      if(b.lonely>=B.fetch&&nests().length&&!roomLocked(b)){ b.lonely=0; const ns=nests(), h=G.swarm.cfg.fetchAny?ns[(G.swarm.fetchN=(G.swarm.fetchN||0)+1)%ns.length]:nearestOf(b,isNest), u=h&&spawnNearBuilding('crawler','swarm',h,b); if(u){ u.role='hunt'; u.claim=b; u.claimMode='haul'; } } }   /* swarm.fetchAny (Needle and Thread): the nests take turns, not always the nearest */
     else b.lonely=0;
-    if(nests().length&&!b.carrier&&!mine.some(e=>e.claimMode==='haul')){ const u=nearestOf(b,e=>bodyFree(e)&&e.role!=='guard'); if(u&&dist(u,b)<R){ u.claim=b; u.claimMode='haul'; u.target=null; } }
-    if(mine.filter(e=>e.claimMode==='guard').length<B.escorts){ const u=nearestOf(b,e=>bodyFree(e)&&e.role!=='guard'); if(u&&dist(u,b)<R){ u.claim=b; u.claimMode='guard'; } } } }
+    if(nests().length&&!b.carrier&&!mine.some(e=>e.claimMode==='haul')){ const u=nearestOf(b,e=>bodyFree(e)&&e.role!=='guard'&&!lockedAway(e,b)); if(u&&dist(u,b)<R){ u.claim=b; u.claimMode='haul'; u.target=null; } }
+    if(mine.filter(e=>e.claimMode==='guard').length<B.escorts){ const u=nearestOf(b,e=>bodyFree(e)&&e.role!=='guard'&&!lockedAway(e,b)); if(u&&dist(u,b)<R){ u.claim=b; u.claimMode='guard'; } } } }
 /* a Swarm unit with a job at a body. Returns true while it is busy (swarmThink then leaves it alone). */
 function claimThink(u,dt){ const b=u.claim; if(!b) return false;
   if(b.dead||(b.home&&u.claimMode!=='guard')){ u.claim=null; u.claimMode=null; u.haul=null; u.order=null; broodStay(u); return false; }   /* your own brood waits there, it does not go hunting */
   if(u.tunnel) return true;   /* digging through the rock with it */
+  if(!u.haul&&lockedAway(u,b)){ u.claim=null; u.claimMode=null; u.order=null; u.path=null; broodStay(u); return false; }   /* the doors fell shut round it (10d-doors.js) */
   if(!nests().length){ if(u.haul) dropBody(b); u.claim=null; u.claimMode=null; u.order=null; u.path=null; u.think=0; broodStay(u); return false; }   /* the last nest is gone (Dec 2026): leave the body and go for the soldiers; your own brood waits where it stands */
   const d=Math.hypot(u.x-b.x,u.y-b.y), goBody=()=>{ if(!u.order||u.order.type!=='move'||Math.hypot(u.order.x-b.x,u.order.y-b.y)>TILE){ u.order={type:'move',x:b.x,y:b.y}; setPath(u,b.x,b.y); } };
   const fightFor=()=>{ if(!u.order||u.order.type!=='amove'||Math.hypot(u.order.x-b.x,u.order.y-b.y)>TILE){ u.order={type:'amove',x:b.x,y:b.y}; setPath(u,b.x,b.y); } };

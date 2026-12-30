@@ -2,14 +2,14 @@
 /* ---------- 2l. fog of war ---------- */
 /* Sight and rock (Nov 2026): a rock wall (#, high rock ^, crystal *, cliff %; the same tiles that stop gunfire) blocks what a unit sees.
    You do see the wall itself. A crater rim does not block. From the plateau (&) you look down over the cliff edge.
-   Buildings, flares, generators and reveals see all round as before. The pattern per tile and radius is kept on the map (tiles never change). */
+   Buildings, flares, generators and reveals see all round as before. The pattern per tile and radius is kept on the map (tiles never change; a door that opens or shuts clears them, 10d-doors.js). */
 const SIGHT = { rockBlocks:true };
 function sightMask(m,cx,cy,r){ const key=cx+','+cy+','+r; let c=m._sight; if(!c) c=m._sight=new Map(); let o=c.get(key); if(o) return o;
   const W=m.w, R=Math.ceil(r), out=[], high=m.tiles[cy*W+cx]==='&';
   for(let j=-R;j<=R;j++) for(let i=-R;i<=R;i++){ if(i*i+j*j>r*r+0.5) continue; const X=cx+i, Y=cy+j; if(X<0||Y<0||X>=W||Y>=m.h) continue;
     const n=Math.ceil(Math.max(Math.abs(i),Math.abs(j))*2); let open=true;
     for(let s=1;s<n;s++){ const tx=Math.floor(cx+0.5+i*s/n), ty=Math.floor(cy+0.5+j*s/n); if(tx===cx&&ty===cy||tx===X&&ty===Y) continue; const ch=m.tiles[ty*W+tx];
-      if(FIRE_BLOCK[ch]&&!(high&&ch==='%')||furnHides(m,ty*W+tx)){ open=false; break; } }
+      if(FIRE_BLOCK[ch]&&!(high&&ch==='%')||furnHides(m,ty*W+tx)||m===G.map&&doorShutAt(ty*W+tx)){ open=false; break; } }
     if(open) out.push(Y*W+X); }
   o=Int32Array.from(out); if(c.size>20000) c.clear(); c.set(key,o); return o; }
 function computeFog(){

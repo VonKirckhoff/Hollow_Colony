@@ -6,12 +6,13 @@
    Three shafts the Mycelium dug under the town: once the hives are burnt, the waves keep coming up out of them. */
 MISSIONS.push(
   {
-    id:'blackout', title:'Blackout', map:'mare',
+    id:'blackout', title:'Blackout', map:'mare', saveRev:1,   /* 1: Mare Colony got buildings with doors (Dec 2026) */
     summary:'Restore power to a dark mining town while the Mycelium\'s Brood hunts the light.',
     briefing:[
       'The data core Dr. Maas carried out holds years of seismic readings. To make sense of them she needs the survey array in Mare Colony, and Mare Colony has been dark for a week.',
       'The town has four generators, one in each corner. All four must run at the same time to wake the array. Your Engineers can repair them, but in the dark your troops see half as far as usual.',
-      'A running generator lights its streets, and the Mycelium\'s Brood is drawn to light. Get one running and they will come for it. Hold the Command Post in the square; its own small generator keeps the camp lit. The landing pad beside it brings in replacements for anyone you lose.'
+      'A running generator lights its streets, and the Mycelium\'s Brood is drawn to light. Get one running and they will come for it. Hold the Command Post in the square; its own small generator keeps the camp lit. The landing pad beside it brings in replacements for anyone you lose.',
+      'The current also runs the doors. A shut door opens for your troops and keeps the Brood out, but a Brute will break it down. Without current every door stands ajar.'
     ],
     dark:{ sight:0.5 },                 // darkness: sight × 0.5, explored ground fades to black
     limits:{ sentry:4 },
@@ -46,7 +47,7 @@ MISSIONS.push(
             if(gen.powered && !was){ g.vars.on[k]=true; g.unmark('gen'+k); if(!g.vars.waveAt[k]||g.vars.waveAt[k]>g.time+10) g.vars.waveAt[k]=g.time+10; }
             if(!gen.powered && was){ g.vars.on[k]=false; g.marker('gen'+k,k,'Generator down'); }
             if(g.vars.waveAt[k] && g.time>g.vars.waveAt[k]){ g.vars.waveAt[k]=g.time+45; if(gen.powered && g.swarmCount()<40){ g.wave(45+n*10,k); } } } } },
-      { when:g=>(g.vars.town||0)>=1, do:g=>g.say('Dr. Maas','Power! Look at them, they turn towards the light. They will come for it.') },
+      { when:g=>(g.vars.town||0)>=1, do:g=>g.say('Dr. Maas','Power! The doors in that quarter work again: they will keep the small ones out. But look, they turn towards the light. They will come for it.') },
       { when:g=>(g.vars.town||0)>=2, do:g=>g.say('Sgt. Kessler','Two up. Leave a Sentry or a few rifles at each one, they will not stay running on their own.') },
       { when:g=>(g.vars.town||0)>=3, do:g=>g.say('Cmdr. Varga','Three generators running. One more and the array wakes up.') },
       { when:g=>g.time>420, do:g=>g.say('Dr. Maas','The array draws from all four at once. If one drops, we start over.') },

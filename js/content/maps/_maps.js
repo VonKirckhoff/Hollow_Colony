@@ -10,6 +10,7 @@
      0-9  named waypoints for mission scripts          a-n (no o)  hive sites
      L  low pipe run   H  high pipe run   X  broken pipe run   M  Pressure Manifold (2×2)   Z  Ruptured Main (3×1)
      V  hab wall panel   K  concrete ruin wall      (structures, Dec 2026: see _structures.js; they join their neighbours by themselves, and run into rock beside them)
+     D  doorway in a wall, one to three tiles (Dec 2026: a sliding door between hab panels, a roller shutter between concrete; needs a generator, see js/engine/10d-doors.js)
      v  hab wall that fell over   x  concrete wall that fell over (Dec 2026: walkable, no cover)
      t T  slab rock, small / large (walkable, a little higher)   { [  mirror pool, small / large   } ]  sap pool, small / large
           (Dec 2026, see _relief.js: one character = one whole rock or pool; a pool right beside a rock runs all the way round it)

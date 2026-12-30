@@ -7,12 +7,12 @@
    Win: tear down the Command Post. Lose: every nest burnt. */
 SWARM_MISSIONS.push(
   {
-    id:'swarm-lights', side:'swarm', title:'Lights Out', map:'mare',
+    id:'swarm-lights', side:'swarm', title:'Lights Out', map:'mare', saveRev:1,   /* 1: Mare Colony got buildings with doors (Dec 2026) */
     summary:'They lit the dead town again, and the light burns. Put it out, one street at a time.',
     briefing:[
       'The soft ones came back to the town of streets and woke its four humming machines. Now the town is bright, and the light burns our eyes: in it we are slow and clumsy.',
       'Their hard nest sits in the square below, and the machines shield it. As long as one of them hums, nothing can break it.',
-      'Bite a machine until it dies. Their menders will come out to wake it again: that is when they are soft. <b>Put all four out at once</b>, then <b>tear down their nest</b>.',
+      'Bite a machine until it dies. Their menders will come out to wake it again: that is when they are soft. <b>Put all four out at once</b>, then <b>tear down their nest</b>. While a machine hums, the doors near it stay shut for us. Only a Brute breaks through.',
       'Our three nests lie in the dark: north, west and east. Keep at least one alive.'
     ],
     dark:{ sight:0.55 }, lightBlind:true,

@@ -6,6 +6,7 @@ const TILE_DEF = {
   ')':{walk:0,mm:'#8a8c95'}, '_':{walk:1,mm:'#33353d'}, ':':{walk:1,mm:'#6a6a70'},
   '&':{walk:1,mm:'#6e6c72'}, '%':{walk:0,mm:'#a9a6a0'},
   /* structures (Dec 2026, js/content/maps/_structures.js): plain regolith underneath; X walks only where it hangs high (structWalk) */
+  'D':{walk:1,mm:'#c9853a'},   /* a doorway (10d-doors.js) */
   'L':{walk:0,mm:'#8b6a45'}, 'H':{walk:1,mm:'#6e6450'}, 'X':{walk:0,mm:'#7a4a36'}, 'M':{walk:0,mm:'#a8865c'}, 'Z':{walk:0,mm:'#8b6a45'},
   /* slab rock and pools (Dec 2026, js/content/maps/_relief.js): the character is the middle of one, plain regolith underneath */
   't':{walk:1,mm:'#6c6a70'}, 'T':{walk:1,mm:'#6c6a70'}, '{':{walk:1,mm:'#232a40'}, '[':{walk:1,mm:'#232a40'}, '}':{walk:1,mm:'#4f8a3c'}, ']':{walk:1,mm:'#4f8a3c'},
@@ -86,7 +87,7 @@ function renderGround(m){
   const rockish=ch=>ch==='#'||ch==='^'||ch==='*';
   const raised=ch=>rockish(ch)||ch===')';
   for(let ty=0;ty<m.h;ty++) for(let tx=0;tx<m.w;tx++){
-    let ch=tileAt(m,tx,ty); if(STRUCT_FALLEN[ch]) ch=structUnder((X,Y)=>tileAt(m,X,Y),tx,ty); const up=tileAt(m,tx,ty-1), dn=tileAt(m,tx,ty+1);
+    let ch=tileAt(m,tx,ty); if(STRUCT_FALLEN[ch]) ch=structUnder((X,Y)=>tileAt(m,X,Y),tx,ty); if(ch==='D') ch='='; const up=tileAt(m,tx,ty-1), dn=tileAt(m,tx,ty+1);
     for(let j=0;j<S;j++) for(let i=0;i<S;i++){
       const px=tx*S+i, py=ty*S+j, n=hash2(px,py,7), n2=hash2(px>>2,py>>2,3);
       let r,g,b;

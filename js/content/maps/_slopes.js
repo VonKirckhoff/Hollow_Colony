@@ -15,7 +15,7 @@ const SLOPE_H = { rim:0.4, crater:-0.5, plateau:0.9, cliff:1.15 };   /* heights 
 const SLOPE_COL = { rim:[96,96,102], floor:[50,52,60], ramp:[86,84,86], high:[98,95,98], face:[70,67,66] };
 /* near(tx,ty): does the picture of this tile change; at(k,x,y): share round a point of 0 rim, 1 floor, 2 ramp, 3 high ground (plateau and cliff), 4 cliff, 5 the plain tile heights, 6 open ground beside plating; H(x,y): height */
 function groundSlopes(get,w,h){ const W=w+6, C=new Uint8Array(W*(h+6)).fill(9), N=8, GW=(w+4)*N+1, GH=(h+4)*N+1, CH=7; let any=false, G=null, TH=null;
-  for(let y=-3;y<h+3;y++) for(let x=-3;x<w+3;x++){ const c=get(x,y), k=ROCK_CH[c]?9:SLOPE_CH[c]||(PATCH_ON[c]?6:c==='='?7:0); C[(y+3)*W+x+3]=k; if(k>0&&k<6) any=true; }
+  for(let y=-3;y<h+3;y++) for(let x=-3;x<w+3;x++){ const c=get(x,y), k=ROCK_CH[c]?9:SLOPE_CH[c]||(PATCH_ON[c]?6:c==='='||c==='D'?7:0); C[(y+3)*W+x+3]=k; if(k>0&&k<6) any=true; }
   const at=(x,y)=>x<-3||y<-3||x>=w+3||y>=h+3?9:C[(y+3)*W+x+3];
   const base=c=>c===1?SLOPE_H.rim:c===2?SLOPE_H.crater:c===4?SLOPE_H.plateau:c===5?SLOPE_H.cliff:0;
   const th=(x,y)=>{ if(!TH) TH=new Float32Array(W*(h+6)).fill(99); if(x<-3||y<-3||x>=w+3||y>=h+3) return 0; const i=(y+3)*W+x+3; if(TH[i]<98) return TH[i]; const c=at(x,y); let v=base(c); if(c===3){ let s=0,n=0; for(let q=-1;q<2;q++) for(let p=-1;p<2;p++){ const o=at(x+p,y+q); if(o!==3&&o!==1&&o!==5&&o!==9){ s+=base(o); n++; } } v=n?s/n:0; } return TH[i]=v; };   /* a ramp: between what lies at its ends */

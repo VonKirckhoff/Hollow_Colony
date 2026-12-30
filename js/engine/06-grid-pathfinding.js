@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- 2e. grid & pathfinding ---------- */
-function walkableT(x,y){ return x>=0&&y>=0&&x<G.map.w&&y<G.map.h&&G.block[y*G.map.w+x]===0; }
+function walkableT(x,y){ return x>=0&&y>=0&&x<G.map.w&&y<G.map.h&&G.block[y*G.map.w+x]===0&&!(MOVER.u&&doorBars(y*G.map.w+x)); }   /* MOVER: who is on the move, a shut door stops the Brood (10d-doors.js) */
 function walkableP(x,y){ return walkableT(Math.floor(x/TILE),Math.floor(y/TILE)); }
 let PB=null;
 function initPathBuffers(){ const N=G.map.w*G.map.h; PB={ g:new Float32Array(N), from:new Int32Array(N), stamp:new Uint32Array(N), closed:new Uint32Array(N), gen:0, heap:[], hf:[] }; }
@@ -30,7 +30,7 @@ function findPath(sx,sy,gx,gy,raw){
       const nx=cx+dx, ny=cy+dy; if(!walkableT(nx,ny)) continue;
       if(dx&&dy&&(!walkableT(cx+dx,cy)||!walkableT(cx,cy+dy))) continue;
       const ni=ny*W+nx; if(PB.closed[ni]===gen) continue;
-      const ng=PB.g[cur]+c;
+      const ng=PB.g[cur]+c+(MOVER.u?doorCost(ni):0);
       if(PB.stamp[ni]!==gen || ng<PB.g[ni]){ PB.stamp[ni]=gen; PB.g[ni]=ng; PB.from[ni]=cur; push(ni,ng+H(ni)); }
     }
   }

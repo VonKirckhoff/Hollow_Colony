@@ -15,8 +15,9 @@ function heavyTurn(u,want,dt){ const B=BRUTE_WALK; if(u.hd==null) u.hd=want;
    drifts from its own place */
 const BROOD_SPACE = { gap:5, arrive:14, spot:6, wander:0.6 };
 function speedOf(u){ return u.def.speed*(u.carry?(u.def.carrySpeed||0.6):1)*(u.haul?SQUAD.body.haulSpeed:1)*(u.speedMul||1)*(u.chargeOn?u.dashMul||1:(u.dashMul||1)*(u.storm||1))*(u.suppressT>0?SQUAD.suppress.slow:1)*(u.blindT>0?SWARM_LIGHT.slow:1)*(u.onG?reliefSpeed(u):1); }   /* storm: the run of an attack (ASSAULT, 12c-brood-assault.js) · blindT: a Swarm creature in the light (Lights Out) */
-function setPath(u,x,y){ u.path=findPath(u.x,u.y,x,y); u.pi=0; u.goal={x,y}; u.repathAt=G.time+1.2; }
+function setPath(u,x,y){ u.path=pathFor(u,x,y); u.pi=0; u.goal={x,y}; u.repathAt=G.time+1.2; }
 function stepMove(u,dt){
+  if(u.faction==='swarm'&&doorRam(u,dt)) return false;   /* a Brute at a shut door (10d-doors.js) */
   if(!u.path||u.pi>=u.path.length){ u.ghostT=0; return true; }   /* arrived: no more squeezing through friends (a ghost that stood still kept it and never got pushed apart again) */
   const wp=u.path[u.pi]; const dx=wp.x-u.x, dy=wp.y-u.y, d=Math.hypot(dx,dy);
   const last=u.pi===u.path.length-1;
@@ -36,10 +37,11 @@ function stepMove(u,dt){
     if(u.stuckT>0.7){ u.stuckT=0; u.stuckN=(u.stuckN||0)+1; u.ghostT=2; const g=u.path[u.path.length-1];
       if(u.stuckN>=2){ const c={x:(Math.floor(u.x/TILE)+.5)*TILE,y:(Math.floor(u.y/TILE)+.5)*TILE};
         if(walkableP(c.x,c.y)){ u.x=c.x; u.y=c.y; } else { const f=nearestWalkable(Math.floor(u.x/TILE),Math.floor(u.y/TILE)); if(f){ u.x=(f.x+.5)*TILE; u.y=(f.y+.5)*TILE; } } }
-      u.path=findPath(u.x,u.y,g.x,g.y,true)||u.path; u.pi=0; u.goal={x:g.x,y:g.y}; u.repathAt=G.time+2; u.wpKey=null; } }
+      u.path=pathFor(u,g.x,g.y,true)||u.path; u.pi=0; u.goal={x:g.x,y:g.y}; u.repathAt=G.time+2; u.wpKey=null; } }
   return false;
 }
-function moveBy(u,mx,my){
+function moveBy(u,mx,my){ if(!G.doors||u.faction!=='swarm') return moveBy0(u,mx,my); MOVER.u=u; MOVER.path=false; try{ moveBy0(u,mx,my); } finally{ MOVER.u=null; } }
+function moveBy0(u,mx,my){
   const nx=u.x+mx, ny=u.y+my;
   if(walkableP(nx,ny)){ u.x=nx; u.y=ny; return; }
   if(walkableP(nx,u.y)){ u.x=nx; return; }
@@ -47,7 +49,7 @@ function moveBy(u,mx,my){
   for(const s of [0.785,-0.785]){ const c=Math.cos(s), si=Math.sin(s), rx=mx*c-my*si, ry=mx*si+my*c; if(walkableP(u.x+rx,u.y+ry)){ u.x+=rx; u.y+=ry; return; } }
 }
 function goTo(u,x,y,dt,repath=1.0){
-  if(!u.goal || Math.hypot(u.goal.x-x,u.goal.y-y)>20 || G.time>u.repathAt || !u.path){ u.path=findPath(u.x,u.y,x,y); u.pi=0; u.goal={x,y}; u.repathAt=G.time+repath; }
+  if(!u.goal || Math.hypot(u.goal.x-x,u.goal.y-y)>20 || G.time>u.repathAt || !u.path){ u.path=pathFor(u,x,y); u.pi=0; u.goal={x,y}; u.repathAt=G.time+repath; }
   return stepMove(u,dt);
 }
 function separate(){

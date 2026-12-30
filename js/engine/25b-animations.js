@@ -82,7 +82,7 @@ function stepAnims(u){ const step=Math.floor(u.anim*8)%2; if(u.lastStep===step) 
   if(u.type==='brute'&&u.faction==='swarm'){ if(!isVisible(u)) return;   /* the ground shakes under a Brute */
     G.fx.push({k:'stomp',x:u.x,y:u.y+4,t:0.35,max:0.35}); G.fx.push({k:'dust',x:u.x-u.face*10,y:u.y+2,vx:-u.face*rand(10,25),vy:rand(-14,-6),t:1.4,max:1.4,r0:3,r1:10,col:'#8a7a6a'});
     G.shake=Math.max(G.shake||0,ANIM.bruteShake); return; }
-  if(u.faction!=='corps'||!u.def.bio||tile==='='||STRUCT_FALLEN[tile]||u.onG||(G.creep&&G.creep[k]>0.2)) return;   /* no prints on plating or on the creep */
+  if(u.faction!=='corps'||!u.def.bio||tile==='='||tile==='D'||STRUCT_FALLEN[tile]||u.onG||(G.creep&&G.creep[k]>0.2)) return;   /* no prints on plating or on the creep */
   const side=step?1:-1, P=G.prints||(G.prints=[]); P.push({x:u.x+side*2,y:u.y+2,t:ANIM.printLife});
   if(P.length>ANIM.prints) P.shift();
   if(Math.random()<0.7) G.fx.push({k:'dust',x:u.x+side*2,y:u.y+1,vx:rand(-6,6),vy:rand(-10,-4),t:1.8,max:1.8,r0:1,r1:4,col:'#9a968e'}); }   /* low gravity: the dust hangs */

@@ -74,6 +74,7 @@ function loadGame(){ const save=savedInfo(); if(!save){ toast('No saved game.');
     G.ents=ents; G.fx=[]; G.shots=[]; triggers.forEach((t,i)=>{ if(G.triggers[i]) Object.assign(G.triggers[i],t); });
     mendReapply();   /* the pipes and tanks mended so far (03-maps.js) */
     volSync();   /* the drums that blew up stay gone; furniture put on the map since then blocks its tiles (10c-volatile.js) */
+    doorsSync();   /* 10d-doors.js */
     NEXT_ID=Math.max(NEXT_ID,save.nextId||0);
     G.paused=false; G.devPause=false; G.over=null; ui.mode='game'; delete G.realDeath;
     for(const e of G.ents){ if(e.kind==='unit'&&e.order&&(e.order.x!=null)&&!e.path) e.path=null; }

@@ -129,7 +129,7 @@ function swarmThink(u,dt){
   if(u.role==='wave' && u.mine && G.side==='swarm'){ if(!u.target && (!u.order||(u.order.type!=='amove'&&u.order.type!=='attack'))){ let t=findTarget(u,u.def.sight,true)||findTarget(u,u.def.sight); if(t&&t.faction==='wild') t=null;   /* the fight, not a grazer */ if(t) u.target=t; else broodStay(u); } return; }
   if((u.role==='hunt'||u.role==='wave') && !u.target && (!u.order||u.order.type!=='amove')){
     const vip=G.side==='corps'&&nearestOf(u,e=>e.faction==='corps'&&e.kind==='unit'&&e.def.escort&&!e.downed&&dist(u,e)<SWARM_VIP.hunt*TILE);   /* Dr. Maas first */
-    const t=vip||nearestOf(u,e=>e.faction==='corps'&&(e.kind==='unit'||e.kind==='building')&&!e.def.ground&&!e.def.scenery&&!e.clickOnly&&!e.downed&&!deadGen(u,e)&&!veiled(e));   /* Rogue: a veiled crew member is not prey (Among Them) */   // blast doors and rubble are scenery, not prey
+    const prey=e=>e.faction==='corps'&&(e.kind==='unit'||e.kind==='building')&&!e.def.ground&&!e.def.scenery&&!e.clickOnly&&!e.downed&&!deadGen(u,e)&&!veiled(e), t=vip||(G.doors&&nearestOf(u,e=>prey(e)&&!lockedAway(u,e)))||nearestOf(u,prey);   /* first whoever is not safe behind shut doors (10d-doors.js) */   /* Rogue: a veiled crew member is not prey (Among Them) */   // blast doors and rubble are scenery, not prey
     if(t){ u.order={type:'amove',x:t.x,y:t.y}; setPath(u,t.x,t.y); }
   }
 }

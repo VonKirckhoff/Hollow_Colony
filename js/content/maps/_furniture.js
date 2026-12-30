@@ -131,6 +131,10 @@ const FURNITURE = {
       K.plane(K.sten('LN2 · 196 K','#2a5a78'),0.6,0.13,0,1.05,0.625); K.tube(M.steel,[[0.45,0.35,0.35],[0.7,0.3,0.55],[0.72,0.12,0.6],[0.55,0.08,0.75]],0.04); for(let i=0;i<20;i++) K.tet(0.03+0.05*hash2(i,2,71),M.ice,0.62+(hash2(i,3,71)-0.5)*0.3,0.04+0.35*hash2(i,4,71)*hash2(i,5,71),0.62+(hash2(i,6,71)-0.5)*0.3,i,i*2,0); for(let i=0;i<9;i++) K.cone(0.02,0.1+0.12*hash2(i,7,71),M.ice,Math.cos(i*0.7)*0.6,0.38,Math.sin(i*0.7)*0.6,Math.PI,0,0);
       K.mist(0.5,0.1,0.85,'#dcecf2'); K.fx('steam',0.55,0.1,0.75,{dx:0.2,dz:0.5,col:'#e6f2f6',sz:0.4,rise:0.05}); cyl(M.steel,0.09,0.04,-0.25,0.75,0.6,{rx:Math.PI/2}); cyl(M.paper,0.078,0.045,-0.25,0.75,0.6,{rx:Math.PI/2}); const n=box(M.red,0.01,0.065,0.006,-0.25,0.765,0.626); K.tick(t=>n.rotation.z=-1+0.12*Math.sin(t*21)+0.2*Math.sin(t*0.9)); },
     old(){} },
+  /* its bulb and light are not here: they burn with the nearest generator (10d-doors.js in 2D, 33m-view3d-doors.js in 3D), under STREETLAMP */
+  streetlamp:{ name:'Street Lamp', w:1, d:1, fire:'low', room:'yard',
+    make(K){ const {M,box,cyl}=K; cyl(M.dark,0.13,0.2,0,0.1,0); box(M.haz,0.2,0.05,0.2,0,0.22,0); cyl(M.steel,0.036,2.2,0,1.25,0); K.tube(M.steel,[[0,2.3,0],[0,2.46,0.09],[0,2.5,0.3]],0.03); box(M.dark,0.2,0.07,0.4,0,2.5,0.42); box(M.enamel,0.1,0.24,0.08,0,0.9,0.05); },
+    old(){} },
   roadblock:{ name:'Roadblock', w:2, d:1, fire:'low', room:'yard',
     make(K){ const {M,box,cyl}=K; box(M.enamel,1.7,0.22,0.42,0,0.11,0); box(M.enamel,1.7,0.35,0.2,0,0.38,0); box(M.haz,1.71,0.12,0.205,0,0.44,0); for(const x of [-0.6,0.6]) box(M.steel,0.04,0.45,0.04,x,0.75,0); box(M.haz,1.5,0.14,0.03,0,0.86,0,{rz:0.04});
       const L=[-0.6,0.6].map(x=>{ const m=K.lamp('#ffb050'); box(M.black,0.12,0.12,0.08,x,1.02,0); cyl(m,0.05,0.09,x,1.02,0,{rx:Math.PI/2}); return [m,K.light('#ffa040',1,2.4,x,1.02,0.3)]; }); K.tick(t=>L.forEach(([m,l],i)=>{ const on=(Math.sin(t*4+i*Math.PI)>0)&&(i===0||flick(t,33)>0.5); m.color.set(on?'#ffc060':'#3a2410'); l.intensity=on?1.4:0; }));
@@ -157,6 +161,7 @@ function furnAt(f,lx,lz){ const D=FURNITURE[f.k], s=D.s||1, o=D.o||[0,0], a=lx*s
 /* put a map's furniture on it: blocked tiles, m.fmask, and the list with the structures (the 2D ground, the 3D kit, Intel all draw m.struct) */
 function furnPlace(m,list){ m.furn=furnLayout(list); m.fmask=null; if(!m.furn.length) return; m.fmask=new Uint8Array(m.w*m.h);
   for(const f of m.furn) for(const [x,y] of f.tiles){ if(x<0||y<0||x>=m.w||y>=m.h) continue; const i=y*m.w+x; if(!FURNITURE[f.k].boom) m.walk[i]=0; m.fmask[i]=FURN_FIRE[FURNITURE[f.k].fire]; } }   /* what can blow up blocks its tiles as an entity (G.block, 10c-volatile.js): it can be gone later */
+const STREETLAMP={ x:0, y:2.45, z:0.42 };   /* where the bulb hangs */
 const furnStops=(m,k)=>!!m.fmask&&m.fmask[k]>1, furnHides=(m,k)=>!!m.fmask&&m.fmask[k]===3;
 
 /* ---------- the 2D picture: the same shapes, seen from above and a little from the front, 16 pixels a tile ---------- */

@@ -103,7 +103,7 @@ function setTeamRally(n,x,y){ const f=nearestWalkable(Math.floor(x/TILE),Math.fl
 function cycleHatchTeam(){ const ts=swarmTeams(), cur=G.swarm.hatchTeam; const all=[null,...ts], k=all.indexOf(cur); G.swarm.hatchTeam=all[(k+1)%all.length];
   toast(G.swarm.hatchTeam?`New brood hatches into team ${G.swarm.hatchTeam}.`:'New brood joins no team.',true); G.selDirty=true; }
 /* can a unit walk from a to b? (findPath falls back to the closest point it can reach, so look where the path ends) */
-function canReach(a,b){ const p=findPath(a.x,a.y,b.x,b.y,true); if(!p||!p.length) return false; const l=p[p.length-1]; return Math.hypot(l.x-b.x,l.y-b.y)<2*TILE; }
+function canReach(a,b){ const p=pathFor(a,b.x,b.y,true); if(!p||!p.length) return false; const l=p[p.length-1]; return Math.hypot(l.x-b.x,l.y-b.y)<2*TILE; }
 /* a fresh hatchling that cannot walk to the gathering point burrows into the rock and comes up near it a little later */
 function tunnelTo(u,r){ u.tunnel={x:r.x,y:r.y,t:SWARM_PLAY.tunnel}; u.hidden=true; u.invuln=true; addDecal(u.x,u.y,10,'rgba(30,26,22,.6)'); }
 function updateTunnels(dt){ for(const u of G.ents){ if(u.dead||!u.tunnel) continue; u.tunnel.t-=dt; u.order={type:'hold'}; if(u.tunnel.t>0) continue;

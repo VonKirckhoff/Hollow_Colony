@@ -6,7 +6,7 @@
 const INTEL_TABS = [
   { id:'corps',  name:'Lunar Corps', units:['trooper','gunner','pyro','medic','engineer','scientist'] },
   { id:'struct', name:'Structures',  buildings:['hq','relay','sentry','barricade','lz','uplink','generator','chargesite','charge','medtent','terminal','door','wreck','rubble'], extras:['dropship','relaypad','salvage','stabcase'] },
-  { id:'infra',  name:'Infrastructure', extras:['piperun','manifold','rupturedmain','tanks','habwall','concwall','labfurn','homefurn','yardgoods','fuelgas'] },   /* Kappa Station's pipes, tanks and walls (Dec 2026): part of the map, no buildings (maps/_structures.js) */
+  { id:'infra',  name:'Infrastructure', extras:['piperun','manifold','rupturedmain','tanks','habwall','concwall','doors','streetlight','labfurn','homefurn','yardgoods','fuelgas'] },   /* Kappa Station's pipes, tanks and walls (Dec 2026): part of the map, no buildings (maps/_structures.js) */
   { id:'terrain', name:'Terrain', extras:['slabrock','mirrorpool','sappool','rockisland'] },   /* slab rock and pools (Dec 2026): part of the ground (maps/_relief.js), pictures in 21f-intel-terrain.js */
   { id:'swarm',  name:'Mycelium',       units:['crawler','drone','spitter','brute','seedling','bloater','husk','broodmother'], buildings:['hive','cocoon','membrane','shaft'], extras:['heart'] },
   { id:'other',  name:'Other',       units:['grazer'], extras:['herdbull','herdcalf','raiders'] }   /* the herd (Dec 2026): the cow is the unit, the bull and the calf are extras */,
@@ -51,6 +51,7 @@ const INTEL_NOTES = {
 };
 /* what a piece of the station (a map character of maps/_structures.js) does on the field, read from the game's own rules */
 const infraStats=(ch,size)=>[['Size',size],['On foot',structWalk(()=>ch,0,0)?'walk under it':'blocks the way'],['Bullets, sight',FIRE_BLOCK[ch]?'stopped':'pass over it'],['Cover','−'+Math.round((1-SQUAD.cover.factor)*100)+'% ranged damage']];
+const doorStats=()=>[['Shut','stops bullets and sight'],['Opens for','everyone but the Brood'],['A Brute needs',DOORS.rams+' blows'],['Runs on','nearest generator']];
 const furnStats=(room,yard)=>{ const L=Object.values(FURNITURE).filter(f=>f.room===room&&!f.boom), n=k=>L.filter(f=>f.fire===k).map(f=>f.name.toLowerCase()).join(', '); return [['Shoot over',n('low')],...(yard?[]:[['Stops bullets, see through',n('glass')]]),['Stops bullets and sight',n('solid')],['Cover','−'+Math.round((1-SQUAD.cover.factor)*100)+'% ranged damage']]; };
 /* entries that are no unit or building of their own. stats: [label, value]; a function is called when the card is shown */
 const INTEL_EXTRA = {
@@ -96,6 +97,12 @@ const INTEL_EXTRA = {
   concwall:{ name:'Concrete Wall', role:'Kappa Station · wall', faction:'none', tags:['Cannot be destroyed'],
     desc:'Cast walls of moon concrete, broken along the top, with bent rebar sticking out and grit trickling down. They stand on their own, run on into the steel panels or were built straight onto the rock.',
     note:'Lower than a steel panel, but it still stops bullets and sight. A corner covers a squad from two sides. Where one fell over, you can walk across the slabs.', stats:()=>infraStats('K','1×1 a stretch') },
+  doors:{ name:'Doors and Shutters', role:'Mare Colony · door', faction:'none', tags:['Needs current'],
+    desc:'Sliding steel leaves in the pressure hull, roller shutters in the concrete of stores and workshops. Every door hangs on the nearest generator. When it starts, lamps, windows and doors come alive one after another down the street. A few have jammed and keep trying.',
+    note:'With current a door opens for your squad and falls shut behind you. The small Brood stays outside, a Brute breaks it down in three blows. The Brood always gets out of a room. Without current the doors stand ajar and everyone walks through.', stats:()=>doorStats() },
+  streetlight:{ name:'Street Lamp', role:'Mare Colony · lighting', faction:'none', tags:['Needs current','Cannot be destroyed'],
+    desc:'They burn on the same current as the doors. When a street lights up, its generator runs. When it goes dark, you know which one to look for.',
+    note:'The lamps show you which quarter has current. Only the generator itself really lights up the area.', stats:()=>[['On foot','blocks the way'],['Bullets, sight','pass over it'],['Runs on','nearest generator']] },
   /* furniture (maps/_furniture.js): furnStats reads from the pieces what bullets do */
   labfurn:{ name:'Lab Fittings', role:'Hollow Colony · furniture', faction:'none', tags:['Cannot be destroyed'],
     desc:'What is left of Dr. Maas\'s laboratory: culture tanks with something still turning in the green, a freezer that never warmed up, a glove box nobody should open, benches, a server rack and her notes on a glass board.',

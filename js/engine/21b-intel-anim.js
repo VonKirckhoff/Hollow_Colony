@@ -278,6 +278,8 @@ const INFRA_PIC = {
   tanks:       { map:['GGLUU','GG.UU'], icon:['UU','UU'] },
   habwall:     { map:['VVVvVVV','V......'], icon:['VVV','..V'], dust:true, at:[7,8] },
   concwall:    { map:['KKKxKKK','......K'], icon:['KKK','..K'], dust:true },
+  doors:       { map:['VVDDVV..KKDDKK'], icon:['VDDV'], man:3, at:[5,3] },   /* a sliding door that opens for the Trooper on his walk, and a shutter (infraDoor) */
+  streetlight: { map:['......','......'], icon:['..','..'], dust:true, furn:[['streetlamp',0,1,0],['crates',3,0,0]], ifurn:[['streetlamp',0,0,0]] },
   labfurn:     { map:['........','........'], icon:['...'], dust:true, furn:[['culture',0,0,0],['freezer',4,0,0],['labtable',6,0,0]], ifurn:[['culture',0,0,0]] },   /* furn: pieces of maps/_furniture.js, in this little map */
   homefurn:    { map:['.......','.......'], icon:['...','...'], dust:true, furn:[['bunks',0,0,0],['kitchen',3,0,0]], ifurn:[['bunks',0,0,0]] },
   yardgoods:   { map:['.........','.........'], icon:['...','...'], dust:true, furn:[['container',0,0,0],['firedrum',3,1,0],['crates',4,0,0],['reel',6,1,0],['cryo',7,0,0]], ifurn:[['container',0,0,0]] },
@@ -291,11 +293,15 @@ function infraPiece(key,icon){ const id=key+(icon?'|i':''); if(INFRA_DONE[id]) r
   return INFRA_DONE[id]={ L, leaks, cv, w, h, x0, y0, x1, y1, mx:w/2+ax/2, mz:h/2+ay/2 }; }
 /* where the Trooper is on his walk under the high run: z in tiles from the run's middle, dir +1 = coming towards you */
 function infraWalk(t){ const cy=iaCyc(t,7), there=cy.s<3.5, q=(cy.s%3.5)/3.5, go=Math.min(1,q/0.8); return { z:(there?1:-1)*(go*2-1)*1.3, dir:there?1:-1, moving:q<0.8 }; }
+/* the state of the door in the little piece of map: it opens as the Trooper comes near and shuts behind him */
+function infraDoor(t,q){ const w=infraWalk(q&&q.k==='K'?t+3.5:t); return { open:clamp((1.2-Math.abs(w.z))/0.45,0,1), pow:true, shut:false, hits:0 }; }
+const infraLamp=(t,s)=>{ const k=(t+s)%7; return k<0.4?0:k<1.2?(iaHash(Math.floor(k*16),s+3)>0.45?0.9:0.08):1; };
 function iaInfra(c,t,key){ const D=INFRA_PIC[key], cw=c.canvas.width, ch=c.canvas.height, icon=cw<=ch, S=infraPiece(key,icon), H=IA_BOX/(c.canvas._zoom||1), W=H*cw/ch, man=!icon&&D.man;
   const bw=S.x1-S.x0, top=S.y0-(man?12:S.leaks.length&&!icon?(key==='tanks'?22:8):0), bh=S.y1+(man?14:0)-top, k=Math.min(W*0.9/bw,H*0.86/bh), tile=16;
   c.save(); c.translate(24,28); c.scale(k,k); c.translate(-(S.x0+S.x1)/2,-(top+bh/2));
-  const soldier=w=>{ const X=(INFRA_PAD+D.man)*tile, y=(INFRA_PAD+0.5+w.z)*tile+6, sp=SPR.trooper, bob=w.moving?Math.abs(Math.sin(t*9)):0; iaShadow(c,X,y,5); c.drawImage(sp.img,X-sp.w/2,y-sp.h-bob,sp.w,sp.h); }, M=man?infraWalk(t):null;
-  if(M&&M.z<0.35) soldier(M); c.drawImage(S.cv,0,0); if(M&&M.z>=0.35) soldier(M);
+  const soldier=w=>{ const X=(INFRA_PAD+D.man+(D.at?D.at[0]:0))*tile, y=(INFRA_PAD+0.5+w.z+(D.at?D.at[1]:0))*tile+6, sp=SPR.trooper, bob=w.moving?Math.abs(Math.sin(t*9)):0; iaShadow(c,X,y,5); c.drawImage(sp.img,X-sp.w/2,y-sp.h-bob,sp.w,sp.h); }, M=man?infraWalk(t):null;
+  if(M&&M.z<0.35) soldier(M); c.drawImage(S.cv,0,0); for(const q of S.L.doors||[]) drawDoor2D(c,q,infraDoor(t,q),tile,t,1); if(M&&M.z>=0.35) soldier(M);
+  c.globalCompositeOperation='lighter'; for(const f of S.L.furn) if(f.k==='streetlamp'){ const [lx,lz]=furnAt(f,STREETLAMP.x,STREETLAMP.z), a=icon?1:infraLamp(t,1); if(a>0.05) drawLampLight2D(c,lx,lz,tile,a); } c.globalCompositeOperation='source-over';
   if(key==='manifold'){ const m=S.L.manifolds[0], X=m.x*tile, Y=m.y*tile, on=structLamp(t); c.fillStyle=on?'#ff3a2a':'#4a1511'; c.fillRect(X+27,Y+22,3,2); if(on) iaGlow(c,X+28.5,Y+23,7,'rgba(255,60,40,.7)');
     c.fillStyle='#e8e4d6'; c.fillRect(X+5,Y+3,4,4); c.strokeStyle='#0a0b10'; c.lineWidth=0.8; const a=-0.6+0.5*Math.sin(t*0.7)+0.12*Math.sin(t*17); c.beginPath(); c.moveTo(X+7,Y+5.6); c.lineTo(X+7+Math.sin(a)*2.4,Y+5.6-Math.cos(a)*2.4); c.stroke(); }
   c.globalAlpha=0.6; for(const l of S.leaks) structVapour2D(c,l,t,tile); c.globalAlpha=1; if(S.L.walls.length&&!icon) structWallFx2D(c,S.L,t*1.6,tile,()=>true); if(!icon) furnFx2D(c,S.L,t,tile,()=>true);

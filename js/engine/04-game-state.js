@@ -32,6 +32,7 @@ function newGame(mission, diffKey){ swarmRestore(mission);
       swarm:{ cfg:mission.swarm, biomass:mission.swarm.biomass||0, nextWave:mission.swarm.waves?mission.swarm.waves.first*(DIFFICULTY[diffKey]||DIFFICULTY.normal).interval:Infinity, waveN:0, rally:null, burrowAt:-99, teamRally:{}, hatchTeam:null } };
   for(let i=0;i<N;i++) G.block[i]=map.walk[i]?0:1;
   if(mission.pipesMended) mendWholeMap();   /* the station's pipes are whole from the start (03-maps.js) */
+  doorsInit();   /* the doors of the buildings (10d-doors.js) */
   volSpawn();   /* fuel drums and gas bottles (10c-volatile.js) */
   initPathBuffers();
   const st=mission.start;
