@@ -94,6 +94,7 @@ const DEV_HELP = {
   'SHIP|approach':'Dropship: how far (radians) its way in and way out may lie off the heading it lands on; small = no quick turns near the pad.',
   'SHIP|turnFrom':'Dropship: how much of the way in (0…1, of the last five seconds) it spends turning onto its landing heading; bigger = slower turn.',
   'SHIP|match2d':'The 2D dropship and the crashed Osprey are drawn SHIP.size3d × this times the 2D sprite, so they are as big as in 3D (0.88: the 3D model is a bit shorter than the sprite at 1×).',
+  'SHIP|graze':'Dropship: it lands straight (not slanting) as long as no more than this many half-tile spots under it are rock; 0 = slants for the smallest corner.',
   'SHIP|size3d':'Dropship in 3D: how many times bigger than the 2D sprite (2.5 = about 10 × 7.5 tiles). The pad picks the heading with no rock under it.',
   'SHIP|wait':'Pickup: how many seconds the dropship waits on the pad with its ramp down before it lifts off.',
   'SHIP|boardR':'Pickup: within how many tiles of the pad a soldier heads up the ramp by himself.',

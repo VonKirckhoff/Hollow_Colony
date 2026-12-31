@@ -14,8 +14,8 @@ DS='''const G=start('dead-signal'); step(0.5); calm(); G.vars.extract=true; G.ap
   const pad=G.ents.find(e=>e.tag==='pickup'&&e.def.reinforce), s=pad.ship, h=s&&s.hull;'''
 CASES=[
 ('every pad: a heading with nothing under the ship','''const bad=[]; for(const m of ALLM()){ if(m.landingZone||(m.triggers||[]).some(t=>/pad[(]|landShip/.test(String(t.do)))||/pad[(]/.test(String(m.steps&&m.steps.map(x=>String(x.setup))))){
-      try{ start(m.id); }catch(e){ continue; } const G=__hc.G; if(!G) continue; step(1); if(m.id==='rogue-hunted'){ step(14); } for(const b of G.ents) if(!b.dead&&b.def&&b.def.reinforce){ const n=shipBlocked(b.x/TILE,b.y/TILE,padHeading(b),SHIP.size3d); if(n>0) bad.push(m.id+'@'+Math.floor(b.x/TILE)+','+Math.floor(b.y/TILE)+':'+n); } } }
-  ok(!bad.length,'no rock, rim, cliff or map edge under a landed ship (at '+SHIP.size3d+'x): '+bad.join(' '));'''),
+      try{ start(m.id); }catch(e){ continue; } const G=__hc.G; if(!G) continue; step(1); if(m.id==='rogue-hunted'){ step(14); } for(const b of G.ents) if(!b.dead&&b.def&&b.def.reinforce){ const n=shipBlocked(b.x/TILE,b.y/TILE,padHeading(b),SHIP.size3d); if(n>SHIP.graze) bad.push(m.id+'@'+Math.floor(b.x/TILE)+','+Math.floor(b.y/TILE)+':'+n); } } }
+  ok(!bad.length,'no rock, rim, cliff or map edge under a landed ship, but for an empty corner (SHIP.graze) (at '+SHIP.size3d+'x): '+bad.join(' '));'''),
 ('pads made later in a mission: room too','''const bad=[]; for(const [id,x,y] of [['training-swarm-tactics',16.5,22.5],['rogue-needle-and-thread',23.5,26.5],['rogue-osprey-down','P'],['hollow-colony','2'],['rogue-hunted','1'],['rogue-hunted','2'],['rogue-hunted','3']]){
     start(id); const G=__hc.G; let cx=x, cy=y; if(typeof x==='string'){ const p=ptWorld(x); cx=p.x/TILE; cy=p.y/TILE; if(id==='rogue-hunted'){ cx=Math.floor(cx)-0.5; cy=Math.floor(cy)+2.5; } }
     const f={x:cx*TILE,y:cy*TILE}, n=shipBlocked(cx,cy,padHeading(f),SHIP.size3d); if(n>0) bad.push(id+'@'+cx+','+cy+':'+n); }

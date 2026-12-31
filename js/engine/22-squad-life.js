@@ -393,9 +393,10 @@ function pickupLeave(b,s,why){ if(s.hull){ s.hull.dead=true; s.hull=null; } s.le
    On the ground: legs out, ramp down while it unloads (or waits for a pickup), engines idle.
    Take-off (3 s): it lifts on its engines, folds its legs, then the nose comes up and it turns away and speeds off.
    tilt: engines 0 = pushing back (flying) … 1 = blowing down (hovering) · pitch: nose up 0…1 · beams: landing lights 0…1 · legs, ramp 0…1 */
-const SHIP = { curve:0.32, liftAlt:42, lightReach:70, approach:0.9, turnFrom:0.7, size3d:2.5, match2d:0.88, wait:90, boardR:2.6, warnAt:30, fade:0.4, unloadHold:0.8 };
+const SHIP = { curve:0.32, liftAlt:42, lightReach:70, approach:0.9, turnFrom:0.7, size3d:2.5, match2d:0.88, wait:90, boardR:2.6, warnAt:30, fade:0.4, unloadHold:0.8, graze:2 };
 /* Nov 2026: the 3D ship is SHIP.size3d times the 2D sprite. On a pad it sets down along the heading where its body (hull, wings, pods
-   and the open ramp) covers the least rock, cliff or crater rim, or the map's edge; ties keep the old heading (nose east). */
+   and the open ramp) covers the least rock, cliff or crater rim, or the map's edge; ties keep the old heading (nose east). Dec 2026: it lands straight (along or across
+   the map) as long as no more than SHIP.graze half-tile spots lie over rock: that is only an empty corner of the box round the ship. Slanting only when straight really does not fit. */
 /* Dec 2026: the 2D ship is as big as the 3D one too. The 3D model is 4.0 tiles long at 1×, the 2D sprite (×2.6) 4.55, so the sprite is drawn
    SHIP.size3d × SHIP.match2d times; the crashed Osprey's 2D picture follows (drawWreck2D in 17-rendering.js) */
 const shipK2d=()=>SHIP.size3d*SHIP.match2d;
@@ -407,8 +408,8 @@ const SHIP_BLOCK = { '#':1, '^':1, '*':1, '%':1, '&':1 };   /* a crater rim ) is
 function shipBlocked(cx,cy,hd,k){ const m=G.map, c=Math.cos(hd), s=Math.sin(hd), high=m.tiles[Math.floor(cy)*m.w+Math.floor(cx)]==='&'; let n=0;
   for(let u=-2.1*k;u<=1.95*k;u+=0.5) for(let v=-1.5*k;v<=1.5*k;v+=0.5){ const x=Math.floor(cx+u*c-v*s), y=Math.floor(cy+u*s+v*c), t=x<0||y<0||x>=m.w||y>=m.h?'#':m.tiles[y*m.w+x];
     if(SHIP_BLOCK[t]&&!(high&&t==='&')) n++; } return n; }
-function padHeading(b){ if(b.padHd!=null) return b.padHd; let best=0, bs=Infinity;
-  for(const h of [0,Math.PI,Math.PI/2,-Math.PI/2,Math.PI/4,-Math.PI/4,3*Math.PI/4,-3*Math.PI/4]){ const n=shipBlocked(b.x/TILE,b.y/TILE,h,SHIP.size3d); if(n<bs){ bs=n; best=h; } }
+function padHeading(b){ if(b.padHd!=null) return b.padHd; let best=0, bs=Infinity; const slant=h=>Math.abs(Math.sin(2*h))>0.5;
+  for(const h of [0,Math.PI,Math.PI/2,-Math.PI/2,Math.PI/4,-Math.PI/4,3*Math.PI/4,-3*Math.PI/4]){ const n=shipBlocked(b.x/TILE,b.y/TILE,h,SHIP.size3d); if(n<bs&&!(bs<=SHIP.graze&&slant(h)&&!slant(best))){ bs=n; best=h; } }
   return b.padHd=best; }
 /* the foot of the open ramp: behind the tail, where soldiers go aboard */
 function rampFoot(b){ const h=padHeading(b), d=2.0*SHIP.size3d*TILE; return { x:b.x-Math.cos(h)*d, y:b.y-Math.sin(h)*d }; }

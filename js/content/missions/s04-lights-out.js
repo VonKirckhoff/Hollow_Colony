@@ -16,7 +16,7 @@ SWARM_MISSIONS.push(
       'Our three nests lie in the dark: north, west and east. Keep at least one alive.'
     ],
     dark:{ sight:0.55 }, lightBlind:true,
-    landingZone:{ tx:44, ty:44, scripted:true },
+    landingZone:{ tx:46, ty:43, scripted:true },
     start:{ camera:{x:39,y:9}, rally:{x:39,y:10},
       units:[ ['engineer','P',3], ['trooper','P',4], ['gunner','P',1], ['pyro','P',1], ['medic','P',1],
               ['trooper','1',2], ['trooper','2',2], ['trooper','3',2], ['trooper','4',2] ],
