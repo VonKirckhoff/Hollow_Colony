@@ -46,6 +46,7 @@ function loadMap(id){
     for(const c of ['&','_']) if((cnt[c]||0)>=3){ m.tiles[y*w+x]=c; m.walk[y*w+x]=1; } }
   for(let i=0;i<w*h;i++) if(m.tiles[i]==='X') m.walk[i]=structWalk((X,Y)=>tileAt(m,X,Y),i%w,Math.floor(i/w));   /* a broken stretch of pipe hangs as high as its neighbours */
   m.struct=m.tiles.some(c=>STRUCT_CH[c])?structLayout((X,Y)=>tileAt(m,X,Y),w,h):null;   /* pipes, manifolds and walls: the shapes, for the 2D picture and the 3D models */
+  if(def.doorNames&&m.struct) for(const q of m.struct.doors||[]) q.name=def.doorNames[q.x+','+q.y];   /* what stands over a door */
   furnPlace(m,def.furniture); if(m.furn.length){ m.struct=m.struct||structLayout((X,Y)=>'.',1,1); m.struct.furn=m.furn; m.struct.live=true; }   /* live: what can blow up is drawn by 10c, not painted into the ground */   /* the colonists' furniture (_furniture.js) */
   m.height=new Int8Array(m.w*m.h); for(let i=0;i<m.w*m.h;i++){ const c=m.tiles[i]; m.height[i]= c==='&'||c==='%' ? 1 : c==='_' ? -1 : 0; }
   m.relief=reliefMake((X,Y)=>(rows[Y]||'')[X]||'#',(X,Y)=>tileAt(m,X,Y),w,h);   /* slab rock and pools, baked (_relief.js) */

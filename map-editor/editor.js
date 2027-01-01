@@ -100,7 +100,7 @@ function restore(s){ S.g=s.g.map(r=>r.split('')); S.w=s.w; S.h=s.h; S.furn=(s.fu
 function load(rows,meta={}){
   const w=Math.max(...rows.map(r=>r.length)), h=rows.length;
   S.g=rows.map(r=>r.padEnd(w,'#').split('')); S.w=w; S.h=h;
-  S.key=meta.key||S.key; S.name=meta.name||S.name; S.desc=meta.desc??S.desc; S.undo=[]; S.redo=[]; S.furn=(meta.furniture||[]).filter(q=>FURNITURE[q[0]]).map(q=>q.slice()); S.wallHypha=meta.wallHypha!==false;
+  S.key=meta.key||S.key; S.name=meta.name||S.name; S.desc=meta.desc??S.desc; S.undo=[]; S.redo=[]; S.furn=(meta.furniture||[]).filter(q=>FURNITURE[q[0]]).map(q=>q.slice()); S.wallHypha=meta.wallHypha!==false; S.doorNames=meta.doorNames||null;
   syncProps(); fit(); changed(true);
 }
 function syncProps(){ $('#p-key').value=S.key; $('#p-name').value=S.name; $('#p-desc').value=S.desc; $('#p-w').value=S.w; $('#p-h').value=S.h; }
@@ -263,7 +263,7 @@ function renderChecks(){ $('#checks').innerHTML=S.checks.map((c,i)=>`<button typ
 $('#checks').addEventListener('click',e=>{ const b=e.target.closest('[data-chk]'); if(!b) return; const c=S.checks[+b.dataset.chk]; if(c.x==null) return;
   const r=stage.getBoundingClientRect(); S.ox=Math.round(r.width/2-(c.x+.5)*S.zoom); S.oy=Math.round(r.height/2-(c.y+.5)*S.zoom); S.flash=[{x:c.x,y:c.y}]; draw(); setTimeout(()=>{ S.flash=[]; draw(); },1400); });
 
-const extras=()=>({ ...(S.furn.length?{furniture:S.furn}:{}), ...(S.wallHypha?{}:{wallHypha:false}) });   /* what a map carries besides its tiles */
+const extras=()=>({ ...(S.furn.length?{furniture:S.furn}:{}), ...(S.wallHypha?{}:{wallHypha:false}), ...(S.doorNames?{doorNames:S.doorNames}:{}) });   /* what a map carries besides its tiles */
 let vTimer=null, saveTimer=null;
 function changed(now){ S.dirty=true; if(GROUND) GROUND.dirty=true; draw(); clearTimeout(vTimer); vTimer=setTimeout(()=>{ validate(); draw(); }, now?0:120);
   clearTimeout(saveTimer); saveTimer=setTimeout(()=>store.set('hc-editor-current',{key:S.key,name:S.name,desc:S.desc,layout:snapshot(),...extras()}),400);
@@ -396,7 +396,7 @@ $('#m-open').addEventListener('click',e=>{
 // Export
 function exportJSON(){ return JSON.stringify({ key:S.key, name:S.name, desc:S.desc, layout:snapshot(), ...extras() }); }
 function exportCode(){ const esc=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'"); const L=snapshot();
-  return `'use strict';\n/* ${S.name} — ${L[0].length}×${L.length} tiles. Legend: see _maps.js */\nMAPS.${S.key} = {\n  name:'${esc(S.name)}',\n  desc:'${esc(S.desc)}',\n  layout: [\n`+L.map(r=>'    '+JSON.stringify(r)).join(',\n')+'\n  ]'+(S.wallHypha?'':',\n  wallHypha:false   /* the hypha does not climb the walls here */')+(S.furn.length?',\n  /* [piece, x, y, turn], see _furniture.js */\n  furniture:[\n'+S.furn.map(q=>'    '+JSON.stringify(q)).join(',\n')+'\n  ]':'')+'\n};\n'; }
+  return `'use strict';\n/* ${S.name} — ${L[0].length}×${L.length} tiles. Legend: see _maps.js */\nMAPS.${S.key} = {\n  name:'${esc(S.name)}',\n  desc:'${esc(S.desc)}',\n  layout: [\n`+L.map(r=>'    '+JSON.stringify(r)).join(',\n')+'\n  ]'+(S.wallHypha?'':',\n  wallHypha:false   /* the hypha does not climb the walls here */')+(S.doorNames?',\n  doorNames:'+JSON.stringify(S.doorNames)+'   /* what stands over a door: "x,y" of its first tile */':'')+(S.furn.length?',\n  /* [piece, x, y, turn], see _furniture.js */\n  furniture:[\n'+S.furn.map(q=>'    '+JSON.stringify(q)).join(',\n')+'\n  ]':'')+'\n};\n'; }
 function exportTag(){ return `<script src="js/content/maps/${S.key}.js"></script>`; }
 $('#b-export').addEventListener('click',()=>{ validate(); const errs=S.checks.filter(c=>c.lvl==='err').length;
   $('#x-json').value=exportJSON(); $('#x-code').value=exportCode(); $('#x-tag').value=exportTag(); $('#x-fname').textContent=`js/content/maps/${S.key}.js`; $('#m-export').hidden=false; if(errs) toast(`${errs} problem${errs>1?'s':''} still open: see Checks`); });

@@ -161,6 +161,26 @@ function furnAt(f,lx,lz){ const D=FURNITURE[f.k], s=D.s||1, o=D.o||[0,0], a=lx*s
 /* put a map's furniture on it: blocked tiles, m.fmask, and the list with the structures (the 2D ground, the 3D kit, Intel all draw m.struct) */
 function furnPlace(m,list){ m.furn=furnLayout(list); m.fmask=null; if(!m.furn.length) return; m.fmask=new Uint8Array(m.w*m.h);
   for(const f of m.furn) for(const [x,y] of f.tiles){ if(x<0||y<0||x>=m.w||y>=m.h) continue; const i=y*m.w+x; if(!FURNITURE[f.k].boom) m.walk[i]=0; m.fmask[i]=FURN_FIRE[FURNITURE[f.k].fire]; } }   /* what can blow up blocks its tiles as an entity (G.block, 10c-volatile.js): it can be gone later */
+/* the miners' shrine in Mare Colony (Jan 2027): a cupboard of planks over a hole in the office floor, its doors open, with what they left there; the
+   ancient egg (RELICS, shrine:true) stands in it and is not part of the piece. Its lamps run on batteries: they still burn. */
+FURNITURE.shrine={ name:"Miners' Shrine", w:3, d:1, fire:'low', room:'home',
+  make(K){ const {M,box,cyl,ball}=K, h=(i,j)=>hash2(i,j,91);
+    cyl(M.hole,0.5,0.02,0,0.016,0.14,{n:20}); for(let i=0;i<26;i++){ const a=i*0.2417, r=0.5+0.12*h(i,1); K.tet(0.05+0.06*h(i,2),M.soil,Math.cos(a)*r,0.03,0.14+Math.sin(a)*r*0.9,i,i*2,i*3); }
+    for(const [x,z,ry,rx,rz] of [[-0.62,0.42,0.3,0.1,-0.5],[0.66,0.38,-0.4,0.1,0.55],[0.12,0.72,0.1,0.42,0],[-0.3,0.74,0.7,0.2,0.1]]) box(M.steel,0.4,0.025,0.3,x,0.09,z,{ry,rx,rz});   /* the floor plates they broke up */
+    for(let i=0;i<7;i++){ const H=1.36+0.1*h(i,3); box(M.wood,0.165,H,0.03,-0.51+i*0.17,H/2,-0.44); } for(const s of [-1,1]){ for(let i=0;i<3;i++) box(M.wood,0.03,1.36,0.15,s*0.6,0.68,-0.37+i*0.165); for(const z of [-0.44,0.07]) box(M.cont,0.07,1.42,0.07,s*0.6,0.71,z); }
+    for(const s of [-1,1]){ box(M.wood,0.8,0.035,0.66,s*0.34,1.58,-0.17,{rz:-s*0.42}); box(M.cont,0.8,0.06,0.03,s*0.34,1.575,0.16,{rz:-s*0.42}); } box(M.cont,1.24,0.12,0.04,0,1.36,0.08);
+    cyl(M.copper,0.13,0.02,0,1.53,0.17,{rx:Math.PI/2,n:20}); cyl(M.black,0.11,0.025,-0.018,1.52,0.175,{rx:Math.PI/2,n:20});   /* a dark moon with a copper rim */
+    box(M.wood,1.14,0.03,0.2,0,1.06,-0.33); K.plane(K.sten('DO NOT WAKE','#e8d8b0'),0.8,0.1,0,0.99,-0.215); box(M.wood,0.9,0.09,0.02,0,0.99,-0.23); for(let i=0;i<3;i++) cyl(i%2?M.white:M.orange,0.035,0.08,-0.42+i*0.13,1.115,-0.3); ball(M.bone,0.05,0.28,1.12,-0.3); ball(M.bone,0.035,0.28,1.2,-0.3); K.plane(M.draw,0.2,0.15,0.46,1.16,-0.34,{rx:-0.2});
+    const D=[-2.1,-1.04].map((a,i)=>{ const g=K.grp((i?1:-1)*0.61,0.68,0.1,a); for(let j=0;j<3;j++) box(M.wood,0.175,1.22+0.05*h(j,i+5),0.025,0.1+j*0.18,0,0,{p:g}); for(const y of [-0.42,0.42]) for(const z of [-0.02,0.02]) box(M.cont,0.54,0.07,0.015,0.28,y,z,{p:g}); for(const z of [-0.032,0.032]){ K.plane(M.draw,0.24,0.18,0.24,0.14,z,{p:g,rz:0.08}); K.plane(M.paper,0.14,0.19,0.43,0.02,z,{p:g,rz:-0.12}); K.plane(M.paper,0.13,0.17,0.14,-0.16,z,{p:g,rz:0.1}); } return [g,a]; });
+    K.tick(t=>D.forEach(([g,a],i)=>g.rotation.y=a+0.05*Math.sin(t*0.5+i*2)));
+    /* what they brought: a helmet with its lamp on, a pick, a lantern, boots, cups */
+    box(M.green,0.5,0.3,0.36,-1.18,0.15,-0.22,{ry:0.12}); ball(M.dYel,0.14,-1.2,0.35,-0.2,{s:[1,0.8,1.15]}); cyl(M.dYel,0.17,0.02,-1.2,0.32,-0.18); const hl=K.lamp('#fff0c0'); cyl(hl,0.035,0.03,-1.2,0.39,-0.03,{rx:Math.PI/2}); K.tube(M.wood,[[-0.92,0.02,0.05],[-0.86,0.95,-0.36]],0.022); K.tube(M.steel,[[-1.1,0.84,-0.42],[-0.86,0.96,-0.36],[-0.62,0.86,-0.3]],0.025);
+    box(M.enamel,0.44,0.22,0.34,1.16,0.11,-0.24,{ry:-0.15}); box(M.orange,0.3,0.16,0.26,1.2,0.3,-0.25,{ry:0.2}); cyl(M.steel,0.07,0.03,0.98,0.235,-0.1); const ln=K.lamp('#ffb050'); cyl(ln,0.05,0.13,0.98,0.31,-0.1); cyl(M.steel,0.065,0.03,0.98,0.39,-0.1); for(let i=0;i<2;i++){ box(M.rub,0.09,0.09,0.2,1.02+i*0.14,0.05,0.18,{ry:0.1-i*0.3}); cyl(M.rub,0.045,0.16,1.02+i*0.14,0.15,0.11); } K.plane(M.draw,0.22,0.17,1.3,0.47,-0.2,{rx:-0.25,ry:-0.2});
+    /* little battery lights round the hole and along the roof */
+    const C=[...Array(4)].map(()=>K.lamp('#ffb050')); [[-0.46,0.56],[-0.72,0.14],[0.5,0.6],[0.76,0.1],[-0.98,0.3],[0.34,0.5],[-0.2,0.58],[0.92,0.42]].forEach(([x,z],i)=>{ const H=0.06+0.07*h(i,7); cyl(M.paper,0.032,H,x,H/2+0.02,z); ball(C[i%4],0.022,x,H+0.045,z,{s:[1,1.5,1]}); });
+    K.tube(M.rub,[[-0.72,1.36,0.16],[-0.36,1.25,0.2],[0,1.3,0.2],[0.36,1.23,0.2],[0.72,1.36,0.16]],0.008); for(let i=0;i<7;i++) ball(C[(i+1)%4],0.02,-0.6+i*0.2,1.265+0.05*Math.cos(i*2.1),0.2);
+    const l=K.light('#ffb45a',1.6,3.4,0,0.75,0.75); K.tick(t=>{ C.forEach((m,i)=>m.color.set(hash2(Math.floor(t*7),i,92)>0.12?'#ffb050':'#8a5420')); l.intensity=1.55+0.15*Math.sin(t*3.1)+0.1*Math.sin(t*7.3); }); },
+  old(){} };
 const STREETLAMP={ x:0, y:2.45, z:0.42 };   /* where the bulb hangs */
 const furnStops=(m,k)=>!!m.fmask&&m.fmask[k]>1, furnHides=(m,k)=>!!m.fmask&&m.fmask[k]===3;
 

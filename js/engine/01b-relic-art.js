@@ -129,6 +129,8 @@ const RELIC_ART = (()=>{
     /* the four ancient eggs */
     'egg-maw'(){ return egg({ stone:'#5b544a', lit:'#776e60', shine:'#958b7c', glow:'#c97a24', core:'#ffd23f', coreR:2, crack:'#2a2620',
       cracks:[[4,7,1,4],[5,11,2,1],[10,5,1,5],[9,10,1,2]] }); },
+    'egg-mare:bare'(){ return egg({ stone:'#4a4038', lit:'#62564a', shine:'#7d7062', glow:'#8a5a2a', core:'#e8a640', coreR:1, crack:'#211b16',
+      cracks:[[5,5,1,3],[11,8,1,3],[4,13,3,1]] }); },   // as it stands in the shrine: the big cupboard there is furniture
     'egg-mare'(){ return egg({ stone:'#4a4038', lit:'#62564a', shine:'#7d7062', glow:'#8a5a2a', core:'#e8a640', coreR:1, crack:'#211b16',
       cracks:[[5,5,1,3],[11,8,1,3],[4,13,3,1]],
       extra:x=>{ R(x,'#3a2a18',1,16,14,2); R(x,'#6b4c2c',1,16,14,1); R(x,'#3a2a18',1,9,1,8); R(x,'#3a2a18',14,9,1,8); R(x,'#6b4c2c',1,9,1,1); R(x,'#6b4c2c',14,9,1,1); } }); },   // the miners' cupboard round its foot

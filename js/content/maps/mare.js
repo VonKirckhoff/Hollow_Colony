@@ -7,6 +7,7 @@
 MAPS.mare = {
   name:'Mare Colony',
   desc:'A dead mining town. Doors, street lamps and windows wait for the current of four generators.',
+  doorNames:{ '68,12':'MINE OFFICE' },   /* over the door of the shrine of the ancient egg (relics.js) */
   layout: [
     "######^^^^#####^###^^^#^####^^#####^###^^##^####^^^##^####^^####^#^###^#####",
     "^##^^#^^.^##^^^^^#..#.#.^##^.#######^##^^#^.#,######^^^####^#^^###,##..##.^#",
@@ -68,7 +69,7 @@ MAPS.mare = {
   /* [piece, x, y, turn] (_furniture.js): in the buildings (dormitories, a canteen, a clinic, offices, stores), out in the streets and yards, the street lamps */
   furniture:[
     ['bunks',47,3,0],['bunks',50,3,0],['lockers',58,5,2],['kitchen',59,3,0],['rack',3,12,0],['labtable',28,12,0],['desk',36,12,0],
-    ['rack',39,14,2],['medbay',50,12,0],['freezer',51,14,1],['labtable',70,12,0],['bunks',3,31,0],['canteen',38,30,0],['freezer',36,32,3],
+    ['rack',39,14,2],['medbay',50,12,0],['freezer',51,14,1],['shrine',71,12,0],['desk',69,14,2],['bunks',3,31,0],['canteen',38,30,0],['freezer',36,32,3],
     ['desk',61,30,0],['labtable',58,32,2],['bunks',72,31,0],['rack',3,39,0],['lockers',58,39,0],['bunks',61,39,0],['play',3,48,0],
     ['lockers',5,50,2],['canteen',26,48,0],['desk',36,50,2],['hydro',72,50,2],
     ['container',32,4,1],['crates',14,17,0],['drums',31,17,0],['gasrack',34,29,1],['genset',47,16,0],['reel',52,16,0],['cryo',47,27,0],

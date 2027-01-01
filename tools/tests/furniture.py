@@ -10,7 +10,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':1366,'height':800})
     pg.on('pageerror',lambda e: errs.append(str(e))); pg.on('console',lambda m: m.type=='error' and 'ERR_' not in m.text and errs.append(m.text[:300]))
     pg.goto(R+'index.html'); pg.evaluate("()=>{ diffCap=()=>null; SKY3D.on=false; }"); pg.wait_for_timeout(400); pg.keyboard.press('Enter')
-    r=pg.evaluate("""()=>{ startMission(MISSIONS.find(m=>m.id==='hollow-colony')); const m=G.map, lay=MAPS.hollow.layout, W=m.w, o={ kinds:new Set(m.furn.map(f=>f.k)).size, all:Object.keys(FURNITURE).filter(k=>k!=='streetlamp').length, bad:[], kitchens:m.furn.filter(f=>f.k==='kitchen').length }, seen=new Set();
+    r=pg.evaluate("""()=>{ startMission(MISSIONS.find(m=>m.id==='hollow-colony')); const m=G.map, lay=MAPS.hollow.layout, W=m.w, o={ kinds:new Set(m.furn.map(f=>f.k)).size, all:Object.keys(FURNITURE).filter(k=>k!=='streetlamp'&&k!=='shrine').length, bad:[], kitchens:m.furn.filter(f=>f.k==='kitchen').length }, seen=new Set();
       for(const f of m.furn) for(const [x,y] of f.room){ if(!'=.,'.includes(lay[y][x])||seen.has(x+','+y)) o.bad.push(f.k+x+','+y+lay[y][x]); seen.add(x+','+y); }
       const lab=f=>f.x>=46&&f.y<=14; o.lab=m.furn.every(f=>FURNITURE[f.k].room!=='home'||!lab(f))&&Object.keys(FURNITURE).every(k=>FURNITURE[k].room!=='lab'||m.furn.some(f=>f.k===k&&lab(f)));   /* a lab piece may stand elsewhere too (Von put a bench in the sickbay) */ o.n=m.furn.length;
       /* reachable: nothing walkable that was reachable without the furniture is cut off now */
@@ -25,7 +25,7 @@ with sync_playwright() as p:
       /* an old save can have a man where a table stands now */
       for(const e of G.ents) if(e.kind==='unit'&&e.faction==='swarm') e.dead=true; Object.assign(u,at(T.x,T.y)); u.order={type:'move',...at(53,10)}; setPath(u,u.order.x,u.order.y); for(let i=0;i<30*12;i++) update(1/30); o.out=Math.hypot(u.x/TILE-53.5,u.y/TILE-10.5); return o; }""")
     N=r['n']
-    check('all 24 pieces (the street lamps stand in Mare Colony: doors.py), on free ground, one kitchen, the lab has all of its own and no beds',r['kinds']==24 and r['all']==24 and not r['bad'] and r['kitchens']==1 and r['lab'],r)
+    check('all 24 pieces (the street lamps and the shrine stand in Mare Colony: doors.py, shrine.py), on free ground, one kitchen, the lab has all of its own and no beds',r['kinds']==24 and r['all']==24 and not r['bad'] and r['kitchens']==1 and r['lab'],r)
     check('nothing is cut off, the pieces block, the children\'s mat does not',r['cut']==0 and r['block'] and r['mat'],r)
     check('low: shoot and see over it',r['low']==[False,True] and r['low2']==[False,True],r); check('bunk beds: stop bullets, not sight',r['glass']==[True,True],r); check('lockers: stop bullets and sight',r['solid']==[True,False],r)
     check('cover behind a bench, none in the open, no building on it',r['cover'] and not r['open'] and not r['build'],r); check('a man standing in a piece walks out of it',r['out']<1.5,r)

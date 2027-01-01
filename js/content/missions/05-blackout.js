@@ -6,7 +6,7 @@
    Three shafts the Mycelium dug under the town: once the hives are burnt, the waves keep coming up out of them. */
 MISSIONS.push(
   {
-    id:'blackout', title:'Blackout', map:'mare', saveRev:1,   /* 1: Mare Colony got buildings with doors (Dec 2026) */
+    id:'blackout', title:'Blackout', map:'mare', saveRev:2,   /* 1: Mare Colony got buildings with doors (Dec 2026); 2: the map changed again, the shrine (Jan 2027) */
     summary:'Restore power to a dark mining town while the Mycelium\'s Brood hunts the light.',
     briefing:[
       'The data core Dr. Maas carried out holds years of seismic readings. To make sense of them she needs the survey array in Mare Colony, and Mare Colony has been dark for a week.',
@@ -16,7 +16,7 @@ MISSIONS.push(
     ],
     dark:{ sight:0.5 },                 // darkness: sight × 0.5, explored ground fades to black
     limits:{ sentry:4 },
-    landingZone:{ tx:46, ty:43, max:11, delay:25 },   // pad next to the Command Post: order replacements, never more than the 11 you start with
+    landingZone:{ tx:45, ty:43, max:11, delay:25 },   // pad next to the Command Post: order replacements, never more than the 11 you start with
     start:{ salvage:250, camera:'P',
       units:[ ['engineer','P',3], ['trooper','P',6], ['pyro','P',1], ['medic','P',1] ],
       buildings:[ ['hq','P'], ['generator','1'], ['generator','2'], ['generator','3'], ['generator','4'] ],

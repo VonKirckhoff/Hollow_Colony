@@ -22,7 +22,7 @@ function t3Build(B,L,grp){ const K=V3.kit; K.town=null; const lamps=(L.furn||[])
     const at=(x,y,z)=>q.ax?[q.cx+x,y,q.cz+z]:[q.cx+z,y,q.cz-x], b=(m,w,h,d,x,y,z)=>B.add(Q.box,m,at(x,y,z),[0,ry,0],[w,h,d]);
     for(const s of [-1,1]){ b(M.frame,0.2,H+0.1,0.46,s*half,(H+0.1)/2,0); b(M.steel,0.06,H,0.5,s*(half-0.1),H/2,0); for(const z of [-0.24,0.24]) for(let i=0;i<5;i++) b(M.dark,0.03,0.03,0.02,s*(half+0.03),0.2+i*0.3,z); b(M.haz,0.18,0.3,0.48,s*half,0.2,0); }
     b(M.frame,q.n+0.24,0.2,0.48,0,H+0.12,0); b(M.steel,q.n+0.3,0.05,0.54,0,H+0.24,0); b(M.haz,q.n-0.3,0.07,0.5,0,H+0.05,0); b(M.dark,q.n-0.16,0.03,0.5,0,0.015,0); for(const z of [-0.2,0.2]) b(M.haz,q.n-0.3,0.034,0.07,0,0.018,z);
-    const sg=T3_SIGN[q.k], txt=sg[Math.floor(structHash(q.x,q.y,93)*sg.length)], roll=q.k!=='V'; if(roll){ b(M.steel,q.n,0.3,0.4,0,H+0.4,0); b(M.dark,q.n+0.06,0.05,0.44,0,H+0.56,0); }
+    const sg=T3_SIGN[q.k], txt=q.name||sg[Math.floor(structHash(q.x,q.y,93)*sg.length)], roll=q.k!=='V'; if(roll){ b(M.steel,q.n,0.3,0.4,0,H+0.4,0); b(M.dark,q.n+0.06,0.05,0.44,0,H+0.56,0); }
     for(const s of [-1,1]){ if(q.n>1){ b(M.black,0.62,0.16,0.02,-0.5*s,H+0.13,s*0.25); B.add(Q.plane,k3wSten(txt,'#e8e2d0'),at(-0.5*s,H+0.13,s*0.263),[0,ry+(s<0?Math.PI:0),0],[0.6,0.13,1]); } b(M.black,0.14,0.2,0.05,s*half,0.8,s*0.25); }
     /* what moves or lights up */
     const lm=t3Lamp('#5a2018'), add=(w,h,d,x,y,z)=>{ const o=new THREE.Mesh(Q.box,lm); o.scale.set(w,h,d); o.position.set(x,y,z); o.raycast=()=>{}; R.add(o); }; add(0.16,0.07,0.55,q.n>1?0.05:0,H+0.13,0); for(const s of [-1,1]) add(0.08,0.05,0.02,s*half,0.84,s*0.285);

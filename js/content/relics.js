@@ -9,6 +9,7 @@
    site: a rover (Dec 2026). It is too big to carry: a soldier who comes close finds it, and the rover itself stays on the map for good
    (it blocks the tiles under it). track: the way it came, as points in tiles (the last point is where it stands, its nose points along
    the last stretch); prints: bootprints walking off; tracks2 / brood: an older wheel track and a line of Mycelium claw prints across it.
+   shrine: an egg that stands in the piece of furniture 'shrine' (Mare Colony, Jan 2027: the cupboard in the mine office); the egg follows that piece when the map moves it; at = where it lies on a map without one.
    stay: an item planted in the ground (the Expedition Flag, Dec 2026): found by walking up to it, it stays where it is (its tile is blocked). */
 const RELICS = [
   { id:'blackbox', mission:'dust-landing', kind:'item', at:{x:78,y:8}, name:'Flight Recorder',
@@ -17,12 +18,12 @@ const RELICS = [
     text:'"World\'s Okayest Station Chief." Still half full of coffee, frozen solid. Whoever left it here meant to come back for it.' },
   { id:'drone', mission:'burn-the-brood', kind:'item', at:{x:69,y:2}, name:'Survey Scuttler Core',
     text:'An orbital survey scuttler, crashed. Its last image shows five hives where the maps show none, and a sixth shape far below them, much larger.' },
-  { id:'charter', mission:'hollow-colony', kind:'item', at:{x:6,y:5}, name:'Colony Charter',
+  { id:'charter', mission:'hollow-colony', kind:'item', at:{x:8,y:5}, name:'Colony Charter',
     text:'The founding charter of Hollow Colony, signed by 212 settlers. On the back someone kept a tally: 212 lines, every one crossed out but one.' },
   { id:'evac', mission:'night-shift', kind:'item', site:'evac', at:{x:39,y:27}, name:'Evacuation Rover, Block C',
     track:[[53.4,28.3],[49.5,27.3],[45,27.7],[42,27.6],[39.5,27.5]], prints:[[39.1,28.7],[36.6,28.3],[33.6,27.1],[30.6,25.7],[27.6,24.3],[25,22.9]],
     text:'One of the rovers that took Block C out of the colony, stopped a few kilometres short of Kappa on the last of its battery. The hatch stands open and nobody is inside. A child\'s drawing is taped to the dashboard: a rover, a big moon and five stick figures, waving. Signed MIRA. Their bootprints lead on toward the station.' },
-  { id:'rabbit', mission:'blackout', kind:'item', at:{x:2,y:2}, name:'Plush Rabbit',
+  { id:'rabbit', mission:'blackout', kind:'item', at:{x:4,y:3}, name:'Plush Rabbit',
     text:'A child\'s toy rabbit with a name tag: "Mira, Block C". Block C was the first to be evacuated. That is something.' },
   { id:'cassette', mission:'dead-signal', kind:'item', at:{x:81,y:10}, name:'Convoy Cassette',
     text:'A tape from a convoy cab, labelled HOLLOW LIGHT. Black metal recorded off an Earth station, and on the last track a driver humming along, out of tune.' },
@@ -36,7 +37,7 @@ const RELICS = [
     text:'The rover of the second-to-last Apollo landing, April 1972, still where its crew parked it to film their own lift-off. A rear fender is missing, lost on the way. Odometer: 26.7 km. Nothing up here wipes out a track, so its wheel marks are still in the dust after all these years. Now other tracks run across them.' },
   { id:'egg-maw', mission:'burn-the-brood', kind:'egg', at:{x:5,y:14}, name:'Ancient Egg of Tycho Maw',
     text:'Petrified, but not dead: under the stone shell something beats, once a minute. Older than any hive on the map.' },
-  { id:'egg-mare', mission:'blackout', kind:'egg', at:{x:73,y:8}, name:'Ancient Egg of Mare Colony',
+  { id:'egg-mare', mission:'blackout', kind:'egg', shrine:true, at:{x:72,y:12}, name:'Ancient Egg of Mare Colony',
     text:'Found under the floor of a mine office. The miners had built a cupboard around it. Nobody knows who put it there first.' },
   { id:'egg-convoy', mission:'dead-signal', kind:'egg', at:{x:81,y:28}, name:'Ancient Egg of the Convoy Road',
     text:'Warm to the touch on a moon where nothing is warm. The convoy drivers called it "the stove" and parked next to it.' },

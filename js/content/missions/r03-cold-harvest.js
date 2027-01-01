@@ -5,7 +5,7 @@
 const CH_GENS=['1','2','3','4'];
 ROGUE_MISSIONS.push(
   {
-    id:'rogue-cold-harvest', title:'Cold Harvest', map:'mare', rogue:true, saveRev:1,   /* 1: Mare Colony got buildings with doors (Dec 2026) */
+    id:'rogue-cold-harvest', title:'Cold Harvest', map:'mare', rogue:true, saveRev:2,   /* 1: Mare Colony got buildings with doors (Dec 2026); 2: the map changed again, the shrine (Jan 2027) */
     summary:'Harvest three hives in a dark town the Corps has lit up.',
     briefing:[
       'Devreese has the first strains working in our blood, yours included, but she needs more: whole hives, not scraps. Mare Colony has four, and the Corps has the town.',

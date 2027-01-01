@@ -861,7 +861,7 @@ function v3RelicEgg(r,U){ const O=RELIC_EGG3D[r.id]||RELIC_EGG3D['egg-maw'], g=n
   if(O.veins) for(let i=0;i<5;i++){ const a=i*1.25; let prev=onSkin(a,-0.24); for(let j=1;j<4;j++){ const p=onSkin(a+Math.sin(j*2+i)*0.2,-0.24+j*0.12); const s=seg(sm,0.006,prev,p); body.add(s); U.seams.push(s); prev=p; } }
   U.core=ball(glow(O.core,{ transparent:true, opacity:0.9 }),0.05,0.05,0.03,0.02,CY-0.08,RX*0.92); body.add(U.core);
   U.halo=ball(glow(O.glow,{ transparent:true, opacity:0.12, depthWrite:false }),0.34,0.44,0.34,0,CY,0); U.halo.castShadow=false; g.add(U.halo);
-  if(O.cupboard){ const wd=mat('#3a2a18'), wl=mat('#6b4c2c');   /* the miners' cupboard round its foot: back, sides, a shelf and a broken door */
+  if(O.cupboard&&!r.bare){ const wd=mat('#3a2a18'), wl=mat('#6b4c2c');   /* the miners' cupboard round its foot: back, sides, a shelf and a broken door */
     g.add(box(wd,0.56,0.3,0.03,0,0.15,-0.26)); for(const x of [-0.28,0.28]) g.add(box(wl,0.03,0.26,0.52,x,0.13,0)); g.add(box(wd,0.56,0.04,0.52,0,0.02,0));
     for(const x of [-0.28,0.28]) g.add(box(wd,0.04,0.32,0.04,x,0.16,-0.26)); g.add(box(wl,0.5,0.02,0.03,0,0.29,-0.26));
     const dr=grp(0.28,0,0.26); dr.add(box(wl,0.26,0.24,0.02,0.13,0.12,0)); dr.add(box(wd,0.26,0.02,0.025,0.13,0.18,0)); dr.rotation.y=-1.0; g.add(dr); }   /* the door hangs open */
@@ -870,7 +870,7 @@ function v3RelicEgg(r,U){ const O=RELIC_EGG3D[r.id]||RELIC_EGG3D['egg-maw'], g=n
   U.coreOp=0.9; g.rotation.y=H('r')*6.3; return g; }
 function v3Relic(e){ const r=relicDef(e.relic)||{ id:'?', kind:e.egg?'egg':'item' }, g=new THREE.Group(), U=g.userData;
   if(r.site) return v3Site(e);   /* a rover, at true size (33f-view3d-rovers.js) */
-  const m=e.egg?v3RelicEgg(r,U):v3RelicItem(r,U); m.scale.setScalar(e.egg?RELIC3D.eggScale:r.stay?RELIC3D.stayScale:RELIC3D.scale);   /* a planted relic (the flag) stands taller */ g.add(m); U.inner=m;
+  const m=e.egg?v3RelicEgg(e.shrine?{...r,bare:true}:r,U):v3RelicItem(r,U); m.scale.setScalar(e.egg?RELIC3D.eggScale*(e.shrine?1.25:1):r.stay?RELIC3D.stayScale:RELIC3D.scale);   /* a planted relic (the flag) stands taller */ g.add(m); U.inner=m;
   if(!e.egg){ const s=new THREE.Sprite(new THREE.SpriteMaterial({ map:v3StarTex(), transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, color:0xfff2c0 })); s.visible=false; s.position.y=0.35; g.add(s); U.glint=s; U.glintAt=v3RelicHash(r.id,'g')*RELIC3D.glintEvery; }
   U.relic=r.id; U.relicEgg=!!e.egg; U.top=e.egg?0.75:0.55; return g; }
 /* an Old Egg (mission.oldEggs, Mycelium campaign): the ancient egg's model in its own stone and light, no crate; it beats slowly,

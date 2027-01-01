@@ -8,12 +8,12 @@ const EGG_RELIC = { secure:5, hatch:15, reach:1.7, clear:3.5, wakeMin:150, wakeM
 function relicsFound(){ return store.get('hc-relics',{}); }
 function relicFound(id){ return !!relicsFound()[id]; }
 function spawnRelics(m){ if(!m||m.side==='swarm'||m.training) return;
-  for(const r of RELICS){ if(r.mission!==m.id||(r.kind!=='egg'&&!r.site&&!r.stay&&relicFound(r.id))) continue;   /* found items stay gone; ancient eggs are always back */ const p=r.at; if(!walkableT(p.x,p.y)) continue;
+  for(const r of RELICS){ if(r.mission!==m.id||(r.kind!=='egg'&&!r.site&&!r.stay&&relicFound(r.id))) continue;   /* found items stay gone; ancient eggs are always back */ const sf=r.shrine&&(G.map.furn||[]).find(f=>f.k==='shrine'), c=sf?furnAt(sf,0,0.14):[r.at.x+.5,r.at.y+.5], p={ x:Math.floor(c[0]), y:Math.floor(c[1]) }; if(!sf&&!walkableT(p.x,p.y)) continue;   /* shrine: the egg stands in that piece of furniture, wherever the map puts it */
     if(r.site){ spawnSite(r); continue; }   /* a rover: always there, found or not */
     if(r.stay){ G.ents.push({ id:NEXT_ID++, kind:'crate', relic:r.id, stay:true, found:relicFound(r.id), x:(p.x+.5)*TILE, y:(p.y+.5)*TILE, r:8, faction:'none', value:0 }); G.block[p.y*G.map.w+p.x]=2; continue; }   /* planted: always there, blocks its tile */
-    G.ents.push({ id:NEXT_ID++, kind:'crate', relic:r.id, egg:r.kind==='egg', x:(p.x+.5)*TILE, y:(p.y+.5)*TILE, r:r.kind==='egg'?11:8, faction:'none', value:0,
+    G.ents.push({ id:NEXT_ID++, kind:'crate', relic:r.id, egg:r.kind==='egg', x:c[0]*TILE, y:c[1]*TILE, r:r.kind==='egg'?11:8, faction:'none', value:0, shrine:!!sf,
       secure:0, hatch:0, wakeAt:r.kind==='egg'?rand(EGG_RELIC.wakeMin,EGG_RELIC.wakeMax)*(G.diff.interval||1):0 });
-    if(r.kind==='egg') addShowcase((p.x+.5)*TILE,(p.y+.5)*TILE,'relic:'+r.id,'Ancient Egg','#ffd23f'); } }   /* the camera shows the egg at the start; its marker stays until the egg is gone */
+    if(r.kind==='egg') addShowcase(c[0]*TILE,c[1]*TILE,'relic:'+r.id,'Ancient Egg','#ffd23f'); } }   /* the camera shows the egg at the start; its marker stays until the egg is gone */
 function unmarkRelic(c){ G.markers=G.markers.filter(m=>m.id!=='relic:'+c.relic); }
 function relicDef(id){ return RELICS.find(r=>r.id===id); }
 function collectRelic(c,by){ const r=relicDef(c.relic); if(!r) return; if(r.site){ c.found=true; c.foundAt=G.time; siteFound(c); } else if(r.stay){ c.found=true; c.foundAt=G.time; } else c.dead=true; unmarkRelic(c);
@@ -30,7 +30,7 @@ function relicTick(dt){
     if(c.stay){ if(!c.found) for(const u of G.ents) if(u.kind==='unit'&&!u.dead&&!u.downed&&u.faction==='corps'&&!u.def.escort&&dist(u,c)<u.r+TILE*0.95){ collectRelic(c,u); break; } continue; }   /* walk up to the flag: it is read, not taken */
     if(!c.egg){ for(const u of G.ents) if(u.kind==='unit'&&!u.dead&&!u.downed&&u.faction==='corps'&&!u.def.escort&&dist(u,c)<u.r+14){ collectRelic(c,u); break; } continue; }
     eggRelicTick(c,dt); } }
-function eggRelicTick(c,dt){ const R=EGG_RELIC, near=(f,r)=>G.ents.some(u=>u.kind==='unit'&&!u.dead&&!u.downed&&u.faction===f&&!u.def.escort&&!u.def.passive&&dist(u,c)<r*TILE);
+function eggRelicTick(c,dt){ const R=EGG_RELIC, shut=!!G.doors&&roomLocked(c), near=(f,r)=>G.ents.some(u=>u.kind==='unit'&&(!shut||doorRoom(u.x,u.y)===doorRoom(c.x,c.y))&&!u.dead&&!u.downed&&u.faction===f&&!u.def.escort&&!u.def.passive&&dist(u,c)<r*TILE);
   const corpsOn=near('corps',R.reach), corpsAround=near('corps',R.clear), swarmOn=near('swarm',R.reach), swarmAround=near('swarm',R.clear);
   const shown=G.reveals.some(r=>r.show&&r.until+1>G.time);   /* the start-of-mission camera shot lifts the fog: Dr. Maas waits until the squad itself sees it */
   if(!c.seenSaid&&!shown&&G.side==='corps'&&G.vis[Math.floor(c.y/TILE)*G.map.w+Math.floor(c.x/TILE)]){ c.seenSaid=true;
@@ -41,6 +41,7 @@ function eggRelicTick(c,dt){ const R=EGG_RELIC, near=(f,r)=>G.ents.some(u=>u.kin
     if(c.hatch>=1&&hives().length+rooting()<hiveMax()) eggWakes(c); }
   else { c.secure=Math.max(0,c.secure-dt/(R.secure*3)); }
   /* the Mycelium comes for it: a few Drones from the nearest hive, again later if they die */
+  if(shut) c.wakeAt=Math.max(c.wakeAt,G.time+15);   /* behind shut doors (10d-doors.js) the egg is safe: who stands outside does not count, and no Scuttlers are sent until a door is open or broken */
   if(hives().length&&G.time>=c.wakeAt&&!G.ents.some(u=>!u.dead&&u.eggRun===c.id)){ c.wakeAt=G.time+R.again*(G.diff.interval||1);
     const h=nearestOf(c,e=>e.type==='hive'&&!e.dead); if(!h) return;
     for(let i=0;i<R.party;i++){ const u=spawnNearBuilding('drone','swarm',h); if(!u) break; u.role='eggrun'; u.eggRun=c.id; u.order={type:'move',x:c.x+rand(-12,12),y:c.y+rand(-12,12)}; setPath(u,u.order.x,u.order.y); }
@@ -57,7 +58,7 @@ function eggWakes(c){ c.dead=true; unmarkRelic(c); const tx=Math.floor(c.x/TILE)
 /* drawing: an item glints now and then; an egg shows who is holding it */
 function drawRelic(c,now){
   if(c.site) return drawRelicSite(c,now);   /* (renamed Dec 2026: it overrode the scaffolding drawSite of 25b, so a building under construction threw in 2D) */
-  if(c.egg){ const a=ARTC[relicArt(relicDef(c.relic))], s=2; ctx.drawImage(a,Math.round(c.x-a.width),Math.round(c.y-a.height*s+6),a.width*s,a.height*s);
+  if(c.egg){ const a=ARTC[relicArt(relicDef(c.relic))+(c.shrine?':bare':'')], s=2; ctx.drawImage(a,Math.round(c.x-a.width),Math.round(c.y-a.height*s+6),a.width*s,a.height*s);
     const pulse=0.5+0.5*Math.sin(now/1000*Math.PI*2/ (c.hatch>0?0.5:4));
     ctx.globalCompositeOperation='lighter'; ctx.fillStyle=`rgba(255,180,60,${0.08+0.12*pulse})`; ctx.beginPath(); ctx.ellipse(c.x,c.y-8,16,20,0,0,Math.PI*2); ctx.fill(); ctx.globalCompositeOperation='source-over';
     for(const [v,col] of [[c.secure,'#ffd23f'],[c.hatch,'#a6ff4a']]) if(v>0){ ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(c.x,c.y-8,col==='#ffd23f'?20:24,-Math.PI/2,-Math.PI/2+Math.PI*2*v); ctx.stroke(); }

@@ -30,6 +30,7 @@ function doorRT(){ if(!G||!G.doors) return null; if(DRT&&DRT.src===G.doors) retu
   const out=sizes.indexOf(Math.max(...sizes)), map=sizes.map(()=>0);   /* 0 = out of doors; a pocket without a door counts as that too */
   qs.forEach((q,i)=>{ for(const sd of [-1,1]) for(let j=0;j<q.n;j++){ const X=q.x+(q.ax?j:sd), Y=q.y+(q.ax?sd:j), r=X<0||Y<0||X>=W||Y>=m.h?-1:room[Y*W+X]; if(r<0||r===out) continue; if(!map[r]){ map[r]=rooms.length+1; rooms.push([]); } const L=rooms[map[r]-1]; if(!L.includes(i)) L.push(i); } });
   for(let k=0;k<N;k++) room[k]=room[k]<0?0:map[room[k]];
+  for(const f of m.furn||[]) for(const [x,y] of f.tiles) for(const [X,Y] of f.tiles.flatMap(([a,b])=>[[a,b+1],[a,b-1],[a+1,b],[a-1,b]])) if(!room[y*W+x]&&m.walk[Y*W+X]) room[y*W+x]=room[Y*W+X];   /* what stands in a piece of furniture (the egg in the shrine) is in that room too */
   const things=[...qs.map(q=>({x:q.cx,z:q.cz,s:q.x*7+q.y})), ...(m.furn||[]).filter(f=>f.k==='streetlamp').map(f=>{ const [x,z]=furnAt(f,STREETLAMP.x,STREETLAMP.z); return {x,z,s:f.x*5+f.y*3+1,lamp:f}; }), ...m.struct.walls.filter(w=>w.win).map(w=>({x:w.x+0.5,z:w.y+0.5,s:w.x*3+w.y*11,win:w}))];
   return DRT={ src:G.doors, qs, at, room, rooms, W, things, doors:things.slice(0,qs.length), lamps:things.filter(o=>o.lamp), wins:things.filter(o=>o.win), gens:'', byId:null }; }
 /* ---- who may pass ---- */
