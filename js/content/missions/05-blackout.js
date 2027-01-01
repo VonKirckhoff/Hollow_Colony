@@ -16,7 +16,7 @@ MISSIONS.push(
     ],
     dark:{ sight:0.5 },                 // darkness: sight × 0.5, explored ground fades to black
     limits:{ sentry:4 },
-    landingZone:{ tx:45, ty:43, max:11, delay:25 },   // pad next to the Command Post: order replacements, never more than the 11 you start with
+    landingZone:{ tx:46, ty:43, max:11, delay:25 },   // pad next to the Command Post: order replacements, never more than the 11 you start with
     start:{ salvage:250, camera:'P',
       units:[ ['engineer','P',3], ['trooper','P',6], ['pyro','P',1], ['medic','P',1] ],
       buildings:[ ['hq','P'], ['generator','1'], ['generator','2'], ['generator','3'], ['generator','4'] ],
